@@ -2598,7 +2598,7 @@
           },
           "reveals": [
             {
-              "text": "Adding rules this way, again and again until nothing new appears, is called taking the **closure**.",
+              "text": "For a dot before a non-terminal B, add every B rule, dot at the start. Repeating this until nothing is new is taking the **closure**.",
               "moves": [
                 {
                   "do": "mark",
@@ -2620,7 +2620,7 @@
               ]
             },
             {
-              "text": "The item we began with, `E′ → • E`, is a **kernel item**. So is every item whose dot is not at the start. The six we added, dot at the start, are closure items.",
+              "text": "The item we began with, `E′ → • E`, is a **kernel item**. So is every item whose dot is not at the start. The six added ones are closure items.",
               "moves": [
                 {
                   "do": "unmark",
@@ -3219,7 +3219,7 @@
               ]
             },
             {
-              "text": "Five items, a set we have not met before, so it gets the next free number. I0's own symbols already found I2 to I5, so ++this one is I6++.",
+              "text": "Five items, a set we have not met before, so it gets the next free number. I0's other four arrows, on T, F, `(` and `id`, are numbered first as I2 to I5, so ++this one is I6++.",
               "moves": [
                 {
                   "do": "appear",
@@ -3336,7 +3336,7 @@
               ]
             },
             {
-              "text": "The closure adds nothing. ++But `{ T → F • }` is exactly the set I3, which I0 already reached on F.++ So no new number: we draw an arrow from I6 to the old I3.",
+              "text": "The closure adds nothing. ++But I0 on F gives this very set `{ T → F • }`, already numbered I3.++ So no new number: we draw an arrow from I6 to the old I3.",
               "hinglish": "Purana set mila? Naya number nahi, sirf arrow.",
               "moves": [
                 {
@@ -3495,7 +3495,7 @@
           },
           "reveals": [
             {
-              "text": "I4 holds `F → ( • E )` plus its closure, which includes `E → • T` and `T → • T * F`. On T, those give `E → T •` and `T → T • * F`.",
+              "text": "I4, reached from I0 on `(`, holds `F → ( • E )` plus its closure. The closure includes `E → • T` and `T → • T * F`. On T, those give `E → T •` and `T → T • * F`.",
               "moves": [
                 {
                   "do": "mark",
@@ -8031,7 +8031,7 @@
           },
           "reveals": [
             {
-              "text": "Last, the complete items. I3 holds `T → F •`, rule (4). Write `r4` under ==every token in FOLLOW(T)==: `+`, `*`, `)` and `$`.",
+              "text": "Last, complete items. I3 holds `T → F •`, rule (4). Write `r4` under ==every token in FOLLOW(T)==: `+`, `*`, `)` and `$`. ++Making T only helps if the next token can follow a T.++",
               "moves": [
                 {
                   "do": "mark",
@@ -8071,7 +8071,7 @@
               ]
             },
             {
-              "text": "In the same way, I5 `F → id •` gives `r6`, I10 gives `r3`, and I11 gives `r5`, each under the FOLLOW set of its rule's left side.",
+              "text": "In the same way, I5 `F → id •` gives `r6`, I10 gives `r3`, and I11 gives `r5`, each under FOLLOW of its left side.",
               "moves": [
                 {
                   "do": "unmark",
@@ -8229,7 +8229,7 @@
               ]
             },
             {
-              "text": "I9 holds `E → E + T •`, rule (1): `r1` under `+`, `)` and `$`. Every cell still empty stays blank.",
+              "text": "I9 holds `E → E + T •`, rule (1): `r1` under `+`, `)` and `$`. Empty cells stay blank.",
               "moves": [
                 {
                   "do": "set",
@@ -9376,7 +9376,7 @@
           },
           "reveals": [
             {
-              "text": "This grid is an **LR parsing table**. The terminal columns form its **ACTION** part. The non-terminal columns form its GOTO part.",
+              "text": "This grid is an **LR parsing table**. The terminal columns form its **ACTION** part. The non-terminal columns form its GOTO part: the GOTO arrows on non-terminals.",
               "moves": [
                 {
                   "do": "set",
@@ -17363,7 +17363,7 @@
           },
           "reveals": [
             {
-              "text": "Shifts, GOTO numbers and `acc` come from the arrows, exactly as in the SLR table.",
+              "text": "Shifts, GOTO numbers and `acc` come from the arrows of the 10-state automaton, exactly as in the SLR table.",
               "moves": [
                 {
                   "do": "set",
@@ -18591,7 +18591,7 @@
               ]
             },
             {
-              "text": "You fill the ACTION part and justify that the grammar is canonical LR(1). ++This time you do each row first++, and the next step shows the answer.",
+              "text": "!!Here the tokens are the digits 0, 1 and 2!!, so column 1 means the token 1, never state 1. You fill the ACTION part and justify that the grammar is canonical LR(1). ++This time you do each row first++, and the next step shows the answer.",
               "moves": [
                 {
                   "do": "unmark",
@@ -26183,6 +26183,148 @@
           "source": "Lecture 13 (Lecture 13 - Lecture19.pdf) pp. 2, 34–36"
         },
         {
+          "id": "c13-yacc",
+          "kind": "name",
+          "title": "Name it: Yacc, Bison and PLY build the table for you",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "yf",
+                "type": "label",
+                "text": "calc.y",
+                "x": 300,
+                "y": 40,
+                "tone": "muted"
+              },
+              {
+                "id": "y1",
+                "type": "code",
+                "text": "%token NUM",
+                "x": 300,
+                "y": 100,
+                "w": 380
+              },
+              {
+                "id": "y2",
+                "type": "code",
+                "text": "%left '+'",
+                "x": 300,
+                "y": 150,
+                "w": 380
+              },
+              {
+                "id": "y3",
+                "type": "code",
+                "text": "%left '*'",
+                "x": 300,
+                "y": 200,
+                "w": 380
+              },
+              {
+                "id": "y4",
+                "type": "code",
+                "text": "%%",
+                "x": 300,
+                "y": 260,
+                "w": 380
+              },
+              {
+                "id": "y5",
+                "type": "code",
+                "text": "e : e '+' e | e '*' e | NUM",
+                "x": 270,
+                "y": 320,
+                "w": 500
+              },
+              {
+                "id": "y6",
+                "type": "code",
+                "text": "%%",
+                "x": 300,
+                "y": 380,
+                "w": 380
+              },
+              {
+                "id": "y7",
+                "type": "code",
+                "text": "int main() { yyparse(); }",
+                "x": 270,
+                "y": 440,
+                "w": 500
+              },
+              {
+                "id": "yb1",
+                "type": "text",
+                "text": "yacc -d calc.y  →  y.tab.c",
+                "x": 770,
+                "y": 200,
+                "w": 400,
+                "hidden": true
+              },
+              {
+                "id": "yb2",
+                "type": "text",
+                "text": "gcc lex.yy.c y.tab.c",
+                "x": 770,
+                "y": 270,
+                "w": 400,
+                "hidden": true
+              },
+              {
+                "id": "yb3",
+                "type": "text",
+                "text": "PLY: the same idea in Python",
+                "x": 770,
+                "y": 380,
+                "w": 400,
+                "tone": "muted",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Nobody fills a 300-state table by hand. Yacc, and its newer GNU version Bison, read your grammar rules from a file and build the LALR(1) table and the parser code. PLY does the same in Python.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "y5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The `.y` file has three parts split by `%%`: declarations, then rules, then your own C code, where `main` calls `yyparse()`. `yacc -d calc.y` makes `y.tab.c`; gcc compiles it with the Lex scanner.",
+              "moves": [
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "y5"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "y7"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "yb1",
+                    "yb2",
+                    "yb3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "legacyStep": 50,
+          "source": "Lecture 14 (Lecture 14 - Lecture 21.pdf) pp. 20–23; Lec22_Lex_and_Yacc pp. 5, 12–17; lab expr1.y; Mid-Sem Set A Q2"
+        },
+        {
           "id": "c13-watch",
           "kind": "watchout",
           "title": "Watch out: merging can add a reduce-reduce conflict",
@@ -26285,6 +26427,117 @@
           "source": "Lecture 13 (Lecture 13 - Lecture19.pdf) pp. 38–39; block 06 notes Example 6"
         },
         {
+          "id": "c13-prec",
+          "kind": "watchout",
+          "title": "Watch out: Yacc accepts an ambiguous grammar and settles its conflicts",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "pg",
+                "type": "code",
+                "text": "e : e '+' e | e '*' e | NUM",
+                "x": 270,
+                "y": 110,
+                "w": 500
+              },
+              {
+                "id": "pc",
+                "type": "text",
+                "text": "stack e + e, next *: shift or reduce?",
+                "x": 270,
+                "y": 200,
+                "w": 480,
+                "tone": "trap"
+              },
+              {
+                "id": "pd1",
+                "type": "code",
+                "text": "%left '+'",
+                "x": 300,
+                "y": 300,
+                "w": 300,
+                "hidden": true
+              },
+              {
+                "id": "pd2",
+                "type": "code",
+                "text": "%left '*'",
+                "x": 300,
+                "y": 360,
+                "w": 300,
+                "hidden": true
+              },
+              {
+                "id": "pl",
+                "type": "text",
+                "text": "lower line binds tighter",
+                "x": 760,
+                "y": 330,
+                "w": 380,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "pn1",
+                "type": "text",
+                "text": "no declaration: shift wins",
+                "x": 760,
+                "y": 450,
+                "w": 380,
+                "tone": "muted",
+                "hidden": true
+              },
+              {
+                "id": "pn2",
+                "type": "text",
+                "text": "reduce-reduce: first rule wins",
+                "x": 760,
+                "y": 510,
+                "w": 380,
+                "tone": "muted",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A grammar like `e : e '+' e | e '*' e` is !!ambiguous!!, so its table has shift-reduce conflicts. With `e + e` on the stack and `*` next, should Yacc reduce or shift?",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "pc"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "`%left '+'` then `%left '*'` decide it: ++a lower line binds tighter, so `*` wins and Yacc shifts++. On a tie, `%left` reduces and `%right` shifts. With no declaration Yacc shifts; in a reduce-reduce conflict it uses the rule written first.",
+              "moves": [
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "pc"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pd1",
+                    "pd2",
+                    "pl",
+                    "pn1",
+                    "pn2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "legacyStep": 48,
+          "source": "Lecture 14 (Lecture 14 - Lecture 21.pdf) pp. 22–23; Lec22_Lex_and_Yacc p. 12; Lecture 13 (Lecture 13 - Lecture19.pdf) pp. 43–47"
+        },
+        {
           "id": "c13-check",
           "kind": "check",
           "title": "Check: a merged reduce",
@@ -26366,7 +26619,10 @@
               "text": "[[LALR from CLR: group states by core, merge them with joined lookaheads (I36, I47, I89), refill the table, and check for new reduce-reduce conflicts.]]"
             },
             {
-              "text": "For an MCQ, the power order is LR(0), then SLR(1), then LALR(1), then CLR(1). Yacc and Bison use LALR(1)."
+              "text": "For an MCQ, the power order is LR(0) (which reduces under every token), then SLR(1), then LALR(1), then CLR(1). Yacc and Bison use LALR(1)."
+            },
+            {
+              "text": "Mid-Sem A Q2 asked for a Yacc rule, the `yyparse()` call and the gcc build command. Know the three parts of a `.y` file, and that `%left` reduces on a tie while `%right` shifts."
             }
           ],
           "legacyStep": 45,

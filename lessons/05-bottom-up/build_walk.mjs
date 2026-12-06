@@ -507,8 +507,8 @@ C("c03", "Closure: every rule you might be starting",
       st(i0Items(), label("nm-I0", "I0", 300, 20, { hidden: true, tone: "look" }),
         label("nm-k", "kernel", 560, 70, { hidden: true }), label("nm-c", "added by the dot rule", 640, 340, { hidden: true })),
       [
-        R("Adding rules this way, again and again until nothing new appears, is called taking the **closure**.", [mark("i0-1", "i0-2", "i0-3", "i0-4", "i0-5", "i0-6"), appear("nm-c")]),
-        R("The item we began with, `E′ → • E`, is a **kernel item**. So is every item whose dot is not at the start. The six we added, dot at the start, are closure items.", [unmark("i0-1", "i0-2", "i0-3", "i0-4", "i0-5", "i0-6"), appear("nm-k")]),
+        R("For a dot before a non-terminal B, add every B rule, dot at the start. Repeating this until nothing is new is taking the **closure**.", [mark("i0-1", "i0-2", "i0-3", "i0-4", "i0-5", "i0-6"), appear("nm-c")]),
+        R("The item we began with, `E′ → • E`, is a **kernel item**. So is every item whose dot is not at the start. The six added ones are closure items.", [unmark("i0-1", "i0-2", "i0-3", "i0-4", "i0-5", "i0-6"), appear("nm-k")]),
         R("A finished closure is one **state** of the parser. States are numbered I0, I1, I2 and so on. This one is I0, where parsing begins.", [appear("nm-I0")], "Closure = jab tak naya item na mile, add karte raho."),
       ], { legacyStep: 11, source: `${L13} pp. 10–11` }),
 
@@ -581,7 +581,7 @@ C("c04", "GOTO: move the dot over one symbol",
       [
         R("From I1, read `+`. Only `E → E • + T` has the dot before `+`. Move it: `E → E + • T`.", [mark("h1-1"), appear("h6-l", "h6-0")]),
         R("Now the dot stands before T, so the closure adds the two T rules. `T → • F` then brings in the two F rules.", [unmark("h1-1"), appear("h6-1", "h6-2"), appear("h6-3", "h6-4")]),
-        R("Five items, a set we have not met before, so it gets the next free number. I0's own symbols already found I2 to I5, so ++this one is I6++.", [appear("h6-n")]),
+        R("Five items, a set we have not met before, so it gets the next free number. I0's other four arrows, on T, F, `(` and `id`, are numbered first as I2 to I5, so ++this one is I6++.", [appear("h6-n")]),
       ], { legacyStep: 12, source: `${L13} p. 19 (I6 = goto(I1, +))` }),
 
     S("c04-build3", "build", "Same set means an arrow back",
@@ -590,7 +590,7 @@ C("c04", "GOTO: move the dot over one symbol",
         box("j-old", "I3, found from I0", 730, 380, { w: 260, tone: "reason", hidden: true })),
       [
         R("From I6, read F. Only `T → • F` has the dot before F, and moving it gives `T → F •`.", [mark("j6-2"), appear("j3-l", "j3")]),
-        R("The closure adds nothing. ++But `{ T → F • }` is exactly the set I3, which I0 already reached on F.++ So no new number: we draw an arrow from I6 to the old I3.", [unmark("j6-2"), appear("j-old"), arrow("j3", "j-old")], "Purana set mila? Naya number nahi, sirf arrow."),
+        R("The closure adds nothing. ++But I0 on F gives this very set `{ T → F • }`, already numbered I3.++ So no new number: we draw an arrow from I6 to the old I3.", [unmark("j6-2"), appear("j-old"), arrow("j3", "j-old")], "Purana set mila? Naya number nahi, sirf arrow."),
       ], { legacyStep: 13, source: `${L13} p. 19 (back arrows)` }),
 
     S("c04-name", "name", "Name it: GOTO",
@@ -607,7 +607,7 @@ C("c04", "GOTO: move the dot over one symbol",
         box("v-I2", "the same two items as I2", 720, 230, { w: 320, tone: "reason", hidden: true }),
         text("v-x", "a new I12 would be wrong", 720, 340, { tone: "trap", hidden: true })),
       [
-        R("I4 holds `F → ( • E )` plus its closure, which includes `E → • T` and `T → • T * F`. On T, those give `E → T •` and `T → T • * F`.", [mark("v1", "v2")]),
+        R("I4, reached from I0 on `(`, holds `F → ( • E )` plus its closure. The closure includes `E → • T` and `T → • T * F`. On T, those give `E → T •` and `T → T • * F`.", [mark("v1", "v2")]),
         R("!!Before giving a new number, compare the whole set with every state you have.!! These two items are exactly I2, so the arrow from I4 on T goes back to I2.", [unmark("v1", "v2"), appear("v-I2", "v-x")]),
       ], { legacyStep: 13, source: `${L13} p. 19` }),
 
@@ -790,10 +790,10 @@ C("c06", "The SLR table: one lookup per move",
       (() => {
         const f = filler();
         return [
-          R("Last, the complete items. I3 holds `T → F •`, rule (4). Write `r4` under ==every token in FOLLOW(T)==: `+`, `*`, `)` and `$`.", [mark("ft"), f(toSets("x", rowsOf(X_RED, [3])))]),
-          R("In the same way, I5 `F → id •` gives `r6`, I10 gives `r3`, and I11 gives `r5`, each under the FOLLOW set of its rule's left side.", [unmark("ft"), set("pi", "I5: F → id •"), f(toSets("x", rowsOf(X_RED, [5, 10, 11])))]),
+          R("Last, complete items. I3 holds `T → F •`, rule (4). Write `r4` under ==every token in FOLLOW(T)==: `+`, `*`, `)` and `$`. ++Making T only helps if the next token can follow a T.++", [mark("ft"), f(toSets("x", rowsOf(X_RED, [3])))]),
+          R("In the same way, I5 `F → id •` gives `r6`, I10 gives `r3`, and I11 gives `r5`, each under FOLLOW of its left side.", [unmark("ft"), set("pi", "I5: F → id •"), f(toSets("x", rowsOf(X_RED, [5, 10, 11])))]),
           R("I2 holds `E → T •`, rule (2). FOLLOW(E) is `+`, `)` and `$`, so `r2` goes there. ++`*` is not in FOLLOW(E), so `s7` stays alone under `*`.++", [mark("fe"), set("pi", "I2: E → T •"), f(toSets("x", rowsOf(X_RED, [2])))]),
-          R("I9 holds `E → E + T •`, rule (1): `r1` under `+`, `)` and `$`. Every cell still empty stays blank.", [set("pi", "I9: E → E + T •"), f(toSets("x", rowsOf(X_RED, [9])))]),
+          R("I9 holds `E → E + T •`, rule (1): `r1` under `+`, `)` and `$`. Empty cells stay blank.", [set("pi", "I9: E → E + T •"), f(toSets("x", rowsOf(X_RED, [9])))]),
         ];
       })(), { legacyStep: 19, source: `${L13} p. 13 rule 2(b), p. 20` }),
 
@@ -801,7 +801,7 @@ C("c06", "The SLR table: one lookup per move",
       st(xg(XCELLS), text("k1", "sN: shift, go to state N", PX_, 200, { w: 330, hidden: true }), text("k2", "rN: reduce by rule (N)", PX_, 250, { w: 330, hidden: true }),
         text("k3", "acc: accept", PX_, 300, { w: 330, hidden: true }), text("k4", "blank: syntax error", PX_, 350, { w: 330, hidden: true })),
       [
-        R("This grid is an **LR parsing table**. The terminal columns form its **ACTION** part. The non-terminal columns form its GOTO part.", [set("x-ga", "ACTION"), set("x-gb", "GOTO")]),
+        R("This grid is an **LR parsing table**. The terminal columns form its **ACTION** part. The non-terminal columns form its GOTO part: the GOTO arrows on non-terminals.", [set("x-ga", "ACTION"), set("x-gb", "GOTO")]),
         R("In ACTION, `sN` means shift and go to state N. `rN` means reduce by rule number N. `acc` means accept, and a blank cell means a syntax error.", [appear("k1", "k2", "k3", "k4")]),
         R("Placing the reduces under FOLLOW sets is the **SLR(1)** method: Simple LR, where the 1 means it peeks at one next token.", [], "s ke baad state, r ke baad rule number."),
       ], { legacyStep: 17, source: `${L13} pp. 13, 20` }),
@@ -1269,7 +1269,7 @@ C("c11", "The CLR table: reduce only under the lookahead",
       (() => {
         const f = filler();
         return [
-          R("Shifts, GOTO numbers and `acc` come from the arrows, exactly as in the SLR table.", [f(toSets("c", C_SG))]),
+          R("Shifts, GOTO numbers and `acc` come from the arrows of the 10-state automaton, exactly as in the SLR table.", [f(toSets("c", C_SG))]),
           R("I5 holds `S → C C •, $`, rule (1): `r1` under `$`.", [set("pi", ccI(5)[0]), f(toSets("c", rowsOf(pickCells(CCELLS, (r, c, v) => isRed(v)), [5])))]),
           R("I4 holds `C → d •, c/d`, rule (3). ==Its lookaheads are c and d==, so `r3` goes under c and d, and not under `$`.", [set("pi", ccI(4)[0]), f(toSets("c", rowsOf(pickCells(CCELLS, (r, c, v) => isRed(v)), [4])))]),
           R("I7 holds the same rule with lookahead `$`: `C → d •, $`. So its `r3` goes under `$` only.", [set("pi", ccI(7)[0]), f(toSets("c", rowsOf(pickCells(CCELLS, (r, c, v) => isRed(v)), [7])))]),
@@ -1365,7 +1365,7 @@ C("c12", "Exam pattern 2: Mid-Sem A, a CLR table",
         text("g3", "printed: the GOTO columns", 500, 240, { w: 560 }), text("g5", "you write: ACTION + 'justify canonical LR(1)'", 500, 350, { w: 600, tone: "look", hidden: true })),
       [
         R("Mid-Sem Set A, Q1, 10 marks. It printed eight rules, ending with `A → ε`, the LR(1) automaton with States 0 to 13, and the GOTO columns.", [mark("g2")]),
-        R("You fill the ACTION part and justify that the grammar is canonical LR(1). ++This time you do each row first++, and the next step shows the answer.", [unmark("g2"), appear("g5")]),
+        R("!!Here the tokens are the digits 0, 1 and 2!!, so column 1 means the token 1, never state 1. You fill the ACTION part and justify that the grammar is canonical LR(1). ++This time you do each row first++, and the next step shows the answer.", [unmark("g2"), appear("g5")]),
       ], { legacyStep: 40, source: "Mid-Sem Set A pp. 1–3" }),
 
     S("c12-build1", "build", "Rows 0 to 2: the ε item",
@@ -1533,6 +1533,24 @@ C("c13", "LALR: merge states with the same core",
         R("Its table has the size of the LR(0) machine, yet it reduces under lookaheads, not under FOLLOW. ++That balance is why Yacc and Bison build LALR(1) tables.++", [unmark("n1"), appear("n3")], "LALR = CLR ke twins ko jodo."),
       ], { legacyStep: 42, source: `${L13} pp. 2, 34–36` }),
 
+    // Scope addition from the beginner review: the syllabus lists Yacc/Bison file structure,
+    // precedence declarations and PLY, and Mid-Sem A Q2 asked for a Yacc rule, yyparse() and gcc.
+    S("c13-yacc", "name", "Name it: Yacc, Bison and PLY build the table for you",
+      st(label("yf", "calc.y", 300, 40, { tone: "muted" }),
+        code("y1", "%token NUM", 300, 100, { w: 380 }),
+        code("y2", "%left '+'", 300, 150, { w: 380 }), code("y3", "%left '*'", 300, 200, { w: 380 }),
+        code("y4", "%%", 300, 260, { w: 380 }),
+        code("y5", "e : e '+' e | e '*' e | NUM", 270, 320, { w: 500 }),
+        code("y6", "%%", 300, 380, { w: 380 }),
+        code("y7", "int main() { yyparse(); }", 270, 440, { w: 500 }),
+        text("yb1", "yacc -d calc.y  →  y.tab.c", 770, 200, { w: 400, hidden: true }),
+        text("yb2", "gcc lex.yy.c y.tab.c", 770, 270, { w: 400, hidden: true }),
+        text("yb3", "PLY: the same idea in Python", 770, 380, { w: 400, tone: "muted", hidden: true })),
+      [
+        R("Nobody fills a 300-state table by hand. Yacc, and its newer GNU version Bison, read your grammar rules from a file and build the LALR(1) table and the parser code. PLY does the same in Python.", [mark("y5")]),
+        R("The `.y` file has three parts split by `%%`: declarations, then rules, then your own C code, where `main` calls `yyparse()`. `yacc -d calc.y` makes `y.tab.c`; gcc compiles it with the Lex scanner.", [unmark("y5"), mark("y7"), appear("yb1", "yb2", "yb3")]),
+      ], { legacyStep: 50, source: "Lecture 14 (Lecture 14 - Lecture 21.pdf) pp. 20–23; Lec22_Lex_and_Yacc pp. 5, 12–17; lab expr1.y; Mid-Sem Set A Q2" }),
+
     S("c13-watch", "watchout", "Watch out: merging can add a reduce-reduce conflict",
       st(code("w6", PAPER_A[6].join("   "), 260, 160, { w: 420 }), code("w9", PAPER_A[9].join("   "), 260, 240, { w: 420 }),
         code("w69", "E → A •, 1/2    F → A •, 1/2", 700, 200, { w: 520, tone: "trap", hidden: true }),
@@ -1543,6 +1561,18 @@ C("c13", "LALR: merge states with the same core",
         R("Now both reduces sit under 1 and both under 2: a reduce-reduce conflict. So that grammar is LR(1) but not LALR(1). That is why the paper asked for CLR.", [appear("wc")]),
         R("++Merging never creates a new shift-reduce conflict++, because shifts do not use lookaheads. If no conflict appears, the grammar is LALR(1).", [appear("ws")]),
       ], { legacyStep: 44, source: `${L13} pp. 38–39; block 06 notes Example 6` }),
+
+    S("c13-prec", "watchout", "Watch out: Yacc accepts an ambiguous grammar and settles its conflicts",
+      st(code("pg", "e : e '+' e | e '*' e | NUM", 270, 110, { w: 500 }),
+        text("pc", "stack e + e, next *: shift or reduce?", 270, 200, { w: 480, tone: "trap" }),
+        code("pd1", "%left '+'", 300, 300, { w: 300, hidden: true }), code("pd2", "%left '*'", 300, 360, { w: 300, hidden: true }),
+        text("pl", "lower line binds tighter", 760, 330, { w: 380, tone: "reason", hidden: true }),
+        text("pn1", "no declaration: shift wins", 760, 450, { w: 380, tone: "muted", hidden: true }),
+        text("pn2", "reduce-reduce: first rule wins", 760, 510, { w: 380, tone: "muted", hidden: true })),
+      [
+        R("A grammar like `e : e '+' e | e '*' e` is !!ambiguous!!, so its table has shift-reduce conflicts. With `e + e` on the stack and `*` next, should Yacc reduce or shift?", [mark("pc")]),
+        R("`%left '+'` then `%left '*'` decide it: ++a lower line binds tighter, so `*` wins and Yacc shifts++. On a tie, `%left` reduces and `%right` shifts. With no declaration Yacc shifts; in a reduce-reduce conflict it uses the rule written first.", [unmark("pc"), appear("pd1", "pd2", "pl", "pn1", "pn2")]),
+      ], { legacyStep: 48, source: "Lecture 14 (Lecture 14 - Lecture 21.pdf) pp. 22–23; Lec22_Lex_and_Yacc p. 12; " + L13 + " pp. 43–47" }),
 
     S("c13-check", "check", "Check: a merged reduce",
       st(label("l47", "I47", 500, 180, { tone: "muted" }), code("k", "C → d •, c/d/$", 500, 240), text("r", "rule (3): C → d", 500, 330, { w: 300 })),
@@ -1566,7 +1596,8 @@ C("c13", "LALR: merge states with the same core",
         text("o2", "LALR: SLR's size, almost CLR's power", 500, 320, { w: 480 })),
       [
         R("[[LALR from CLR: group states by core, merge them with joined lookaheads (I36, I47, I89), refill the table, and check for new reduce-reduce conflicts.]]"),
-        R("For an MCQ, the power order is LR(0), then SLR(1), then LALR(1), then CLR(1). Yacc and Bison use LALR(1)."),
+        R("For an MCQ, the power order is LR(0) (which reduces under every token), then SLR(1), then LALR(1), then CLR(1). Yacc and Bison use LALR(1)."),
+        R("Mid-Sem A Q2 asked for a Yacc rule, the `yyparse()` call and the gcc build command. Know the three parts of a `.y` file, and that `%left` reduces on a tie while `%right` shifts."),
       ], { legacyStep: 45, source: `${L13} pp. 2, 35–38` }),
   ]);
 
