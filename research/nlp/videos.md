@@ -1,250 +1,429 @@
-# NLP end-sem: curated YouTube videos
+# NLP end-sem: watch paths
 
 Exam: 2026-12-10, pen and paper, theory and numericals. Syllabus: `sources/nlp/raw/Syllabus.pdf` (12 units = blocks 01–12).
 
-App data: [`subjects/nlp/videos.json`](../../subjects/nlp/videos.json) (shape shared with Compiler Design; `walkConcept` omitted until NLP walkthroughs exist).
+App data: [`subjects/nlp/videos.json`](../../subjects/nlp/videos.json). Each block has `paths` (an ordered playlist of clips per language), `videos` (the remaining verified videos, shown collapsed as "More videos") and `gaps` (syllabus topics no English clip teaches, with a short note). `walkConcept` is left out; the lead merges it from `lessons/nlp-*/gap-map.json`.
 
-## How this list was built
+## How the paths were built (2026-12-07)
 
-- Candidates came from YouTube's own search results and the requested trusted channels (3Blue1Brown, StatQuest, Karpathy, Umar Jamil, Serrano.Academy, CodeEmporium, IBM Technology, Hugging Face, CampusX, Krish Naik, Vizuara).
-- Every id was checked on 2026-12-07 with `youtube.com/oembed`. Titles and channels below are exactly what oEmbed returned. Durations and chapter lists come from each video's YouTube page.
-- "Covers" is based on the video's chapter list or description, not its title. Where neither confirms an item, the item is listed under "Not covered by the videos". Entries marked *(uncertain)* may be partly covered, but this could not be confirmed.
-- Roles: **primary** = watch this; **alternative** = same ground, different teacher or language (often Hindi/Hinglish); **deeper** = optional, long or mathematical, use the timestamps.
-- `lang`: `en` = English, `hi` = Hindi/Hinglish (CampusX, Krish Naik Hindi, Gate Smashers).
-- The syllabus PDF repeats Unit 5 Part B under a second "Part C" heading, and Unit 9 items under Unit 10. The lists here use the de-duplicated items.
+- A path is the shortest ordered set of clips (video + start–end) that teaches each of the block's syllabus topics once, in teaching order, without intros, outros or recaps. The English path is the main one. A Hindi path is given only where CampusX, Krish Naik Hindi or Gate Smashers cover the block well.
+- Clip boundaries were read from YouTube auto-captions (`yt-dlp --write-auto-subs`), and from chapters where they exist. Starts are rounded down and ends up to 5 s, at sentence boundaries. A clip's `covers` lists only the topics the caption text inside that range teaches. Topic strings are exactly those in `subjects/nlp/subject.js`.
+- Hindi boundaries mostly follow CampusX chapter marks, spot-checked in the Hindi captions by keyword. They are less closely checked than the English ones.
+- Every id was checked with `youtube.com/oembed`. Ids new in this pass: fLvJ8VdHLA0 (IBM), FQGxPb0Tmx4 (Gate Smashers), Akv3poqqwI4, XnGGmvpDLA0, bX2QwpjsmuA, Vs87qcdm8l0, DI2_hrAulYo, smOnJtCevoU and BjRVS2wTtcA (CampusX), BIMV3Av5CRU (Learn With Jay) and 9-Jl0dxWQs8 (3Blue1Brown).
+- Captions could not be fetched (HTTP 429) for kCc8FmEb1nY, hvGa5Mba4c8, chz74Mtd1AA, rhZgXNdhWDY and 2XegvMul_mE, so those stay under More videos with their chapter lists.
+- Paths are self-contained per block, so a clip can appear in two blocks (for example the retrieval and reranking clips in blocks 10 and 11, and RAG evaluation in blocks 11 and 12).
 
-## Block 01: NLP Fundamentals and Text Preprocessing
+## Summary
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Introduction to NLP / NLP Lecture 1 / End to End NLP Course](https://www.youtube.com/watch?v=zlUpTlaxAKI) | CampusX | hi | 47:49 | primary | What NLP is, why it is needed, real-world applications, common tasks, approaches, challenges. | Introduction to Natural Language Processing; Applications and challenges of NLP | 2:00 What is NLP?; 9:24 Real world applications; 15:30 Common NLP tasks; 38:10 Challenges in NLP | Only clear full treatment of NLP intro, applications and challenges; chapters let you skip to each. |
-| [Text Preprocessing / NLP Course Lecture 3](https://www.youtube.com/watch?v=6C0sLtw5ctc) | CampusX | hi | 1:07:48 | primary | Lowercasing, HTML/URL/punctuation removal, spelling, stop words, tokenization, stemming, lemmatization. | Text normalization and cleaning; Tokenization: sentence and word tokenization; Stemming and Lemmatization; Stop-word removal | 4:03 Lowercasing; 7:53 Remove HTML tags; 15:16 Remove punctuation; 28:11 Removing stop words; 34:11 Tokenization; 49:18 Stemming; 57:50 Lemmatization | One video walks the whole preprocessing pipeline in syllabus order, with chapters per step. |
-| [Natural Language Processing/ Stemming And Lemmatization Intuition](https://www.youtube.com/watch?v=JpxCt3kvbLk) | Krish Naik | en | 5:46 | alternative | What stemming and lemmatization do and how they differ. | Stemming and Lemmatization | whole video | Six-minute English alternative for the stemming vs lemmatization distinction. |
-| [LLM Tokenizers Explained: BPE Encoding, WordPiece and SentencePiece](https://www.youtube.com/watch?v=hL4ZnAWSyuU) | DataMListic | en | 5:13 | primary | BPE merge procedure, WordPiece scoring, SentencePiece (raw-text, language-independent). | Subword tokenization: BPE, WordPiece and SentencePiece | 0:32 BPE encoding; 2:16 WordPiece; 3:45 SentencePiece | Five minutes, one chapter for each of the three named algorithms; exactly the syllabus line. |
-| [A visual introduction to tokenization in LLMs / Byte Pair Encoding Algorithm](https://www.youtube.com/watch?v=APnKbi448O4) | Vizuara | en | 14:49 | alternative | Word vs character tokenization and their drawbacks, then the BPE merge algorithm step by step. | Subword tokenization: BPE, WordPiece and SentencePiece; Tokenization: sentence and word tokenization | whole video | Visual BPE walk-through that first motivates subwords by the failures of word and character tokens. |
-| [Let's build the GPT Tokenizer](https://www.youtube.com/watch?v=zduSFxRajkE&t=1430s) | Andrej Karpathy | en | 2:13:34 | deeper | BPE from scratch in code; SentencePiece library; tokenization quirks. | Subword tokenization: BPE, WordPiece and SentencePiece | **start 23:50**; 23:50 BPE algorithm walkthrough; 28:35 Counting pairs, finding the most common pair; 30:36 Merging the most common pair; 1:28:42 SentencePiece library intro | Definitive BPE build; watch only the BPE walkthrough and the SentencePiece section. |
-| [Natural Language Processing/Bag Of Words Intuition](https://www.youtube.com/watch?v=IKgBLTeQQL8) | Krish Naik | en | 9:22 | primary | Building the vocabulary and document-term matrix, with an NLTK implementation. | Bag of Words (BoW) | whole video | Short English BoW document-matrix walk-through, the format of a numerical question. |
-| [Natural Language Processing/TF-IDF Intuition/ Text Prerocessing](https://www.youtube.com/watch?v=D2V1okCEsiE) | Krish Naik | en | 8:27 | primary | Term frequency, inverse document frequency and the TF-IDF matrix. | TF-IDF representation | whole video | Short English TF-IDF intuition (8 min) from his NLP playlist. |
-| [N-Grams in Natural Language Processing / Data Science in Minutes](https://www.youtube.com/watch?v=E_mN90TYnlg) | Data Science Dojo | en | 3:32 | primary | What n-grams are and why word order context helps. | N-grams | whole video | Three-minute definition of unigrams, bigrams and trigrams. |
-| [Text Representation / NLP Lecture 4 / Bag of Words / Tf-Idf / N-grams, Bi-grams and Uni-grams](https://www.youtube.com/watch?v=vo6gQz5lYRI&t=2005s) | CampusX | hi | 1:44:38 | alternative | One-hot, BoW, n-grams (benefits/drawbacks), TF-IDF, custom features. | Bag of Words (BoW); N-grams; TF-IDF representation | **start 33:25**; 18:00 One-hot encoding; 33:25 Bag of Words; 57:45 N-grams; 1:16:34 TF-IDF | Hindi deep-dive covering BoW, n-grams and TF-IDF with pros and cons; use chapters. |
+English total: 353 min across 12 blocks. Coverage counts the block topics a path's clips teach.
 
-### Not covered by the videos (block 01)
+| Block | English path | Hindi path | More videos | Gaps |
+|---|---|---|---|---|
+| 01 | 5 clips, 31.0 min, 10/12 | 7 clips, 137.7 min, 10/12 | 3 | 2 |
+| 02 | 3 clips, 19.8 min, 8/9 | 3 clips, 45.9 min, 6/9 | 1 | 1 |
+| 03 | 5 clips, 42.0 min, 9/10 | 5 clips, 86.4 min, 8/10 | 2 | 1 |
+| 04 | 4 clips, 18.7 min, 10/10 | 2 clips, 78.3 min, 9/10 | 1 | 0 |
+| 05 | 10 clips, 68.2 min, 25/26 | 11 clips, 163.8 min, 15/26 | 4 | 1 |
+| 06 | 3 clips, 16.3 min, 13/13 | — | 1 | 0 |
+| 07 | 6 clips, 22.0 min, 12/13 | — | 2 | 1 |
+| 08 | 7 clips, 22.5 min, 11/12 | 1 clip, 25.4 min, 9/12 | 1 | 1 |
+| 09 | 5 clips, 33.8 min, 10/10 | — | 2 | 0 |
+| 10 | 5 clips, 20.8 min, 11/12 | — | 2 | 1 |
+| 11 | 6 clips, 26.9 min, 12/16 | — | 3 | 4 |
+| 12 | 8 clips, 30.8 min, 10/14 | 3 clips, 15.1 min, 3/14 | 1 | 4 |
 
-Every syllabus item in this block is covered by at least one video above.
+## Block 01: NLP fundamentals and text preprocessing
 
+### English path — 5 clips, 31.0 min
 
-## Block 02: Word Embeddings and Representation Learning
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | What is NLP (Natural Language Processing)? | IBM Technology | [0:35–8:20](https://www.youtube.com/watch?v=fLvJ8VdHLA0&t=35s) | 7.8 | What NLP is, where it is used (translation, chatbots, sentiment, spam), then tokenization, stemming vs lemmatization and why "make" is ambiguous | Introduction to Natural Language Processing; Applications and challenges of NLP; Tokenization: sentence and word tokenization; Stemming and Lemmatization |
+| 2 | LLM Tokenizers Explained: BPE Encoding, WordPiece and SentencePiece | DataMListic | [0:30–4:50](https://www.youtube.com/watch?v=hL4ZnAWSyuU&t=30s) | 4.3 | Subword tokenizers: BPE merges the most frequent pair, WordPiece merges the pair that most raises likelihood, SentencePiece treats spaces as characters | Subword tokenization: BPE, WordPiece and SentencePiece |
+| 3 | Natural Language Processing\|Bag Of Words Intuition | Krish Naik | [0:45–8:40](https://www.youtube.com/watch?v=IKgBLTeQQL8&t=45s) | 7.9 | Lowercase, remove stop words, then build a binary and a count Bag of Words matrix by hand; why BoW gives every word equal weight | Text normalization and cleaning; Stop-word removal; Bag of Words (BoW) |
+| 4 | Natural Language Processing\|TF-IDF Intuition\| Text Prerocessing | Krish Naik | [0:20–8:10](https://www.youtube.com/watch?v=D2V1okCEsiE&t=20s) | 7.8 | TF-IDF worked by hand on three sentences: TF = count / words in sentence, IDF = log(N / docs containing word), then TF × IDF | TF-IDF representation |
+| 5 | N-Grams in Natural Language Processing \| Data Science in Minutes | Data Science Dojo | [0:00–3:10](https://www.youtube.com/watch?v=E_mN90TYnlg&t=0s) | 3.2 | Unigrams, bigrams and trigrams by sliding a window over a sentence; how bigrams catch "not friendly" | N-grams |
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Word Embedding and Word2Vec, Clearly Explained!!!](https://www.youtube.com/watch?v=viZrOnJclY0) | StatQuest with Josh Starmer | en | 16:11 | primary | Training a tiny network to learn embeddings, visualising them, word2vec's CBOW and skip-gram, negative sampling. | Introduction to word representations; Word embeddings; Continuous Bag of Words (CBOW); Skip-gram; Negative Sampling | 4:25 Building a network to do word embedding; 8:18 Visualising the embedding; 11:44 word2vec; 13:36 Negative sampling | Builds the embedding network from scratch, then names CBOW, skip-gram and negative sampling. |
-| [Word2vec Complete Tutorial / CBOW and Skip-gram / Game of Thrones Word2vec](https://www.youtube.com/watch?v=DDfLc5AHoJI&t=2073s) | CampusX | hi | 1:16:00 | alternative | Word embeddings, word2vec intuition, CBOW, skip-gram, training a model. | Word embeddings; Continuous Bag of Words (CBOW); Skip-gram | **start 34:33**; 0:57 Word embeddings; 21:04 w2v intuition; 35:52 CBOW; 50:28 Skip-gram | Hindi explanation of CBOW and skip-gram architecture in detail, with a training demo. |
-| [Text Representation / NLP Lecture 4 / Bag of Words / Tf-Idf / N-grams, Bi-grams and Uni-grams](https://www.youtube.com/watch?v=vo6gQz5lYRI&t=1080s) | CampusX | hi | 1:44:38 | primary | One-hot encoding of words and why it fails (sparsity, size, no similarity, OOV). | One-hot encoding and its limitations | **start 18:00**; 18:00 One-hot encoding; 33:25 Bag of Words (stop here) | Only found video that teaches one-hot for text with its limitations; play the one-hot chapter. |
-| [Introduction to NLP / GloVe Model Explained](https://www.youtube.com/watch?v=Fn_U2OG1uqI) | Normalized Nerd | en | 23:15 | primary | GloVe co-occurrence ratios and objective; GloVe vs word2vec. | GloVe (Global Vectors for Word Representation); Word2Vec vs GloVe | whole video | Explains the co-occurrence-matrix idea and contrasts it with word2vec in detail (per its description). |
-| [Word2Vec, GloVe, FastText- EXPLAINED!](https://www.youtube.com/watch?v=9S0-OC4LFNo) | CodeEmporium | en | 13:20 | alternative | CBOW, skip-gram, GloVe and FastText side by side. | Continuous Bag of Words (CBOW); Skip-gram; GloVe (Global Vectors for Word Representation) | whole video | Shorter comparison of the static-embedding family in one sitting. |
-| [ELMo (Deep contextualized word representations)](https://www.youtube.com/watch?v=YZerhaFMPTw) | Minsuk Heo 허민석 | en | 8:53 | primary | ELMo's bidirectional LSTM language model giving context-dependent vectors vs fixed word2vec/GloVe vectors. | Contextual word embeddings; ELMo (Embeddings from Language Models); Static vs contextual embeddings | whole video | Short visual summary of ELMo; its description states the static-vs-contextual contrast. No trusted big channel has an ELMo video. |
-| [Introduction to Word Embedding / Static vs Dynamic Embedding / Deep Learning](https://www.youtube.com/watch?v=95eQCwQpS4k) | Gate Smashers | hi | 9:30 | alternative | Why words become vectors; static vs dynamic embeddings with examples. | Introduction to word representations; Static vs contextual embeddings | whole video | Hindi, exam-style comparison of static and dynamic (contextual) embeddings. |
+English path covers 10 of 12 topics.
 
-### Not covered by the videos (block 02)
+### Hindi path — 7 clips, 137.7 min
 
-- **Context window** *(uncertain)*: The context window is how many words on each side of the target word count as its neighbours (for example, window size 2 means two words to the left and two to the right). Word2vec makes (target, context) training pairs from every word inside this window. A small window captures syntactic similarity; a large window captures topical similarity.
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Introduction to NLP \| NLP Lecture 1 \| End to End NLP Course | CampusX | [2:00–3:45](https://www.youtube.com/watch?v=zlUpTlaxAKI&t=120s) | 1.8 | What NLP is (definition) | Introduction to Natural Language Processing |
+| 2 | Introduction to NLP \| NLP Lecture 1 \| End to End NLP Course | CampusX | [9:20–15:30](https://www.youtube.com/watch?v=zlUpTlaxAKI&t=560s) | 6.2 | Real-world NLP applications | Applications and challenges of NLP |
+| 3 | Introduction to NLP \| NLP Lecture 1 \| End to End NLP Course | CampusX | [23:55–46:15](https://www.youtube.com/watch?v=zlUpTlaxAKI&t=1435s) | 22.3 | Approaches over time (heuristic/rules, machine learning, deep learning) and why NLP is hard: ambiguity, context, sarcasm | Applications and challenges of NLP; Ambiguity, history and three paradigms that failed (worksheet L01) |
+| 4 | Text Preprocessing \| NLP Course Lecture 3 | CampusX | [4:00–15:20](https://www.youtube.com/watch?v=6C0sLtw5ctc&t=240s) | 11.3 | Cleaning steps: lowercasing, removing HTML tags and URLs | Text normalization and cleaning |
+| 5 | Text Preprocessing \| NLP Course Lecture 3 | CampusX | [28:10–31:25](https://www.youtube.com/watch?v=6C0sLtw5ctc&t=1690s) | 3.2 | Removing stop words | Stop-word removal |
+| 6 | Text Preprocessing \| NLP Course Lecture 3 | CampusX | [34:10–61:35](https://www.youtube.com/watch?v=6C0sLtw5ctc&t=2050s) | 27.4 | Sentence and word tokenization, then stemming vs lemmatization | Tokenization: sentence and word tokenization; Stemming and Lemmatization |
+| 7 | Text Representation \| NLP Lecture 4 \| Bag of Words \| Tf-Idf \| N-grams, Bi-grams and Uni-grams | CampusX | [33:25–98:50](https://www.youtube.com/watch?v=vo6gQz5lYRI&t=2005s) | 65.4 | Bag of Words, n-grams (with pros and cons) and TF-IDF, each worked on a small corpus | Bag of Words (BoW); N-grams; TF-IDF representation |
 
-## Block 03: Recurrent Neural Networks and Sequence Modelling
+Hindi path covers 10 of 12 topics.
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Recurrent Neural Networks (RNNs), Clearly Explained!!!](https://www.youtube.com/watch?v=AsNTP8Kwu80) | StatQuest with Josh Starmer | en | 16:37 | primary | RNN anatomy, running data through it, shared weights, vanishing/exploding gradients. | Introduction to sequence modelling; Recurrent Neural Networks (RNN); Forward propagation in RNN; Vanishing and exploding gradient problems | 4:13 Basic anatomy of an RNN; 5:59 Running data through an RNN; 10:31 Shared weights and biases; 11:23 Vanishing/exploding gradient | Clearest picture of unrolling, shared weights and why gradients vanish or explode. |
-| [Recurrent Neural Network / Forward Propagation / Architecture](https://www.youtube.com/watch?v=BjWqCcbusMM&t=1512s) | CampusX | hi | 41:44 | alternative | Why RNNs, sequence data, how an RNN works, forward propagation with matrices. | Recurrent Neural Networks (RNN); Forward propagation in RNN | **start 25:12**; 9:50 How RNN works; 25:12 RNN forward propagation | Hindi; writes out the forward-propagation equations and weight shapes, useful for numericals. |
-| [How Backpropagation works in RNN / Backpropagation Through Time](https://www.youtube.com/watch?v=OvCz1acvt-k&t=119s) | CampusX | hi | 33:58 | primary | Derivation of gradients through unrolled time steps. | Backpropagation Through Time (BPTT); Vanishing and exploding gradient problems | start 1:59 | Only clear derivation of BPTT with the chain rule across time steps. |
-| [Tutorial 31- Back Propagation In Recurrent Neural Network](https://www.youtube.com/watch?v=6EXP2-d_xQA) | Krish Naik | en | 7:30 | alternative | Chain-rule gradient flow back through an unrolled RNN. | Backpropagation Through Time (BPTT) | whole video | Seven-minute English alternative for BPTT. |
-| [Long Short-Term Memory (LSTM), Clearly Explained](https://www.youtube.com/watch?v=YCzL96nL7j0) | StatQuest with Josh Starmer | en | 20:45 | primary | Sigmoid and tanh, the three LSTM stages, and a numeric run with real data. | Long Short-Term Memory (LSTM); LSTM architecture and gates:; Forget gate; Input gate; Cell state; Output gate; RNN vs LSTM | 4:19 Sigmoid and tanh; 5:58 Stage 1: % to remember (forget gate); 9:25 Stage 2: update long-term memory (input gate); 12:42 Stage 3: update short-term memory (output gate); 14:33 LSTM in action | Each stage maps to a gate: stage 1 = forget gate, stage 2 = input gate updating the cell state (long-term memory), stage 3 = output gate. |
-| [Tutorial 34- LSTM Recurrent Neural Network In Depth Intuition](https://www.youtube.com/watch?v=rdkIOM78ZPk) | Krish Naik | en | 23:27 | alternative | LSTM cell diagram with f_t, i_t, C_t, o_t equations. | LSTM architecture and gates:; Forget gate; Input gate; Cell state; Output gate | whole video | Uses the standard textbook gate names and equations (colah diagram), which StatQuest renames. |
-| [Sequence-to-Sequence (seq2seq) Encoder-Decoder Neural Networks, Clearly Explained!!!](https://www.youtube.com/watch?v=L8HKweZIOmg) | StatQuest with Josh Starmer | en | 16:50 | primary | Encoder, decoder, training, original paper comparison. | Sequence-to-sequence (Encoder–Decoder) architecture; Context vector and information bottleneck | 3:43 Building the encoder; 8:27 Building the decoder; 12:58 Training the encoder-decoder; 14:40 vs. the original paper | Builds encoder and decoder from LSTMs and shows the single context vector passed between them. |
-| [Encoder Decoder / Sequence-to-Sequence Architecture / Deep Learning / CampusX](https://www.youtube.com/watch?v=KiL74WsgxoA) | CampusX | hi | 1:13:41 | alternative | Seq2seq data, architecture, training with backprop, prediction, improvements. | Sequence-to-sequence (Encoder–Decoder) architecture; Context vector and information bottleneck | 10:10 High level overview; 19:25 Training; 48:44 Prediction | Hindi; detailed training and prediction walk-through of the Sutskever architecture. |
+### More videos
 
-### Not covered by the videos (block 03)
+- [A visual introduction to tokenization in LLMs | Byte Pair Encoding Algorithm](https://www.youtube.com/watch?v=APnKbi448O4) — Vizuara, en, alternative: Tokenization: sentence and word tokenization; Subword tokenization: BPE, WordPiece and SentencePiece
+- [Natural Language Processing| Stemming And Lemmatization Intuition](https://www.youtube.com/watch?v=JpxCt3kvbLk) — Krish Naik, en, alternative: Stemming and Lemmatization
+- [Let's build the GPT Tokenizer](https://www.youtube.com/watch?v=zduSFxRajkE) — Andrej Karpathy, en, deeper (start 23:50): Subword tokenization: BPE, WordPiece and SentencePiece
 
-Every syllabus item in this block is covered by at least one video above.
+### Not covered by the English path
 
+- **Ambiguity, history and three paradigms that failed (worksheet L01)**: Ambiguity exists at every level: a word ("bank"), grammar ("I saw the man with the telescope"), meaning and intent (sarcasm). NLP went through three paradigms: hand-written rules (brittle, every new pattern needs a rule), statistics such as Naive Bayes (learns from counts but ignores word order), and neural or pre-trained models such as BERT (transfer learning, but expensive and hard to explain). Each fixed the previous one's problem and created a new one; this framing comes from the course worksheet, not from a video.
+- **Measuring understanding: accuracy, confusion matrix, perturbations and A/D/E failures (worksheet L02)**: Confusion matrix: TP, FP, FN, TN. Accuracy = (TP+TN)/total, precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2PR/(P+R); accuracy hides a rare class, where recall can be zero. Perturbation tests: a synonym swap should keep the label, adding a negation should flip it. A/D/E failures: Architectural (more data would not fix it), Data-driven (more training data would fix it), Evaluation (the metric or test set hides the problem).
 
-## Block 04: Attention Mechanism
+Coverage: 10 of 12 topics (EN).
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Attention for Neural Networks, Clearly Explained!!!](https://www.youtube.com/watch?v=PSs6nxngL6k) | StatQuest with Josh Starmer | en | 15:50 | primary | Why seq2seq needs attention, a worked example, dot-product similarity, softmax, attention values to output. | Limitations of the traditional Encoder–Decoder architecture; Introduction to Attention Mechanism; Alignment scores; Attention weights and Softmax; Context vector calculation; Attention-based Encoder–Decoder architecture; Luong (Multiplicative) Attention | 3:14 Main idea of attention; 5:34 Worked example; 10:18 Dot-product similarity; 11:52 Similarity scores -> attention values; 13:27 Predicting the output word | Worked numeric example: dot-product scores, softmax weights, weighted sum. This is exactly the numerical asked. Its dot-product scoring is Luong-style. |
-| [Attention Mechanism in 1 video / Seq2Seq Networks / Encoder Decoder Architecture](https://www.youtube.com/watch?v=rj5V6q6-XUM) | CampusX | hi | 41:23 | alternative | The bottleneck problem, attention as the fix, full mechanism. | Limitations of the traditional Encoder–Decoder architecture; Introduction to Attention Mechanism; Alignment scores; Attention weights and Softmax; Context vector calculation; Attention-based Encoder–Decoder architecture | 0:56 The why; 8:40 The solution; 11:21 The what | Hindi; why/solution/what structure, with the alpha weights and context vector c_i written out. |
-| [Bahdanau Attention Vs Luong Attention](https://www.youtube.com/watch?v=0hZT4_fHfNQ&t=840s) | CampusX | hi | 52:32 | primary | Bahdanau's feed-forward alignment network and architecture; Luong's dot-product scoring and architecture. | Bahdanau (Additive) Attention; Luong (Multiplicative) Attention; Bahdanau vs Luong Attention | **start 14:00**; 14:00 Bahdanau attention overview; 20:12 Neural-network alignment; 21:36 Bahdanau architecture; 40:20 Luong attention; 46:25 Luong architecture | Only clear full treatment of both named mechanisms; no StatQuest/3B1B equivalent exists. |
-| [Bahdanau vs Luong Attention — Additive vs Multiplicative](https://www.youtube.com/watch?v=aXStSw-XSms) | SourceCode AI | en | 15:56 | alternative | Additive vs multiplicative scoring; dot/general/concat score functions. | Bahdanau (Additive) Attention; Luong (Multiplicative) Attention; Bahdanau vs Luong Attention | whole video | English alternative from a small channel; description lists dot, general and concat score functions. |
-| [Attention in transformers, step-by-step / Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc&t=269s) | 3Blue1Brown | en | 26:09 | deeper | Query/key dot products forming the attention pattern, then values. | Query, Key and Value (Q, K, V) | **start 4:29**; 4:29 The attention pattern (Q, K); 13:10 Values | Best visual intuition for queries, keys and values; the seq2seq videos above don't use Q/K/V names. |
+Evidence: every EN clip boundary from the English auto-captions (IBM, DataMListic, Krish Naik, Data Science Dojo); the IBM video (fLvJ8VdHLA0) is new and was checked with oEmbed. HI boundaries from CampusX chapter markers, spot-checked against the Hindi auto-captions. Partial claims: the IBM clip shows word tokenization only (no sentence splitting), and the Krish Naik clip shows lowercasing as the only normalization step. "Applications and challenges" rests on IBM's use cases plus its mistranslation and "make" (verb/noun) ambiguity examples.
 
-### Not covered by the videos (block 04)
+## Block 02: Word embeddings and representation learning
 
-Every syllabus item in this block is covered by at least one video above.
+### English path — 3 clips, 19.8 min
 
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Word2Vec, GloVe, FastText- EXPLAINED! | CodeEmporium | [0:00–9:40](https://www.youtube.com/watch?v=9S0-OC4LFNo&t=0s) | 9.7 | Why words need dense vectors, Word2Vec CBOW and skip-gram with window size 2 and one-hot inputs, pros and cons, then GloVe's co-occurrence matrix and probability ratios vs Word2Vec's local window | Introduction to word representations; Word embeddings; Word2Vec: CBOW, Skip-gram, Context window, Negative Sampling; GloVe (Global Vectors for Word Representation); Word2Vec vs GloVe |
+| 2 | Word Embedding and Word2Vec, Clearly Explained!!! | StatQuest with Josh Starmer | [12:25–15:25](https://www.youtube.com/watch?v=viZrOnJclY0&t=745s) | 3.0 | Why Word2Vec training is slow (3M words × 100 dims) and how negative sampling updates only a few output words per step | Word2Vec: CBOW, Skip-gram, Context window, Negative Sampling |
+| 3 | ELMo (Deep contextualized word representations) | Minsuk Heo 허민석 | [1:30–8:40](https://www.youtube.com/watch?v=YZerhaFMPTw&t=90s) | 7.2 | Static embeddings give "present" one vector; ELMo's forward and backward LSTM language models give a vector per context, combined with learned layer weights | Contextual word embeddings; ELMo (Embeddings from Language Models); Static vs contextual embeddings |
 
-## Block 05: Transformer Architecture
+English path covers 8 of 9 topics.
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Transformer Neural Networks, ChatGPT's foundation, Clearly Explained!!!](https://www.youtube.com/watch?v=zxQyTK8quyY) | StatQuest with Josh Starmer | en | 36:15 | primary | Embedding, positional encoding, self-attention, encoder/decoder, encoder-decoder attention, decoding tokens, parallelism. | Introduction to Transformers; Self-Attention Mechanism; Positional Encoding; Transformer Encoder architecture; Residual Connections; Masked Self-Attention; Decoder Block; Cross-Attention; Linear Layer and Softmax; Autoregressive text generation; Limitations of RNN-based architectures | 7:30 Positional encoding; 12:53 Self-attention; 23:37 Encoder and decoder defined; 25:50 Designed for parallel computing; 27:13 Decoder self-attention; 27:59 Encoder-decoder attention; 31:19 Decoding numbers into words; 34:13 Extra stuff (layer norm etc.) | Whole encoder-decoder built one piece at a time with small numbers; the single best end-to-end pass. |
-| [Attention in transformers, step-by-step / Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) | 3Blue1Brown | en | 26:09 | primary | Attention pattern, masking, context size, values, parameter counting, cross-attention, multiple heads, output matrix. | Self-Attention Mechanism; Scaled Dot-Product Attention; Multi-Head Attention; Masked Self-Attention; Cross-Attention | 4:29 The attention pattern; 11:08 Masking; 12:42 Context size; 13:10 Values; 18:21 Cross-attention; 19:19 Multiple heads; 22:16 Output matrix | Most visual explanation of Q/K/V, the attention pattern, masking, multiple heads and cross-attention. |
-| [The matrix math behind transformer neural networks, one step at a time!!!](https://www.youtube.com/watch?v=KphmOJnLAdI) | StatQuest with Josh Starmer | en | 23:42 | deeper | Embedding and position matrices, self-attention matrix math, residuals, masked self-attention, encoder-decoder attention, FC layer, softmax. | Scaled Dot-Product Attention; Masked Self-Attention; Residual Connections; Cross-Attention; Linear Layer and Softmax | 4:28 Self-attention matrices; 12:09 Residual connections; 15:33 Masked self-attention; 20:18 Encoder-decoder attention; 21:31 Fully connected layer; 22:16 SoftMax | Shows softmax(QK^T/sqrt(d_k))V as actual matrices, the form numericals use. |
-| [Scaled Dot Product Attention / Why do we scale Self Attention?](https://www.youtube.com/watch?v=r7mAt0iVqwo&t=300s) | CampusX | hi | 50:41 | alternative | Why scaling is needed and what it does to softmax. | Scaled Dot-Product Attention | start 5:00 | Hindi; the full argument for dividing by sqrt(d_k) (variance of dot products), often asked as theory. |
-| [Positional Encoding in Transformers / Deep Learning / CampusX](https://www.youtube.com/watch?v=GeoQBNNqIbM) | CampusX | hi | 1:13:15 | alternative | Why order info is needed, naive schemes, sine solution, the sinusoidal PE formula, observations. | Positional Encoding; Positional encoding limitations | 1:18 Why positional encoding?; 7:58 A simple solution; 22:17 Sine function as solution; 34:26 Explaining positional encoding | Hindi; builds the sin/cos formula from failed simpler schemes, which is how theory answers are framed. |
-| [Layer Normalization in Transformers / Layer Norm Vs Batch Norm](https://www.youtube.com/watch?v=qti0QPdaelg&t=1376s) | CampusX | hi | 46:56 | primary | Normalization basics, batch norm recap, why not batch norm, how layer norm works in the transformer. | Layer Normalization | **start 22:56**; 22:56 Why not batch norm in transformers; 38:25 How layer normalization works; 43:00 Layer norm in the transformer | Only clear treatment of why transformers use layer norm instead of batch norm. |
-| [Masked Self Attention / Masked Multi-head Attention in Transformer / Transformer Decoder](https://www.youtube.com/watch?v=m6onaKFzF94) | CampusX | hi | 1:00:54 | alternative | Autoregressive models, transformer as autoregressive, parallel-training problem, masking. | Masked Self-Attention; Autoregressive text generation | 5:25 Autoregressive models; 35:25 The problem in parallelizing; 49:47 Answering the problem (mask) | Hindi; explains the training-parallelism problem that the causal mask solves. |
-| [L9: Teacher forcing & masked attention / autoregressive decoding with masking in transformers](https://www.youtube.com/watch?v=UM-YGZi6jRo) | IIT Madras - B.S. Degree Programme | en | 31:21 | primary | Teacher forcing as a training strategy and masked attention in the decoder. | Teacher Forcing; Masked Self-Attention; Autoregressive text generation | whole video | Prof. Mitesh Khapra's lecture; the description states it covers teacher forcing (ground-truth previous token) and masked attention. |
-| [Attention is all you need (Transformer) - Model explanation (including math), Inference and Training](https://www.youtube.com/watch?v=bCz4OMemCcA) | Umar Jamil | en | 58:04 | deeper | RNN problems, encoder, embeddings, PE, single- and multi-head attention, layer norm, decoder, masked MHA, training, inference. | Limitations of RNN-based architectures; Positional Encoding; Multi-Head Attention; Layer Normalization; Masked Self-Attention; Teacher Forcing; Autoregressive text generation | 1:10 RNNs and their problems; 15:04 Positional encoding; 20:08 Single-head self-attention; 28:30 Multi-head attention; 37:55 Layer normalization; 42:24 Masked multi-head attention; 44:59 Training; 52:09 Inference | Full math pass with shapes; training vs inference sections show teacher forcing and step-by-step decoding. |
-| [The KV Cache: Memory Usage in Transformers](https://www.youtube.com/watch?v=80bIUggRJf4) | Efficient NLP | en | 8:33 | primary | Self-attention review, how the KV cache works, memory usage example. | KV Cache; Memory and long-sequence limitations | 1:15 Review of self-attention; 4:07 How the KV cache works; 5:55 Memory usage and example | Eight minutes: how caching keys/values avoids recomputation, plus a memory-size calculation. |
-| [Rotary Positional Embeddings: Combining Absolute and Relative](https://www.youtube.com/watch?v=o29P0Kpobz0) | Efficient NLP | en | 11:17 | primary | Absolute PE and its limits, relative PE, RoPE rotation and matrix form. | Rotary Positional Embeddings (RoPE); Relative Positional Encoding; Positional encoding limitations | 1:22 Absolute positional embeddings; 3:19 Relative positional embeddings; 5:51 Rotary positional embeddings; 7:56 Matrix formulation | Covers absolute -> relative -> rotary in that order, which is the syllabus' Part C story. |
-| [Rotary Positional Encodings / Explained Visually](https://www.youtube.com/watch?v=a17DlNxkv2k) | Vizuara | en | 34:38 | alternative | RoPE explained visually as used by modern LLMs. | Rotary Positional Embeddings (RoPE) | whole video | Longer, slower visual RoPE explanation if the 11-minute one goes too fast. |
-| [How Attention Got So Efficient [GQA/MLA/DSA]](https://www.youtube.com/watch?v=Y-o545eYjXM) | Jia-Bin Huang | en | 29:02 | deeper | Attention in matrix form, KV caching, MQA, GQA, MLA, DeepSeek sparse attention. | Efficient Attention; KV Cache | 4:26 Attention (matrix form); 7:07 Key-value caching; 9:42 Multi-query attention; 11:03 Grouped-query attention; 22:18 DeepSeek sparse attention | Only well-made visual on efficient attention; watch the first 14 minutes (KV cache, MQA, GQA). DSA at 22:18 is one modern sparse-attention example. |
+### Hindi path — 3 clips, 45.9 min
 
-### Not covered by the videos (block 05)
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Text Representation \| NLP Lecture 4 \| Bag of Words \| Tf-Idf \| N-grams, Bi-grams and Uni-grams | CampusX | [18:00–33:25](https://www.youtube.com/watch?v=vo6gQz5lYRI&t=1080s) | 15.4 | One-hot encoding of words and its problems: sparse, huge, no similarity, out-of-vocabulary words | One-hot encoding and its limitations |
+| 2 | Introduction to Word Embedding \| Static vs Dynamic Embedding \| Deep Learning | Gate Smashers | [0:40–9:15](https://www.youtube.com/watch?v=95eQCwQpS4k&t=40s) | 8.6 | Word embeddings as vectors, then static vs contextual embeddings with the "bank" example | Introduction to word representations; Word embeddings; Contextual word embeddings; Static vs contextual embeddings |
+| 3 | Word2vec Complete Tutorial \| CBOW and Skip-gram \| Game of Thrones Word2vec | CampusX | [34:30–56:25](https://www.youtube.com/watch?v=DDfLc5AHoJI&t=2070s) | 21.9 | Word2Vec architectures: CBOW and skip-gram, built with a sliding window | Word2Vec: CBOW, Skip-gram, Context window, Negative Sampling |
 
-- **Feed-Forward Neural Network** *(uncertain)*: Each transformer block has a position-wise feed-forward network applied to every token separately: FFN(x) = max(0, xW1 + b1)W2 + b2. In the original paper the inner layer is 4 times wider (d_model 512, d_ff 2048). Attention mixes information across tokens; the FFN transforms each token's vector on its own.
-- **Encoder Block** *(uncertain)*: One encoder block is: multi-head self-attention, then Add & Norm (residual plus layer norm), then the feed-forward network, then Add & Norm again. The original Transformer stacks 6 such blocks. Input and output of every block have the same shape (sequence length x d_model), so blocks can be stacked.
-- **Computational complexity of Self-Attention**: Self-attention compares every token with every other token, so the score matrix QK^T is n x n for a sequence of n tokens. Time and memory therefore grow as O(n^2 * d). Doubling the sequence length makes attention four times as expensive, which is the main reason long inputs are costly.
-- **Autoregressive generation limitations**: A decoder generates one token at a time, and each new token needs a full forward pass, so generation cannot be parallelised across output positions. Errors made early are fed back as input and can compound (exposure bias, the training/inference mismatch caused by teacher forcing). The KV cache reduces repeated work but not the sequential nature.
-- **Sparse and Local Attention**: Sparse attention lets each token attend to only a chosen subset of positions instead of all n. Local (sliding-window) attention restricts each token to the w nearest tokens, giving O(n*w) cost instead of O(n^2). Models such as Longformer and BigBird combine local windows with a few global tokens so information can still travel across the whole sequence.
+Hindi path covers 6 of 9 topics.
+
+### More videos
+
+- [Introduction to NLP | GloVe Model Explained](https://www.youtube.com/watch?v=Fn_U2OG1uqI) — Normalized Nerd, en, deeper: GloVe (Global Vectors for Word Representation); Word2Vec vs GloVe
+
+### Not covered by the English path
+
+- **One-hot encoding and its limitations**: One-hot encoding gives each vocabulary word a vector of length |V| with a single 1 (for example cat = [1,0,0], dog = [0,1,0]). Its limits: vectors are huge and sparse, every pair of words is equally far apart (dot product 0, so no similarity), and a word not in the vocabulary cannot be represented. The English Word2Vec clip uses one-hot vectors as the network input but does not discuss these limits.
+
+Coverage: 8 of 9 topics (EN).
+
+Evidence: EN boundaries from English auto-captions. CodeEmporium names the window size (2) and one-hot inputs but not the limits of one-hot; it does not cover the GloVe weighting function f(X_ij) (see Normalized Nerd 14:27–19:55 under More videos). HI boundaries from CampusX chapter markers and the Gate Smashers Hindi captions. No Hindi GloVe or ELMo clip was found.
+
+## Block 03: RNN, LSTM and sequence modelling
+
+### English path — 5 clips, 42.0 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Recurrent Neural Networks (RNNs), Clearly Explained!!! | StatQuest with Josh Starmer | [1:55–11:15](https://www.youtube.com/watch?v=AsNTP8Kwu80&t=115s) | 9.3 | Why sequential data of different lengths needs a new network; the RNN feedback loop, unrolling it, and running inputs through with shared weights | Introduction to sequence modelling; Recurrent Neural Networks (RNN); Forward propagation in RNN |
+| 2 | Tutorial 31- Back Propagation In Recurrent Neural Network | Krish Naik | [2:15–7:00](https://www.youtube.com/watch?v=6EXP2-d_xQA&t=135s) | 4.8 | Backpropagation through time: the chain rule from the loss back through each unrolled time step to update the shared weights | Backpropagation Through Time (BPTT) |
+| 3 | Recurrent Neural Networks (RNNs), Clearly Explained!!! | StatQuest with Josh Starmer | [11:15–15:55](https://www.youtube.com/watch?v=AsNTP8Kwu80&t=675s) | 4.7 | Why gradients explode (w = 2, 2^50) or vanish (w = 0.5, 0.5^50) as the network is unrolled | Vanishing and exploding gradient problems |
+| 4 | Long Short-Term Memory (LSTM), Clearly Explained | StatQuest with Josh Starmer | [2:35–14:25](https://www.youtube.com/watch?v=YCzL96nL7j0&t=155s) | 11.8 | LSTM keeps separate long-term (cell state) and short-term paths; stage by stage: forget gate, input gate, output gate, with sigmoid and tanh | Long Short-Term Memory (LSTM); LSTM architecture and gates: Forget gate, Input gate, Cell state, Output gate; RNN vs LSTM |
+| 5 | Sequence-to-Sequence (seq2seq) Encoder-Decoder Neural Networks, Clearly Explained!!! | StatQuest with Josh Starmer | [1:30–12:55](https://www.youtube.com/watch?v=L8HKweZIOmg&t=90s) | 11.4 | Seq2seq with an LSTM encoder and decoder: variable-length input and output, the final cell and hidden states as the context vector, decoding until <EOS> | Sequence-to-sequence (Encoder–Decoder) architecture |
+
+English path covers 9 of 10 topics.
+
+### Hindi path — 5 clips, 86.4 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Recurrent Neural Network \| Forward Propagation \| Architecture | CampusX | [0:40–22:50](https://www.youtube.com/watch?v=BjWqCcbusMM&t=40s) | 22.2 | Why RNNs, how sequence data is shaped, and how an RNN processes it step by step | Introduction to sequence modelling; Recurrent Neural Networks (RNN) |
+| 2 | Recurrent Neural Network \| Forward Propagation \| Architecture | CampusX | [25:10–37:00](https://www.youtube.com/watch?v=BjWqCcbusMM&t=1510s) | 11.8 | RNN forward propagation with weight shapes | Forward propagation in RNN |
+| 3 | How Backpropagation works in RNN \| Backpropagation Through Time | CampusX | [1:55–33:30](https://www.youtube.com/watch?v=OvCz1acvt-k&t=115s) | 31.6 | Backpropagation through time derived with the chain rule | Backpropagation Through Time (BPTT) |
+| 4 | Introduction to LSTM (Long Short-Term Memory) \| Deep Learning | Gate Smashers | [0:40–12:10](https://www.youtube.com/watch?v=FQGxPb0Tmx4&t=40s) | 11.5 | LSTM vs RNN: cell state (long-term) and hidden state (short-term), forget, input and output gates | Long Short-Term Memory (LSTM); LSTM architecture and gates: Forget gate, Input gate, Cell state, Output gate; RNN vs LSTM |
+| 5 | Encoder Decoder \| Sequence-to-Sequence Architecture \| Deep Learning \| CampusX | CampusX | [10:05–19:25](https://www.youtube.com/watch?v=KiL74WsgxoA&t=605s) | 9.3 | Encoder, context vector and decoder: high-level overview and what is inside each block | Sequence-to-sequence (Encoder–Decoder) architecture |
+
+Hindi path covers 8 of 10 topics.
+
+### More videos
+
+- [Tutorial 34- LSTM Recurrent Neural Network In Depth Intuition](https://www.youtube.com/watch?v=rdkIOM78ZPk) — Krish Naik, en, alternative: Long Short-Term Memory (LSTM); LSTM architecture and gates: Forget gate, Input gate, Cell state, Output gate
+- [LSTM Architecture | Part 2 | The How? | CampusX](https://www.youtube.com/watch?v=Akv3poqqwI4) — CampusX, hi, deeper: Long Short-Term Memory (LSTM); LSTM architecture and gates: Forget gate, Input gate, Cell state, Output gate
+
+### Not covered by the English path
+
+- **Context vector and information bottleneck**: The encoder squeezes the whole input sentence into one fixed-size context vector (its final hidden and cell states), and the decoder sees only that vector. For long sentences this single vector cannot hold everything, so early words are forgotten and translation quality drops as length grows: this is the information bottleneck. Attention (block 04) removes it by letting the decoder look at every encoder hidden state. The seq2seq clip names the context vector but does not discuss the bottleneck.
+
+Coverage: 9 of 10 topics (EN).
+
+Evidence: EN boundaries from English auto-captions. The StatQuest RNN video is split into two clips so that BPTT comes before vanishing/exploding gradients. HI boundaries from CampusX chapter markers and Hindi captions; the Gate Smashers LSTM video (FQGxPb0Tmx4) and CampusX LSTM Part 2 (Akv3poqqwI4) are new and were checked with oEmbed. The CampusX BPTT video does not discuss vanishing gradients, so the HI path leaves that topic to the EN clip.
+
+## Block 04: Attention mechanism
+
+### English path — 4 clips, 18.7 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Attention for Neural Networks, Clearly Explained!!! | StatQuest with Josh Starmer | [1:45–14:20](https://www.youtube.com/watch?v=PSs6nxngL6k&t=105s) | 12.6 | Why a single context vector forgets early words, then attention step by step: dot-product scores, softmax weights, weighted sum, next word | Limitations of the traditional Encoder–Decoder architecture; Introduction to Attention Mechanism; Alignment scores; Attention weights and Softmax; Context vector calculation; Attention-based Encoder–Decoder architecture |
+| 2 | Bahdanau vs Luong Attention — Additive vs Multiplicative | SourceCode AI | [0:00–3:05](https://www.youtube.com/watch?v=aXStSw-XSms&t=0s) | 3.1 | Bahdanau (additive) score vs Luong dot, general and concat scores, and the architecture differences | Bahdanau (Additive) Attention; Luong (Multiplicative) Attention |
+| 3 | Bahdanau vs Luong Attention — Additive vs Multiplicative | SourceCode AI | [9:10–10:00](https://www.youtube.com/watch?v=aXStSw-XSms&t=550s) | 0.8 | The key difference: Luong scores with the current decoder state, Bahdanau with the previous one | Bahdanau vs Luong Attention |
+| 4 | Attention is all you need (Transformer) - Model explanation (including math), Inference and Training | Umar Jamil | [35:40–37:50](https://www.youtube.com/watch?v=bCz4OMemCcA&t=2140s) | 2.2 | Why they are called query, key and value: a dictionary-lookup analogy | Query, Key and Value (Q, K, V) |
+
+Coverage (en): 10 of 10 topics.
+
+### Hindi path — 2 clips, 78.3 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Attention Mechanism in 1 video \| Seq2Seq Networks \| Encoder Decoder Architecture | CampusX | [0:55–40:55](https://www.youtube.com/watch?v=rj5V6q6-XUM&t=55s) | 40.0 | Hindi: why encoder–decoder needs attention, alignment scores alpha, context vector c_i, the attention encoder–decoder | Limitations of the traditional Encoder–Decoder architecture; Introduction to Attention Mechanism; Alignment scores; Context vector calculation; Attention-based Encoder–Decoder architecture |
+| 2 | Bahdanau Attention Vs Luong Attention | CampusX | [14:00–52:20](https://www.youtube.com/watch?v=0hZT4_fHfNQ&t=840s) | 38.3 | Hindi: Bahdanau attention (neural-network score, softmax weights), then Luong attention and the differences | Attention weights and Softmax; Bahdanau (Additive) Attention; Luong (Multiplicative) Attention; Bahdanau vs Luong Attention |
+
+Coverage (hi): 9 of 10 topics.
+
+### More videos
+
+- [Attention in transformers, step-by-step | Deep Learning Chapter 6](https://www.youtube.com/watch?v=eMlx5fFNoYc) — 3Blue1Brown, en, 26:09, deeper, start 4:29. Covers: Query, Key and Value (Q, K, V); Alignment scores; Attention weights and Softmax.
+
+### Not covered by the English path
+
+Every topic in this block is covered by the English path.
+
+Evidence: English boundaries and covers from auto-captions (StatQuest, SourceCode AI, Umar Jamil). Hindi boundaries from YouTube chapters (CampusX), with covers checked against Hindi auto-captions (softmax is named only in the Bahdanau/Luong video, so it is credited there). The Hindi path does not cover Q, K, V; the Umar Jamil clip in the English path does.
+
+## Block 05: Transformer architecture
+
+### English path — 10 clips, 68.2 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Attention is all you need (Transformer) - Model explanation (including math), Inference and Training | Umar Jamil | [2:25–8:50](https://www.youtube.com/watch?v=bCz4OMemCcA&t=145s) | 6.4 | Why RNNs fall short (slow sequential loop, vanishing gradients, forgetting early tokens) and the transformer's encoder–decoder layout | Limitations of RNN-based architectures; Introduction to Transformers |
+| 2 | Transformer Neural Networks, ChatGPT's foundation, Clearly Explained!!! | StatQuest with Josh Starmer | [7:20–33:20](https://www.youtube.com/watch?v=zxQyTK8quyY&t=440s) | 26.0 | The whole transformer on one tiny translation: positional encoding, self-attention with Q/K/V, residual connections, the encoder, then decoder self-attention, encoder–decoder (cross) attention, the final linear layer + softmax, and decoding token by token | Positional Encoding; Self-Attention Mechanism; Residual Connections; Transformer Encoder architecture; Decoder Block; Cross-Attention; Linear Layer and Softmax; Autoregressive text generation |
+| 3 | Attention in transformers, step-by-step \| Deep Learning Chapter 6 | 3Blue1Brown | [10:15–13:05](https://www.youtube.com/watch?v=eMlx5fFNoYc&t=615s) | 2.8 | The paper's formula softmax(QK^T/sqrt(d_k))V, causal masking with -infinity, and why the attention grid grows with the square of context size | Scaled Dot-Product Attention; Masked Self-Attention; Computational complexity of Self-Attention |
+| 4 | Attention in transformers, step-by-step \| Deep Learning Chapter 6 | 3Blue1Brown | [20:30–22:15](https://www.youtube.com/watch?v=eMlx5fFNoYc&t=1230s) | 1.8 | Multi-head attention: many heads in parallel, each with its own Q, K, V maps, outputs summed | Multi-Head Attention |
+| 5 | Attention is all you need (Transformer) - Model explanation (including math), Inference and Training | Umar Jamil | [37:45–40:15](https://www.youtube.com/watch?v=bCz4OMemCcA&t=2265s) | 2.5 | Add & Norm: layer normalization formula with learnable gamma and beta, and layer norm vs batch norm | Layer Normalization |
+| 6 | Encoder Architecture in Transformers \| Step by Step Guide | Learn With Jay | [13:15–22:30](https://www.youtube.com/watch?v=BIMV3Av5CRU&t=795s) | 9.2 | Why the feed-forward network is needed (non-linearity), its 512→2048→512 shape, and how attention + add & norm + FFN form one encoder block stacked six times | Feed-Forward Neural Network; Encoder Block |
+| 7 | L9: Teacher forcing & masked attention \| autoregressive decoding with masking in transformers | IIT Madras - B.S. Degree Programme | [7:55–11:35](https://www.youtube.com/watch?v=UM-YGZi6jRo&t=475s) | 3.7 | Teacher forcing: during training feed the correct previous word, not the model's own guess | Teacher Forcing |
+| 8 | The KV Cache: Memory Usage in Transformers | Efficient NLP | [2:20–8:05](https://www.youtube.com/watch?v=80bIUggRJf4&t=140s) | 5.8 | Token-by-token generation recomputes keys and values; the KV cache stores them, and its memory grows with sequence length | Autoregressive generation limitations; KV Cache; Memory and long-sequence limitations |
+| 9 | How Attention Got So Efficient [GQA/MLA/DSA] | Jia-Bin Huang | [9:40–12:15](https://www.youtube.com/watch?v=Y-o545eYjXM&t=580s) | 2.6 | Shrinking the KV cache: multi-query and grouped-query attention share keys and values across heads | Efficient Attention |
+| 10 | Rotary Positional Embeddings: Combining Absolute and Relative | Efficient NLP | [1:20–8:50](https://www.youtube.com/watch?v=o29P0Kpobz0&t=80s) | 7.5 | Absolute positional embeddings and their limits, relative positions (T5 bias), and RoPE rotating Q and K by m·theta | Positional encoding limitations; Relative Positional Encoding; Rotary Positional Embeddings (RoPE) |
+
+Coverage (en): 25 of 26 topics.
+
+### Hindi path — 11 clips, 163.8 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | What is Self Attention \| Transformers Part 2 \| CampusX | CampusX | [1:50–11:45](https://www.youtube.com/watch?v=XnGGmvpDLA0&t=110s) | 9.9 | Hindi: what self-attention is, turning static embeddings into contextual ones | Self-Attention Mechanism |
+| 2 | Scaled Dot Product Attention \| Why do we scale Self Attention? | CampusX | [5:00–7:25](https://www.youtube.com/watch?v=r7mAt0iVqwo&t=300s) | 2.4 | Hindi: why the dot products need scaling | Scaled Dot-Product Attention |
+| 3 | Scaled Dot Product Attention \| Why do we scale Self Attention? | CampusX | [42:30–49:50](https://www.youtube.com/watch?v=r7mAt0iVqwo&t=2550s) | 7.3 | Hindi: summary — divide by sqrt(d_k) to keep the variance stable before softmax | (continues the previous clip) |
+| 4 | Positional Encoding in Transformers \| Deep Learning \| CampusX | CampusX | [34:25–55:25](https://www.youtube.com/watch?v=GeoQBNNqIbM&t=2065s) | 21.0 | Hindi: the sine–cosine positional encoding explained | Positional Encoding |
+| 5 | What is Multi-head Attention in Transformers \| Multi-head Attention v Self Attention \| Deep Learning | CampusX | [11:20–27:40](https://www.youtube.com/watch?v=bX2QwpjsmuA&t=680s) | 16.3 | Hindi: how multi-head attention works and is applied | Multi-Head Attention |
+| 6 | Transformer Architecture \| Part 1 Encoder Architecture \| CampusX | CampusX | [13:00–41:40](https://www.youtube.com/watch?v=Vs87qcdm8l0&t=780s) | 28.7 | Hindi: the encoder step by step — input block, multi-head attention, residual add & norm, feed-forward network, stacked encoder blocks | Transformer Encoder architecture; Residual Connections; Feed-Forward Neural Network; Encoder Block |
+| 7 | Layer Normalization in Transformers \| Layer Norm Vs Batch Norm | CampusX | [38:25–46:55](https://www.youtube.com/watch?v=qti0QPdaelg&t=2305s) | 8.5 | Hindi: how layer normalization works and where it sits in the transformer | Layer Normalization |
+| 8 | Masked Self Attention \| Masked Multi-head Attention in Transformer \| Transformer Decoder | CampusX | [17:55–1:00:15](https://www.youtube.com/watch?v=m6onaKFzF94&t=1075s) | 42.3 | Hindi: the transformer decoder as an autoregressive model, teacher forcing during training, and the causal mask that lets training run in parallel | Autoregressive text generation; Teacher Forcing; Masked Self-Attention |
+| 9 | Transformer Decoder Architecture \| Deep Learning \| CampusX | CampusX | [2:20–10:10](https://www.youtube.com/watch?v=DI2_hrAulYo&t=140s) | 7.8 | Hindi: simplified view of the decoder block — masked attention, cross-attention, feed-forward, add & norm | Decoder Block |
+| 10 | Cross Attention in Transformers \| 100 Days Of Deep Learning \| CampusX | CampusX | [3:10–12:45](https://www.youtube.com/watch?v=smOnJtCevoU&t=190s) | 9.6 | Hindi: what cross-attention is and how queries from the decoder meet keys and values from the encoder | Cross-Attention |
+| 11 | Transformer Decoder Architecture \| Deep Learning \| CampusX | CampusX | [37:55–47:50](https://www.youtube.com/watch?v=DI2_hrAulYo&t=2275s) | 9.9 | Hindi: the output block — final linear layer and softmax over the vocabulary | Linear Layer and Softmax |
+
+Coverage (hi): 15 of 26 topics.
+
+### More videos
+
+- [How might LLMs store facts | Deep Learning Chapter 7](https://www.youtube.com/watch?v=9-Jl0dxWQs8) — 3Blue1Brown, en, 22:42, alternative, start 6:07. Covers: Feed-Forward Neural Network.
+- [The matrix math behind transformer neural networks, one step at a time!!!](https://www.youtube.com/watch?v=KphmOJnLAdI) — StatQuest with Josh Starmer, en, 23:42, deeper. Covers: Self-Attention Mechanism; Scaled Dot-Product Attention; Residual Connections; Masked Self-Attention; Cross-Attention; Linear Layer and Softmax.
+- [Rotary Positional Encodings | Explained Visually](https://www.youtube.com/watch?v=a17DlNxkv2k) — Vizuara, en, 34:38, alternative. Covers: Rotary Positional Embeddings (RoPE).
+- [Introduction to Transformers | Transformers Part 1](https://www.youtube.com/watch?v=BjRVS2wTtcA) — CampusX, hi, 1:00:04, deeper. Covers: Introduction to Transformers; Limitations of RNN-based architectures.
+
+### Not covered by the English path
+
+- **Sparse and Local Attention**: Sparse attention lets each token attend to only a chosen subset of positions instead of all n, cutting the n² cost. Local (sliding-window) attention is the simplest case: each token attends only to its w nearest neighbours, so the cost becomes O(n·w); Longformer and BigBird mix local windows with a few global tokens. DeepSeek Sparse Attention (Jia-Bin Huang's video, 22:18–23:57) is a learned variant that picks the top-k most relevant earlier tokens.
+
+Evidence: every English boundary and cover was read from auto-captions. New ids (Learn With Jay BIMV3Av5CRU, 3Blue1Brown 9-Jl0dxWQs8, and the CampusX XnGGmvpDLA0, bX2QwpjsmuA, Vs87qcdm8l0, DI2_hrAulYo, smOnJtCevoU, BjRVS2wTtcA) were verified with oEmbed on 2026-12-07. Hindi boundaries are CampusX chapter marks, except the DI2 output-block clip and the r7mA clips, which were cut from Hindi captions. Covers were confirmed by keyword checks in the Hindi captions. The Hindi path covers the Part A/B core (15 topics) and is long, at 2.7 h. For Part C (limitations, RoPE, KV cache, efficient attention), use the English clips 8–10. The English StatQuest clip names multi-head attention but does not teach it; the 3Blue1Brown clip does. The masking in this path is taught by 3Blue1Brown in its GPT setting; the IIT Madras teacher-forcing clip also motivates it.
 
 ## Block 06: BERT
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Encoder-Only Transformers (like BERT) for RAG, Clearly Explained!!!](https://www.youtube.com/watch?v=GDN649X_acE) | StatQuest with Josh Starmer | en | 18:51 | primary | Word embedding, positional encoding, attention in an encoder-only model, applications, RAG use. | Introduction to BERT; Encoder-only Transformer architecture; Bidirectional Self-Attention; Position Embeddings | 3:30 Word embedding; 11:15 Positional encoding; 12:39 Attention; 15:17 Applications; 16:19 RAG | Simplest explanation of what an encoder-only model is and what it is used for. |
-| [BERT Neural Network - EXPLAINED!](https://www.youtube.com/watch?v=xI0HHN5XKDo) | CodeEmporium | en | 11:36 | primary | BERT architecture, pretraining and fine-tuning overview. | Introduction to BERT; BERT pretraining; BERT fine-tuning | whole video | Classic 11-minute BERT overview. No chapter list; only pretraining/fine-tuning claimed here. |
-| [BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token](https://www.youtube.com/watch?v=90mGPxR2GgY&t=1748s) | Umar Jamil | en | 54:51 | deeper | LM basics, encoder recap, BERT vs GPT, left/right context, MLM, [CLS], fine-tuning, classification, QA. | Masked Language Modelling (MLM); Special tokens: [CLS], [SEP], [MASK] and [PAD]; BERT pretraining; BERT fine-tuning; Text Classification; Question Answering; Applications of BERT:; BERT vs Transformer vs GPT; Bidirectional Self-Attention | **start 29:08**; 29:08 BERT overview; 32:08 BERT vs GPT/LLaMA; 34:25 Left and right context; 37:05 Masked language model; 45:01 [CLS] token; 48:26 Fine-tuning; 49:00 Text classification; 50:50 Question answering | Chapters jump straight to MLM, the [CLS] token, fine-tuning for classification and QA, and BERT vs GPT. |
+### English path — 3 clips, 16.3 min
 
-### Not covered by the videos (block 06)
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | BERT Neural Network - EXPLAINED! | CodeEmporium | [2:00–9:45](https://www.youtube.com/watch?v=xI0HHN5XKDo&t=120s) | 7.8 | BERT = stacked encoders; MLM and NSP pretraining; fine-tuning; token + segment + position input | Introduction to BERT; Masked Language Modelling (MLM); Next Sentence Prediction (NSP); BERT pretraining; BERT fine-tuning; Applications of BERT; BERT input representation |
+| 2 | BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token | Umar Jamil | [29:15–34:45](https://www.youtube.com/watch?v=90mGPxR2GgY&t=1755s) | 5.5 | BERT-base sizes, learned positions capped at 512, WordPiece, BERT vs GPT, left + right context | Encoder-only Transformer architecture; WordPiece Tokenization; BERT limitations; BERT vs Transformer vs GPT; Bidirectional Self-Attention |
+| 3 | BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token | Umar Jamil | [42:00–45:05](https://www.youtube.com/watch?v=90mGPxR2GgY&t=2520s) | 3.1 | Packing a sentence pair: [CLS] A [SEP] B [SEP], segment embeddings, NSP head on [CLS] | Special tokens: [CLS], [SEP], [MASK] and [PAD] |
 
-- **BERT input representation:**: BERT builds each input vector by adding three embeddings: token, segment and position. Token embeddings come from the WordPiece vocabulary; segment embeddings mark sentence A vs sentence B; position embeddings are learned (not sinusoidal), up to 512 positions. The three vectors are summed element-wise.
-- **Token Embeddings**: A learned vector for each WordPiece token in BERT's roughly 30,000-token vocabulary (768 dimensions in BERT-base). It is looked up by token id and is the first of the three embeddings summed to form the input.
-- **Segment Embeddings**: A learned vector E_A or E_B added to every token to say which sentence it belongs to. This lets BERT handle sentence pairs (for NSP, QA, similarity). Single-sentence inputs use only E_A.
-- **WordPiece Tokenization**: WordPiece splits rare words into known subword units, marking continuation pieces with ##, for example 'playing' to 'play', '##ing'. It builds its vocabulary like BPE but chooses merges that most increase the training-data likelihood. This avoids out-of-vocabulary words with a fixed vocabulary of about 30k.
-- **Next Sentence Prediction (NSP)** *(uncertain)*: NSP is BERT's second pretraining task: given sentences A and B, predict whether B really follows A (IsNext) or is a random sentence (NotNext), with a 50/50 split. The prediction is made from the final [CLS] vector. Later work (RoBERTa) found NSP adds little and dropped it.
-- **Sentiment Analysis**: Sentiment analysis is text classification with labels such as positive, negative or neutral. With BERT, the final [CLS] vector is passed to a small classification layer (softmax over labels) and the whole model is fine-tuned on labelled examples.
-- **Named Entity Recognition (NER)**: NER labels each token with an entity type (person, location, organisation, or O for none), often using B-/I- tags. With BERT, every token's final vector goes through a classifier, so it is a token-level task, unlike sentence classification which uses only [CLS].
-- **Sentence Similarity**: To score how similar two sentences are, BERT can take them as a pair ([CLS] A [SEP] B [SEP]) and regress a score from [CLS] (a cross-encoder). Alternatively, each sentence is embedded separately and compared with cosine similarity, as Sentence-BERT does (a bi-encoder, faster for search).
-- **BERT limitations**: BERT is encoder-only, so it cannot generate text autoregressively. Its input is capped at 512 tokens, and attention cost grows as O(n^2). The [MASK] token appears in pretraining but never in fine-tuning (a mismatch), and only about 15% of tokens give a training signal per pass.
+### More videos
+
+- [Encoder-Only Transformers (like BERT) for RAG, Clearly Explained!!!](https://www.youtube.com/watch?v=GDN649X_acE) — StatQuest with Josh Starmer, en, 18:51, alternative. Covers: Introduction to BERT; Encoder-only Transformer architecture; Bidirectional Self-Attention; Applications of BERT.
+
+### Not covered by the English path
+
+Every syllabus topic in this block is covered by an English clip.
+
+Coverage: 13 of 13 topics (EN).
+
+Evidence: CodeEmporium and Umar Jamil auto-captions. The English path names [MASK], [CLS] and [SEP] but never shows [PAD]. WordPiece gets a one-sentence definition (subword pieces, ~30k vocabulary) inside clip 2, not a worked split. No CampusX or Krish Naik Hindi BERT video was found (one YouTube search), so there is no Hindi path.
 
 ## Block 07: GPT
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Decoder-Only Transformers, ChatGPTs specific Transformer, Clearly Explained!!!](https://www.youtube.com/watch?v=bQ5BoolX9Ag) | StatQuest with Josh Starmer | en | 36:44 | primary | Embedding, position encoding, masked self-attention, residuals, generating the prompt and output, vs normal transformers. | Introduction to GPT; Decoder-only Transformer architecture; Autoregressive Language Modelling; Next-Token Prediction; Causal Masked Self-Attention; GPT input representation | 1:34 Word embedding; 7:26 Position encoding; 10:10 Masked self-attention; 22:35 Residual connections; 23:00 Generating the next word; 27:20 Generating the output; 32:14 Normal vs decoder-only transformers | GPT's exact architecture with small numbers; masked self-attention and token-by-token generation. |
-| [Transformers, the tech behind LLMs / Deep Learning Chapter 5](https://www.youtube.com/watch?v=wjZofJX0v4M) | 3Blue1Brown | en | 27:14 | primary | Predict/sample/repeat loop, inside a transformer, word embeddings, unembedding, softmax with temperature. | Next-Token Prediction; Temperature Sampling; GPT input representation | 0:00 Predict, sample, repeat; 3:03 Inside a transformer; 12:27 Word embeddings; 20:22 Unembedding; 22:22 Softmax with temperature | Best visual of predict-sample-repeat, embeddings, unembedding and softmax with temperature. |
-| [LLM Prompt Engineering with Random Sampling: Temperature, Top-k, Top-p](https://www.youtube.com/watch?v=-BBulGM6xF0) | DataMListic | en | 8:11 | primary | Greedy decoding, random sampling, temperature, top-k, top-p, pros and cons. | Text generation strategies:; Greedy Decoding; Temperature Sampling; Top-k Sampling; Top-p (Nucleus) Sampling | 0:37 Greedy decoding; 1:05 Random sampling; 1:50 Temperature; 3:55 Top-k; 4:27 Top-p; 5:10 Pros and cons | Eight minutes, one chapter per decoding strategy in syllabus order. |
-| [What is perplexity?](https://www.youtube.com/watch?v=NURcDHhYe98) | Hugging Face | en | 2:13 | primary | Perplexity as the exponential of the average negative log-likelihood (cross-entropy). | Perplexity | whole video | Two-minute definition of perplexity from the Hugging Face course. |
-| [The KV Cache: Memory Usage in Transformers](https://www.youtube.com/watch?v=80bIUggRJf4&t=247s) | Efficient NLP | en | 8:33 | primary | How caching past keys/values speeds token-by-token generation, and its memory cost. | KV Cache and efficient generation | start 4:07 | Same KV-cache video as block 05; it is the efficient-generation item here. |
-| [Large Language Models explained briefly](https://www.youtube.com/watch?v=LPZh9BOjkQs) | 3Blue1Brown | en | 7:58 | alternative | LLMs as next-word predictors, pretraining, RLHF, transformers in brief. | Introduction to GPT; Training vs Inference | whole video | Eight-minute gentle overview of pretraining, then chatbot fine-tuning and generation. |
-| [Let's build GPT: from scratch, in code, spelled out.](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=1331s) | Andrej Karpathy | en | 1:56:20 | deeper | Bigram LM and loss, self-attention from scratch with masking, multi-head, FFN, residuals, layer norm, pretraining vs fine-tuning. | GPT training objective; Softmax and Cross-Entropy Loss; Causal Masked Self-Attention; Training vs Inference | **start 22:11**; 22:11 Bigram LM, loss, generation; 1:02:00 Self-attention (the crux); 1:16:56 Scaled attention: why sqrt(head_size); 1:48:53 Pretraining vs fine-tuning, RLHF | Use the bigram-loss chapter for cross-entropy and the self-attention crux for causal masking. |
+### English path — 6 clips, 22.0 min
 
-### Not covered by the videos (block 07)
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Transformers, the tech behind LLMs | Deep Learning Chapter 5 | 3Blue1Brown | [0:00–6:35](https://www.youtube.com/watch?v=wjZofJX0v4M&t=0s) | 6.6 | What GPT stands for, predict-sample-repeat generation, data flow: tokens to vectors, attention, MLP, final distribution | Introduction to GPT; Next-Token Prediction; Autoregressive Language Modelling; GPT input representation |
+| 2 | Decoder-Only Transformers, ChatGPTs specific Transformer, Clearly Explained!!! | StatQuest with Josh Starmer | [32:15–35:55](https://www.youtube.com/watch?v=bQ5BoolX9Ag&t=1935s) | 3.7 | Decoder-only vs encoder-decoder transformer; masked self-attention on prompt and output; parallel training vs step-by-step inference | Decoder-only Transformer architecture; Training vs Inference |
+| 3 | Attention in transformers, step-by-step | Deep Learning Chapter 6 | 3Blue1Brown | [11:05–12:45](https://www.youtube.com/watch?v=eMlx5fFNoYc&t=665s) | 1.7 | Train on every next token at once; mask future tokens with minus infinity before softmax | Causal Masked Self-Attention; GPT training objective |
+| 4 | What is perplexity? | Hugging Face | [0:05–2:10](https://www.youtube.com/watch?v=NURcDHhYe98&t=5s) | 2.1 | Likelihood, cross-entropy as the LM loss, perplexity = exp(cross-entropy) | Softmax and Cross-Entropy Loss; Perplexity |
+| 5 | LLM Prompt Engineering with Random Sampling: Temperature, Top-k, Top-p | DataMListic | [0:35–5:10](https://www.youtube.com/watch?v=-BBulGM6xF0&t=35s) | 4.6 | Greedy decoding, temperature-scaled softmax, top-k, top-p (nucleus) with a worked example | Text generation strategies: Greedy Decoding, Temperature Sampling, Top-k Sampling, Top-p (Nucleus) Sampling |
+| 6 | The KV Cache: Memory Usage in Transformers | Efficient NLP | [2:35–6:00](https://www.youtube.com/watch?v=80bIUggRJf4&t=155s) | 3.4 | Why decoding recomputes K and V; caching them so each new token costs constant work | KV Cache and efficient generation |
+
+### More videos
+
+- [Large Language Models explained briefly](https://www.youtube.com/watch?v=LPZh9BOjkQs) — 3Blue1Brown, en, 7:58, alternative. Covers: Introduction to GPT; Next-Token Prediction; GPT training objective.
+- [Let's build GPT: from scratch, in code, spelled out.](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=1331s) — Andrej Karpathy, en, 116:20, deeper. Covers: GPT training objective; Softmax and Cross-Entropy Loss; Causal Masked Self-Attention; Training vs Inference.
+
+### Not covered by the English path
 
 - **Evolution of GPT models**: GPT-1 (2018, 117M parameters) showed generative pretraining plus fine-tuning works. GPT-2 (2019, 1.5B) showed zero-shot task ability from scale. GPT-3 (2020, 175B) introduced few-shot in-context learning. InstructGPT/ChatGPT (2022) added SFT and RLHF to follow instructions, and GPT-4 (2023) added multimodal input and stronger reasoning.
 
-## Block 08: GPT Fine-Tuning: SFT, LoRA and QLoRA
+Coverage: 12 of 13 topics (EN).
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [LoRA & QLoRA Fine-tuning Explained In-Depth](https://www.youtube.com/watch?v=t1caDsMzWBk) | Mark Hennings | en | 14:39 | primary | Why PEFT, full fine-tuning, LoRA, choosing rank, QLoRA, alpha and dropout hyperparameters. | Full Fine-Tuning; Parameter-Efficient Fine-Tuning (PEFT); Low-Rank Adaptation (LoRA); LoRA parameter-efficient training; Quantized LoRA (QLoRA); Full Fine-Tuning vs LoRA vs QLoRA | 0:26 Why parameter-efficient fine-tuning; 1:32 Full-parameter fine-tuning; 2:19 LoRA explanation; 6:29 What should rank be?; 8:04 QLoRA; 11:17 Alpha | Fifteen minutes from why PEFT is needed through LoRA rank, QLoRA and alpha; the syllabus' comparison in one video. |
-| [LoRA: Low-Rank Adaptation of Large Language Models - Explained visually + PyTorch code from scratch](https://www.youtube.com/watch?v=PXWYUTMt-AU) | Umar Jamil | en | 26:54 | primary | How fine-tuning works, LoRA, math intuition and explanation (rank decomposition), PyTorch code. | LoRA mathematical formulation; Low-Rank Adaptation (LoRA); Pretraining vs Fine-Tuning | 1:48 How fine-tuning works; 3:50 LoRA; 8:58 Math intuition; 10:25 Math explanation; 14:05 PyTorch implementation | W + BA with rank r and the parameter-count saving, which is exactly the LoRA numerical; skip the code. |
-| [What Is Quantization? How AI Models Get Smaller & Faster](https://www.youtube.com/watch?v=mmns33BsBcY) | IBM Technology | en | 8:01 | primary | Why LLMs need quantization, memory cost, reducing precision, FP16/FP8/INT8/INT4, PTQ vs QAT. | Quantization fundamentals | 0:51 Parameters to memory; 1:31 Memory of a 70B LLM; 2:13 Reducing precision; 4:21 FP16, FP8, INT8, INT4; 6:33 PTQ vs QAT | Eight minutes with a memory calculation (70B model) and FP16/INT8/INT4 comparison, which supports numericals. |
-| [Finetuning LLM- LoRA And QLoRA Techniques- Krish Naik Hindi](https://www.youtube.com/watch?v=SrYXAd4nMvQ) | Krish Naik Hindi | hi | 26:53 | alternative | LoRA and QLoRA math intuition. | Low-Rank Adaptation (LoRA); LoRA mathematical formulation; Quantized LoRA (QLoRA); Quantization fundamentals | whole video | Hindi; described as the in-depth mathematical intuition for LoRA and QLoRA. |
-| [Reinforcement Learning with Human Feedback (RLHF), Clearly Explained!!!](https://www.youtube.com/watch?v=qPN_XZcJf_s&t=145s) | StatQuest with Josh Starmer | en | 18:01 | primary | Pre-training an LLM, then supervised fine-tuning on prompt/response pairs. | Pretraining vs Fine-Tuning; Supervised Fine-Tuning (SFT) | **start 2:25**; 2:25 Pre-training an LLM; 5:06 Supervised fine-tuning; 7:35 RLHF (block 09) | Its pretraining and SFT chapters are the clearest short explanation of SFT; stop at the RLHF chapter (block 09). |
-| [Fine Tuning LLM Explained Simply](https://www.youtube.com/watch?v=ezdIOLbUSWg) | codebasics | en | 6:46 | alternative | What fine-tuning an LLM is, in simple language. | Pretraining vs Fine-Tuning | whole video | Seven-minute plain-language intro to why and when you fine-tune. |
-| [[1hr Talk] Intro to Large Language Models](https://www.youtube.com/watch?v=zjkBMFhNj_g&t=854s) | Andrej Karpathy | en | 59:48 | deeper | LLM training, finetuning into an assistant, summary. | Pretraining vs Fine-Tuning | **start 14:14**; 4:18 LLM training; 14:14 Finetuning into an assistant; 17:52 Summary so far | Karpathy's 'finetuning into an assistant' section is the clearest account of pretraining vs assistant fine-tuning on Q&A data. |
+Evidence: auto-captions for every clip (3Blue1Brown, StatQuest, Hugging Face, DataMListic, Efficient NLP). Clip 1 shows tokens becoming vectors but not position embeddings; positions are covered in block 05. Karpathy's captions could not be downloaded (HTTP 429), so his video stays a deeper extra with its existing chapters. No Hindi path: the block has no CampusX or Krish Naik Hindi video.
 
-### Not covered by the videos (block 08)
+## Block 08: GPT fine-tuning: SFT, LoRA and QLoRA
 
-- **Instruction Tuning** *(uncertain)*: Instruction tuning is SFT on many tasks phrased as natural-language instructions with the desired responses (for example 'Summarise this: ... -> summary'). It teaches the model to follow instructions in general, including unseen tasks, rather than one task. FLAN and InstructGPT's SFT stage are examples.
-- **Fine-Tuning workflow and applications** *(uncertain)*: A typical workflow: choose a base model, prepare and format the dataset (prompt/response pairs), choose full fine-tuning or PEFT (LoRA/QLoRA), train while watching validation loss, evaluate, then merge adapters and deploy. Applications include domain assistants (legal, medical), custom style or format, classification and chatbots.
+### English path — 7 clips, 22.5 min
 
-## Block 09: LLM Alignment: RLHF and DPO
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Reinforcement Learning with Human Feedback (RLHF), Clearly Explained!!! | StatQuest with Josh Starmer | [2:25–7:00](https://www.youtube.com/watch?v=qPN_XZcJf_s&t=145s) | 4.6 | Pretraining = next-token prediction on huge text; SFT on human prompt-response pairs, and why it overfits | Pretraining vs Fine-Tuning; Supervised Fine-Tuning (SFT) |
+| 2 | Fine Tuning LLM Explained Simply | codebasics | [4:30–5:40](https://www.youtube.com/watch?v=ezdIOLbUSWg&t=270s) | 1.2 | Base model (autocomplete) vs instruct model fine-tuned to follow instructions | Instruction Tuning |
+| 3 | LoRA & QLoRA Fine-tuning Explained In-Depth | Mark Hennings | [0:45–2:25](https://www.youtube.com/watch?v=t1caDsMzWBk&t=45s) | 1.7 | Kinds of fine-tuning; full fine-tuning updates every weight and needs huge GPU memory | Full Fine-Tuning; Parameter-Efficient Fine-Tuning (PEFT) |
+| 4 | LoRA: Low-Rank Adaptation of Large Language Models - Explained visually + PyTorch code from scratch | Umar Jamil | [3:45–10:25](https://www.youtube.com/watch?v=PXWYUTMt-AU&t=225s) | 6.7 | Freeze W, train B (d x r) and A (r x k); parameter count d*r + r*k vs d*k; why low rank works | Low-Rank Adaptation (LoRA); LoRA parameter-efficient training |
+| 5 | LoRA & QLoRA Fine-tuning Explained In-Depth | Mark Hennings | [11:00–12:40](https://www.youtube.com/watch?v=t1caDsMzWBk&t=660s) | 1.7 | Rank r and alpha: the update BA is scaled by alpha / r before it is added to W | LoRA mathematical formulation |
+| 6 | What Is Quantization? How AI Models Get Smaller & Faster | IBM Technology | [1:30–6:30](https://www.youtube.com/watch?v=mmns33BsBcY&t=90s) | 5.0 | Memory of a 70B model in FP16; scale-and-round to fewer bits; FP16 / INT8 / INT4 sizes and accuracy cost | Quantization fundamentals |
+| 7 | LoRA & QLoRA Fine-tuning Explained In-Depth | Mark Hennings | [7:55–9:40](https://www.youtube.com/watch?v=t1caDsMzWBk&t=475s) | 1.8 | QLoRA: 4-bit quantized base + LoRA; less memory than LoRA; LoRA on all layers matches full fine-tuning | Quantized LoRA (QLoRA); Full Fine-Tuning vs LoRA vs QLoRA |
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Reinforcement Learning with Human Feedback (RLHF), Clearly Explained!!!](https://www.youtube.com/watch?v=qPN_XZcJf_s&t=455s) | StatQuest with Josh Starmer | en | 18:01 | primary | Pretraining, SFT, RLHF, training the reward model, using the reward model. | Introduction to LLM Alignment; Human Preference Data; Chosen and Rejected Responses; Reward Modelling; Reinforcement Learning from Human Feedback (RLHF) | **start 7:35**; 7:35 RLHF; 10:07 Training the reward model; 15:02 Using the reward model | Clearest beginner pass from SFT to reward model to RL; shows how preference pairs train the reward model. |
-| [Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning](https://www.youtube.com/watch?v=k2pD3k1485A) | Luis Serrano Academy | en | 21:14 | primary | RLHF vs DPO, Bradley-Terry model, KL divergence, DPO loss. | Direct Preference Optimization (DPO); RLHF vs DPO; KL Divergence and Reference Policy; Chosen and Rejected Responses | 1:08 RLHF vs DPO; 7:19 Bradley-Terry model; 11:25 KL divergence; 16:32 The loss function | Gentle, visual DPO: RLHF vs DPO, Bradley-Terry, KL divergence, then the loss. The syllabus' recommended DPO math. |
-| [Proximal Policy Optimization (PPO) - How to train Large Language Models](https://www.youtube.com/watch?v=TjHH_--7l8g) | Luis Serrano Academy | en | 38:23 | primary | States/actions, values, policy, value network, surrogate objective, clipping. | Proximal Policy Optimization (PPO) | 1:25 Gridworld; 4:01 Values; 7:30 Policy; 16:14 Training the value network; 22:50 Surrogate objective; 33:38 Clipping | Builds PPO from a gridworld: values, policy, surrogate objective, clipping. No prior RL needed. |
-| [Direct Preference Optimization (DPO) explained: Bradley-Terry model, log probabilities, math](https://www.youtube.com/watch?v=hvGa5Mba4c8&t=248s) | Umar Jamil | en | 48:46 | deeper | Alignment intro, RL for LMs, reward model, Bradley-Terry, optimization objective, DPO loss derivation, log-probs. | Introduction to LLM Alignment; Direct Preference Optimization (DPO); Reward Modelling; KL Divergence and Reference Policy | **start 4:08**; 4:08 AI alignment; 10:44 Reward model; 13:07 Bradley-Terry model; 21:34 Optimization objective (KL); 29:52 Deriving the DPO loss | Full derivation of the DPO loss from the KL-constrained RLHF objective. |
-| [Reinforcement Learning from Human Feedback explained with math derivations and the PyTorch code.](https://www.youtube.com/watch?v=qGyFrqc34yc&t=661s) | Umar Jamil | en | 2:15:13 | deeper | Reward model, policy gradients, advantage, importance sampling, PPO loss, KL penalty for reward hacking. | Reward Modelling; Proximal Policy Optimization (PPO); KL Divergence and Reference Policy | **start 11:01**; 11:01 Reward model; 1:33:02 PPO loss; 1:40:59 Reward hacking (KL divergence) | Use only the reward-model, PPO-loss and KL (reward hacking) chapters; the rest is RL background. |
+### Hindi path — 1 clip, 25.4 min
 
-### Not covered by the videos (block 09)
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Finetuning LLM- LoRA And QLoRA Techniques- Krish Naik Hindi | Krish Naik Hindi | [1:20–26:45](https://www.youtube.com/watch?v=SrYXAd4nMvQ&t=80s) | 25.4 | Quantization (FP32 to INT8), pretrained vs domain/task fine-tuning, full fine-tuning, LoRA W + BA with rank tables, QLoRA | Quantization fundamentals; Pretraining vs Fine-Tuning; Fine-Tuning workflow and applications; Full Fine-Tuning; Parameter-Efficient Fine-Tuning (PEFT); Low-Rank Adaptation (LoRA); LoRA mathematical formulation; LoRA parameter-efficient training; Quantized LoRA (QLoRA) |
 
-- **Alignment limitations and challenges**: Reward models can be exploited (reward hacking), giving high reward for unhelpful outputs. Human preferences are noisy, inconsistent and costly to collect, and may encode labeller bias. RLHF with PPO is unstable and memory-hungry (policy, reference, reward and value models), and aligned models can become over-cautious or sycophantic.
+### More videos
 
-## Block 10: Embeddings and Semantic Search
+- [[1hr Talk] Intro to Large Language Models](https://www.youtube.com/watch?v=zjkBMFhNj_g&t=854s) — Andrej Karpathy, en, 59:48, deeper. Covers: Pretraining vs Fine-Tuning; Supervised Fine-Tuning (SFT).
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [Text embeddings & semantic search](https://www.youtube.com/watch?v=OATCgQtNX2o) | Hugging Face | en | 3:30 | primary | Transformer-based text embeddings (pooling into one vector) and semantic search by similarity. | Introduction to Text Embeddings; Sentence and Document Embeddings; Semantic Search | whole video | Three-and-a-half minutes: documents and queries as vectors, then a semantic search engine. |
-| [Cosine Similarity, Clearly Explained!!!](https://www.youtube.com/watch?v=e9U0QAFbfLI) | StatQuest with Josh Starmer | en | 10:13 | primary | Cosine similarity of two phrases visualised, then the equation. | Cosine Similarity; Embedding Space and Semantic Similarity | 1:46 Visualising cosine similarity; 6:19 The equation | Visual intuition then the formula; directly supports the cosine numerical. |
-| [What is a Vector Database? Powering Semantic Search & AI Applications](https://www.youtube.com/watch?v=gl1r1XV0SLw) | IBM Technology | en | 9:48 | primary | Semantic gap, vector embeddings, vector databases, similarity search, link to RAG. | Vector Databases; Semantic Search; Embedding Space and Semantic Similarity | whole video | Ten-minute lightboard on why vector databases exist and how they enable semantic search. |
-| [Vector Search & Approximate Nearest Neighbors (ANN) / FAISS (HNSW & IVF)](https://www.youtube.com/watch?v=chz74Mtd1AA&t=300s) | Mustafa Zaki | en | 18:36 | primary | Embeddings, why exact search is slow, IVF clustering, HNSW graph layers, other ANN methods. | Approximate Nearest Neighbour (ANN) Search; HNSW and IVF | **start 5:00**; 5:00 Problem statement; 7:05 IVF (inverted file index); 9:02 HNSW; 17:02 Other ANN methods | The only short video found that covers both IVF and HNSW, the exact syllabus pair. |
-| [Vector Database Search - Hierarchical Navigable Small Worlds (HNSW) Explained](https://www.youtube.com/watch?v=77QH0Y2PYKg) | DataMListic | en | 8:02 | alternative | Navigable small worlds, skip linked lists, HNSW, search speed. | HNSW and IVF | 1:42 Navigable small worlds; 3:29 Skip linked lists; 4:49 HNSW | Cleaner animated HNSW alone: navigable small worlds, skip lists, layers. |
-| [Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained](https://www.youtube.com/watch?v=r0Dciuq0knU) | IBM Technology | en | 8:28 | primary | Sparse retrieval with BM25, dense vector retrieval, hybrid combination. | Dense vs Sparse Retrieval; Hybrid Search | whole video | Eight minutes on sparse (BM25), dense (embeddings) and hybrid retrieval. |
-| [How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder](https://www.youtube.com/watch?v=aVgZE746OXw) | Techventures | en | 5:14 | primary | Cross encoder, bi encoder, their differences, code snippets. | Reranking and Cross-Encoders | 1:29 Cross encoder; 2:36 Bi encoder; 3:27 Differences | Five minutes on cross-encoder vs bi-encoder and why reranking follows retrieval. Small channel; no big-channel video found. |
+### Not covered by the English path
 
-### Not covered by the videos (block 10)
+- **Fine-Tuning workflow and applications** *(uncertain)*: A typical workflow: choose a base model, prepare the dataset as prompt/response pairs, pick full fine-tuning or PEFT (LoRA/QLoRA), train while watching validation loss, evaluate, then merge the adapters and deploy. Applications include domain assistants (legal, medical, finance), a custom tone or output format, classification and company chatbots on private data. The English path's codebasics and Mark Hennings clips mention domain and brand-tone use cases but never walk through the steps.
 
-- **Euclidean Distance and Dot Product**: Euclidean distance d(a,b) = sqrt(sum (a_i - b_i)^2) is straight-line distance: smaller means more similar. The dot product a.b = sum a_i*b_i grows with both angle alignment and vector length. Cosine similarity = a.b / (|a||b|), so for unit-normalised vectors the dot product equals cosine similarity and ranks results the same way as Euclidean distance.
+Coverage: 11 of 12 topics (EN).
+
+Evidence: auto-captions for every English clip; Hindi times come from the Hindi auto-captions of the Krish Naik Hindi video (word-level times 1:23 and 26:41). Umar Jamil's English track is a machine translation; the content and times match the chapters. The Hindi clip has no instruction-tuning or SFT section.
+
+## Block 09: LLM alignment: RLHF and DPO
+
+### English path — 5 clips, 33.8 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Reinforcement Learning with Human Feedback (RLHF), Clearly Explained!!! | StatQuest with Josh Starmer | [3:40–17:15](https://www.youtube.com/watch?v=qPN_XZcJf_s&t=220s) | 13.6 | Why a pretrained model is unaligned; SFT then RLHF; pairwise human preferences; reward model and its loss; RL with the reward model | Introduction to LLM Alignment; Human Preference Data; Chosen and Rejected Responses; Reward Modelling; Reinforcement Learning from Human Feedback (RLHF) |
+| 2 | Reinforcement Learning from Human Feedback explained with math derivations and the PyTorch code. | Umar Jamil | [93:00–97:00](https://www.youtube.com/watch?v=qGyFrqc34yc&t=5580s) | 4.0 | PPO loss: the probability ratio between new and old policy, times the advantage, clipped to 1 +/- epsilon | Proximal Policy Optimization (PPO) |
+| 3 | Reinforcement Learning from Human Feedback explained with math derivations and the PyTorch code. | Umar Jamil | [100:55–104:00](https://www.youtube.com/watch?v=qGyFrqc34yc&t=6055s) | 3.1 | Reward hacking ("thank you thank you"); penalise the reward by the KL divergence from a frozen reference model | Alignment limitations and challenges; KL Divergence and Reference Policy |
+| 4 | Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning | Luis Serrano Academy | [3:45–11:30](https://www.youtube.com/watch?v=k2pD3k1485A&t=225s) | 7.8 | RLHF needs two networks; DPO's objective (reward minus beta x KL); Bradley-Terry turns rewards into probabilities | Direct Preference Optimization (DPO) |
+| 5 | Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning | Luis Serrano Academy | [14:55–20:15](https://www.youtube.com/watch?v=k2pD3k1485A&t=895s) | 5.3 | From the objective to the DPO loss on winning vs losing responses with a reference model; RLHF vs DPO summary | RLHF vs DPO |
+
+### More videos
+
+- [Proximal Policy Optimization (PPO) - How to train Large Language Models](https://www.youtube.com/watch?v=TjHH_--7l8g) — Luis Serrano Academy, en, 38:23, alternative. Covers: Proximal Policy Optimization (PPO).
+- [Direct Preference Optimization (DPO) explained: Bradley-Terry model, log probabilities, math](https://www.youtube.com/watch?v=hvGa5Mba4c8&t=248s) — Umar Jamil, en, 48:46, deeper. Covers: Introduction to LLM Alignment; Direct Preference Optimization (DPO); Reward Modelling; KL Divergence and Reference Policy.
+
+### Not covered by the English path
+
+Every syllabus topic in this block is covered by an English clip.
+
+Coverage: 10 of 10 topics (EN).
+
+Evidence: auto-captions for StatQuest, Umar Jamil (RLHF) and Serrano (DPO). The Umar Jamil RLHF clips sit in a 2 h 15 min lecture; they assume the advantage term from earlier chapters (64:30 Advantage function) if the learner wants it. The Umar Jamil DPO video had no downloadable captions (HTTP 429); it stays a deeper extra. No Hindi path: no CampusX or Krish Naik Hindi alignment video is in the verified list.
+
+## Block 10: Embeddings and semantic search
+
+### English path — 5 clips, 20.8 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Text embeddings & semantic search | Hugging Face | [0:10–3:30](https://www.youtube.com/watch?v=OATCgQtNX2o&t=10s) | 3.3 | What a text embedding is, mean/CLS pooling to one sentence vector, comparing vectors, and semantic search over a corpus | Introduction to Text Embeddings; Sentence and Document Embeddings; Embedding Space and Semantic Similarity; Semantic Search |
+| 2 | Cosine Similarity, Clearly Explained!!! | StatQuest with Josh Starmer | [1:45–7:45](https://www.youtube.com/watch?v=e9U0QAFbfLI&t=105s) | 6.0 | Cosine similarity from word counts: angle between vectors, values 1 / 0.71 / 0, and the formula worked out by hand | Cosine Similarity |
+| 3 | What is a Vector Database? Powering Semantic Search & AI Applications | IBM Technology | [7:25–9:35](https://www.youtube.com/watch?v=gl1r1XV0SLw&t=445s) | 2.2 | Why exact search is too slow: vector indexing with ANN, HNSW graphs and IVF clusters, and what a vector database does | Vector Databases; Approximate Nearest Neighbour (ANN) Search; HNSW and IVF |
+| 4 | Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained | IBM Technology | [1:45–7:20](https://www.youtube.com/watch?v=r0Dciuq0knU&t=105s) | 5.6 | Sparse (TF-IDF, BM25) vs dense (embedding) retrieval, then hybrid search with weighted-sum and reciprocal rank fusion | Dense vs Sparse Retrieval; Hybrid Search |
+| 5 | How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder | Techventures | [0:20–4:00](https://www.youtube.com/watch?v=aVgZE746OXw&t=20s) | 3.7 | Bi-encoder (separate embeddings, fast) vs cross-encoder (query and passage together, accurate) and why rerank after retrieval | Reranking and Cross-Encoders |
+
+### More videos
+
+- [Vector Database Search - Hierarchical Navigable Small Worlds (HNSW) Explained](https://www.youtube.com/watch?v=77QH0Y2PYKg&t=100s) — DataMListic, en, 8:02, deeper. Covers: Approximate Nearest Neighbour (ANN) Search; HNSW and IVF.
+- [Vector Search & Approximate Nearest Neighbors (ANN) / FAISS (HNSW & IVF)](https://www.youtube.com/watch?v=chz74Mtd1AA&t=300s) — Mustafa Zaki, en, 18:36, deeper. Covers: Approximate Nearest Neighbour (ANN) Search; HNSW and IVF.
+
+### Not covered by the English path
+
+- **Euclidean Distance and Dot Product**: Euclidean distance d(a,b) = sqrt(sum (a_i - b_i)^2) is straight-line distance: smaller means more similar. The dot product a.b = sum a_i*b_i grows with both direction and vector length. Cosine similarity = a.b / (|a||b|), so for unit-length vectors the dot product equals cosine similarity, and ||a - b||^2 = 2 - 2cos(a,b), which ranks results the same way.
+
+Coverage: 11 of 12 topics (EN)
+
+Evidence: every clip boundary was set from the auto-caption text; the IBM vector-database clip mentions HNSW and IVF in one sentence each, so the DataMListic HNSW video (captions read) and the Mustafa Zaki FAISS video (chapters only; captions rate-limited) are listed for depth. No Hindi path: no CampusX or Krish Naik Hindi video on this block was in the verified set.
 
 ## Block 11: Retrieval-Augmented Generation (RAG)
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [What is Retrieval-Augmented Generation (RAG)?](https://www.youtube.com/watch?v=T-D1OfcDW1M) | IBM Technology | en | 6:35 | primary | LLM limitations (stale, no sources) and the RAG framework's two advantages. | Introduction to RAG; Limitations of LLMs and the need for RAG; Grounded Response Generation | whole video | Six-minute canonical intro: out-of-date and unsourced answers, and how retrieval fixes both. |
-| [Retrieval Augmented Generation (RAG) Explained: Embedding, Sentence BERT, Vector Database (HNSW)](https://www.youtube.com/watch?v=rhZgXNdhWDY&t=615s) | Umar Jamil | en | 49:24 | deeper | Fine-tuning vs prompting vs RAG, RAG pipeline, embeddings, Sentence-BERT, vector DB, k-NN, HNSW. | RAG Architecture; Embedding Generation and Vector Indexing; Query Processing | **start 10:15**; 10:15 RAG pipeline; 13:38 Embedding vectors; 19:41 Sentence embedding; 28:10 RAG pipeline (review); 31:38 Vector database; 35:35 HNSW | Shows the full pipeline with sentence embeddings and an HNSW index. |
-| [Chunking Strategies Explained](https://www.youtube.com/watch?v=ZTOtxiWb2bE) | Redis | en | 8:25 | primary | Why chunking matters, fixed/content-aware/recursive/specialized/semantic chunking, chunk size. | Document Chunking Strategies; Chunk Size and Overlap | 1:17 What is chunking; 4:21 Fixed-size chunking; 4:42 Content-aware chunking; 5:05 Recursive chunking; 5:34 Semantic chunking; 5:54 Choosing chunk size | Eight minutes covering fixed, content-aware, recursive and semantic chunking and choosing chunk size. |
-| [Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained](https://www.youtube.com/watch?v=r0Dciuq0knU) | IBM Technology | en | 8:28 | primary | Sparse (BM25), dense and hybrid retrieval for RAG. | Dense, Sparse and Hybrid Retrieval | whole video | Same video as block 10; it is the retrieval-strategy item here. |
-| [How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder](https://www.youtube.com/watch?v=aVgZE746OXw) | Techventures | en | 5:14 | primary | Bi-encoder retrieval followed by cross-encoder reranking. | Reranking | whole video | Same as block 10: retrieve with a bi-encoder, rerank with a cross-encoder. |
-| [Understanding Precision@K and Recall@K Metrics](https://www.youtube.com/watch?v=A0K3K4fOvY8) | TechViz - The Data Science Guy | en | 6:08 | primary | Precision at k and recall at k for ranking systems. | Precision@k; Recall@k | whole video | Six-minute definition of P@k and R@k for ranked results. |
-| [Every Ranking Metric : MRR, MAP, NDCG](https://www.youtube.com/watch?v=2XegvMul_mE) | ritvikmath | en | 21:16 | primary | MRR, MAP, NDCG with worked examples, recap. | Mean Reciprocal Rank (MRR); Normalized Discounted Cumulative Gain (nDCG) | 4:19 MRR; 7:47 MAP; 13:43 NDCG; 19:18 Recap | Worked examples of MRR and nDCG on a whiteboard, exactly the numerical form. |
-| [RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly](https://www.youtube.com/watch?v=7_LTU0LA374&t=310s) | Logical Lenses | en | 12:19 | primary | BLEU, ROUGE, F1, then context precision/recall, answer relevance, faithfulness, groundedness, LLM-as-judge, RAGAS. | RAG Evaluation:; Faithfulness; Answer Relevance; Context Relevance | **start 5:10**; 5:10 RAG needs new metrics; 6:07 Context precision; 6:53 Context recall; 7:34 Answer relevance; 8:07 Faithfulness; 8:40 Groundedness; 10:17 What RAGAS is | Has a chapter for each RAG-specific metric with examples. |
+### English path — 6 clips, 26.9 min
 
-### Not covered by the videos (block 11)
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | What is Retrieval-Augmented Generation (RAG)? | IBM Technology | [0:20–6:20](https://www.youtube.com/watch?v=T-D1OfcDW1M&t=20s) | 6.0 | Two LLM problems (no source, out of date), the RAG loop: retrieve from a content store, build a prompt of instruction + retrieved content + question, answer with evidence | Introduction to RAG; Limitations of LLMs and the need for RAG; RAG Architecture; Context Construction and Prompt Augmentation; Grounded Response Generation |
+| 2 | Chunking Strategies Explained | Redis | [1:05–7:10](https://www.youtube.com/watch?v=ZTOtxiWb2bE&t=65s) | 6.1 | What chunking is, short vs long chunks, fixed-size with overlap, sentence, recursive, specialised and semantic chunking, and how to test chunk sizes | Document Chunking Strategies; Chunk Size and Overlap |
+| 3 | Text embeddings & semantic search | Hugging Face | [2:20–3:30](https://www.youtube.com/watch?v=OATCgQtNX2o&t=140s) | 1.2 | Embed every document, store them in a FAISS index, embed the question and fetch the nearest passages | Embedding Generation and Vector Indexing; Query Processing |
+| 4 | Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained | IBM Technology | [1:45–7:20](https://www.youtube.com/watch?v=r0Dciuq0knU&t=105s) | 5.6 | Sparse, dense and hybrid retrieval with fusion (same clip as block 10) | Dense, Sparse and Hybrid Retrieval |
+| 5 | How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder | Techventures | [0:20–4:00](https://www.youtube.com/watch?v=aVgZE746OXw&t=20s) | 3.7 | Rerank retrieved passages with a cross-encoder after fast bi-encoder retrieval (same clip as block 10) | Reranking |
+| 6 | RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly | Logical Lenses | [5:05–9:30](https://www.youtube.com/watch?v=7_LTU0LA374&t=305s) | 4.4 | Why BLEU/ROUGE are not enough for RAG; context precision (2/5), context recall (2/3), answer relevance, faithfulness and groundedness | RAG Evaluation |
+
+### More videos
+
+- [Understanding Precision@K and Recall@K Metrics](https://www.youtube.com/watch?v=A0K3K4fOvY8&t=45s) — TechViz - The Data Science Guy, en, 6:08, alternative. Covers: RAG Evaluation.
+- [Retrieval Augmented Generation (RAG) Explained: Embedding, Sentence BERT, Vector Database (HNSW)](https://www.youtube.com/watch?v=rhZgXNdhWDY&t=615s) — Umar Jamil, en, 49:24, deeper. Covers: RAG Architecture; Embedding Generation and Vector Indexing; Query Processing.
+- [Every Ranking Metric : MRR, MAP, NDCG](https://www.youtube.com/watch?v=2XegvMul_mE&t=255s) — ritvikmath, en, 21:16, deeper. Covers: RAG Evaluation.
+
+### Not covered by the English path
 
 - **Document Ingestion and Preprocessing**: Ingestion loads source documents (PDF, HTML, docs), extracts clean text, removes boilerplate such as headers and navigation, and attaches metadata (source, date, section). Good preprocessing matters because the retriever can only find what was extracted cleanly.
-- **Context Construction and Prompt Augmentation** *(uncertain)*: After retrieval, the top-k chunks are inserted into the prompt together with the user's question and an instruction such as 'answer only from the context below; cite sources'. The context must fit the model's context window, so chunks are ordered and truncated. This augmented prompt is what makes the answer grounded.
-- **RAG Implementation Workflow** *(uncertain)*: Offline: load documents, chunk, embed each chunk, store vectors in an index. Online: embed the query, retrieve top-k chunks, optionally rerank, build the augmented prompt, generate the answer, and return it with citations. Then evaluate retrieval and generation separately.
+- **RAG Implementation Workflow**: Offline: load documents, chunk, embed each chunk, store vectors in an index. Online: embed the query, retrieve top-k chunks, optionally rerank, build the augmented prompt, generate the answer and return it with citations. The path's clips show each stage separately; this is the order to write them in an answer.
 - **Advanced RAG Concepts**: Advanced RAG improves each stage: query rewriting or expansion (HyDE, multi-query), hybrid retrieval plus reranking, parent-child or hierarchical chunks, iterative or multi-hop retrieval, and agentic RAG that decides when to retrieve. GraphRAG retrieves over a knowledge graph.
-- **RAG Limitations and Failure Analysis**: RAG fails if retrieval misses the relevant chunk (low recall), if bad chunking splits the answer, or if the model ignores or contradicts the context (unfaithful answers). Too many irrelevant chunks add noise ('lost in the middle'). Diagnose by checking retrieval metrics (P@k, R@k, MRR) separately from generation metrics (faithfulness, answer relevance).
+- **RAG Limitations and Failure Analysis**: RAG fails if retrieval misses the relevant chunk (low recall), if bad chunking splits the answer, or if the model ignores or contradicts the context (unfaithful answers). Too many irrelevant chunks add noise ('lost in the middle'). Diagnose by checking retrieval metrics (P@k, R@k, MRR) separately from generation metrics (faithfulness, answer relevance). The IBM clip mentions only one case: a weak retriever makes the model say 'I don't know' to an answerable question.
 
-## Block 12: LLM Evaluation and Hallucination
+Coverage: 12 of 16 topics (EN)
 
-| Video | Channel | Lang | Duration | Role | What it covers | Syllabus items | Timestamps | Why chosen |
-|---|---|---|---|---|---|---|---|---|
-| [LLM evaluation methods and metrics](https://www.youtube.com/watch?v=6eOcgYP5D4Q) | Evidently AI | en | 5:09 | primary | Ground-truth vs open-ended evals, predictive and generative metrics, semantic similarity, LLM-as-judge, ML evaluators. | Introduction to LLM Evaluation | 0:38 Ground truth vs open-ended; 1:35 Generative quality metrics; 2:05 Semantic similarity; 2:53 LLM-as-a-judge | Five-minute map of evaluation approaches: reference-based vs open-ended, semantic similarity, LLM-as-judge. |
-| [What is perplexity?](https://www.youtube.com/watch?v=NURcDHhYe98) | Hugging Face | en | 2:13 | primary | Perplexity of a language model. | Perplexity | whole video | Same as block 07. |
-| [What is the BLEU metric?](https://www.youtube.com/watch?v=M05L1DhFqcw) | Hugging Face | en | 4:41 | primary | BLEU's n-gram precision and how it is computed. | BLEU Score | whole video | Under five minutes on how BLEU is computed for translation. |
-| [What is the ROUGE metric?](https://www.youtube.com/watch?v=TMshhnrEXlg) | Hugging Face | en | 4:09 | primary | ROUGE recall/precision of overlapping n-grams, computed exactly. | ROUGE Score | whole video | Under five minutes on how ROUGE is computed for summarization. |
-| [RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly](https://www.youtube.com/watch?v=7_LTU0LA374) | Logical Lenses | en | 12:19 | alternative | BLEU and ROUGE with examples, F1, RAG metrics, LLM-as-judge, RAGAS. | BLEU Score; ROUGE Score; Faithfulness; LLM-as-a-Judge; Evaluation of RAG-based LLM Applications | 0:32 BLEU with examples; 2:09 ROUGE with examples; 5:10 RAG needs new metrics; 9:20 LLM-as-a-judge | Worked BLEU and ROUGE examples in its first four minutes, then RAG evaluation. |
-| [BERTScore: Evaluating Text Generation with BERT (Paper Summary)](https://www.youtube.com/watch?v=Nq4VKXhumSY) | TechViz - The Data Science Guy | en | 1:55 | primary | BERTScore: greedy token matching with contextual-embedding cosine similarity. | BERTScore | whole video | Two-minute paper summary; per its description: token similarity via contextual embeddings instead of exact matches. No better video found. |
-| [LLM as a Judge: Scaling AI Evaluation Strategies](https://www.youtube.com/watch?v=trfUBIDeI1Y) | IBM Technology | en | 6:08 | primary | LLM-as-judge strategies and biases. | LLM-as-a-Judge | whole video | Six minutes: direct assessment vs pairwise comparison and judge biases (verbosity, position). |
-| [LLM Eval Methods / LLM-as-a-Judge / Reference Based Evals Vs Reference Free Evals / CampusX](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=838s) | CampusX | hi | 53:09 | alternative | Programmatic evals and Recall@K, human evaluation, LLM-as-judge, reference-based vs reference-free. | Human Evaluation; LLM-as-a-Judge; Evaluation of RAG-based LLM Applications | **start 13:58**; 5:55 Recall@K worked example; 13:58 Human-based evaluation; 30:05 LLM as a judge; 48:33 Reference-based vs reference-free | Hindi; the only clear treatment of human evaluation (rubrics, multiple graders), plus LLM-as-judge. |
-| [Why Large Language Models Hallucinate](https://www.youtube.com/watch?v=cfqtFvWOfg0) | IBM Technology | en | 9:37 | primary | Types of hallucinations, causes, and user-side mitigation steps. | Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques | whole video | Description: types of hallucination, why they happen, and steps to minimise them, in under ten minutes. |
-| [What Is LLM HAllucination And How to Reduce It?](https://www.youtube.com/watch?v=r0q1n8BJ0QI) | Krish Naik | en | 12:00 | alternative | What hallucination is and how to reduce it. | Hallucination in LLMs; Hallucination Mitigation Techniques | whole video | Twelve-minute alternative focused on reducing hallucination. |
+Evidence: boundaries from auto-captions. Block 11 reuses the block 10 retrieval and reranking clips and the block 12 RAG-evaluation clip so the block stands alone. The Hugging Face 70-second clip covers embedding and indexing the corpus and embedding the query (no query rewriting). Umar Jamil's RAG video is listed by its YouTube chapters only (captions rate-limited). No Hindi path (Krish Naik Hindi RAG videos not checked).
 
-### Not covered by the videos (block 12)
+## Block 12: LLM evaluation and hallucination
 
-- **Evaluation Dimensions:**: LLM outputs are judged on several separate dimensions rather than one score. Correctness: is it factually right? Relevance: does it answer the question asked? Completeness: does it cover all parts? Faithfulness: is it supported by the given context? Coherence: is it logical and well organised? Safety: does it avoid harmful, biased or toxic content?
+### English path — 8 clips, 30.8 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | LLM evaluation methods and metrics | Evidently AI | [0:20–2:55](https://www.youtube.com/watch?v=6eOcgYP5D4Q&t=20s) | 2.6 | Manual vs automated evals, ground-truth vs open-ended methods, predictive metrics, BLEU/ROUGE-style overlap, embedding similarity | Introduction to LLM Evaluation |
+| 2 | What is perplexity? | Hugging Face | [0:20–2:13](https://www.youtube.com/watch?v=NURcDHhYe98&t=20s) | 1.9 | Perplexity = exp(cross-entropy): likelihood of each token given the previous ones; lower is better | Perplexity |
+| 3 | What is the BLEU metric? | Hugging Face | [0:10–4:10](https://www.youtube.com/watch?v=M05L1DhFqcw&t=10s) | 4.0 | BLEU: unigram precision (4/5), clipped (modified) precision, n-gram precisions combined by geometric mean (BLEU-4), and its weaknesses | BLEU Score |
+| 4 | What is the ROUGE metric? | Hugging Face | [0:10–3:10](https://www.youtube.com/watch?v=TMshhnrEXlg&t=10s) | 3.0 | ROUGE-1 recall and precision (6/6, 6/7), F1, ROUGE-2 with bigrams, ROUGE-L with the longest common subsequence | ROUGE Score |
+| 5 | BERTScore: Evaluating Text Generation with BERT (Paper Summary) | TechViz - The Data Science Guy | [0:00–1:50](https://www.youtube.com/watch?v=Nq4VKXhumSY&t=0s) | 1.8 | BERTScore: contextual embeddings, token-to-token similarity matrix, greedy max-match recall/precision/F1, IDF weights | BERTScore |
+| 6 | LLM as a Judge: Scaling AI Evaluation Strategies | IBM Technology | [0:35–5:50](https://www.youtube.com/watch?v=trfUBIDeI1Y&t=35s) | 5.2 | LLM-as-a-judge: direct assessment with a rubric vs pairwise comparison, benefits, and positional, verbosity and self-enhancement bias | LLM-as-a-Judge |
+| 7 | Why Large Language Models Hallucinate | IBM Technology | [1:05–8:55](https://www.youtube.com/watch?v=cfqtFvWOfg0&t=65s) | 7.8 | What a hallucination is, its types (sentence, prompt and factual contradiction, irrelevant), causes (data, generation method, context) and mitigation (clear prompts, temperature, multi-shot) | Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques |
+| 8 | RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly | Logical Lenses | [5:05–9:30](https://www.youtube.com/watch?v=7_LTU0LA374&t=305s) | 4.4 | Evaluating a RAG app: context precision and recall, answer relevance, faithfulness, groundedness (same clip as block 11) | Evaluation of RAG-based LLM Applications |
+
+### Hindi path — 3 clips, 15.1 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | LLM Eval Methods / LLM-as-a-Judge / Reference Based Evals Vs Reference Free Evals / CampusX | CampusX | [0:00–2:05](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=0s) | 2.1 | Three ways to run an eval: programmatic (deterministic), human, and model-graded (LLM) | Introduction to LLM Evaluation |
+| 2 | LLM Eval Methods / LLM-as-a-Judge / Reference Based Evals Vs Reference Free Evals / CampusX | CampusX | [28:05–31:00](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=1685s) | 2.9 | Human evaluation: reliable judgement but costly, so it does not scale; why LLM-graded evals sit in between | Human Evaluation |
+| 3 | LLM Eval Methods / LLM-as-a-Judge / Reference Based Evals Vs Reference Free Evals / CampusX | CampusX | [37:20–47:25](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=2240s) | 10.1 | LLM-as-a-judge worked example: rubric per question, judge marks vs human marks, mean absolute error to calibrate the judge | LLM-as-a-Judge |
+
+### More videos
+
+- [What Is LLM HAllucination And How to Reduce It?](https://www.youtube.com/watch?v=r0q1n8BJ0QI) — Krish Naik, en, 12:00, alternative. Covers: Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques.
+
+### Not covered by the English path
+
+- **Evaluation Dimensions**: LLM outputs are judged on several separate dimensions rather than one score. Correctness: is it factually right? Relevance: does it answer the question asked? Completeness: does it cover all parts? Faithfulness: is it supported by the given context? Coherence: is it logical and well organised? Safety: does it avoid harmful, biased or toxic content?
+- **Human Evaluation**: People (ideally domain experts) rate outputs with a rubric, on a Likert scale or by pairwise preference. It is the most reliable judge of fluency, helpfulness and subtle errors, and is used to check automatic metrics. It is slow and costly, raters disagree (report inter-annotator agreement such as Cohen's kappa), so it does not scale to every output.
 - **Factuality vs Faithfulness**: Factuality means the output agrees with real-world truth. Faithfulness means it agrees with the provided source or context. An answer can be faithful but not factual (the source was wrong), or factual but unfaithful (true, but not stated in the given documents). RAG evaluation mainly measures faithfulness.
 - **Hallucination Detection and Measurement**: Hallucinations are detected by checking claims against a source: split the answer into atomic claims and verify each against the context or a knowledge base (NLI models, QA-based checks, LLM-as-judge). Self-consistency checks (SelfCheckGPT) sample several answers and flag claims that disagree. Faithfulness score = supported claims / total claims.
 
-## Summary: items that need our own walkthrough
+Coverage: 10 of 14 topics (EN)
 
-These have no confirmed good video, so the notes or a walkthrough must carry the teaching:
-
-- **Block 02**: Context window (uncertain)
-- **Block 05**: Feed-Forward Neural Network (uncertain); Encoder Block (uncertain); Computational complexity of Self-Attention; Autoregressive generation limitations; Sparse and Local Attention
-- **Block 06**: BERT input representation:; Token Embeddings; Segment Embeddings; WordPiece Tokenization; Next Sentence Prediction (NSP) (uncertain); Sentiment Analysis; Named Entity Recognition (NER); Sentence Similarity; BERT limitations
-- **Block 07**: Evolution of GPT models
-- **Block 08**: Instruction Tuning (uncertain); Fine-Tuning workflow and applications (uncertain)
-- **Block 09**: Alignment limitations and challenges
-- **Block 10**: Euclidean Distance and Dot Product
-- **Block 11**: Document Ingestion and Preprocessing; Context Construction and Prompt Augmentation (uncertain); RAG Implementation Workflow (uncertain); Advanced RAG Concepts; RAG Limitations and Failure Analysis
-- **Block 12**: Evaluation Dimensions:; Factuality vs Faithfulness; Hallucination Detection and Measurement
-
-The numericals the syllabus emphasises (Word2Vec, attention, Transformer, LoRA, DPO, cosine similarity, RAG metrics) all have at least one video that works an example. Those videos don't replace hand practice on exam-style numbers.
+Evidence: boundaries from auto-captions (Hindi captions for the CampusX lecture). The Hindi path is partial: it covers evaluation methods, human evaluation and LLM-as-a-judge only. BLEU's brevity penalty is not explained in the BLEU clip.
