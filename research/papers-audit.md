@@ -89,19 +89,19 @@ Status "label" means the question and data were right and only the source label 
 | cd-03-11 | Re-Mid Set B Q2, Item 3 (condition part) | fixed | Added the surrounding rule as code; says it is only part of Item 3; label said "MidSem Set B". |
 | cd-03-12 | Re-Mid Set B Q2, Item 5 | label | Was "CD MidSem 2026 Written Set B Q2". |
 | cd-03-13 | Mid-Sem Set A Q2, Test Item 5 (as multiple choice) | label | The paper asks for the command; this is the MCQ version. |
-| cd-04-01 | adapted from Contest 1 Q1 (same grammar) | fixed | Grammar was one comma-separated line; now a block. Paper does not ask for non-terminals. |
+| cd-04-01 | adapted from Contest 1 Q1 (same grammar) | fixed | Grammar was one comma-separated line; now a block. Paper does not ask for non-terminals. The answer was stored as `s,x,y`; it is now `S, X, Y`, because the reveal shows the first `accept` entry. Matching ignores case. |
 | cd-04-05 | Contest 1 Q1, first step of the proof | fixed | Grammar now a block. |
-| cd-04-13 | adapted from Contest 1 Q3 (one move of the answer PDA) | fixed | Reworded; marked adapted. |
+| cd-04-13 | adapted from Contest 1 Q3 (one move of the answer PDA) | fixed | Reworded; marked adapted. The answer was stored as `())s`; it now shows as `())S`. |
 | cd-04-14 | adapted from Contest 1 Q3 | label | Marked adapted. |
 | cd-05-11 | adapted from Re-Mid Set B Q1 (same grammar, new question) | fixed | Paper asks SLR, not LL(1); the prompt now says so. Grammar as a block. |
-| cd-06-05 | adapted from Re-Mid Set B Q1 automaton, p. 2 | label | The paper gives the automaton, so it never asks for goto. |
+| cd-06-05 | adapted from Re-Mid Set B Q1 automaton, p. 2 | fixed | The grammar was not shown; now the paper's 7 productions and the I4 item set, so the learner can compare. The paper gives the automaton, so it never asks for goto. |
 | cd-06-07 | Re-Mid Set B Q1, row 6 of the table | label | |
 | cd-06-08 | Re-Mid Set B Q1, row 5 of the table | label | |
-| cd-06-10 | adapted from Mid-Sem Set A Q1 automaton, p. 2 | label | Lookahead is printed in the paper's automaton. |
-| cd-06-11 | Mid-Sem Set A Q1, one cell of the table | label | |
-| cd-06-12 | Mid-Sem Set A Q1, row 0 of the table | label | |
+| cd-06-10 | adapted from Mid-Sem Set A Q1 automaton, p. 2 | fixed | Only 2 of the 8 productions were shown; now the full numbered grammar. The lookahead is printed in the paper's automaton. |
+| cd-06-11 | Mid-Sem Set A Q1, one cell of the table | fixed | Used the paper's `.` dot and `, lookahead` notation unexplained; now explained, with the items one per line. |
+| cd-06-12 | Mid-Sem Set A Q1, row 0 of the table | fixed | Explains the `.` dot and the `1/2` shorthand (two items, lookaheads 1 and 2); items one per line. |
 | cd-06-13 | adapted from Mid-Sem Set A Q1 (extension, not asked) | label | LALR merge is not asked by the paper. |
-| cd-06-19 | Mid-Sem Set A Q2, Test Item 5 | label | |
+| cd-06-19 | Mid-Sem Set A Q2, Test Item 5 | fixed | Added accepted orders such as `gcc -o result y.tab.c lex.yy.c`. The model answer with `-lm` is now first, so it is what the reveal shows. |
 | cd-07-06 | Lecture 18 p. 6 (related: Contest 2 Set B Section C, row D) | label | |
 | cd-07-08 | Contest 2 Set A Section A Q3 | fixed | Section added; wording restored ("using"). |
 | cd-07-09 | Lecture 19 p. 9 (related: Contest 2 Set B Section A Q1) | label | Was presented as the paper's Q1, which asks a different question. |
@@ -118,6 +118,8 @@ Status "label" means the question and data were right and only the source label 
 | cd-09-03 | Contest 2 Set B Section B Q1 | OK | |
 | cd-09-08 | Contest 2 Set A Section B Q3 | fixed | Code was two inline lines without `main`; now the paper's code as a block, with its question. |
 | cd-09-09 | Lecture 22 p. 13 (related: Contest 2 Set A Section A Q10) | label | Paper asks for the cause as an MCQ; this uses the lecture code. |
+
+Items flagged by the parallel practice-bank audit (`research/practice-audit.md`) and fixed here: cd-03-11 (code context, fixed in the first pass), cd-04-01, cd-04-13, cd-06-05, cd-06-10, cd-06-11, cd-06-12 and cd-06-19.
 
 ## Other content touched
 

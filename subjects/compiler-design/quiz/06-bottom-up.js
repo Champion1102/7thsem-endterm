@@ -63,7 +63,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-06-05', block: '06', topic: 'GOTO function', skill: 'recognize',
     type: 'mcq',
-    prompt: 'Re-Mid B automaton. I9 = {M → iMe•M, T → Me•O, M → •iMeM, M → •u, O → •iT}. Which state is goto(I9, i)?',
+    prompt: 'Re-Mid Set B Q1 grammar (S, M, O, T non-terminals; i, e, u terminals):<pre>(1) S → M       (2) S → O       (3) M → i M e M\n(4) M → u       (5) O → i T     (6) T → M e O     (7) T → S</pre>In its LR(0) automaton, I4 = {M → i•MeM, O → i•T, M → •iMeM, M → •u, T → •MeO, T → •S, S → •M, S → •O, O → •iT} and I9 = {M → iMe•M, T → Me•O, M → •iMeM, M → •u, O → •iT}. Which state is goto(I9, i)?',
     options: ['I4', 'I9 (a loop)', 'I6', 'A new state I12'],
     answer: 0,
     why: 'Move the dot over i in M → •iMeM and O → •iT: kernel {M → i•MeM, O → i•T}. Its closure is exactly the item set of I4, so the arrow goes back to I4 and row 9 gets <code>s4</code> under i.',
@@ -138,7 +138,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-06-10', block: '06', topic: 'LR(1) items: lookahead computation', skill: 'produce',
     type: 'mcq',
-    prompt: 'Mid-Sem A grammar: (2) S → E 2, (6) E → A. Closure of [S → •E 2, $] adds an item for E. What is its lookahead?',
+    prompt: 'Mid-Sem Set A Q1 grammar (terminals 0, 1, 2):<pre>(1) S → 0 T     (2) S → E 2     (3) S → F 1\n(4) T → E 1     (5) T → F 2     (6) E → A\n(7) F → A       (8) A → ε</pre>Closure of the LR(1) item [S → •E 2, $] adds an item for E. What is its lookahead?',
     options: ['2', '$', '1', '1/2'],
     answer: 0,
     why: 'For [A → α•Bβ, a] add [B → •γ, b] for b ∈ FIRST(βa). Here β = "2", a = $, so FIRST(2 $) = {2}: [E → •A, 2].',
@@ -152,7 +152,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-06-11', block: '06', topic: 'CLR(1) table construction', skill: 'produce',
     type: 'input',
-    prompt: 'Mid-Sem A (CLR). State 9 = {E → A., 2 ; F → A., 1}. Productions: (6) E → A, (7) F → A. Type the entry for ACTION[9, 1].',
+    prompt: 'Mid-Sem Set A Q1 (canonical LR(1) table). In the paper an item is written <code>production , lookahead</code>, and <code>.</code> marks how far the parser has got (the dot). <code>1/2</code> is short for two items, one with lookahead 1 and one with lookahead 2. State 9 holds two items:<pre>E → A . , 2\nF → A . , 1</pre>Productions: (6) E → A, (7) F → A. Type the entry for ACTION[9, 1].',
     accept: ['r7'],
     why: 'In CLR a complete item reduces only under its own lookahead. F → A. has lookahead 1, so r7 goes under 1 (and E → A., 2 gives r6 under 2).',
     source: 'Mid-Sem Set A Q1, one cell of the table'
@@ -160,7 +160,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-06-12', block: '06', topic: 'CLR(1) table construction', skill: 'recognize',
     type: 'mcq',
-    prompt: 'Mid-Sem A (CLR). State 0 contains <code>A → . , 1/2</code> and <code>S → . 0 T , $</code> (arrow on 0 goes to State 2). Production (8) is A → ε. What is ACTION row 0 under columns 0, 1, 2, $?',
+    prompt: 'Mid-Sem Set A Q1 (canonical LR(1) table). In the paper an item is written <code>production , lookahead</code>, and <code>.</code> marks how far the parser has got (the dot). <code>1/2</code> is short for two items, one with lookahead 1 and one with lookahead 2. State 0 contains these items, among others:<pre>S → . 0 T , $      (arrow on 0 goes to State 2)\nA → . , 1/2</pre>Production (8) is A → ε. What is ACTION row 0 under columns 0, 1, 2, $?',
     options: [
       '0: s2, 1: r8, 2: r8, $: blank',
       '0: s2, 1: blank, 2: blank, $: blank',
@@ -294,7 +294,7 @@ window.QUIZ_BANK.push(
     id: 'cd-06-19', block: '06', topic: 'Parser generator integration workflow', skill: 'produce',
     type: 'input',
     prompt: 'After <code>flex Expr.l</code> and <code>yacc -d Expr.y</code>, type the gcc command that builds an executable named <code>result</code>.',
-    accept: ['gcc lex.yy.c y.tab.c -o result', 'gcc y.tab.c lex.yy.c -o result', 'gcc lex.yy.c y.tab.c -o result -lm', 'gcc y.tab.c lex.yy.c -o result -lm', 'gcc -o result lex.yy.c y.tab.c', 'gcc lex.yy.c y.tab.c -lm -o result', 'gcc lex.yy.c y.tab.c -o result -ll -ly', 'cc lex.yy.c y.tab.c -o result'],
+    accept: ['gcc lex.yy.c y.tab.c -o result -lm', 'gcc lex.yy.c y.tab.c -o result', 'gcc y.tab.c lex.yy.c -o result', 'gcc -o result y.tab.c lex.yy.c', 'gcc -o result lex.yy.c y.tab.c -lm', 'gcc -o result y.tab.c lex.yy.c -lm', 'gcc y.tab.c lex.yy.c -lm -o result', 'gcc y.tab.c lex.yy.c -o result -lm', 'gcc -o result lex.yy.c y.tab.c', 'gcc lex.yy.c y.tab.c -lm -o result', 'gcc lex.yy.c y.tab.c -o result -ll -ly', 'cc lex.yy.c y.tab.c -o result'],
     why: 'flex wrote lex.yy.c (yylex) and yacc -d wrote y.tab.c (yyparse) plus y.tab.h. gcc compiles and links both C files into one program; -o names it result. Add -lm on Linux if pow() is used.',
     source: 'Mid-Sem Set A Q2, Test Item 5; Lec22_Lex_and_Yacc p. 16'
   }

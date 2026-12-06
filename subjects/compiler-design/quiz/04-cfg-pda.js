@@ -4,7 +4,7 @@ window.QUIZ_BANK.push(
     id: 'cd-04-01', block: '04', topic: 'CFG definition — non-terminals, terminals, productions', skill: 'produce',
     type: 'input',
     prompt: 'The Contest 1 Q1 grammar:<pre>S → XY\nX → XX | a\nY → YY | b</pre>List the non-terminals as a comma-separated set, e.g. <code>A, B</code>.',
-    accept: ['s,x,y'],
+    accept: ['S, X, Y'],
     set: true,
     why: 'Non-terminals are the symbols that appear on the left of a production and can still be replaced: S, X, Y. <code>a</code> and <code>b</code> are terminals.',
     source: 'adapted from Contest 1 Q1 (same grammar)'
@@ -121,7 +121,7 @@ window.QUIZ_BANK.push(
     id: 'cd-04-13', block: '04', topic: 'CFG–PDA equivalence', skill: 'produce',
     type: 'input',
     prompt: 'Contest 1 Q3 asks for a PDA for <code>S → (S) S | ()</code>. In the one-state PDA built from the grammar (stack top written at the left), the stack is <code>S)S</code>. Apply the move <code>ε, S / ()</code>. Type the new stack.',
-    accept: ['())s'],
+    accept: ['())S'],
     why: 'Replace only the top S by <code>()</code> with <code>(</code> on top; the rest <code>)S</code> stays below: <code>())S</code>.',
     source: 'adapted from Contest 1 Q3 (one move of the answer PDA)'
   },
