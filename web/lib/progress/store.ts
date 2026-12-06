@@ -70,9 +70,14 @@ export interface ProgressState {
   setFilmTime: (topic: string, seconds: number | null) => void;
 }
 
+/** Exam dates from subject.js, used until the learner sets (or clears) their own. */
+let defaultExamDates: Record<string, string> = {};
+
 function readHub(subject: string): HubState {
   const saved = read<Partial<HubState>>(hubKey(subject));
-  return { ...emptyHub(), ...(saved && typeof saved === "object" ? saved : {}) };
+  const hub = { ...emptyHub(), ...(saved && typeof saved === "object" ? saved : {}) };
+  if (saved?.examDate === undefined && defaultExamDates[subject]) hub.examDate = defaultExamDates[subject]!;
+  return hub;
 }
 
 function readReview(subject: string): ReviewState {
@@ -252,13 +257,15 @@ export function useHydrated(): boolean {
 }
 
 /** Mount once in the root layout. Reads storage after the first paint and syncs other tabs. */
-export function ProgressHydrator({ subjectIds }: { subjectIds: string[] }) {
+export function ProgressHydrator({ subjectIds, examDates = {} }: { subjectIds: string[]; examDates?: Record<string, string> }) {
   const key = subjectIds.join(",");
+  const dates = JSON.stringify(examDates);
   useEffect(() => {
+    defaultExamDates = JSON.parse(dates) as Record<string, string>;
     useProgress.getState().hydrate(key ? key.split(",") : []);
     const onStorage = (event: StorageEvent) => useProgress.getState().reloadKey(event.key);
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [key]);
+  }, [key, dates]);
   return null;
 }

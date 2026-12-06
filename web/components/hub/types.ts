@@ -24,6 +24,8 @@ export interface HubBlock {
   legacy: string[];
   /** The block's primary lesson, served at /[s]/learn/[block]. */
   lesson: { topic: string; title: string; steps: number; hasVideo: boolean; walkMinutes: number } | null;
+  /** Curated YouTube videos of a block without a lesson (its /learn page is then videos only). */
+  videosOnly: number;
 }
 
 export interface HubQuestion {

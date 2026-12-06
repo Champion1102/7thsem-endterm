@@ -29,6 +29,7 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
   });
   const firstOpen = hydrated ? state.findIndex((x) => !x.done) : -1;
   const doneCount = state.filter((x) => x.done).length;
+  const hasLessons = subject.blocks.some((b) => b.lesson);
 
   return (
     <div className="mx-auto w-full max-w-[52rem] pb-24">
@@ -41,8 +42,11 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
           </span>
         </div>
         <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-muted-foreground">
-          Start at 1 with no background. Each block only needs the blocks listed under it, and each film opens with a
-          one-minute recap of them. Do the film or walkthrough, then the block&rsquo;s practice, before moving on.
+          {hasLessons
+            ? <>Start at 1 with no background. Each block only needs the blocks listed under it, and each film opens with a
+              one-minute recap of them. Do the film or walkthrough, then the block&rsquo;s practice, before moving on.</>
+            : <>Start at 1 with no background. Each block only needs the blocks listed under it. Read the notes, watch the
+              videos if you like, then do the block&rsquo;s practice before moving on.</>}
         </p>
       </header>
 
@@ -75,7 +79,8 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
               <div className="min-w-0 pt-1">
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {isNext && <span className="mr-1.5 font-semibold tracking-[.06em] text-focus uppercase">Next up</span>}
-                  Block {b.id} · film {o.film}
+                  Block {b.id}{o.film && <> · film {o.film}</>}
+                  {!b.lesson && b.hasNotes && <> · notes about {b.readMinutes} min</>}
                   {b.lesson && <> · walkthrough about {b.lesson.walkMinutes} min</>}
                   {hydrated && st && " · studied ✓"}
                   {hydrated && pr && " · practised ✓"}
@@ -106,6 +111,9 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
                   <Button asChild variant={isNext ? "default" : "outline"} size={isNext ? "lg" : "sm"} className={isNext ? "h-9 px-4" : ""}>
                     <Link href={`${href.learn(s, b.slug)}?stage=watch`}>Film + lesson</Link>
                   </Button>
+                )}
+                {!b.lesson && b.videosOnly > 0 && (
+                  <Button asChild variant="ghost" size="sm" className="text-muted-foreground"><Link href={href.learn(s, b.slug)}>Videos</Link></Button>
                 )}
                 <Button asChild variant="ghost" size="sm" className="text-muted-foreground"><Link href={href.notes(s, b.slug)}>Notes</Link></Button>
                 <Button asChild variant="ghost" size="sm" className="text-muted-foreground"><Link href={href.practice(s, `block-${b.id}`)}>Practice</Link></Button>

@@ -44,6 +44,8 @@ export interface Subject {
   motto: string;
   quizPrefix: string;
   pastPapers?: string;
+  /** ISO date of the end-semester exam; the default until the learner sets their own. */
+  examDate?: string;
   legacyProgressKey?: string;
   recommendedOrder: RecommendedStep[];
   blocks: Block[];

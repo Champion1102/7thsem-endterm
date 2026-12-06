@@ -3,7 +3,7 @@ import "server-only";
 
 import { href } from "@/components/shell/routes";
 import {
-  getBlockLesson, getSubject, loadNote, loadNotes, loadPapers, loadQuestions,
+  getBlockLesson, getBlockVideosOnly, getSubject, loadNote, loadNotes, loadPapers, loadQuestions,
 } from "@/lib/content";
 import type { Note, Subject } from "@/lib/content/types";
 import { slugify } from "@/lib/slugify";
@@ -42,6 +42,7 @@ export function getHubSubject(id: string): HubSubject {
         lesson: lesson
           ? { topic: lesson.topic, title: lesson.title, steps: lesson.steps.length, hasVideo: Boolean(lesson.video), walkMinutes: lesson.walkTime.minutes }
           : null,
+        videosOnly: lesson ? 0 : getBlockVideosOnly(id, b.slug)?.videos.length ?? 0,
       };
     }),
   };

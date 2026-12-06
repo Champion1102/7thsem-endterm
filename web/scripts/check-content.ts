@@ -43,7 +43,9 @@ function contentChecks(): void {
         if (!fs.existsSync(file)) errors.push(`${subject.id} ${block.id}: ?topic=${link.topic} -> ${path.relative(root, file)} missing`);
       }
       const note = notes.find((n) => n.slug === block.slug);
-      if (!note) { errors.push(`${subject.id} ${block.id}: no notes/${block.slug}.js`); continue; }
+      // A block that lists no lessons (a notes-and-practice subject still being written) only warns.
+      const notesOnly = block.lessons.length === 0;
+      if (!note) { (notesOnly ? warnings : errors).push(`${subject.id} ${block.id}: no notes/${block.slug}.js`); continue; }
       const ids = new Set([...note.html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
       for (const topic of block.topics) {
         if (!ids.has(slugify(topic))) warnings.push(`${block.slug}: topic "${topic}" has no #${slugify(topic)} heading`);
@@ -51,7 +53,7 @@ function contentChecks(): void {
       const qs = questions.filter((q) => q.block === block.id);
       for (const q of qs) if (!block.topics.includes(q.topic)) warnings.push(`${q.id}: topic "${q.topic}" is not a block ${block.id} syllabus topic`);
       const lesson = lessonForBlock(block);
-      if (!lesson) errors.push(`${subject.id} ${block.id}: no primary lesson`);
+      if (!lesson) { if (!notesOnly) errors.push(`${subject.id} ${block.id}: no primary lesson`); }
       else blockLessons.push(`    ${block.id} ${lesson.topic.padEnd(13)} ${String(lesson.steps.length).padStart(3)} steps ${String(lesson.checks.length).padStart(3)} checks ${String(lesson.steps.filter((s) => s.predict).length).padStart(3)} predicts${lesson.video ? "  video" : ""}  ${lesson.title}`);
     }
     console.log(`  block lessons ${blockLessons.length} (primary lesson per block, used by /learn/[block])`);
