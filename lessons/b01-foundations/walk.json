@@ -1027,7 +1027,7 @@
           },
           "reveals": [
             {
-              "text": "Desk 1 sees your line as 20 separate characters, counting spaces. To it, `n`, `e`, `w` are just letters with no meaning yet.",
+              "text": "Desk 1 sees your line as 20 separate characters, counting spaces. To it, `n`, `e`, `w` are just letters, with no meaning.",
               "moves": [
                 {
                   "do": "mark",
@@ -1038,7 +1038,7 @@
               ]
             },
             {
-              "text": "It reads left to right. Letters keep joining until a space breaks the run. So `n e w v a l` slide together into one word.",
+              "text": "It reads left to right. Letters keep joining until a character that cannot be part of a name, here a space. So `n e w v a l` slide together into one word.",
               "moves": [
                 {
                   "do": "group",
@@ -1720,7 +1720,7 @@
               ]
             },
             {
-              "text": "Desk 6 writes real machine instructions. `R1` is a small storage box inside the processor. Load `oldval`, add 12, store into `newval`.",
+              "text": "Desk 6 writes machine instructions, shown here in readable words instead of 0s and 1s. `R1` is a small storage box inside the processor, and `#12` means the number 12 itself. Load `oldval`, add 12, store into `newval`.",
               "moves": [
                 {
                   "do": "unmark",
@@ -3047,13 +3047,53 @@
                 },
                 {
                   "do": "arrow",
-                  "from": "p6",
+                  "from": "p1",
+                  "to": "ehb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p2",
                   "to": "stb"
                 },
                 {
                   "do": "arrow",
-                  "from": "p1",
+                  "from": "p2",
                   "to": "ehb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p3",
+                  "to": "stb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p3",
+                  "to": "ehb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p4",
+                  "to": "stb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p4",
+                  "to": "ehb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p5",
+                  "to": "stb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p5",
+                  "to": "ehb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p6",
+                  "to": "stb"
                 },
                 {
                   "do": "arrow",
@@ -3417,7 +3457,7 @@
           },
           "reveals": [
             {
-              "text": "Here is our line as the lexer receives it: one character at a time, from left to right.",
+              "text": "You saw desk 1 group these characters. Now we zoom in on the lexer, which reads them one at a time, from left to right.",
               "moves": [
                 {
                   "do": "mark",
@@ -3709,7 +3749,7 @@
               ]
             },
             {
-              "text": "The kind `id` alone does not say which name. So the lexer attaches the entry number: `newval` is sent as `⟨id, 1⟩`, and `oldval` as `⟨id, 2⟩`.",
+              "text": "The kind `id` alone does not say which name. So the lexer attaches the entry number, written as a pair in angle brackets: `newval` is sent as `⟨id, 1⟩`, and `oldval` as `⟨id, 2⟩`.",
               "moves": [
                 {
                   "do": "appear",
@@ -4166,7 +4206,7 @@
               "text": "[[List the tokens of a line as a table: lexeme, token, attribute.]] One row per lexeme, in order. Whitespace gets no row."
             },
             {
-              "text": "You can also write the stream: `⟨id,1⟩ ⟨assign⟩ ⟨id,2⟩ ⟨add⟩ ⟨num,12⟩`. A token name plus its attribute pins down exactly one lexeme.",
+              "text": "You can also write the stream: `⟨id,1⟩ ⟨assign⟩ ⟨id,2⟩ ⟨add⟩ ⟨num,12⟩`. A token name plus its attribute pins down exactly one lexeme. Use this stream as row 1 of the phases answer. Token names vary: your teacher also writes `assgop` for `assign`.",
               "moves": [
                 {
                   "do": "appear",
@@ -4452,7 +4492,7 @@
           },
           "reveals": [
             {
-              "text": "`if` fits two rules: the `id` rule and the special rule for `if`. ++Special-word rules are listed first, so `if` becomes the token `if`.++",
+              "text": "`if` fits two rules: the `id` rule and the special rule for `if`. ++When two rules match the very same text, the special-word rule wins++, so `if` becomes the token `if`.",
               "moves": [
                 {
                   "do": "mark",
@@ -4564,7 +4604,7 @@
               "text": "The rule for a token is its **pattern**. A lexeme is accepted when it matches the pattern. Soon you will write patterns in a precise notation, like the one shown."
             },
             {
-              "text": "Reserved special words like `if` and `while` are **keywords**; you can never use them as names. A name like `newval` is an **identifier**, and its token is `id`.",
+              "text": "Reserved special words like `if` and `while` are **keywords**; you can never use them as names. A name like `newval` is an **identifier**, and its token is `id`. Tokens come in five families: keywords, identifiers, literals (fixed values like `12`), operators, and punctuation like `;`.",
               "moves": [
                 {
                   "do": "appear",
@@ -4683,7 +4723,7 @@
               "text": "[[Token table rule: take the longest lexeme at each point, and check keywords before identifiers.]] Your teacher's examples: `if` is a keyword, `iffy` is an identifier."
             },
             {
-              "text": "Comparison operators such as `<` and `<=` share one token, `relop`, and the attribute says which one: `<=` is sent as `⟨relop, LE⟩`. The six attributes are LT, LE, EQ, NE, GT, GE."
+              "text": "Comparison operators such as `<` and `<=` share one token, `relop`, and the attribute says which one: `<=` is sent as `⟨relop, LE⟩`. The six attributes are LT, LE, EQ, NE, GT, GE: less than, less or equal, equal, not equal, greater than, greater or equal."
             }
           ],
           "legacyStep": 38,
@@ -5490,7 +5530,7 @@
               ]
             },
             {
-              "text": "Now pick some rows and put them in a set, like `{ 0, 01, 0110 }`. Any set of rows counts, even a set with no rows in it.",
+              "text": "Now collect some rows in a set, written in curly brackets: `{ 0, 01, 0110 }`. Order inside does not matter. Any set of rows counts, even an empty one.",
               "moves": [
                 {
                   "do": "appear",
@@ -5604,7 +5644,7 @@
           },
           "reveals": [
             {
-              "text": "The bag of symbols is the **alphabet**, written Σ. Here Σ = {0, 1}. A row of symbols from Σ is a **string**, and |0110| = 4 is its length.",
+              "text": "The fixed, non-empty bag of symbols is the **alphabet**, written Σ. Here Σ = {0, 1}. A row of symbols from Σ is a **string**, and |0110| = 4 is its length.",
               "moves": [
                 {
                   "do": "set",
@@ -5755,8 +5795,8 @@
           "check": {
             "prompt": "Which statement is correct?",
             "options": [
-              "ε is a symbol of Σ = {0, 1}",
-              "∅ and {ε} both contain zero strings",
+              "ε is a symbol of Σ = {0, 1}, like 0 and 1",
+              "∅ and {ε} both contain zero strings, so they are equal",
               "|ε| = 0, and {ε} contains one string"
             ],
             "answer": 2,
@@ -5983,7 +6023,7 @@
               ]
             },
             {
-              "text": "It works on whole languages too. Take your teacher's L₁ = {a, b, c, d} and L₂ = {1, 2}. Picking from either side gives {a, b, c, d, 1, 2}: everything in either, 6 strings.",
+              "text": "It works on whole languages too. Take your teacher's two languages (L for language), L₁ = {a, b, c, d} and L₂ = {1, 2}. Picking from either side gives {a, b, c, d, 1, 2}: everything in either, 6 strings.",
               "moves": [
                 {
                   "do": "appear",
@@ -7113,7 +7153,7 @@
               ]
             },
             {
-              "text": "And 'one or more digits' needs the digit twice: once for the first, then a star for the rest. Writers wanted shorter ways to say these common things.",
+              "text": "Write `digit` for 'any one digit'. Then 'one or more digits' needs it twice, `digit digit*`: once for the first, then a star for the rest. Writers wanted shorter ways to say these common things.",
               "moves": [
                 {
                   "do": "unmark",
@@ -7305,7 +7345,7 @@
           },
           "reveals": [
             {
-              "text": "`[0-9]` is a **character class**: a short way to write a union of single symbols. `[^abc]` means any symbol except `a`, `b` or `c`.",
+              "text": "`[0-9]` is a **character class**: a short union of single symbols. `[^abc]` means any symbol except `a`, `b` or `c`.",
               "moves": [
                 {
                   "do": "appear",
@@ -7329,7 +7369,7 @@
               ]
             },
             {
-              "text": "Compare L*, zero or more copies of L, with L⁺, one or more copies. L* always contains ε. L⁺ contains ε only if L itself does. Your teacher calls this the most common slip in the course."
+              "text": "Compare L*, zero or more copies of L, with L⁺, one or more copies. L* always contains ε. L⁺ contains ε only if L itself does, because one copy of ε is still ε. Your teacher calls this the most common slip."
             }
           ],
           "legacyStep": 31,
@@ -7560,7 +7600,7 @@
               ]
             },
             {
-              "text": "You can use a name only after saving it. And you cannot save 'Mom' as 'call Mom': that would point back at itself forever.",
+              "text": "You can use a name only after saving it. And you cannot save Mom's number as just 'Mom': the name would point back at itself, with no real digits anywhere.",
               "hinglish": "Pehle naam save karo, phir use karo."
             }
           ],
@@ -7670,7 +7710,7 @@
           },
           "reveals": [
             {
-              "text": "First name the small chunks. `letter` is any letter, `[A-Za-z]`: a capital from A to Z or a small letter from a to z. `digit` is any digit, `[0-9]`.",
+              "text": "First name the small chunks. Read the arrow → as 'is defined as'. `letter` is any letter, `[A-Za-z]`: a capital from A to Z or a small letter from a to z. `digit` is any digit, `[0-9]`.",
               "moves": [
                 {
                   "do": "appear",
@@ -7789,7 +7829,7 @@
               {
                 "id": "bad",
                 "type": "code",
-                "text": "paren → ( paren )",
+                "text": "paren → ( paren ) | ε",
                 "x": 500,
                 "y": 220,
                 "tone": "trap"
@@ -7807,7 +7847,7 @@
           },
           "reveals": [
             {
-              "text": "Try to describe balanced brackets like `(())` with `paren → ( paren )`. The name `paren` appears on its own right side.",
+              "text": "Try to describe balanced brackets like `(())` with `paren → ( paren ) | ε`. It says: a real bracket pair around a smaller balanced string, or nothing. The name `paren` appears on its own right side.",
               "moves": [
                 {
                   "do": "mark",
@@ -8352,7 +8392,7 @@
           },
           "reveals": [
             {
-              "text": "A number with no sign in front is an **unsigned number**. Your teacher's full version also allows an exponent, as in `6E4`: `opt-exponent → ( E (+|-)? digits )?`.",
+              "text": "A number with no sign in front is an **unsigned number**. Your teacher's full version also allows an exponent: `6E4` means 6 × 10⁴, that is 60000. `opt-exponent → ( E (+|-)? digits )?`, where `(+|-)?` is an optional sign.",
               "moves": [
                 {
                   "do": "appear",
@@ -8809,7 +8849,7 @@
               ]
             },
             {
-              "text": "Any fixed regex runs out, because it can remember only a fixed amount. The parser handles brackets instead, with a stack: a pile where it can push and pop as many items as needed.",
+              "text": "Any fixed regex runs out, because it can remember only a fixed amount. The parser handles brackets instead, with a stack. A stack is a pile: you push (put an item on top) and pop (take the top item off), as often as needed.",
               "moves": [
                 {
                   "do": "appear",
@@ -8888,7 +8928,7 @@
               ]
             },
             {
-              "text": "Four levels, each containing the one above it, form the **Chomsky hierarchy**. The two outer levels need even stronger machines. For this exam, match each type to its machine.",
+              "text": "Four levels, each containing the one above it, form the **Chomsky hierarchy**. The two lower levels need even stronger machines. For this exam, match each type to its machine.",
               "moves": [
                 {
                   "do": "appear",
@@ -8938,7 +8978,7 @@
               "text": "[[MCQ: regular languages ↔ finite automata ↔ lexical analysis; context-free ↔ pushdown automata ↔ syntax analysis.]] Learn the pairs as one chain."
             },
             {
-              "text": "Two more facts: aⁿbⁿ and balanced brackets are not regular, because they need counting. Regular languages stay regular under union, concatenation, star, intersection and complement."
+              "text": "Two more facts: aⁿbⁿ and balanced brackets are not regular, because they need counting. Regular languages stay regular under union, concatenation, star, intersection (strings in both) and complement (strings not in it)."
             }
           ],
           "legacyStep": 48,
@@ -9047,7 +9087,7 @@
           },
           "reveals": [
             {
-              "text": "A compiler translates a source program into an equivalent target program in six phases. The front end understands: the lexer makes tokens, the parser builds the parse tree, the semantic analyzer checks types. The back end builds three-address code, optimizes it and generates machine code. The symbol table and error handler serve every phase. A bad character is a lexical error, bad order a syntax error, and a type mismatch a semantic error."
+              "text": "A compiler translates a source program into an equivalent target program in six phases. The front end understands: the lexer makes tokens (row 1 of the phases answer), the parser builds the parse tree, the semantic analyzer checks types. The back end builds three-address code, optimizes it and generates machine code. The symbol table and error handler serve every phase. A bad character is a lexical error, bad order a syntax error, and a type mismatch a semantic error."
             }
           ],
           "legacyStep": 50
