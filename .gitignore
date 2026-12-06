@@ -7,3 +7,6 @@ __pycache__/
 node_modules/
 .claude/settings.local.json
 /render-output/
+
+# local browser-automation scratch
+/.playwright-mcp/

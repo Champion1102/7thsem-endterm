@@ -87,9 +87,70 @@ handoff.
 
 ## Current direction
 
+- **Study hub (2026-12-06).** `index.html` is now the entry point: a
+  multi-subject dashboard with notes, revision tiers, solved past papers and
+  tagged practice. A second contributor joined with the exam 2–3 days away
+  (about 2026-12-08 to 12-09). They asked for full-syllabus coverage first;
+  a reusable multi-subject structure; progress, coverage and weak-topic
+  tracking; and notes at full, 1-day, 2-hour and 30-minute depth. Subject
+  content lives in `subjects/<id>/` in the format of
+  [subjects/AUTHORING.md](subjects/AUTHORING.md). Edit the `.md` chapters and
+  rebuild with `tools/build_notes.py`. Never hand-edit the generated `.js`.
+- **Batched rebuild (2026-12-06).** The user asked to render films in
+  batches of two, in syllabus order, never all at once. They also asked to
+  rebuild blocks 01–05 from scratch instead of patching the friend's lessons
+  or adding Part 2 lessons (the Part 2 builds were stopped). Every block now
+  starts from a written blueprint per
+  [docs/curriculum-design.md](docs/curriculum-design.md). New lessons live
+  in `lessons/b0N-*` with topic ids `b01`…; the old folders stay for their
+  bookmarks. Batch 1 is blocks 01 and 02. The block 06–10 renders were
+  paused (SIGSTOP), not killed, to resume later in order.
+- **All ten blocks have a film + walkthrough + practice (2026-12-06).**
+  - Rebuilt from blueprints: `b01-foundations`, `b02-automata`, `b03-lexer`,
+    `b04-cfg`, `b05-predictive` (topic ids b01–b05; each has `blueprint.md`).
+  - Earlier-brief lessons: `05-bottom-up`, `06-ast-tac`, `07-turing`,
+    `08-runtime`, `09-optimization`.
+  - `subject.js` points every block's "Film + lesson" at these, with the
+    friend's lessons kept as "Old lesson".
+  - None of these has learner feedback yet. Blocks 06–10 use the old board
+    markup, without typed predicts.
+- **UX council redesign (2026-12-06)** is built:
+  [research/ux-council/unified-spec.md](research/ux-council/unified-spec.md).
+  - Four highlight meanings, used everywhere: amber = look here, blue =
+    exam, rose = trap, teal = reason.
+  - Notes callouts are added automatically by `tools/build_notes.py`.
+  - The player has in-page steps, gated predicts, typed answers, and a
+    System/Light/Dark toggle stored in `study:theme`.
+  - The deferred list is in the spec.
+- **Framework decision (2026-12-06).** Stay on plain HTML until every
+  study task is finished: lessons, films, walkthroughs and the UX council
+  redesign. Then rebuild as Next.js + Tailwind with a static export,
+  deployed on Vercel or Render, to support more subjects. Keep the content
+  formats (notes `.md`, `lesson.js`, quiz banks, `subject.js`) as the
+  source of truth so the migration is a shell rewrite, not a content
+  rewrite. Exclude `sources/` (the instructor's files) from any public
+  deployment.
+- Notes and quizzes for all ten blocks were drafted by a parallel council:
+  one investigator per block group, one for past papers and teacher style,
+  and one for learnharness. Each verified its procedures with throwaway
+  scripts. These are first drafts awaiting learner feedback. Examples marked
+  "(new example)" are not from the instructor. Lectures 16, 17, 27 and 28
+  had no uploaded notes.
+- [research/teacher-style.md](research/teacher-style.md) profiles the
+  instructor. In her own traces the stack top is on the **right** for LL(1),
+  LR and PDA; the left-top PDA convention in first-five.md comes from the
+  Notebook. She supplies the automaton and GOTO columns and marks the ACTION
+  entries plus a justification. Lecture 13 covers SLR, CLR and LALR.
+- learnharness (AGPL Electron app needing a live LLM) was evaluated and not
+  integrated. The hub borrows three of its ideas: concept-tagged weak topics,
+  a confidence mark on each answer, and a weak-topics review set.
+- The [grammar lab](grammar-lab.html) runs `assets/grammar-engine.js`. It
+  reproduces the textbook results for the expression grammar (12 LR(0)
+  states, SLR table), `S → CC` (LALR merges 36/47/89) and the `L = R` SLR
+  conflict.
 - Exam preparation has started. Follow the [pass-first roadmap](README.md#exam-roadmap).
-  The browser entry point is [study.html](study.html), which is available
-  offline and includes the full roadmap. Keep both roadmap copies aligned.
+  The lesson roadmap with the narrated films is [study.html](study.html),
+  linked from the hub. It is available offline and includes the full roadmap. Keep both roadmap copies aligned.
   [Foundations](lessons/00-foundations/start-here.html) is the first lesson.
   It works from one line of source code through compiler stages, tokens,
   symbols, strings, ε and regex basics. [DFA and NFA](lessons/01-automata/topic.html)
