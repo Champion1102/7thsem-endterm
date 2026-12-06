@@ -27,7 +27,7 @@ test("the fixture is valid and covers every scene kind, move, stage and widget",
   const kinds = new Set(scenes.map((s) => s.kind));
   for (const k of ["why", "picture", "build", "name", "watchout", "try", "check", "recap", "exam"]) assert.ok(kinds.has(k as never), `scene kind ${k}`);
   const moves = new Set(scenes.flatMap((s) => s.reveals.flatMap((r) => (r.moves ?? []).map((m) => m.do))));
-  for (const m of ["appear", "dim", "undim", "mark", "unmark", "hide", "group", "fly", "trace", "arrow", "set", "copy", "tone", "push", "pop"]) assert.ok(moves.has(m as Move["do"]), `move ${m}`);
+  for (const m of ["appear", "dim", "undim", "mark", "unmark", "hide", "group", "fly", "trace", "active", "arrow", "set", "copy", "tone", "push", "pop"]) assert.ok(moves.has(m as Move["do"]), `move ${m}`);
   const stages = new Set(scenes.map((s) => s.stage.kind));
   for (const k of ["elements", "automaton", "table", "tree"]) assert.ok(stages.has(k as never), `stage ${k}`);
   const widgets = new Set(scenes.flatMap((s) => (s.widget ? [s.widget.kind] : [])));
@@ -98,6 +98,32 @@ test("automaton trace lights the edge, then moves the state and reads the tape",
   assert.equal(stateAt(why, 1, walk.data).trace.read, 3);
   const reduced = revealFrames(start, why.reveals[0]!.moves, why.stage, walk.data, true);
   assert.ok(reduced.every((f) => f.ms === 140));
+});
+
+test("active sets the NFA's current set on automaton stages only, and [] clears it", () => {
+  const { walk } = parseWalk(fixtureRaw, "fixture");
+  const exam = walk.concepts.flatMap((c) => c.scenes).find((s) => s.id === "fa-exam")!;
+  assert.deepEqual(initialState(exam.stage, walk.data).trace.active, []);
+  assert.deepEqual(stateAt(exam, 1, walk.data).trace.active, ["q0", "q1"]);
+  assert.deepEqual(stateAt(exam, 2, walk.data).trace.active, []);
+  // timed frames end where stateAt ends
+  const frames = revealFrames(stateAt(exam, 0, walk.data), exam.reveals[1]!.moves, exam.stage, walk.data, false);
+  assert.deepEqual(frames.at(-1)!.state, stateAt(exam, 1, walk.data));
+
+  const withMove = (move: unknown, sceneId: string) => {
+    const bad = structuredClone(fixtureRaw) as Walk;
+    const scene = bad.concepts.flatMap((c) => c.scenes).find((s) => s.id === sceneId)!;
+    scene.reveals[0]!.moves = [move as Move];
+    return bad;
+  };
+  const problems = (raw: unknown) => {
+    try { parseWalk(raw, "bad"); return []; } catch (error) { assert.ok(error instanceof WalkError); return error.problems; }
+  };
+  assert.ok(problems(withMove({ do: "active", ids: ["q9"] }, "fa-exam")).some((p) => p.includes(`"q9" is not a state of machine "abb"`)));
+  assert.ok(problems(withMove({ do: "active", ids: ["q0->q1"] }, "fa-exam")).some((p) => p.includes("is not a state")), "edges are not states");
+  assert.ok(problems(withMove({ do: "active", ids: ["q0", "q0"] }, "fa-exam")).some((p) => p.includes("listed twice")));
+  assert.ok(problems(withMove({ do: "active", ids: ["c0"] }, "tok-build")).some((p) => p.includes("active works on an automaton stage only")));
+  assert.deepEqual(problems(withMove({ do: "active", ids: [] }, "fa-exam")), []);
 });
 
 test("markup: marks, code inside marks, unclosed markers", () => {

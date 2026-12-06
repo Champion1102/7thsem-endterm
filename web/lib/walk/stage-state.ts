@@ -39,6 +39,8 @@ export interface ArrowState {
 export interface TraceState {
   /** Teal: the active state (automaton) — or the last visited element. */
   current: string | null;
+  /** Teal too: the NFA's current set (`active` move). Shown alongside `current`. */
+  active: string[];
   /** Amber: the input cell / edge / element lit in this beat. */
   lit: string | null;
   /** Elements already passed by the pointer. */
@@ -99,14 +101,14 @@ export function initialState(stage: Stage, data: WalkData | undefined): StageSta
   return {
     items,
     arrows: [],
-    trace: { current: start && stage.kind === "automaton" && stage.input !== undefined ? start : null, lit: null, visited: [], pointer: null, read: 0 },
+    trace: { current: start && stage.kind === "automaton" && stage.input !== undefined ? start : null, active: [], lit: null, visited: [], pointer: null, read: 0 },
   };
 }
 
 function clone(s: StageState): StageState {
   const items: Record<string, ItemState> = {};
   for (const [k, v] of Object.entries(s.items)) items[k] = v.chips ? { ...v, chips: [...v.chips] } : { ...v };
-  return { items, arrows: [...s.arrows], trace: { ...s.trace, visited: [...s.trace.visited] } };
+  return { items, arrows: [...s.arrows], trace: { ...s.trace, active: [...s.trace.active], visited: [...s.trace.visited] } };
 }
 
 function edit(s: StageState, ids: readonly string[], patch: Partial<ItemState>): StageState {
@@ -159,6 +161,11 @@ export function moveFrames(s: StageState, move: Move, stage: Stage, data: WalkDa
       const key = `${move.from}=>${move.to}`;
       next.arrows = [...next.arrows.filter((a) => a.key !== key), { key, from: move.from, to: move.to, label: move.label }];
       return [{ state: next, ms: 550 }];
+    }
+    case "active": {
+      const next = clone(s);
+      next.trace.active = [...new Set(move.ids)];
+      return [{ state: next, ms: 300 }];
     }
     case "trace": return traceFrames(s, move.path, stage, data, reduced);
     case "tone": return [{ state: edit(s, move.ids, { tone: move.tone }), ms: 200 }];

@@ -3,7 +3,7 @@
 // (a) schema of research/walkthrough-v2/spec.md §7, ids, move references, element overlap after every
 //     reveal, automaton geometry (arrows, labels, states, tape) per stage layout, table fit;
 // (b) recomputes every fact with small simulators: DFA runs (every trace move against the tape),
-//     NFA current sets (the amber rings after each reveal), ε-closures, move sets, subset construction
+//     NFA current sets (the teal `active` sets after each reveal; no state rings there), ε-closures, move sets, subset construction
 //     tables and machines, Thompson's construction, minimization passes, the scanner, every language
 //     claim by brute force over all strings up to length 6, every set written in the text, every check;
 // (c) lints the text rules of spec §3–§4.
@@ -36,7 +36,7 @@ const LEGACY_MAX = 55; // steps in lessons/b02-automata/lesson.js
 const KINDS = ["why", "picture", "build", "name", "watchout", "try", "check", "recap", "exam"];
 const EL_TYPES = ["text", "code", "chip", "box", "slot", "label", "char"];
 const TONES = ["ink", "look", "reason", "trap", "exam", "muted"];
-const MOVES = ["appear", "dim", "undim", "mark", "unmark", "hide", "group", "fly", "trace", "arrow", "set", "tone"];
+const MOVES = ["appear", "dim", "undim", "mark", "unmark", "hide", "group", "fly", "trace", "active", "arrow", "set", "tone"];
 const ID_RE = /^[A-Za-z0-9_.:-]+$/;
 
 if (walk.version !== 2) err("walk", "version must be 2");
@@ -164,7 +164,8 @@ const acc = (name) => (w) => accepts(M[name], w);
 
 // Simulate every scene, reveal by reveal.
 const finalStates = {};
-const markStates = {}; // automaton scenes: sceneId -> [Set of marked states after reveal 1, 2, ...]
+const markStates = {}; // automaton scenes: sceneId -> [Set of marked (ringed) states after reveal 1, 2, ...]
+const activeStates = {}; // automaton scenes: sceneId -> [Set of teal `active` states after reveal 1, 2, ...]
 const traceEnd = {}; // automaton scenes with a tape: { state, read }
 for (const s of scenes) {
   const w = s.id;
@@ -203,6 +204,8 @@ for (const s of scenes) {
     for (const h of stage.hidden || []) if (!ids.has(h)) err(w, `hidden id ${h} is not on the machine`);
     const vis = new Set([...ids].filter((i) => !(stage.hidden || []).includes(i)));
     const marked = new Set();
+    let activeSet = new Set();
+    activeStates[w] = [];
     let cur = stage.input !== undefined ? m.start : null, read = 0;
     const tape = [...(stage.input ?? "")];
     markStates[w] = [];
@@ -216,6 +219,10 @@ for (const s of scenes) {
         if (mv.do === "hide") for (const id of mv.ids) vis.delete(id);
         if (mv.do === "mark") for (const id of mv.ids) { if (!vis.has(id)) err(w, `${ctx}: marks hidden ${id}`); marked.add(id); }
         if (mv.do === "unmark") for (const id of mv.ids) marked.delete(id);
+        if (mv.do === "active") {
+          for (const id of mv.ids) { if (!m.states.includes(id)) err(w, `${ctx}: ${id} is not a state`); else if (!vis.has(id)) err(w, `${ctx}: hidden state ${id}`); }
+          activeSet = new Set(mv.ids);
+        }
         if (mv.do === "appear") for (const id of mv.ids) if (id.includes("->")) { const [f, t] = id.split("->"); if (!vis.has(f) || !vis.has(t)) err(w, `${ctx}: arrow ${id} appears before its states`); }
         if (mv.do === "trace") {
           if (stage.input === undefined) { err(w, `${ctx}: traces are only used with a tape in this block`); continue; }
@@ -231,6 +238,7 @@ for (const s of scenes) {
         }
       }
       markStates[w].push(new Set([...marked].filter((x) => m.states.includes(x))));
+      activeStates[w].push(new Set(activeSet));
     });
     if (stage.input !== undefined) traceEnd[w] = { state: cur, read, input: stage.input, machine: stage.ref };
     continue;
@@ -251,6 +259,7 @@ for (const s of scenes) {
       for (const id of mv.ids || [mv.id]) if (!ids.has(id)) err(w, `move ${mv.do} names ${id}, not in the table`);
       if (mv.do === "appear") for (const id of mv.ids) vis.add(id);
       if (mv.do === "mark") for (const id of mv.ids) if (!vis.has(id)) err(w, `marks hidden ${id}`);
+      if (mv.do === "active") err(w, "active works on an automaton stage only");
       if (mv.do === "set") texts.set(mv.id, mv.text);
     }
     for (const r of t.rows) for (const c of t.cols) if (!vis.has(`${r.head}:${c}`)) warn(w, `cell ${r.head}:${c} is still hidden at the end`);
@@ -391,7 +400,7 @@ for (const [sid, str] of [["c02-watch", "0110"], ["c02-watch", "0111"]]) {
   shows(sid, `${str}: ${path}`);
 }
 
-// --- NFA rings (current sets) after given reveals ------------------------
+// --- NFA current sets (teal `active` fills) after given reveals -----------
 const RINGS = [
   // [scene, reveal (1-based), machine, prefix read so far, beat: "closed" or the symbol whose move was just taken]
   ["c05-build1", 2, "nfa1", "", "closed"], ["c05-build1", 3, "nfa1", "1", "closed"], ["c05-build1", 4, "nfa1", "10", "closed"], ["c05-build1", 5, "nfa1", "101", "closed"],
@@ -401,10 +410,17 @@ const RINGS = [
 for (const [sid, r, mn, prefix, beat] of RINGS) {
   const m = M[mn];
   const want = beat === "closed" ? nfaSet(m, prefix) : move(m, nfaSet(m, prefix), beat);
-  const got = markStates[sid]?.[r - 1];
-  fact(sid, got && sameSet([...got], [...want]), `rings after reveal ${r} are ${got ? fmt(got) : "?"}, expected ${fmt(want)}`);
+  const got = activeStates[sid]?.[r - 1];
+  fact(sid, got && sameSet([...got], [...want]), `teal set after reveal ${r} is ${got ? fmt(got) : "?"}, expected ${fmt(want)}`);
 }
-fact("c06-build1", sameSet([...markStates["c06-build1"][1]], ["r0", "r1"]) && [...markStates["c06-build1"][1]].every((x) => nfaSet(M.eps, "").has(x)), "partial closure rings");
+fact("c06-build1", sameSet([...activeStates["c06-build1"][1]], ["r0", "r1"]) && [...activeStates["c06-build1"][1]].every((x) => nfaSet(M.eps, "").has(x)), "partial closure teal set");
+fact("c09-why", sameSet([...(activeStates["c09-why"]?.[1] ?? [])], [...nfaSet(M.lec, "")]), "c09-why teal set is the start closure");
+// No ring (mark) on any state where it could pass for a double ring: the c01 DFA scenes
+// and every NFA current-set scene show clones as teal fills only.
+for (const [sid, sets] of Object.entries(markStates)) {
+  if (!/^c0[1567]-/.test(sid) && sid !== "c09-why") continue;
+  sets.forEach((set, i) => fact(sid, set.size === 0, `reveal ${i + 1} rings state(s) ${fmt(set)}: use active (teal) or mark an arrow instead`));
+}
 
 // --- tables -----------------------------------------------------------
 const listCell = (set) => (set.size ? sortStates(set).join(", ") : "–");

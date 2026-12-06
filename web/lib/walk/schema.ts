@@ -45,6 +45,8 @@ const move = z.discriminatedUnion("do", [
   z.strictObject({ do: z.literal("group"), ids, into: z.string().min(1) }),
   z.strictObject({ do: z.literal("fly"), id: z.string().min(1), to: z.string().min(1) }),
   z.strictObject({ do: z.literal("trace"), path: ids }),
+  // automaton: the whole current set of states (NFA), each filled teal; [] clears it
+  z.strictObject({ do: z.literal("active"), ids: z.array(z.string().min(1)) }),
   z.strictObject({ do: z.literal("arrow"), from: z.string().min(1), to: z.string().min(1), label: z.string().optional() }),
   z.strictObject({ do: z.literal("set"), id: z.string().min(1), text: z.string() }),
   z.strictObject({ do: z.literal("copy"), id: z.string().min(1), to: z.union([z.string().min(1), point]), as: id }),
@@ -274,6 +276,14 @@ function crossCheck(walk: Walk, problems: string[], warnings: string[]): void {
             for (const n of [m.from, m.to]) if (!known.has(n)) problems.push(`${mw}: state "${n}" is not in machine "${st.ref}"`);
           }
           if ((m.do === "group" || m.do === "fly" || m.do === "copy" || m.do === "push" || m.do === "pop") && st.kind !== "elements") problems.push(`${mw}: ${m.do} works on an elements stage only`);
+          if (m.do === "active") {
+            if (st.kind !== "automaton") problems.push(`${mw}: active works on an automaton stage only`);
+            else {
+              const states = new Set(data?.machines?.[st.ref]?.states ?? []);
+              for (const n of m.ids) if (states.size && !states.has(n)) problems.push(`${mw}: "${n}" is not a state of machine "${st.ref}"`);
+              if (new Set(m.ids).size !== m.ids.length) problems.push(`${mw}: a state is listed twice`);
+            }
+          }
           if (m.do === "tone" && st.kind === "automaton") problems.push(`${mw}: tone works on elements, table and tree stages`);
           if ((m.do === "push" || m.do === "pop") && st.kind === "elements" && !stacks.has(m.stack)) problems.push(`${mw}: "${m.stack}" is not a stack element`);
         }

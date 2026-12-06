@@ -11,8 +11,9 @@ import { fadeTransition } from "./stage-motion";
 
 // Automaton as SVG in the 1000×600 box: states (r = 40), accepting double rings,
 // labelled arrows, self-loops above the state, a start arrow, curved pairs and
-// back edges that bend below the row. Colours: teal fill = current state, amber =
-// the arrow being read or a mark (film convention, AGENTS.md).
+// back edges that bend below the row. Colours: teal fill = current state (every state
+// of an NFA's current set gets the same fill), amber = the arrow being read or a mark
+// (film convention, AGENTS.md). The double ring means accepting, nothing else.
 
 const R = 40;
 
@@ -82,12 +83,14 @@ export interface TapeView {
 }
 
 export function AutomatonView({
-  machine, layout, items = {}, current, lit, drawn = [], tape, instant, verdict = null, className,
+  machine, layout, items = {}, current, active = [], lit, drawn = [], tape, instant, verdict = null, className,
 }: {
   machine: Machine;
   layout: Record<string, [number, number]>;
   items?: Record<string, ItemState>;
   current: string | null;
+  /** The NFA's current set (`active` move): each state is filled teal like `current`. */
+  active?: readonly string[];
   lit: string | null;
   drawn?: ArrowState[];
   tape?: TapeView;
@@ -177,7 +180,7 @@ export function AutomatonView({
       {machine.states.map((s) => {
         const p = layout[s];
         if (!p) return null;
-        const isCurrent = current === s;
+        const isCurrent = current === s || active.includes(s);
         const accepting = machine.accept.includes(s);
         const marked = items[s]?.mark;
         const finalTone = isCurrent && verdict ? (verdict === "accept" ? "reason" : "trap") : null;

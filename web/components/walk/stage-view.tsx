@@ -55,6 +55,7 @@ export function StageView({ stage, data, state, instant }: { stage: Stage; data:
         layout={machineLayout(r.machine, stage.layout)}
         items={state.items}
         current={state.trace.current}
+        active={state.trace.active}
         lit={state.trace.lit}
         drawn={state.arrows}
         instant={instant}

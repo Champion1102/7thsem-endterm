@@ -1607,6 +1607,27 @@
           "reveals": [
             {
               "text": "Show each move as `q0 –a→ q1`, then write the verdict."
+            },
+            {
+              "text": "An `active` move fills a whole set of states teal, as an NFA's current set.",
+              "moves": [
+                {
+                  "do": "active",
+                  "ids": [
+                    "q0",
+                    "q1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "An empty `active` list clears the set.",
+              "moves": [
+                {
+                  "do": "active",
+                  "ids": []
+                }
+              ]
             }
           ]
         }

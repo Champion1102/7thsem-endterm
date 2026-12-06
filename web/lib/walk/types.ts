@@ -106,6 +106,8 @@ export type Move =
   | { do: "group"; ids: string[]; into: string }
   | { do: "fly"; id: string; to: string }
   | { do: "trace"; path: string[] }
+  /** Automaton only: sets the whole current set of states (NFA); each gets the teal fill. `[]` clears it. */
+  | { do: "active"; ids: string[] }
   | { do: "arrow"; from: string; to: string; label?: string }
   | { do: "set"; id: string; text: string }
   /** EXTENSION (elements stage): a duplicate of `id` flies to slot/element `to` (or a [x, y] point) as new element `as`. */

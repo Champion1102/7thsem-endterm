@@ -85,6 +85,7 @@ drawn centred on (x, y) and never clipped, and the box (and so the overlap check
 | group | `{do:"group", ids, into}` | Characters slide into a chip (elements). |
 | fly | `{do:"fly", id, to}` | Moves an element to a slot or element position (elements). |
 | trace | `{do:"trace", path}` | Lights ids in order; on an automaton, edges and states. |
+| **active** | `{do:"active", ids}` | Automaton only. Sets the whole current set of states, as in an NFA run: every listed state gets the same teal fill as the DFA's active state (a 300 ms fade). The set replaces the previous one; `[]` clears it. It sits alongside `trace` (a reveal may hold both) and does not move the tape. Use it instead of `mark` for live NFA branches: a `mark` ring around a single-ring state reads like an accepting double ring. `npm run check` rejects ids that are not states of the machine, repeats, and other stages. |
 | arrow | `{do:"arrow", from, to, label?}` | Draws an arrow. |
 | set | `{do:"set", id, text}` | Changes a text, cell or the `reason` line. |
 | **copy** | `{do:"copy", id, to, as}` | A duplicate of `id` flies to `to` (a slot/element id or an `[x, y]` point) as new element `as`; the original stays. A filled slot hides its outline. Later moves may name `as`. Elements only. |

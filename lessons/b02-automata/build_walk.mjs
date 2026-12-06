@@ -5,8 +5,10 @@
 // Stage coordinates: a 1000 x 600 box, and (x, y) is the CENTRE of each element.
 // Automaton stages use the machines in walk.data; state and edge ids are the
 // engine's: a state name, or `from->to` for the arrow(s) between two states.
-// Colours on the automaton stage: teal fill = the one state a DFA is in now,
-// gold pulse = the arrow being followed, amber ring (mark) = a live NFA branch.
+// Colours on the automaton stage: teal fill = where the machine is now (the one
+// state of a DFA, or every state of an NFA's current set, via `active`), gold pulse
+// = the arrow being followed, double ring = accepting, nothing else. Never `mark`
+// a state where a ring could pass for a double ring: use `active` for clones.
 
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -34,6 +36,7 @@ const mark = (...ids) => ({ do: "mark", ids });
 const unmark = (...ids) => ({ do: "unmark", ids });
 const fly = (id, to) => ({ do: "fly", id, to });
 const trace = (...path) => ({ do: "trace", path });
+const active = (...ids) => ({ do: "active", ids });
 const arrow = (from, to, lbl) => (lbl ? { do: "arrow", from, to, label: lbl } : { do: "arrow", from, to });
 const set = (id, t) => ({ do: "set", id, text: t });
 const tone = (ids, t) => ({ do: "tone", ids, tone: t });
@@ -161,13 +164,13 @@ C("c01", "A machine that reads one symbol at a time",
         R("With symbols 0 and 1, every circle needs one arrow for each. `q0` has its 1 arrow.", [mark("q0->q1")]),
         R("`q0` on 0 loops back to `q0`. ++A loop is still a real step++: you read the 0 and stay put.", [unmark("q0->q1"), appear("q0->q0"), mark("q0->q0")]),
         R("`q1` gets its two arrows: on 1 it loops, on 0 it goes back to `q0`. Now each circle has one arrow per symbol.", [unmark("q0->q0"), appear("q1->q1", "q1->q0")]),
-        R("`q1` has a ==double ring==: if the string ends in `q1`, the answer is yes. So this machine says yes when the last symbol is 1.", [mark("q1")]),
+        R("`q1` has a ==double ring==: if the string ends in `q1`, the answer is yes. So this machine says yes when the last symbol is 1."),
       ], { legacyStep: 5, source: `${NB} §1.7, Figure 1.2` }),
     S("c01-name1", "name", "Name it: state, transition, start, accepting, DFA",
       auto("ends1"),
       [
-        R("Each circle is a **state**. Each labelled arrow is a **transition**: from this state, on this symbol, go to that state.", [mark("q0", "q1")]),
-        R("The state with the arrow from nowhere is the **start state**. A double-ring state is an **accepting state**, also called a final state. A machine can have several of them.", [unmark("q0"), mark("q1")]),
+        R("Each circle is a **state**. Each labelled arrow is a **transition**: from this state, on this symbol, go to that state.", [mark("q0->q0", "q0->q1", "q1->q1", "q1->q0")]),
+        R("The state with the arrow from nowhere is the **start state**. A double-ring state is an **accepting state**, also called a final state. A machine can have several of them.", [unmark("q0->q0", "q0->q1", "q1->q1", "q1->q0")]),
         R("A machine with exactly one transition for every symbol from every state is a **DFA**, a deterministic finite automaton. Deterministic means there is never a choice."),
       ], { legacyStep: 6, source: `${NB} §1.7` }),
     S("c01-name2", "name", "Name it: transition table",
@@ -446,15 +449,15 @@ C("c05", "NFA: choices, and all branches at once",
       auto("nfa1"),
       [
         R("Again \"ends in 1\". `p0` loops on 0 and 1, and has a second 1 arrow, to `p1`: ==two arrows, one label==.", [mark("p0->p1")]),
-        R("We follow both. An amber ring outside a circle marks a clone; it is not a double ring. One clone starts in `p0`.", [unmark("p0->p1"), mark("p0")]),
-        R("Read 1: one clone loops in `p0`, one goes to `p1`. The set spreads.", [mark("p0->p0", "p0->p1"), mark("p1")]),
-        R("Read 0: `p1` has no 0 arrow, so that clone vanishes. The set shrinks.", [unmark("p0->p1"), unmark("p1")]),
-        R("Read 1: clones in `p0` and `p1` again. One stands on the double ring: `101` is accepted.", [mark("p0->p1"), mark("p1")]),
+        R("We follow both. Each teal state holds a clone. One clone starts in `p0`.", [unmark("p0->p1"), active("p0")]),
+        R("Read 1: one clone loops in `p0`, one goes to `p1`. The set spreads.", [mark("p0->p0", "p0->p1"), active("p0", "p1")]),
+        R("Read 0: `p1` has no 0 arrow, so that clone vanishes. The set shrinks.", [unmark("p0->p1"), active("p0")]),
+        R("Read 1: `p0` and `p1` are teal again. `p1` is a double ring: `101` is accepted.", [mark("p0->p1"), active("p0", "p1")]),
       ], { legacyStep: 20, source: `${NB} §1.10` }),
     S("c05-build2", "build", "Write the run as a table",
       tab("nfa101", { hidden: [...col("nfa101", "set"), ...rowIds("nfa101", "1"), ...rowIds("nfa101", "2"), ...rowIds("nfa101", "3")] }),
       [
-        R("On paper, keep one row per symbol with the whole set of ringed states. Before anything is read, the set is {p0}.", [appear("0:set")]),
+        R("On paper, keep one row per symbol with the whole set of teal states. Before anything is read, the set is {p0}.", [appear("0:set")]),
         R("After 1 the set is {p0, p1}. After 0 the p1 clone has vanished, leaving {p0}.", [appear(...rowIds("nfa101", "1")), appear(...rowIds("nfa101", "2"))]),
         R("After the last 1 the set is {p0, p1}. It contains `p1`, a double ring, so the string is accepted.", [appear(...rowIds("nfa101", "3")), mark("3:set")]),
       ], { legacyStep: 21, source: `${NB} §1.10` }),
@@ -462,7 +465,7 @@ C("c05", "NFA: choices, and all branches at once",
       auto("nfa1"),
       [
         R("A machine that may have several arrows for one symbol, or none, is an **NFA**, a nondeterministic finite automaton. Nondeterministic means the next step is not fixed.", [mark("p0->p0", "p0->p1")]),
-        R("The set of states where clones stand is the **current set**. An NFA trace keeps the whole current set, not one state.", [unmark("p0->p0", "p0->p1"), mark("p0", "p1")]),
+        R("The set of states where clones stand, the teal ones, is the **current set**. An NFA trace keeps the whole current set, not one state.", [unmark("p0->p0", "p0->p1"), active("p0", "p1")]),
         R("An NFA accepts a string if, after the last symbol, its current set contains at least one accepting state."),
       ], { legacyStep: 16, source: `${NB} §1.10` }),
     S("c05-watch", "watchout", "Watch out: one winner is enough",
@@ -519,10 +522,10 @@ C("c06", "Free moves: ε arrows and ε-closure",
     S("c06-build1", "build", "Watch clones cross free arrows",
       auto("eps"),
       [
-        R("One clone starts in `r0`. The string is `a`, and nothing has been read yet.", [mark("r0")]),
-        R("`r0` has a free arrow to `r1`. A clone appears in `r1`, and ++still zero symbols are read++.", [mark("r0->r1"), mark("r1")]),
-        R("`r1` has a free arrow to `r2`. Free moves chain, so `r2` gets a clone too. Three amber rings, and the string has not moved.", [mark("r1->r2"), mark("r2")]),
-        R("Now read `a`. Only `r2` has an a arrow. That clone moves to `r3`; the rest vanish. The set is {r3}: accepted.", [unmark("r0->r1", "r1->r2", "r0", "r1", "r2"), mark("r2->r3", "r3")], "ε ka matlab: muft ka kadam, koi symbol nahi."),
+        R("One clone starts in `r0`. The string is `a`, and nothing has been read yet.", [active("r0")]),
+        R("`r0` has a free arrow to `r1`. A clone appears in `r1`, and ++still zero symbols are read++.", [mark("r0->r1"), active("r0", "r1")]),
+        R("`r1` has a free arrow to `r2`. Free moves chain, so `r2` gets a clone too. Three teal states, and the string has not moved.", [mark("r1->r2"), active("r0", "r1", "r2")]),
+        R("Now read `a`. Only `r2` has an a arrow. That clone moves to `r3`; the rest vanish. The set is {r3}: accepted.", [unmark("r0->r1", "r1->r2"), mark("r2->r3"), active("r3")], "ε ka matlab: muft ka kadam, koi symbol nahi."),
       ], { legacyStep: 17, source: "block 02 blueprint (r0–r2 example, extended)" }),
     S("c06-build2", "build", "List every state you can reach for free",
       tab("epsreach", { hidden: col("epsreach", "free reach") }),
@@ -578,17 +581,17 @@ C("c07", "Move, then close: running an NFA with ε",
     S("c07-why", "why", "Symbol arrows and free arrows together",
       auto("lec"),
       [
-        R("This is the NFA from your teacher's Lecture 04. It has both symbol arrows and free ε arrows. `q3` and `q4` are accepting.", [mark("q3", "q4")]),
+        R("This is the NFA from your teacher's Lecture 04. It has both symbol arrows and free ε arrows. `q3` and `q4`, the double rings, are accepting."),
         R("With both kinds of arrows, it is easy to lose a clone. We need a fixed routine for reading each symbol. It has two beats, and we will run `ab` with it."),
       ], { legacyStep: 22, source: `${L04} p. 13` }),
     S("c07-build1", "build", "Run ab: move, then close",
       auto("lec"),
       [
-        R("Start: a clone in `q0`, and the ε arrow adds `q1`. The set is {q0, q1}.", [mark("q0"), mark("q0->q1", "q1")]),
-        R("Read a. Beat 1, follow only a arrows: `q0` loops, `q1` has none. The set is {q0}.", [unmark("q0->q1", "q1"), mark("q0->q0")]),
-        R("Beat 2, add free moves: `q0` → `q1` again. The set is {q0, q1}.", [unmark("q0->q0"), mark("q0->q1", "q1")]),
-        R("Read b. Beat 1: `q0` gives `q0`, `q2`; `q1` gives `q2`, `q4`. The set is {q0, q2, q4}.", [unmark("q0->q1"), mark("q0->q0", "q0->q2", "q1->q2", "q1->q4"), mark("q2", "q4"), unmark("q1")]),
-        R("Beat 2: `q0` → `q1` adds `q1`. Final set {q0, q1, q2, q4}. It holds `q4`, so `ab` is accepted.", [unmark("q0->q0", "q0->q2", "q1->q2", "q1->q4"), mark("q0->q1", "q1")], "Pehle move, phir closure. Har symbol pe."),
+        R("Start: a clone in `q0`, and the ε arrow adds `q1`. The set is {q0, q1}.", [active("q0"), mark("q0->q1"), active("q0", "q1")]),
+        R("Read a. Beat 1, follow only a arrows: `q0` loops, `q1` has none. The set is {q0}.", [unmark("q0->q1"), mark("q0->q0"), active("q0")]),
+        R("Beat 2, add free moves: `q0` → `q1` again. The set is {q0, q1}.", [unmark("q0->q0"), mark("q0->q1"), active("q0", "q1")]),
+        R("Read b. Beat 1: `q0` gives `q0`, `q2`; `q1` gives `q2`, `q4`. The set is {q0, q2, q4}.", [unmark("q0->q1"), mark("q0->q0", "q0->q2", "q1->q2", "q1->q4"), active("q0", "q2", "q4")]),
+        R("Beat 2: `q0` → `q1` adds `q1`. Final set {q0, q1, q2, q4}. It holds `q4`, so `ab` is accepted.", [unmark("q0->q0", "q0->q2", "q1->q2", "q1->q4"), mark("q0->q1"), active("q0", "q1", "q2", "q4")], "Pehle move, phir closure. Har symbol pe."),
       ], { legacyStep: 22, source: `${L04} pp. 13–15` }),
     S("c07-build2", "build", "Write it in two columns",
       tab("lecrun", { hidden: [...cells("lecrun", "a"), ...cells("lecrun", "b"), "a", "b"] }),
@@ -735,7 +738,7 @@ C("c09", "Subset construction, row by row",
       auto("lec"),
       [
         R("An NFA is easy to build, but running it means carrying a whole set of states around. A real lexer wants one state at a time, like a DFA."),
-        R("So we want a DFA that accepts exactly the same strings as this NFA. The trick: ==one DFA state for each set of NFA states== we can be in.", [mark("q0", "q1")]),
+        R("So we want a DFA that accepts exactly the same strings as this NFA. The trick: ==one DFA state for each set of NFA states== we can be in, like the teal set {q0, q1} at the start.", [active("q0", "q1")]),
       ], { legacyStep: 33, source: `${L04} p. 12` }),
     S("c09-picture", "picture", "Picture a group photo",
       st(box("p1", "photo: {q0, q1}", 330, 230, { w: 240 }), box("p2", "photo: {q0, q1, q2, q4}", 670, 230, { w: 300, hidden: true }),

@@ -335,15 +335,7 @@
               ]
             },
             {
-              "text": "`q1` has a ==double ring==: if the string ends in `q1`, the answer is yes. So this machine says yes when the last symbol is 1.",
-              "moves": [
-                {
-                  "do": "mark",
-                  "ids": [
-                    "q1"
-                  ]
-                }
-              ]
+              "text": "`q1` has a ==double ring==: if the string ends in `q1`, the answer is yes. So this machine says yes when the last symbol is 1."
             }
           ],
           "legacyStep": 5,
@@ -364,8 +356,10 @@
                 {
                   "do": "mark",
                   "ids": [
-                    "q0",
-                    "q1"
+                    "q0->q0",
+                    "q0->q1",
+                    "q1->q1",
+                    "q1->q0"
                   ]
                 }
               ]
@@ -376,13 +370,10 @@
                 {
                   "do": "unmark",
                   "ids": [
-                    "q0"
-                  ]
-                },
-                {
-                  "do": "mark",
-                  "ids": [
-                    "q1"
+                    "q0->q0",
+                    "q0->q1",
+                    "q1->q1",
+                    "q1->q0"
                   ]
                 }
               ]
@@ -1993,7 +1984,7 @@
               ]
             },
             {
-              "text": "We follow both. An amber ring outside a circle marks a clone; it is not a double ring. One clone starts in `p0`.",
+              "text": "We follow both. Each teal state holds a clone. One clone starts in `p0`.",
               "moves": [
                 {
                   "do": "unmark",
@@ -2002,7 +1993,7 @@
                   ]
                 },
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
                     "p0"
                   ]
@@ -2020,8 +2011,9 @@
                   ]
                 },
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
+                    "p0",
                     "p1"
                   ]
                 }
@@ -2037,15 +2029,15 @@
                   ]
                 },
                 {
-                  "do": "unmark",
+                  "do": "active",
                   "ids": [
-                    "p1"
+                    "p0"
                   ]
                 }
               ]
             },
             {
-              "text": "Read 1: clones in `p0` and `p1` again. One stands on the double ring: `101` is accepted.",
+              "text": "Read 1: `p0` and `p1` are teal again. `p1` is a double ring: `101` is accepted.",
               "moves": [
                 {
                   "do": "mark",
@@ -2054,8 +2046,9 @@
                   ]
                 },
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
+                    "p0",
                     "p1"
                   ]
                 }
@@ -2090,7 +2083,7 @@
           },
           "reveals": [
             {
-              "text": "On paper, keep one row per symbol with the whole set of ringed states. Before anything is read, the set is {p0}.",
+              "text": "On paper, keep one row per symbol with the whole set of teal states. Before anything is read, the set is {p0}.",
               "moves": [
                 {
                   "do": "appear",
@@ -2166,7 +2159,7 @@
               ]
             },
             {
-              "text": "The set of states where clones stand is the **current set**. An NFA trace keeps the whole current set, not one state.",
+              "text": "The set of states where clones stand, the teal ones, is the **current set**. An NFA trace keeps the whole current set, not one state.",
               "moves": [
                 {
                   "do": "unmark",
@@ -2176,7 +2169,7 @@
                   ]
                 },
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
                     "p0",
                     "p1"
@@ -2442,7 +2435,7 @@
               "text": "One clone starts in `r0`. The string is `a`, and nothing has been read yet.",
               "moves": [
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
                     "r0"
                   ]
@@ -2459,15 +2452,16 @@
                   ]
                 },
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
+                    "r0",
                     "r1"
                   ]
                 }
               ]
             },
             {
-              "text": "`r1` has a free arrow to `r2`. Free moves chain, so `r2` gets a clone too. Three amber rings, and the string has not moved.",
+              "text": "`r1` has a free arrow to `r2`. Free moves chain, so `r2` gets a clone too. Three teal states, and the string has not moved.",
               "moves": [
                 {
                   "do": "mark",
@@ -2476,8 +2470,10 @@
                   ]
                 },
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
+                    "r0",
+                    "r1",
                     "r2"
                   ]
                 }
@@ -2491,16 +2487,18 @@
                   "do": "unmark",
                   "ids": [
                     "r0->r1",
-                    "r1->r2",
-                    "r0",
-                    "r1",
-                    "r2"
+                    "r1->r2"
                   ]
                 },
                 {
                   "do": "mark",
                   "ids": [
-                    "r2->r3",
+                    "r2->r3"
+                  ]
+                },
+                {
+                  "do": "active",
+                  "ids": [
                     "r3"
                   ]
                 }
@@ -2757,16 +2755,7 @@
           },
           "reveals": [
             {
-              "text": "This is the NFA from your teacher's Lecture 04. It has both symbol arrows and free ε arrows. `q3` and `q4` are accepting.",
-              "moves": [
-                {
-                  "do": "mark",
-                  "ids": [
-                    "q3",
-                    "q4"
-                  ]
-                }
-              ]
+              "text": "This is the NFA from your teacher's Lecture 04. It has both symbol arrows and free ε arrows. `q3` and `q4`, the double rings, are accepting."
             },
             {
               "text": "With both kinds of arrows, it is easy to lose a clone. We need a fixed routine for reading each symbol. It has two beats, and we will run `ab` with it."
@@ -2788,7 +2777,7 @@
               "text": "Start: a clone in `q0`, and the ε arrow adds `q1`. The set is {q0, q1}.",
               "moves": [
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
                     "q0"
                   ]
@@ -2796,7 +2785,13 @@
                 {
                   "do": "mark",
                   "ids": [
-                    "q0->q1",
+                    "q0->q1"
+                  ]
+                },
+                {
+                  "do": "active",
+                  "ids": [
+                    "q0",
                     "q1"
                   ]
                 }
@@ -2808,14 +2803,19 @@
                 {
                   "do": "unmark",
                   "ids": [
-                    "q0->q1",
-                    "q1"
+                    "q0->q1"
                   ]
                 },
                 {
                   "do": "mark",
                   "ids": [
                     "q0->q0"
+                  ]
+                },
+                {
+                  "do": "active",
+                  "ids": [
+                    "q0"
                   ]
                 }
               ]
@@ -2832,7 +2832,13 @@
                 {
                   "do": "mark",
                   "ids": [
-                    "q0->q1",
+                    "q0->q1"
+                  ]
+                },
+                {
+                  "do": "active",
+                  "ids": [
+                    "q0",
                     "q1"
                   ]
                 }
@@ -2857,16 +2863,11 @@
                   ]
                 },
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
+                    "q0",
                     "q2",
                     "q4"
-                  ]
-                },
-                {
-                  "do": "unmark",
-                  "ids": [
-                    "q1"
                   ]
                 }
               ]
@@ -2887,8 +2888,16 @@
                 {
                   "do": "mark",
                   "ids": [
-                    "q0->q1",
-                    "q1"
+                    "q0->q1"
+                  ]
+                },
+                {
+                  "do": "active",
+                  "ids": [
+                    "q0",
+                    "q1",
+                    "q2",
+                    "q4"
                   ]
                 }
               ]
@@ -3723,10 +3732,10 @@
               "text": "An NFA is easy to build, but running it means carrying a whole set of states around. A real lexer wants one state at a time, like a DFA."
             },
             {
-              "text": "So we want a DFA that accepts exactly the same strings as this NFA. The trick: ==one DFA state for each set of NFA states== we can be in.",
+              "text": "So we want a DFA that accepts exactly the same strings as this NFA. The trick: ==one DFA state for each set of NFA states== we can be in, like the teal set {q0, q1} at the start.",
               "moves": [
                 {
-                  "do": "mark",
+                  "do": "active",
                   "ids": [
                     "q0",
                     "q1"
