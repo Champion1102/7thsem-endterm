@@ -3,20 +3,118 @@
   "blocks": [
     {
       "block": "01",
-      "videos": [
+      "paths": [
         {
-          "youtubeId": "TApMNhQPaCM",
-          "title": "Different Phases of Compiler",
-          "channel": "Neso Academy",
           "lang": "en",
-          "durationSec": 1152,
-          "covers": [
-            "Six phases on one statement: lexer, parser, semantic analyzer, intermediate code, optimizer, code generator",
-            "Lexemes become tokens; parse tree; three-address code",
-            "Symbol table"
-          ],
-          "role": "primary"
+          "clips": [
+            {
+              "youtubeId": "TApMNhQPaCM",
+              "title": "Different Phases of Compiler",
+              "channel": "Neso Academy",
+              "start": 125,
+              "end": 305,
+              "label": "Phase 1, the lexer: lexemes become tokens; the identifier regex and its automaton",
+              "covers": [
+                "Role of Lexical Analysis",
+                "Worked Token Pattern Examples"
+              ]
+            },
+            {
+              "youtubeId": "TApMNhQPaCM",
+              "title": "Different Phases of Compiler",
+              "channel": "Neso Academy",
+              "start": 515,
+              "end": 855,
+              "label": "Phases 2-6 on the same line: parse tree, semantic checks, three-address code, optimizer, code generator; front end vs back end",
+              "covers": [
+                "Compiler Phases and Architecture"
+              ]
+            },
+            {
+              "youtubeId": "MZ9NZdZteG4",
+              "title": "Lexical Analyzer – Tokenization",
+              "channel": "Neso Academy",
+              "start": 20,
+              "end": 200,
+              "label": "Token classes (keyword, identifier, operator, constant, literal, punctuator) and counting tokens",
+              "covers": [
+                "Keywords, Identifiers, Literals, Operators"
+              ]
+            },
+            {
+              "youtubeId": "TpIBUeyOuv8",
+              "title": "Finite State Machine (Prerequisites)",
+              "channel": "Neso Academy",
+              "start": 20,
+              "end": 200,
+              "label": "Symbol, alphabet Σ, string and language",
+              "covers": [
+                "Alphabet, Strings, and Languages"
+              ]
+            },
+            {
+              "youtubeId": "TpIBUeyOuv8",
+              "title": "Finite State Machine (Prerequisites)",
+              "channel": "Neso Academy",
+              "start": 435,
+              "end": 530,
+              "label": "Powers of Σ and the empty string ε (Σ⁰)",
+              "covers": []
+            },
+            {
+              "youtubeId": "paOPoZyjzdg",
+              "title": "Regular Expression - Examples",
+              "channel": "Neso Academy",
+              "start": 10,
+              "end": 300,
+              "label": "Writing regexes for sets: union (+), concatenation, star, and 1⁺ (one or more)",
+              "covers": [
+                "Core Operators (Union, Concatenation, Kleene Star)"
+              ]
+            },
+            {
+              "youtubeId": "b4ThUo3epeA",
+              "title": "Chomsky hierarchy of languages || Types of languages || TOC || FLAT || Theory of Computation",
+              "channel": "Sudhakar Atchala",
+              "start": 40,
+              "end": 415,
+              "label": "Chomsky hierarchy: type 0-3 grammars, their languages and machines (TM, LBA, PDA, FA)",
+              "covers": [
+                "Formal Language Hierarchy"
+              ]
+            }
+          ]
         },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "2cewrsV-qaY",
+              "title": "Lec-36: Lexeme vs Tokens in Compiler Design",
+              "channel": "Gate Smashers",
+              "start": 50,
+              "end": 354,
+              "label": "Lexeme vs token on int x = 5: keyword, identifier, operator, constant, punctuator",
+              "covers": [
+                "Role of Lexical Analysis",
+                "Keywords, Identifiers, Literals, Operators"
+              ]
+            },
+            {
+              "youtubeId": "rjG5LwbqAp4",
+              "title": "Lec-29: Regular Expressions in TOC with examples | Formal Definition",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 598,
+              "label": "Formal definition of regular expressions with examples (whole video, no captions)",
+              "covers": [
+                "Core Operators (Union, Concatenation, Kleene Star)"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
         {
           "youtubeId": "PT9iWM80PDU",
           "title": "Lec-2: Phases of Compiler with examples | Compiler Design",
@@ -29,29 +127,6 @@
           "role": "alternative"
         },
         {
-          "youtubeId": "2cewrsV-qaY",
-          "title": "Lec-36: Lexeme vs Tokens in Compiler Design",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 354,
-          "covers": [
-            "Token vs lexeme"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "MZ9NZdZteG4",
-          "title": "Lexical Analyzer – Tokenization",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 568,
-          "covers": [
-            "Classes of tokens (keyword, identifier, operator, constant, punctuation)",
-            "Counting tokens in a line of code"
-          ],
-          "role": "alternative"
-        },
-        {
           "youtubeId": "upu_TeZImN0",
           "title": "Regular Expression",
           "channel": "Neso Academy",
@@ -60,28 +135,6 @@
           "covers": [
             "What a regular expression is",
             "Rules: union, concatenation, Kleene star"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "paOPoZyjzdg",
-          "title": "Regular Expression - Examples",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 331,
-          "covers": [
-            "Writing a regex for a described set of strings"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "rjG5LwbqAp4",
-          "title": "Lec-29: Regular Expressions in TOC with examples | Formal Definition",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 598,
-          "covers": [
-            "Formal definition of regular expressions with examples"
           ],
           "role": "alternative"
         },
@@ -99,102 +152,132 @@
       ],
       "gaps": [
         {
-          "item": "Front end, back end and the two helpers",
-          "note": "The phase videos name the symbol table, but neither clearly splits the front end (analysis) from the back end (synthesis) or treats the error handler as a helper. This split is a common 2-mark theory question. Status: uncertain.",
-          "walkConcept": "c03"
-        },
-        {
-          "item": "Which phase catches the error?",
-          "note": "No chosen video works a set of sample errors (a bad character, a missing semicolon, a type mismatch) and asks which phase reports each one. This is a classic short question. Learn it from the walkthrough.",
-          "walkConcept": "c06"
-        },
-        {
-          "item": "Alphabet, string and language definitions",
-          "note": "The regex videos use these words but do not define them on their own, and they skip ε and the empty language ∅. Learn the definitions first, then watch the regex videos.",
-          "walkConcept": "c07"
-        },
-        {
-          "item": "Operator precedence in regex (star binds tightest)",
-          "note": "Neso lists the rules without stressing that a b* means a(b*), not (ab)*. Exam traps rely on this. Status: uncertain.",
-          "walkConcept": "c09"
-        },
-        {
-          "item": "Extended operators +, ?, character classes; regular definitions",
-          "note": "The TOC videos teach only union, concatenation and star. The Lex-style shorthand (+, ?, [0-9], named definitions such as letter and digit) and the identifier and unsigned-number definitions come from the walkthrough.",
+          "item": "Extended Operators and Shorthand",
+          "note": "The regex-examples clip shows only 1⁺ (one or more). The ? operator, character classes such as [0-9], and named regular definitions (letter, digit, id, and the unsigned number digits (. digits)? (E [+-]? digits)?) come from the walkthrough.",
           "walkConcept": "c10"
         },
         {
-          "item": "The unsigned number pattern",
-          "note": "No video builds digits (. digits)? (E [+-]? digits)? step by step. This is a textbook worked example the course reuses.",
-          "walkConcept": "c12"
-        },
-        {
-          "item": "What regex cannot do",
-          "note": "Balanced brackets and aⁿbⁿ are not regular. This motivates grammars in block 04, and no chosen block 01 video covers it.",
+          "item": "Regular Language Properties and Equivalences",
+          "note": "No path clip covers regex identities and equivalences, operator precedence (star binds tightest: a b* means a(b*), not (ab)*), or what regex cannot do (balanced brackets, aⁿbⁿ are not regular). Learn them from the walkthrough.",
           "walkConcept": "c13"
         }
       ]
     },
     {
       "block": "02",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "40i4PKpM0cI",
+              "title": "Deterministic Finite Automata (Example 1)",
+              "channel": "Neso Academy",
+              "start": 65,
+              "end": 465,
+              "label": "Design a DFA for strings starting with 0 (start, final and dead states), then trace a string to acceptance",
+              "covers": [
+                "States, Transitions, and Acceptance Conditions",
+                "DFA Tracing for Token Recognition"
+              ]
+            },
+            {
+              "youtubeId": "ehy0jGIYRtE",
+              "title": "Non-Deterministic Finite Automata",
+              "channel": "Neso Academy",
+              "start": 185,
+              "end": 350,
+              "label": "NFA: several next states for one input, and ε edges",
+              "covers": [
+                "NFA Definition and Epsilon Transitions"
+              ]
+            },
+            {
+              "youtubeId": "WWA7WmPx4vA",
+              "title": "Regular Expression to Finite Automata (Thompson’s Construction Algorithm)",
+              "channel": "Neso Academy",
+              "start": 135,
+              "end": 795,
+              "label": "Thompson's rules: ε and single-symbol bases, union, concatenation and star fragments",
+              "covers": [
+                "Thompson construction (base cases, union fragment, concatenation fragment, Kleene star fragment)"
+              ]
+            },
+            {
+              "youtubeId": "jN8zvENdjBg",
+              "title": "NFA To DFA Conversion Using Epsilon Closure",
+              "channel": "TutorialsPoint",
+              "start": 70,
+              "end": 415,
+              "label": "ε-closure, then subset construction from an ε-NFA, state by state",
+              "covers": [
+                "Subset Construction (NFA → DFA)"
+              ]
+            },
+            {
+              "youtubeId": "0XaGAkY09Wc",
+              "title": "Minimization of DFA (Example 1)",
+              "channel": "Neso Academy",
+              "start": 30,
+              "end": 705,
+              "label": "Minimize a 5-state DFA by 0-, 1-, 2- and 3-equivalence; stop when two rows match",
+              "covers": [
+                "DFA minimization"
+              ]
+            },
+            {
+              "youtubeId": "SmT1DXLl3f4",
+              "title": "DFA to Regular Expression Conversion",
+              "channel": "Neso Academy",
+              "start": 0,
+              "end": 360,
+              "label": "DFA back to a regex: state equations and Arden's theorem",
+              "covers": [
+                "DFA, NFA, and regex equivalence"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "vsEKN2f22bE",
+              "title": "Lec-7: DFA Example 1 | How to Construct DFA in TOC",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 492,
+              "label": "Construct a DFA from a language description (whole video, captions unusable)",
+              "covers": [
+                "States, Transitions, and Acceptance Conditions"
+              ]
+            },
+            {
+              "youtubeId": "4BDz876IJBc",
+              "title": "Lec-19: DFA vs NFA in TOC in Hindi with examples | Must Watch",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 476,
+              "label": "DFA vs NFA with examples (whole video, no captions)",
+              "covers": [
+                "NFA Definition and Epsilon Transitions"
+              ]
+            },
+            {
+              "youtubeId": "h4v7x0IMhtI",
+              "title": "Lec-23: Conversion from Epsilon ε-NFA to DFA with example | Eliminate Epsilon ε-moves",
+              "channel": "Gate Smashers",
+              "start": 50,
+              "end": 645,
+              "label": "ε-NFA to DFA: ε-closure of the start state, then each new state on a and b",
+              "covers": [
+                "Subset Construction (NFA → DFA)"
+              ]
+            }
+          ]
+        }
+      ],
       "videos": [
-        {
-          "youtubeId": "40i4PKpM0cI",
-          "title": "Deterministic Finite Automata (Example 1)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 588,
-          "covers": [
-            "Designing a DFA (strings starting with 0)",
-            "Accept vs reject a whole string"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "CiXJnosT0UE",
-          "title": "Lec-6: What is DFA in TOC with examples in hindi",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 794,
-          "covers": [
-            "DFA definition, transitions, final states, examples"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "vsEKN2f22bE",
-          "title": "Lec-7: DFA Example 1 | How to Construct DFA in TOC",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 492,
-          "covers": [
-            "Constructing a DFA from a language description"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "ehy0jGIYRtE",
-          "title": "Non-Deterministic Finite Automata",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 387,
-          "covers": [
-            "NFA properties",
-            "Difference between DFA and NFA"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "4BDz876IJBc",
-          "title": "Lec-19: DFA vs NFA in TOC in Hindi with examples | Must Watch",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 476,
-          "covers": [
-            "DFA vs NFA with examples"
-          ],
-          "role": "alternative"
-        },
         {
           "youtubeId": "84oNUttWlN4",
           "title": "Epsilon NFA",
@@ -203,41 +286,6 @@
           "durationSec": 349,
           "covers": [
             "What an ε-NFA is and how it differs from an NFA"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "WWA7WmPx4vA",
-          "title": "Regular Expression to Finite Automata (Thompson’s Construction Algorithm)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 1119,
-          "covers": [
-            "Thompson's construction: base cases, union, concatenation and star fragments",
-            "Building an ε-NFA from a regex"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "jN8zvENdjBg",
-          "title": "NFA To DFA Conversion Using Epsilon Closure",
-          "channel": "TutorialsPoint",
-          "lang": "en",
-          "durationSec": 428,
-          "covers": [
-            "ε-closure",
-            "Subset construction straight from an ε-NFA (the compiler-textbook method used in Contest 1 Q2)"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "h4v7x0IMhtI",
-          "title": "Lec-23: Conversion from Epsilon ε-NFA to DFA with example | Eliminate Epsilon ε-moves",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 646,
-          "covers": [
-            "ε-NFA to DFA with a worked example"
           ],
           "role": "alternative"
         },
@@ -253,28 +301,6 @@
           "role": "alternative"
         },
         {
-          "youtubeId": "LEigAZN6RdY",
-          "title": "Lec-20: Convert NFA to DFA with example in Hindi | How to Convert NFA to DFA",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 577,
-          "covers": [
-            "Subset construction, NFA without ε moves"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "0XaGAkY09Wc",
-          "title": "Minimization of DFA (Example 1)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 956,
-          "covers": [
-            "DFA minimisation by equivalence classes, step by step"
-          ],
-          "role": "primary"
-        },
-        {
           "youtubeId": "A7eKj_GXam0",
           "title": "Lec-15: Minimization of DFA in Hindi with example | TOC",
           "channel": "Gate Smashers",
@@ -282,6 +308,28 @@
           "durationSec": 1055,
           "covers": [
             "DFA minimisation with an example"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "CiXJnosT0UE",
+          "title": "Lec-6: What is DFA in TOC with examples in hindi",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 794,
+          "covers": [
+            "DFA definition, transitions, final states, examples"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "LEigAZN6RdY",
+          "title": "Lec-20: Convert NFA to DFA with example in Hindi | How to Convert NFA to DFA",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 577,
+          "covers": [
+            "Subset construction, NFA without ε moves"
           ],
           "role": "alternative"
         },
@@ -295,70 +343,116 @@
             "Partitioning algorithm with a full example"
           ],
           "role": "deeper"
-        },
-        {
-          "youtubeId": "SmT1DXLl3f4",
-          "title": "DFA to Regular Expression Conversion",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 378,
-          "covers": [
-            "Writing the regex for a given DFA (Contest 1 Q2, last part)"
-          ],
-          "role": "primary"
         }
       ],
       "gaps": [
         {
-          "item": "Running an NFA with ε: move, then close",
-          "note": "TutorialsPoint computes ε-closures while it builds the DFA, but no video traces an input string through an ε-NFA as a set of current states. The walkthrough shows each move followed by its closure.",
+          "item": "NFA Tracing and Acceptance",
+          "note": "No path clip traces an input string through an NFA as a set of current states. The subset-construction clip computes ε-closures while building the DFA, but the walkthrough shows each move followed by its closure, and when the string is accepted.",
           "walkConcept": "c07"
         },
         {
-          "item": "Describing a DFA's language in words",
-          "note": "Contest 1 Q2 asks you to describe the language before you write the regex. Neso goes straight to the regex, so practise the words step from the walkthrough.",
-          "walkConcept": "c04"
-        },
-        {
-          "item": "From a DFA to a hand-written scanner",
+          "item": "Manual scanner state machine layout",
           "note": "The syllabus lists a manual scanner state-machine layout (a switch on state and character). No chosen video covers this.",
           "walkConcept": "c11"
-        },
-        {
-          "item": "The full Contest 1 Q2 pattern end to end",
-          "note": "The videos cover each step separately. Only the walkthrough runs ε-NFA → DFA → language → regex as one exam answer.",
-          "walkConcept": "c13"
         }
       ]
     },
     {
       "block": "03",
-      "videos": [
+      "paths": [
         {
-          "youtubeId": "4nx8LEGy9kI",
-          "title": "Introduction to Lexical Analyzer",
-          "channel": "Neso Academy",
           "lang": "en",
-          "durationSec": 898,
-          "covers": [
-            "What the lexer does",
-            "Classes of tokens",
-            "Scanning and analysing phases; a DFA matches the patterns",
-            "How comments and whitespace are removed"
-          ],
-          "role": "primary"
+          "clips": [
+            {
+              "youtubeId": "4nx8LEGy9kI",
+              "title": "Introduction to Lexical Analyzer",
+              "channel": "Neso Academy",
+              "start": 50,
+              "end": 150,
+              "label": "What the lexer does: lexemes in, classified tokens out",
+              "covers": [
+                "Token buffer structure, Token classification logic, Token stream output format"
+              ]
+            },
+            {
+              "youtubeId": "4nx8LEGy9kI",
+              "title": "Introduction to Lexical Analyzer",
+              "channel": "Neso Academy",
+              "start": 655,
+              "end": 855,
+              "label": "Comments and whitespace are thrown away; tokens go to the parser one at a time",
+              "covers": [
+                "Whitespace, Line comment, Block comment handling"
+              ]
+            },
+            {
+              "youtubeId": "J8cFZCUdfj8",
+              "title": "Errors and Error Recovery in Lexical Analysis",
+              "channel": "Neso Academy",
+              "start": 280,
+              "end": 565,
+              "label": "Lexical errors and the five recovery moves (panic mode, transpose, insert, delete, replace)",
+              "covers": [
+                "Lexical error types & recovery strategies"
+              ]
+            },
+            {
+              "youtubeId": "LpVufkH4gog",
+              "title": "Lexical Analysis using Flex",
+              "channel": "Shreyas Nisal",
+              "start": 45,
+              "end": 300,
+              "label": "A Flex file's three sections, rules with actions, yylex/yywrap, then flex + gcc",
+              "covers": [
+                "Lex/Flex file structure",
+                "Lex/Flex compilation workflow"
+              ]
+            },
+            {
+              "youtubeId": "LpVufkH4gog",
+              "title": "Lexical Analysis using Flex",
+              "channel": "Shreyas Nisal",
+              "start": 675,
+              "end": 950,
+              "label": "Rule order decides ties (if before identifier); actions that use yytext",
+              "covers": [
+                "Priority ordering among token rules",
+                "Action code and token return values"
+              ]
+            }
+          ]
         },
         {
-          "youtubeId": "BgNdtk9h8Ok",
-          "title": "Lec-3: Lexical Analysis in Compiler Design with Examples",
-          "channel": "Gate Smashers",
           "lang": "hi",
-          "durationSec": 549,
-          "covers": [
-            "Lexer role and counting tokens in code"
-          ],
-          "role": "alternative"
-        },
+          "clips": [
+            {
+              "youtubeId": "BgNdtk9h8Ok",
+              "title": "Lec-3: Lexical Analysis in Compiler Design with Examples",
+              "channel": "Gate Smashers",
+              "start": 30,
+              "end": 330,
+              "label": "Lexer ka kaam: tokens ki classes, comments aur whitespace hatana",
+              "covers": [
+                "Token buffer structure, Token classification logic, Token stream output format",
+                "Whitespace, Line comment, Block comment handling"
+              ]
+            },
+            {
+              "youtubeId": "xLMUOkYi70w",
+              "title": "Lec-34: Error Detection And Recovery | Lexical Phase Error | Compiler Design",
+              "channel": "Gate Smashers",
+              "start": 40,
+              "end": 395,
+              "label": "Lexical errors aur recovery (delete, insert, replace, transpose)",
+              "covers": [
+                "Lexical error types & recovery strategies"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
         {
           "youtubeId": "izGDMglQzgY",
           "title": "Lexical Analyzer (Solved Problems) - Set 1",
@@ -371,46 +465,6 @@
           "role": "deeper"
         },
         {
-          "youtubeId": "LpVufkH4gog",
-          "title": "Lexical Analysis using Flex",
-          "channel": "Shreyas Nisal",
-          "lang": "en",
-          "durationSec": 1032,
-          "chapters": [
-            {
-              "t": 57,
-              "label": "Three sections of a Lex file"
-            },
-            {
-              "t": 133,
-              "label": "Rule priority order"
-            },
-            {
-              "t": 198,
-              "label": "yywrap and yylex"
-            },
-            {
-              "t": 268,
-              "label": "Compile: gcc lex.yy.c"
-            },
-            {
-              "t": 682,
-              "label": "Priority order again, with a demo"
-            },
-            {
-              "t": 839,
-              "label": "yytext"
-            }
-          ],
-          "covers": [
-            "Lex file: definitions, rules and user-code sections",
-            "Rule priority order",
-            "yylex, yywrap, yytext",
-            "Compile: flex, then gcc lex.yy.c"
-          ],
-          "role": "primary"
-        },
-        {
           "youtubeId": "6XTq5suJcOs",
           "title": "LEX tool in compiler design",
           "channel": "Sudhakar Atchala",
@@ -419,18 +473,7 @@
           "covers": [
             "The Lex tool and how a Lex program is laid out (inferred from the title: the video has no captions or chapters)"
           ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "xLMUOkYi70w",
-          "title": "Lec-34: Error Detection And Recovery | Lexical Phase Error | Compiler Design",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 397,
-          "covers": [
-            "Lexical-phase errors and recovery"
-          ],
-          "role": "primary"
+          "role": "deeper"
         },
         {
           "youtubeId": "2mdAuEL39Ds",
@@ -460,70 +503,173 @@
       ],
       "gaps": [
         {
-          "item": "Longest match traced character by character",
-          "note": "Shreyas Nisal demonstrates rule priority, but no chosen video traces how the scanner keeps reading for the longest lexeme (for example, <= against <). Learn it from the walkthrough before Lex questions.",
+          "item": "Longest-match rule",
+          "note": "No clipped video traces how the scanner keeps reading for the longest lexeme (for example, <= against <, or iffy against if). Learn it from the walkthrough before Lex questions.",
           "walkConcept": "c02"
         },
         {
-          "item": "yyleng, return values and yylval inside actions",
-          "note": "The Flex video shows yytext. Whether it covers yyleng, `return TOKEN` and yylval for passing values to Yacc is uncertain. The mid-sem blanks ask about these.",
-          "walkConcept": "c08"
+          "item": "Single-symbol & multi-symbol lookahead",
+          "note": "No captioned trusted video explains peeking one or more characters ahead and the input buffer. Sudhakar's Input Buffering lecture is listed under More videos (25 min, no captions to clip). Learn it from the walkthrough.",
+          "walkConcept": "c04"
         },
         {
-          "item": "Tracing a Lex program's printed output",
-          "note": "Both mid-sems give a Lex program and ask what it prints for an input. No video drills this row by row.",
-          "walkConcept": "c10"
+          "item": "Manual scanner vs. generated lexer trade-offs",
+          "note": "No video compares a hand-written scanner with a Flex-generated one. The walkthrough gives a short comparison.",
+          "walkConcept": "c12"
         },
         {
-          "item": "Mid-Sem Set A Q2 and Re-Mid Set B Q2 patterns",
-          "note": "Course-specific question formats (calculator blanks, full toy lexer). Only the walkthrough covers them.",
-          "walkConcept": "c11"
+          "item": "Toy language lexer specification",
+          "note": "Course-specific question format (Re-Mid Set B Q2: a full toy-language lexer; Mid-Sem Set A Q2: the calculator blanks). Only the walkthrough covers it.",
+          "walkConcept": "c13"
         },
         {
-          "item": "Manual scanner vs generated lexer, and lexer testing",
-          "note": "These syllabus items have no matching video. The walkthrough gives a short comparison and a testing checklist.",
+          "item": "Lexer testing and validation",
+          "note": "No video covers testing a lexer. The walkthrough gives a testing checklist.",
           "walkConcept": "c12"
         }
       ]
     },
     {
       "block": "04",
-      "videos": [
+      "paths": [
         {
-          "youtubeId": "5_tfVe7ED3g",
-          "title": "Context Free Grammar & Context Free Language",
-          "channel": "Neso Academy",
           "lang": "en",
-          "durationSec": 471,
-          "covers": [
-            "Four parts of a CFG",
-            "Language generated by a grammar, with an example"
-          ],
-          "role": "primary"
+          "clips": [
+            {
+              "youtubeId": "5_tfVe7ED3g",
+              "title": "Context Free Grammar & Context Free Language",
+              "channel": "Neso Academy",
+              "start": 90,
+              "end": 455,
+              "label": "A CFG is four parts (V, Σ, S, P); a grammar that generates aⁿbⁿ",
+              "covers": [
+                "CFG definition — non-terminals, terminals, productions",
+                "Start symbol and language of a grammar"
+              ]
+            },
+            {
+              "youtubeId": "3rzTRtjUM_I",
+              "title": "Derivations of CFGs",
+              "channel": "Neso Academy",
+              "start": 195,
+              "end": 505,
+              "label": "Leftmost and rightmost derivations of id + id * id, then its parse tree",
+              "covers": [
+                "Leftmost & Rightmost Derivation",
+                "Parse tree construction"
+              ]
+            },
+            {
+              "youtubeId": "gUaAKAj-rqA",
+              "title": "Ambiguity in CFGs",
+              "channel": "Neso Academy",
+              "start": 30,
+              "end": 370,
+              "label": "Ambiguity: a second leftmost derivation and a second parse tree for the same string",
+              "covers": [
+                "Ambiguity — multiple parse trees"
+              ]
+            },
+            {
+              "youtubeId": "q8uBrWsD4q4",
+              "title": "Associativity and Precedence in CFGs",
+              "channel": "Neso Academy",
+              "start": 45,
+              "end": 510,
+              "label": "Why E → E op E is ambiguous: read precedence and associativity from a grammar, then rewrite a Boolean grammar unambiguously",
+              "covers": [
+                "Ambiguity sources in grammar design"
+              ]
+            },
+            {
+              "youtubeId": "ZU65E_2DVDI",
+              "title": "Dangling Else Problem in Compiler || Lesson 12 || Compiler Design || Learning Monkey ||",
+              "channel": "Computer Science and Engineering (Learning Monkey)",
+              "start": 35,
+              "end": 365,
+              "label": "Dangling else: the ambiguous if-then-else grammar and the matched/open fix",
+              "covers": [
+                "Grammar for assignment statements, arithmetic expressions, Boolean expressions, control-flow statements"
+              ]
+            },
+            {
+              "youtubeId": "Mh-UQVmAxnw",
+              "title": "Chomsky Normal Form & CFG to CNF Conversion",
+              "channel": "Neso Academy",
+              "start": 0,
+              "end": 370,
+              "label": "Chomsky Normal Form: the two allowed rule shapes and the five conversion steps",
+              "covers": [
+                "Chomsky Normal Form"
+              ]
+            },
+            {
+              "youtubeId": "eY7fwj5jvC4",
+              "title": "Pushdown Automata (Graphical Notation)",
+              "channel": "Neso Academy",
+              "start": 40,
+              "end": 630,
+              "label": "PDA transitions a, b → c, a PDA for 0ⁿ1ⁿ, and acceptance by final state or empty stack",
+              "covers": [
+                "PDA model — states, stack alphabet, transitions",
+                "PDA acceptance by final state & empty stack"
+              ]
+            },
+            {
+              "youtubeId": "fx2gQptXAyk",
+              "title": "CFG to PDA Conversion || Construction of PDA from CFG || Equivalence of CFG and PDA || TOC || FLAT",
+              "channel": "Sudhakar Atchala",
+              "start": 0,
+              "end": 340,
+              "label": "CFG → PDA: one transition per production and one per terminal",
+              "covers": [
+                "CFG–PDA equivalence"
+              ]
+            }
+          ]
         },
         {
-          "youtubeId": "3rzTRtjUM_I",
-          "title": "Derivations of CFGs",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 543,
-          "covers": [
-            "Leftmost and rightmost derivations",
-            "Derivation shown as a parse tree"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "kFJaUtkn9wo",
-          "title": "Lec-49: Left Most & Right Most Derivation in CFG | TOC",
-          "channel": "Gate Smashers",
           "lang": "hi",
-          "durationSec": 382,
-          "covers": [
-            "Leftmost and rightmost derivation"
-          ],
-          "role": "alternative"
-        },
+          "clips": [
+            {
+              "youtubeId": "kFJaUtkn9wo",
+              "title": "Lec-49: Left Most & Right Most Derivation in CFG | TOC",
+              "channel": "Gate Smashers",
+              "start": 45,
+              "end": 375,
+              "label": "Leftmost aur rightmost derivation, derivation tree",
+              "covers": [
+                "Leftmost & Rightmost Derivation",
+                "Parse tree construction"
+              ]
+            },
+            {
+              "youtubeId": "Ov1N3UJEe28",
+              "title": "Lec-37: Ambiguous vs Unambiguous Grammar with examples | Conversion Ambiguous ➡️ Unambiguous",
+              "channel": "Gate Smashers",
+              "start": 35,
+              "end": 565,
+              "label": "Ambiguous vs unambiguous grammar; left+right recursive rule se ambiguity aur uska fix",
+              "covers": [
+                "Ambiguity — multiple parse trees",
+                "Ambiguity sources in grammar design"
+              ]
+            },
+            {
+              "youtubeId": "7lcwlNNCP1E",
+              "title": "Lec-55: What is Pushdown Automata in TOC | Definition & Explanation in Hindi",
+              "channel": "Gate Smashers",
+              "start": 20,
+              "end": 655,
+              "label": "PDA = finite automaton + stack; formal definition aur push/pop transitions",
+              "covers": [
+                "PDA model — states, stack alphabet, transitions"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
         {
           "youtubeId": "u4-rpIlV9NI",
           "title": "Derivation Tree (Left & Right Derivation Trees)",
@@ -536,86 +682,6 @@
           "role": "alternative"
         },
         {
-          "youtubeId": "gUaAKAj-rqA",
-          "title": "Ambiguity in CFGs",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 397,
-          "covers": [
-            "Ambiguity: one string, two parse trees"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "Ov1N3UJEe28",
-          "title": "Lec-37: Ambiguous vs Unambiguous Grammar with examples | Conversion Ambiguous ➡️ Unambiguous",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 570,
-          "covers": [
-            "Showing ambiguity with two derivation trees",
-            "Converting to an unambiguous grammar"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "i-xrAmOR314",
-          "title": "Ambiguity in CFGs - Solved Problems (Set 1)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 478,
-          "covers": [
-            "Solved ambiguity PYQs"
-          ],
-          "role": "deeper"
-        },
-        {
-          "youtubeId": "q8uBrWsD4q4",
-          "title": "Associativity and Precedence in CFGs",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 599,
-          "covers": [
-            "Reading precedence and associativity from a grammar",
-            "Rewriting an ambiguous expression grammar as an unambiguous one"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "ZU65E_2DVDI",
-          "title": "Dangling Else Problem in Compiler || Lesson 12 || Compiler Design || Learning Monkey ||",
-          "channel": "Computer Science and Engineering (Learning Monkey)",
-          "lang": "en",
-          "durationSec": 438,
-          "covers": [
-            "Dangling else: why nested if-else is ambiguous and how else is matched"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "Mh-UQVmAxnw",
-          "title": "Chomsky Normal Form & CFG to CNF Conversion",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 398,
-          "covers": [
-            "CNF definition",
-            "Steps to convert a CFG to CNF"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "FNPSlnj3Vt0",
-          "title": "Conversion of CFG to Chomsky Normal Form",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 778,
-          "covers": [
-            "Full CFG → CNF worked example"
-          ],
-          "role": "deeper"
-        },
-        {
           "youtubeId": "4ejIAmp_Atw",
           "title": "Pushdown Automata (Introduction)",
           "channel": "Neso Academy",
@@ -625,40 +691,7 @@
             "PDA = finite control + stack; push and pop",
             "Parts of a PDA"
           ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "eY7fwj5jvC4",
-          "title": "Pushdown Automata (Graphical Notation)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 731,
-          "covers": [
-            "Transition labels a, X → Y on a PDA diagram; a constructed example"
-          ],
           "role": "alternative"
-        },
-        {
-          "youtubeId": "7lcwlNNCP1E",
-          "title": "Lec-55: What is Pushdown Automata in TOC | Definition & Explanation in Hindi",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 657,
-          "covers": [
-            "PDA definition and working"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "fx2gQptXAyk",
-          "title": "CFG to PDA Conversion || Construction of PDA from CFG || Equivalence of CFG and PDA || TOC || FLAT",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 340,
-          "covers": [
-            "CFG → PDA: one transition per production and per terminal (Contest 1 Q3)"
-          ],
-          "role": "primary"
         },
         {
           "youtubeId": "FjGrU7vczyg",
@@ -689,73 +722,229 @@
             "Rules for productions and terminals, final PDA"
           ],
           "role": "deeper"
+        },
+        {
+          "youtubeId": "i-xrAmOR314",
+          "title": "Ambiguity in CFGs - Solved Problems (Set 1)",
+          "channel": "Neso Academy",
+          "lang": "en",
+          "durationSec": 478,
+          "covers": [
+            "Solved ambiguity PYQs"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "FNPSlnj3Vt0",
+          "title": "Conversion of CFG to Chomsky Normal Form",
+          "channel": "Neso Academy",
+          "lang": "en",
+          "durationSec": 778,
+          "covers": [
+            "Full CFG → CNF worked example"
+          ],
+          "role": "deeper"
         }
       ],
       "gaps": [
         {
-          "item": "Acceptance by final state vs by empty stack",
-          "note": "The syllabus lists both. The chosen PDA videos introduce the machine, but whether they compare the two acceptance modes is uncertain. Revise it from the walkthrough.",
-          "walkConcept": "c12"
-        },
-        {
-          "item": "Proving ambiguity in the Contest 1 Q1 format",
-          "note": "The videos show two trees. The course expects one string with two leftmost derivations (or two trees) written out as the proof. Practise the exact write-up.",
-          "walkConcept": "c07"
-        },
-        {
-          "item": "Grammars for statements (assignment, Boolean, if/while) and the toy grammar",
-          "note": "No video writes grammars for statement types. The walkthrough builds them together with dangling else.",
+          "item": "Toy language grammar sketch",
+          "note": "No video sketches a grammar for the course's toy language. The walkthrough builds it together with the statement grammars.",
           "walkConcept": "c09"
         },
         {
-          "item": "Left recursion and left factoring",
-          "note": "These are listed in this block's walkthrough but taught in the block 05 videos (Neso: Problem of Left Recursion; Non-Deterministic CFGs).",
-          "walkConcept": "c10"
-        },
-        {
-          "item": "PDA stack convention",
-          "note": "The instructor writes the stack top on the right in her own traces. Neso and Sudhakar draw stacks their own way, so copy her convention in the exam."
+          "item": "Toy language grammar — full consolidation",
+          "note": "No video consolidates the full toy-language grammar. Only the walkthrough puts the statement grammars together.",
+          "walkConcept": "c09"
         }
       ]
     },
     {
       "block": "05",
-      "videos": [
+      "paths": [
         {
-          "youtubeId": "hGuXUIefVkc",
-          "title": "Lec-7: What is Parsing & Types of Parsers | Syntax Analysis",
-          "channel": "Gate Smashers",
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "iddRD8tJi44",
+              "title": "Top Down Parsers - Recursive Descent Parsers",
+              "channel": "Neso Academy",
+              "start": 30,
+              "end": 595,
+              "label": "Recursive descent: one procedure per non-terminal; match() consumes a token, no backtracking",
+              "covers": [
+                "Recursive descent — non-terminal to procedure mapping",
+                "Token consumption and backtracking"
+              ]
+            },
+            {
+              "youtubeId": "q8uBrWsD4q4",
+              "title": "Associativity and Precedence in CFGs",
+              "channel": "Neso Academy",
+              "start": 35,
+              "end": 245,
+              "label": "Read precedence and associativity off the grammar levels",
+              "covers": [
+                "Operator precedence encoding in grammar",
+                "Left associativity vs. right associativity rules"
+              ]
+            },
+            {
+              "youtubeId": "IO5ie7GbJGI",
+              "title": "Problem of Left Recursion and Solution in CFGs",
+              "channel": "Neso Academy",
+              "start": 50,
+              "end": 435,
+              "label": "Why left recursion loops; rewrite A → Aα | β as A → βA′, A′ → αA′ | ε",
+              "covers": [
+                "Left recursion elimination algorithm"
+              ]
+            },
+            {
+              "youtubeId": "EZWMnAWUQyM",
+              "title": "Lecture 45:Removal of Left Recursion (Direct and Indirect Recursion)",
+              "channel": "Computation Lectures by Ajay Loura",
+              "start": 155,
+              "end": 325,
+              "label": "Indirect left recursion: substitute, then remove the direct case",
+              "covers": [
+                "Direct left recursion & Indirect left recursion"
+              ]
+            },
+            {
+              "youtubeId": "BlVzfIghVw8",
+              "title": "Non-Deterministic CFGs",
+              "channel": "Neso Academy",
+              "start": 90,
+              "end": 340,
+              "label": "Common prefixes force backtracking; left factoring",
+              "covers": [
+                "Left factoring"
+              ]
+            },
+            {
+              "youtubeId": "ZU65E_2DVDI",
+              "title": "Dangling Else Problem in Compiler || Lesson 12 || Compiler Design || Learning Monkey ||",
+              "channel": "Computer Science and Engineering (Learning Monkey)",
+              "start": 30,
+              "end": 415,
+              "label": "Dangling else: two trees, nearest-if rule, matched/open grammar",
+              "covers": [
+                "Dangling-else: ambiguity source, resolution strategies"
+              ]
+            },
+            {
+              "youtubeId": "oOCromcWnfc",
+              "title": "FIRST() and FOLLOW() Functions",
+              "channel": "Neso Academy",
+              "start": 20,
+              "end": 685,
+              "label": "FIRST and FOLLOW step by step for the expression grammar, with ε",
+              "covers": [
+                "FIRST set & FOLLOW set",
+                "ε-production impact on FIRST and FOLLOW"
+              ]
+            },
+            {
+              "youtubeId": "DT-cbznw9aY",
+              "title": "LL(1) Parsing Table",
+              "channel": "Neso Academy",
+              "start": 60,
+              "end": 420,
+              "label": "Fill the LL(1) table: FIRST for each rule, FOLLOW for ε-rules",
+              "covers": [
+                "Parsing table construction from FIRST and FOLLOW"
+              ]
+            },
+            {
+              "youtubeId": "clkHOgZUGWU",
+              "title": "LL(1) Parsing",
+              "channel": "Neso Academy",
+              "start": 280,
+              "end": 665,
+              "label": "Driver loop: stack, input and table on one string; one entry per cell = LL(1)",
+              "covers": [
+                "Predictive parser: driver loop, error recovery",
+                "LL(1) grammar conditions"
+              ]
+            },
+            {
+              "youtubeId": "5P7ehgZ6EIs",
+              "title": "LL(1) Parsing – Solved Problems (Set 1)",
+              "channel": "Neso Academy",
+              "start": 175,
+              "end": 345,
+              "label": "A conflict: two rules in one cell, so the grammar is not LL(1)",
+              "covers": [
+                "Table conflict detection"
+              ]
+            },
+            {
+              "youtubeId": "208PV2w1uTw",
+              "title": "LL Parser Panic Mode Error Recovery",
+              "channel": "Manoj Chandak",
+              "start": 0,
+              "end": 415,
+              "label": "Panic-mode recovery: sync entries from FOLLOW, skip input or pop",
+              "covers": [
+                "Predictive parser: driver loop, error recovery"
+              ]
+            }
+          ]
+        },
+        {
           "lang": "hi",
-          "durationSec": 578,
-          "covers": [
-            "Top-down vs bottom-up parser families"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "iddRD8tJi44",
-          "title": "Top Down Parsers - Recursive Descent Parsers",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 1223,
-          "covers": [
-            "Top-down parsing",
-            "Recursive descent: one procedure per non-terminal, with backtracking"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "IO5ie7GbJGI",
-          "title": "Problem of Left Recursion and Solution in CFGs",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 490,
-          "covers": [
-            "Why left recursion loops a top-down parser",
-            "A → Aα | β becomes A → βA', A' → αA' | ε"
-          ],
-          "role": "primary"
-        },
+          "clips": [
+            {
+              "youtubeId": "UXYqQ_CJsVE",
+              "title": "Lec-5: Find First() in Compiler Design | First() & Follow() | Compiler Design",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 637,
+              "label": "FIRST() rules and examples (whole video)",
+              "covers": [
+                "FIRST set & FOLLOW set"
+              ]
+            },
+            {
+              "youtubeId": "WUwG50xJ9vc",
+              "title": "Lec-6: Find FOLLOW() in Compiler Design | Learn First() & Follow() in Easiest way",
+              "channel": "Gate Smashers",
+              "start": 50,
+              "end": 560,
+              "label": "FOLLOW() rules: $ for the start symbol, FIRST of what follows, ε cases",
+              "covers": [
+                "FIRST set & FOLLOW set",
+                "ε-production impact on FIRST and FOLLOW"
+              ]
+            },
+            {
+              "youtubeId": "WTxdKQmsfho",
+              "title": "Lec-8: LL(1) Parsing Table | Check Whether a Grammar is LL(1) or Not",
+              "channel": "Gate Smashers",
+              "start": 85,
+              "end": 525,
+              "label": "Build the LL(1) table and check one entry per cell",
+              "covers": [
+                "Parsing table construction from FIRST and FOLLOW"
+              ]
+            },
+            {
+              "youtubeId": "GimDicPMQ68",
+              "title": "Lec-9: How to Check a Grammar is LL(1) or Not | Short Trick",
+              "channel": "Gate Smashers",
+              "start": 30,
+              "end": 260,
+              "label": "Short trick: FIRST sets disjoint, FIRST ∩ FOLLOW for ε-rules",
+              "covers": [
+                "LL(1) grammar conditions",
+                "Table conflict detection"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
         {
           "youtubeId": "PFey5FpKlFM",
           "title": "Elimination of Left Recursion – Solved Problems",
@@ -766,17 +955,6 @@
             "Four solved left-recursion eliminations"
           ],
           "role": "alternative"
-        },
-        {
-          "youtubeId": "BlVzfIghVw8",
-          "title": "Non-Deterministic CFGs",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 402,
-          "covers": [
-            "Left factoring procedure"
-          ],
-          "role": "primary"
         },
         {
           "youtubeId": "s9N3_7ADZno",
@@ -790,36 +968,13 @@
           "role": "alternative"
         },
         {
-          "youtubeId": "oOCromcWnfc",
-          "title": "FIRST() and FOLLOW() Functions",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 712,
-          "covers": [
-            "Rules for FIRST, including ε",
-            "Rules for FOLLOW"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "UXYqQ_CJsVE",
-          "title": "Lec-5: Find First() in Compiler Design | First() & Follow() | Compiler Design",
+          "youtubeId": "hGuXUIefVkc",
+          "title": "Lec-7: What is Parsing & Types of Parsers | Syntax Analysis",
           "channel": "Gate Smashers",
           "lang": "hi",
-          "durationSec": 637,
+          "durationSec": 578,
           "covers": [
-            "Computing FIRST sets"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "WUwG50xJ9vc",
-          "title": "Lec-6: Find FOLLOW() in Compiler Design | Learn First() & Follow() in Easiest way",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 567,
-          "covers": [
-            "Computing FOLLOW sets"
+            "Top-down vs bottom-up parser families"
           ],
           "role": "alternative"
         },
@@ -833,108 +988,127 @@
             "GATE 2017 FOLLOW question; two full FIRST/FOLLOW grammars"
           ],
           "role": "deeper"
-        },
-        {
-          "youtubeId": "DT-cbznw9aY",
-          "title": "LL(1) Parsing Table",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 449,
-          "covers": [
-            "Filling the LL(1) table from FIRST and FOLLOW (ε rows use FOLLOW)"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "WTxdKQmsfho",
-          "title": "Lec-8: LL(1) Parsing Table | Check Whether a Grammar is LL(1) or Not",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 657,
-          "covers": [
-            "Building the LL(1) table; checking for conflicts"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "clkHOgZUGWU",
-          "title": "LL(1) Parsing",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 695,
-          "covers": [
-            "Driver loop: stack, input, table; a full parse trace"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "GimDicPMQ68",
-          "title": "Lec-9: How to Check a Grammar is LL(1) or Not | Short Trick",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 552,
-          "covers": [
-            "LL(1) condition check without building the full table"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "5P7ehgZ6EIs",
-          "title": "LL(1) Parsing – Solved Problems (Set 1)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 1187,
-          "covers": [
-            "Solved 'is this grammar LL(1)?' problems"
-          ],
-          "role": "deeper"
-        },
-        {
-          "youtubeId": "208PV2w1uTw",
-          "title": "LL Parser Panic Mode Error Recovery",
-          "channel": "Manoj Chandak",
-          "lang": "en",
-          "durationSec": 423,
-          "covers": [
-            "Panic-mode recovery in an LL parser (discard input symbols until a synchronising token)"
-          ],
-          "role": "alternative"
         }
       ],
-      "gaps": [
-        {
-          "item": "Indirect left recursion",
-          "note": "The syllabus lists indirect left recursion (A → Bα, B → Aβ). Neso's left-recursion videos show only the direct case, so whether they cover the indirect algorithm is uncertain.",
-          "walkConcept": "c03"
-        },
-        {
-          "item": "Her stack convention in the trace",
-          "note": "The instructor writes the stack with its top on the right. Neso's trace may draw it differently, so follow her layout and record the matched input as in her trace of id + id.",
-          "walkConcept": "c11"
-        },
-        {
-          "item": "One full exam question, start to finish",
-          "note": "The videos split the work into parts. The walkthrough runs it as one answer: remove left recursion, compute FIRST and FOLLOW, fill the table, check LL(1) and trace.",
-          "walkConcept": "c13"
-        }
-      ]
+      "gaps": []
     },
     {
       "block": "06",
-      "videos": [
+      "paths": [
         {
-          "youtubeId": "Ha6eSb9Dgh0",
-          "title": "Shift-Reduce Parser in Compiler Design with Example | Bottom-Up Parsing | SR Parser",
-          "channel": "Sudhakar Atchala",
           "lang": "en",
-          "durationSec": 605,
-          "covers": [
-            "Shift, reduce, accept, error actions",
-            "Stack and input trace for a string",
-            "Shift-reduce and reduce-reduce conflicts (named)"
-          ],
-          "role": "primary"
+          "clips": [
+            {
+              "youtubeId": "Ha6eSb9Dgh0",
+              "title": "Shift-Reduce Parser in Compiler Design with Example | Bottom-Up Parsing | SR Parser",
+              "channel": "Sudhakar Atchala",
+              "start": 0,
+              "end": 500,
+              "label": "Shift-reduce parsing on id*id: stack, input buffer, shift, reduce, accept",
+              "covers": [
+                "Shift, Reduce, Accept & Error Actions",
+                "Parse stack and input buffer"
+              ]
+            },
+            {
+              "youtubeId": "SZVmc95ZNRA",
+              "title": "SLR(1) Parser in Compiler Design | SLR(1) Parsing Table | LR(0) Items | Bottom-Up Parser",
+              "channel": "Sudhakar Atchala",
+              "start": 0,
+              "end": 1025,
+              "label": "Augment, LR(0) items, closure and GOTO, then the SLR(1) table (reduce under FOLLOW)",
+              "covers": [
+                "LR(0) items — dotted productions",
+                "Closure operation",
+                "GOTO function",
+                "Canonical LR(0) automaton — state construction",
+                "SLR(1) ACTION & SLR(1) GOTO table population"
+              ]
+            },
+            {
+              "youtubeId": "fGR15Dp6FpM",
+              "title": "LR(0) Parser | LR(0) Parsing Table | Parsing Input String | Step-by-Step | Compiler Design",
+              "channel": "Sudhakar Atchala",
+              "start": 1025,
+              "end": 1480,
+              "label": "Run an LR table on aabb: push symbol and state, pop 2×|rhs| on reduce, GOTO",
+              "covers": [
+                "SLR(1) parse trace"
+              ]
+            },
+            {
+              "youtubeId": "IxFgoE2tuVc",
+              "title": "CLR(1) Parser in Compiler Design | CLR(1) Parsing Table | LR(1) Items | Bottom-Up Parser",
+              "channel": "Sudhakar Atchala",
+              "start": 0,
+              "end": 1078,
+              "label": "LR(1) items with lookaheads, then the CLR(1) table",
+              "covers": [
+                "LR(1) items: lookahead computation",
+                "CLR(1) table construction"
+              ]
+            },
+            {
+              "youtubeId": "xHV0yJs2UBc",
+              "title": "LALR(1) Parser in Compiler Design | Parsing Table | Check Whether Grammar is LALR(1) or Not",
+              "channel": "Sudhakar Atchala",
+              "start": 625,
+              "end": 819,
+              "label": "LALR: merge states with the same core; the merge creates a reduce-reduce conflict",
+              "covers": [
+                "LALR(1): state merging by core",
+                "Reduce-reduce conflict: cause, detection & resolution"
+              ]
+            },
+            {
+              "youtubeId": "geiqMPt1hC0",
+              "title": "YACC Tool in Compiler Design || Parser Generator using YACC Tool || Compiler Design",
+              "channel": "Sundeep Saradhi Kanthety",
+              "start": 75,
+              "end": 550,
+              "label": "Yacc file: definitions %% rules %% routines; yacc → y.tab.c → cc → a.out, tokens from Lex",
+              "covers": [
+                "Yacc/Bison grammar file structure",
+                "Parser generator integration workflow"
+              ]
+            }
+          ]
         },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "QNv2g-lwH2c",
+              "title": "Lec-16: Difference between LR(0), SLR(1), LALR(1) & CLR(1) using Same example",
+              "channel": "Gate Smashers",
+              "start": 50,
+              "end": 510,
+              "label": "One grammar: LR(0) items and table, then the SLR(1) table",
+              "covers": [
+                "LR(0) items — dotted productions",
+                "Closure operation",
+                "GOTO function",
+                "Canonical LR(0) automaton — state construction",
+                "SLR(1) ACTION & SLR(1) GOTO table population"
+              ]
+            },
+            {
+              "youtubeId": "GOlsYofJjyQ",
+              "title": "Lec-14: LALR Parsing Table | LALR vs CLR | Compiler Design",
+              "channel": "Gate Smashers",
+              "start": 30,
+              "end": 785,
+              "label": "LALR from CLR: merge same-core states; LR(1) items for a second grammar",
+              "covers": [
+                "LR(1) items: lookahead computation",
+                "LALR(1): state merging by core",
+                "Reduce-reduce conflict: cause, detection & resolution"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
         {
           "youtubeId": "tH5AOX9929g",
           "title": "Parsing Bottom Up - Computerphile",
@@ -945,29 +1119,6 @@
             "Intuition for building the tree from the leaves"
           ],
           "role": "alternative"
-        },
-        {
-          "youtubeId": "fGR15Dp6FpM",
-          "title": "LR(0) Parser | LR(0) Parsing Table | Parsing Input String | Step-by-Step | Compiler Design",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 1527,
-          "chapters": [
-            {
-              "t": 0,
-              "label": "Augment the grammar, LR(0) items"
-            },
-            {
-              "t": 1033,
-              "label": "Parse an input string with the table"
-            }
-          ],
-          "covers": [
-            "Augmented grammar, LR(0) items, closure and GOTO",
-            "Canonical LR(0) collection and table",
-            "Parse trace of an input string with the stack"
-          ],
-          "role": "primary"
         },
         {
           "youtubeId": "J4ZME5KOB-s",
@@ -981,16 +1132,15 @@
           "role": "alternative"
         },
         {
-          "youtubeId": "SZVmc95ZNRA",
-          "title": "SLR(1) Parser in Compiler Design | SLR(1) Parsing Table | LR(0) Items | Bottom-Up Parser",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 1028,
+          "youtubeId": "sMxqUQc_jHQ",
+          "title": "Lec-13: CLR Parsing Table | LR(1) Canonical Items",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 710,
           "covers": [
-            "SLR(1) table: reduce only on FOLLOW of the left side",
-            "Is the grammar SLR(1)? A conflict cell example"
+            "LR(1) canonical items and CLR table"
           ],
-          "role": "primary"
+          "role": "alternative"
         },
         {
           "youtubeId": "Z1Hu9TIef9k",
@@ -1004,84 +1154,6 @@
           "role": "alternative"
         },
         {
-          "youtubeId": "f6lw7x33i50",
-          "title": "SLR Parser in compiler design with solved example1",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 3286,
-          "covers": [
-            "Full SLR question: canonical LR(0) items, table, parse of an input string"
-          ],
-          "role": "deeper"
-        },
-        {
-          "youtubeId": "IxFgoE2tuVc",
-          "title": "CLR(1) Parser in Compiler Design | CLR(1) Parsing Table | LR(1) Items | Bottom-Up Parser",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 1078,
-          "covers": [
-            "LR(1) items with lookaheads",
-            "CLR(1) table"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "sMxqUQc_jHQ",
-          "title": "Lec-13: CLR Parsing Table | LR(1) Canonical Items",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 710,
-          "covers": [
-            "LR(1) canonical items and CLR table"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "xHV0yJs2UBc",
-          "title": "LALR(1) Parser in Compiler Design | Parsing Table | Check Whether Grammar is LALR(1) or Not",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 819,
-          "chapters": [
-            {
-              "t": 0,
-              "label": "LR(1) states for the grammar"
-            },
-            {
-              "t": 662,
-              "label": "Merge states with the same core"
-            }
-          ],
-          "covers": [
-            "LALR(1): merge states with the same core",
-            "LALR(1) table and check"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "GOlsYofJjyQ",
-          "title": "Lec-14: LALR Parsing Table | LALR vs CLR | Compiler Design",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 786,
-          "covers": [
-            "LALR table by merging CLR states; LALR vs CLR"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "QNv2g-lwH2c",
-          "title": "Lec-16: Difference between LR(0), SLR(1), LALR(1) & CLR(1) using Same example",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 514,
-          "covers": [
-            "The four LR tables compared on one grammar"
-          ],
-          "role": "deeper"
-        },
-        {
           "youtubeId": "bnPxdBUkGpc",
           "title": "YACC tool in compiler design||YACC program to implement desk calculator",
           "channel": "Sudhakar Atchala",
@@ -1091,34 +1163,146 @@
             "What Yacc is",
             "A Yacc desk-calculator program"
           ],
-          "role": "primary"
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "f6lw7x33i50",
+          "title": "SLR Parser in compiler design with solved example1",
+          "channel": "Sudhakar Atchala",
+          "lang": "en",
+          "durationSec": 3286,
+          "covers": [
+            "Full SLR question: canonical LR(0) items, table, parse of an input string"
+          ],
+          "role": "deeper"
         }
       ],
       "gaps": [
         {
-          "item": "Her ACTION-table justification format",
-          "note": "In the mid-sems she supplies the automaton and GOTO columns and asks for the ACTION entries plus a justification. No video practises justifying a single cell (shift on GOTO; reduce on FOLLOW or the lookahead).",
-          "walkConcept": "c09"
+          "item": "Shift-reduce conflict: cause, detection & resolution",
+          "note": "Sudhakar's shift-reduce clip shows the naive shift-or-reduce choice, and the SLR clip ends with the rule that a cell holding two actions (S4 and R2) means the grammar is not SLR(1). No clip works a real shift-reduce conflict from FOLLOW sets (such as the L = R grammar) or shows how to resolve one. Use the walkthrough.",
+          "walkConcept": "c08",
+          "uncertain": true
         },
         {
-          "item": "Where SLR fails (the L = R grammar) and reduce-reduce conflicts",
-          "note": "Sudhakar's SLR video names a shift-reduce conflict cell. Whether any chosen video shows a reduce-reduce conflict, or the textbook L = R grammar that is LALR but not SLR, is uncertain.",
-          "walkConcept": "c08"
-        },
-        {
-          "item": "Yacc precedence declarations (%left, %right) and the file structure",
-          "note": "The desk-calculator video uses Yacc. Coverage of %left/%right and the declarations/rules/code layout is uncertain. PLY is not covered by any chosen video.",
+          "item": "Precedence declarations in Yacc/Bison",
+          "note": "No captioned video teaches %left and %right. Sudhakar's Yacc desk-calculator video has no captions and no chapters, so it could not be timed. The walkthrough shows %left '+' and %left '*' and how they settle the conflict.",
           "walkConcept": "c13"
         },
         {
-          "item": "Exam pattern 2: the Mid-Sem A CLR table",
-          "note": "Course-specific question. Use the walkthrough after the CLR videos.",
-          "walkConcept": "c12"
+          "item": "PLY parser specification",
+          "note": "No chosen video covers PLY (Yacc in Python). The walkthrough gives the short version.",
+          "walkConcept": "c13"
         }
       ]
     },
     {
       "block": "07",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "swX3LIIdK-c",
+              "title": "Compilers 2.5.1 - Parse trees and syntax trees",
+              "channel": "John Edwards",
+              "start": 0,
+              "end": 79,
+              "label": "Parse tree vs syntax tree: helper non-terminal nodes vs operator nodes",
+              "covers": [
+                "Parse tree vs. AST: structural differences"
+              ]
+            },
+            {
+              "youtubeId": "-TQVAKby6oI",
+              "title": "Type checking | CD | Compiler Design | Lec-39 | Bhanu Priya",
+              "channel": "Education 4u",
+              "start": 175,
+              "end": 285,
+              "label": "Static type checking happens at compile time, dynamic at run time",
+              "covers": [
+                "Static vs. dynamic type systems"
+              ]
+            },
+            {
+              "youtubeId": "mPhPppowIRs",
+              "title": "Type Expressions and System | CD | Compiler design | Lec-40 | Bhanu Priya",
+              "channel": "Education 4u",
+              "start": 0,
+              "end": 515,
+              "label": "Type expressions and the type constructors that build them (whole video, no captions)",
+              "covers": [
+                "Type expressions and type constructors"
+              ]
+            },
+            {
+              "youtubeId": "sv5Qmq8Hjz4",
+              "title": "Construct Quadruples,triples,indirect triples for the statement (a+b)*(c+d)-(a+b+c)",
+              "channel": "Sudhakar Atchala",
+              "start": 0,
+              "end": 100,
+              "label": "Three-address code for (a+b)*(c+d)-(a+b+c): one operator a line, temporaries t1 to t5",
+              "covers": [
+                "TAC instruction format",
+                "Temporary generation and naming",
+                "TAC generation for expressions"
+              ]
+            },
+            {
+              "youtubeId": "_KvqNhukZUU",
+              "title": "Three Address Code for Conditional & Iterative Statements || if-else, while, for || Compiler Design",
+              "channel": "Sundeep Saradhi Kanthety",
+              "start": 25,
+              "end": 630,
+              "label": "TAC for if, if-else, while and for: labels, conditional and unconditional jumps",
+              "covers": [
+                "IR for if-then, if-then-else, while loop, for loop, do-while loop"
+              ]
+            },
+            {
+              "youtubeId": "b7MCY923v0E",
+              "title": "Basic Blocks and Flow Graphs Full Explanation with Example || Compiler Design",
+              "channel": "Sundeep Saradhi Kanthety",
+              "start": 65,
+              "end": 795,
+              "label": "Basic blocks: the three leader rules, then cut the code into blocks (worked example)",
+              "covers": [
+                "Basic block leader identification rules",
+                "Basic block construction from TAC"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "tJUYVGDn0JE",
+              "title": "Lec-23: What is 3-Address Code in Compiler",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 315,
+              "label": "What three-address code is and its kinds of statements (whole video)",
+              "covers": [
+                "TAC instruction format",
+                "Arithmetic and copy, Relational and logical TAC instructions"
+              ]
+            },
+            {
+              "youtubeId": "tkSsh91ehUA",
+              "title": "Lec-29: What is Basic Block & Flow Graph in Compiler | Partition Algorithm in Basic Block",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 510,
+              "label": "Leaders, partitioning TAC into basic blocks, and the flow graph",
+              "covers": [
+                "Basic block leader identification rules",
+                "Basic block construction from TAC"
+              ]
+            }
+          ]
+        }
+      ],
       "videos": [
         {
           "youtubeId": "nIMBA0qO684",
@@ -1131,96 +1315,7 @@
             "Synthesized vs inherited attributes",
             "S-attributed and L-attributed SDDs"
           ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "_CloXDbYAAg",
-          "title": "Lec-17: What is SDT(Syntax Directed Translation) & its Applications | Semantic Analysis",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 391,
-          "covers": [
-            "What SDT is and where it is used"
-          ],
           "role": "alternative"
-        },
-        {
-          "youtubeId": "CrLGZlvNvCw",
-          "title": "Lec-19: How to Evaluate Arithmetic Expression using SDT | Syntax Directed Translation Example",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 574,
-          "covers": [
-            "Evaluating an expression with semantic rules on the parse tree (annotated tree)"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "w03voSY4REs",
-          "title": "Lec-20: S-Attributed vs L-Attributed SDT | Types of SDT",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 611,
-          "covers": [
-            "S-attributed vs L-attributed"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "-TQVAKby6oI",
-          "title": "Type checking | CD | Compiler Design | Lec-39 | Bhanu Priya",
-          "channel": "Education 4u",
-          "lang": "en",
-          "durationSec": 545,
-          "covers": [
-            "Type checking; static vs dynamic checking"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "mPhPppowIRs",
-          "title": "Type Expressions and System | CD | Compiler design | Lec-40 | Bhanu Priya",
-          "channel": "Education 4u",
-          "lang": "en",
-          "durationSec": 516,
-          "covers": [
-            "Type expressions and type systems"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "tJUYVGDn0JE",
-          "title": "Lec-23: What is 3-Address Code in Compiler",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 316,
-          "covers": [
-            "Three-address code format"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "j-bLeUysUiE",
-          "title": "Lec-22: Intermediate Code Generation with example",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 492,
-          "covers": [
-            "Intermediate code forms with an example"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "sv5Qmq8Hjz4",
-          "title": "Construct Quadruples,triples,indirect triples for the statement (a+b)*(c+d)-(a+b+c)",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 478,
-          "covers": [
-            "TAC for an expression",
-            "Quadruples, triples, indirect triples for the same code"
-          ],
-          "role": "primary"
         },
         {
           "youtubeId": "Sr8KmAg8eH8",
@@ -1242,7 +1337,51 @@
           "covers": [
             "Building a DAG for a basic block; shared common subexpressions"
           ],
-          "role": "primary"
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "_CloXDbYAAg",
+          "title": "Lec-17: What is SDT(Syntax Directed Translation) & its Applications | Semantic Analysis",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 391,
+          "covers": [
+            "What SDT is and where it is used"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "CrLGZlvNvCw",
+          "title": "Lec-19: How to Evaluate Arithmetic Expression using SDT | Syntax Directed Translation Example",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 574,
+          "covers": [
+            "Evaluating an expression with semantic rules on the parse tree (annotated tree)"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "w03voSY4REs",
+          "title": "Lec-20: S-Attributed vs L-Attributed SDT | Types of SDT",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 611,
+          "covers": [
+            "S-attributed vs L-attributed"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "j-bLeUysUiE",
+          "title": "Lec-22: Intermediate Code Generation with example",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 492,
+          "covers": [
+            "Intermediate code forms with an example"
+          ],
+          "role": "alternative"
         },
         {
           "youtubeId": "75Tme7scP2k",
@@ -1253,7 +1392,29 @@
           "covers": [
             "TAC with labels and jumps for if, if-else and while (SDD/SDT)"
           ],
-          "role": "primary"
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "XR28e3CaE7Q",
+          "title": "Backpatching Example 3 ( 1 D Array ) | Three Address Code | ICG | Compiler Design",
+          "channel": "THE GATEHUB",
+          "lang": "hi",
+          "durationSec": 750,
+          "covers": [
+            "TAC for a one-dimensional array reference"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "NK1D1hdV374",
+          "title": "basic blocks and flow graphs in compiler design",
+          "channel": "Sudhakar Atchala",
+          "lang": "en",
+          "durationSec": 1073,
+          "covers": [
+            "Basic blocks, leaders and flow graphs"
+          ],
+          "role": "alternative"
         },
         {
           "youtubeId": "Bqq26obqUoU",
@@ -1276,73 +1437,221 @@
             "Backpatching: truelist, falselist, makelist, merge, backpatch"
           ],
           "role": "deeper"
-        },
-        {
-          "youtubeId": "XR28e3CaE7Q",
-          "title": "Backpatching Example 3 ( 1 D Array ) | Three Address Code | ICG | Compiler Design",
-          "channel": "THE GATEHUB",
-          "lang": "hi",
-          "durationSec": 750,
-          "covers": [
-            "TAC for a one-dimensional array reference"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "tkSsh91ehUA",
-          "title": "Lec-29: What is Basic Block & Flow Graph in Compiler | Partition Algorithm in Basic Block",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 510,
-          "covers": [
-            "Leader rules",
-            "Partitioning TAC into basic blocks; flow graph"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "NK1D1hdV374",
-          "title": "basic blocks and flow graphs in compiler design",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 1073,
-          "covers": [
-            "Basic blocks, leaders and flow graphs"
-          ],
-          "role": "alternative"
         }
       ],
       "gaps": [
         {
-          "item": "Parse tree vs AST",
-          "note": "No chosen video contrasts a parse tree with an AST (dropping brackets and chain productions). This is a short theory question in the syllabus.",
+          "item": "Concrete syntax noise: delimiters and chain productions",
+          "note": "No video shows which nodes an AST drops (brackets, semicolons, chains such as E → T → F). Learn it with the parse tree vs AST contrast in the walkthrough.",
           "walkConcept": "c01"
         },
         {
-          "item": "Type equivalence (structural vs name) and widening/coercion",
-          "note": "The Bhanu Priya videos introduce type checking and type expressions. Whether they cover structural vs nominal equivalence and int → float widening in typing rules is uncertain.",
-          "walkConcept": "c04"
+          "item": "Type equivalence: structural vs. nominal",
+          "note": "The Bhanu Priya videos introduce type checking and type expressions. Whether they cover structural vs nominal equivalence is uncertain: the type-expressions video has no captions to check.",
+          "walkConcept": "c04",
+          "uncertain": true
         },
         {
-          "item": "Array address numericals (row-major A[i][j])",
-          "note": "Contest 2 asks for address arithmetic such as base + ((i·n)+j)·w. The THE GATEHUB video shows 1-D array TAC through backpatching, not the 2-D address formula. Use the walkthrough.",
-          "walkConcept": "c10"
+          "item": "Type widening and coercion rules",
+          "note": "No captioned clip teaches int → float widening or implicit coercion inside typing rules.",
+          "walkConcept": "c05"
         },
         {
-          "item": "for, do-while, &&, break and continue",
-          "note": "Sudhakar covers if, if-else and while. The syllabus also lists for, do-while and break/continue targets, which no chosen video covers.",
+          "item": "Typing rules for arithmetic expressions, Boolean expressions, assignments",
+          "note": "The type-checking clip says what a type checker does but does not write a typing rule for +, a comparison or an assignment.",
+          "walkConcept": "c05"
+        },
+        {
+          "item": "TAC operand types: names, constants, temporaries",
+          "note": "The TAC clip uses names and temporaries without naming the three operand kinds. The walkthrough lists them.",
+          "walkConcept": "c06"
+        },
+        {
+          "item": "Arithmetic and copy, Relational and logical TAC instructions",
+          "note": "No English clip lists the instruction kinds (x = y op z, x = y, if x relop y goto L, goto L). The Gate Smashers Lec-23 in the Hindi path does; otherwise use the walkthrough.",
+          "walkConcept": "c07"
+        },
+        {
+          "item": "Break and continue target labels",
+          "note": "The control-flow clip covers if, if-else, while and for. No video gives break and continue their jump targets, and do-while is only implied.",
           "walkConcept": "c12"
-        },
-        {
-          "item": "Counting temporaries and DAG nodes (Contest 2 numericals)",
-          "note": "The videos build TAC and DAGs but do not drill the numerical questions such as 'how many nodes?' or 'minimum temporaries?'.",
-          "walkConcept": "c09"
         }
       ]
     },
     {
       "block": "08",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "GPSk9tRsK2I",
+              "title": "Turing Machine - Introduction (Part 2)",
+              "channel": "Neso Academy",
+              "start": 10,
+              "end": 570,
+              "label": "The machine: control, tape and head; a→b,R rules; accept, reject or loop",
+              "covers": [
+                "TM components: tape, head, state register",
+                "Transition function: read, write, move",
+                "Computation steps: halting vs. looping",
+                "Acceptance and rejection conditions"
+              ]
+            },
+            {
+              "youtubeId": "0D7yInuKvKs",
+              "title": "The Church-Turing Thesis",
+              "channel": "Neso Academy",
+              "start": 20,
+              "end": 450,
+              "label": "What 'computable' means; multi-tape and nondeterministic TMs add no power",
+              "covers": [
+                "Church–Turing thesis",
+                "TM variants: multi-tape, nondeterministic TM"
+              ]
+            },
+            {
+              "youtubeId": "JfX7VK7ocRU",
+              "title": "Decidability and Undecidability",
+              "channel": "Neso Academy",
+              "start": 35,
+              "end": 370,
+              "label": "Recursive (always halts) vs recursively enumerable (may loop); decidable vs undecidable",
+              "covers": [
+                "Recognizable vs. decidable languages"
+              ]
+            },
+            {
+              "youtubeId": "6XZvw9W9QSc",
+              "title": "The Halting Problem",
+              "channel": "Neso Academy",
+              "start": 10,
+              "end": 160,
+              "label": "The halting problem: given a program and input, will it halt?",
+              "covers": [
+                "Halting problem: problem statement"
+              ]
+            },
+            {
+              "youtubeId": "6XZvw9W9QSc",
+              "title": "The Halting Problem",
+              "channel": "Neso Academy",
+              "start": 270,
+              "end": 420,
+              "label": "Why no tool can tell whether any program loops: you can only run and test",
+              "covers": [
+                "Undecidability and static analysis limits"
+              ]
+            },
+            {
+              "youtubeId": "U4yGQp5aCTM",
+              "title": "Undecidable Problems: Reducibility (Part 1) | What are Reductions?",
+              "channel": "lydia",
+              "start": 0,
+              "end": 280,
+              "label": "Reduction A to B: if A is undecidable, B is too (the direction rule)",
+              "covers": [
+                "Reduction: definition and mechanism"
+              ]
+            },
+            {
+              "youtubeId": "iN0auyB0Hv0",
+              "title": "Emptiness for Turing Machines is Undecidable",
+              "channel": "Easy Theory",
+              "start": 0,
+              "end": 490,
+              "label": "A full reduction proof: A_TM reduces to E_TM, so E_TM is undecidable",
+              "covers": [
+                "Reduction-based undecidability proofs"
+              ]
+            },
+            {
+              "youtubeId": "kr7n_3LpWhc",
+              "title": "How to Use Rice's Theorem in 5 Minutes",
+              "channel": "Easy Theory",
+              "start": 0,
+              "end": 300,
+              "label": "Rice's theorem: a non-trivial property of TM languages is undecidable",
+              "covers": [
+                "Rice's theorem: statement"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "LE_7krgRGt8",
+              "title": "Lec-59: Introduction to Turing Machine and its Definition in Hindi | TOC",
+              "channel": "Gate Smashers",
+              "start": 5,
+              "end": 540,
+              "label": "Why a TM; tape, read/write head, states and transitions",
+              "covers": [
+                "TM components: tape, head, state register",
+                "Transition function: read, write, move"
+              ]
+            },
+            {
+              "youtubeId": "gm3ootzBNDw",
+              "title": "Lec-63: Modifications in Turing machine",
+              "channel": "Gate Smashers",
+              "start": 45,
+              "end": 545,
+              "label": "TM modifications (multi-tape, nondeterministic, stay) and whether power changes",
+              "covers": [
+                "TM variants: multi-tape, nondeterministic TM"
+              ]
+            },
+            {
+              "youtubeId": "oCBi3g0N358",
+              "title": "Lec-64: Recursive vs Recursive Enumerable Languages | TOC",
+              "channel": "Gate Smashers",
+              "start": 30,
+              "end": 330,
+              "label": "Recursive vs recursively enumerable: halt always, or may loop",
+              "covers": [
+                "Recognizable vs. decidable languages"
+              ]
+            }
+          ]
+        }
+      ],
       "videos": [
+        {
+          "youtubeId": "cR4Re0YfoOo",
+          "title": "Turing Machine (Example 2)",
+          "channel": "Neso Academy",
+          "lang": "en",
+          "durationSec": 831,
+          "covers": [
+            "Designing a TM for 0ⁿ1ⁿ (the aⁿbⁿ machine): algorithm, then transitions"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "QuMscaeIRCo",
+          "title": "Lec-60: Turing Machine for a^nb^n | Design Turing Machine",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 716,
+          "covers": [
+            "Designing a TM for aⁿbⁿ"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "_eM0-KfAmhQ",
+          "title": "Undecidability of the Halting Problem",
+          "channel": "Neso Academy",
+          "lang": "en",
+          "durationSec": 479,
+          "covers": [
+            "Proof by contradiction that halting is undecidable"
+          ],
+          "role": "alternative"
+        },
         {
           "youtubeId": "PvLaPKPzq2I",
           "title": "Turing Machine - Introduction (Part 1)",
@@ -1352,30 +1661,6 @@
           "covers": [
             "Recap of FSM and PDA",
             "Tape, head and operations on the tape"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "GPSk9tRsK2I",
-          "title": "Turing Machine - Introduction (Part 2)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 593,
-          "covers": [
-            "Structure of a TM; rules (read, write, move)",
-            "Transition diagram",
-            "Final states and halting conditions"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "LE_7krgRGt8",
-          "title": "Lec-59: Introduction to Turing Machine and its Definition in Hindi | TOC",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 542,
-          "covers": [
-            "TM definition"
           ],
           "role": "alternative"
         },
@@ -1391,39 +1676,6 @@
           "role": "alternative"
         },
         {
-          "youtubeId": "cR4Re0YfoOo",
-          "title": "Turing Machine (Example 2)",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 831,
-          "covers": [
-            "Designing a TM for 0ⁿ1ⁿ (the aⁿbⁿ machine): algorithm, then transitions"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "QuMscaeIRCo",
-          "title": "Lec-60: Turing Machine for a^nb^n | Design Turing Machine",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 716,
-          "covers": [
-            "Designing a TM for aⁿbⁿ"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "gm3ootzBNDw",
-          "title": "Lec-63: Modifications in Turing machine",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 560,
-          "covers": [
-            "TM variants"
-          ],
-          "role": "alternative"
-        },
-        {
           "youtubeId": "CLLutxGVDY4",
           "title": "Multitape Turing Machine",
           "channel": "Neso Academy",
@@ -1435,42 +1687,6 @@
           "role": "deeper"
         },
         {
-          "youtubeId": "0D7yInuKvKs",
-          "title": "The Church-Turing Thesis",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 804,
-          "covers": [
-            "Church–Turing thesis",
-            "TM variants",
-            "Decidable vs recognizable language classes"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "JfX7VK7ocRU",
-          "title": "Decidability and Undecidability",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 462,
-          "covers": [
-            "Recursive (decidable) vs recursively enumerable (recognizable)",
-            "Undecidable languages"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "oCBi3g0N358",
-          "title": "Lec-64: Recursive vs Recursive Enumerable Languages | TOC",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 416,
-          "covers": [
-            "Recursive vs RE languages"
-          ],
-          "role": "alternative"
-        },
-        {
           "youtubeId": "FvqG9RQWIQc",
           "title": "Lec-65: Decidability & Undecidability table in toc for all languages",
           "channel": "Gate Smashers",
@@ -1480,83 +1696,6 @@
             "Decidability table across language classes (MCQ prep)"
           ],
           "role": "deeper"
-        },
-        {
-          "youtubeId": "6XZvw9W9QSc",
-          "title": "The Halting Problem",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 446,
-          "covers": [
-            "Statement of the halting problem"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "_eM0-KfAmhQ",
-          "title": "Undecidability of the Halting Problem",
-          "channel": "Neso Academy",
-          "lang": "en",
-          "durationSec": 479,
-          "covers": [
-            "Proof by contradiction that halting is undecidable"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "U4yGQp5aCTM",
-          "title": "Undecidable Problems: Reducibility (Part 1) | What are Reductions?",
-          "channel": "lydia",
-          "lang": "en",
-          "durationSec": 282,
-          "covers": [
-            "What a reduction is and how it proves undecidability"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "iN0auyB0Hv0",
-          "title": "Emptiness for Turing Machines is Undecidable",
-          "channel": "Easy Theory",
-          "lang": "en",
-          "durationSec": 539,
-          "covers": [
-            "A worked reduction from A_TM to E_TM"
-          ],
-          "role": "deeper"
-        },
-        {
-          "youtubeId": "kr7n_3LpWhc",
-          "title": "How to Use Rice's Theorem in 5 Minutes",
-          "channel": "Easy Theory",
-          "lang": "en",
-          "durationSec": 326,
-          "chapters": [
-            {
-              "t": 0,
-              "label": "Intro"
-            },
-            {
-              "t": 54,
-              "label": "Step 0: can we apply Rice's Theorem?"
-            },
-            {
-              "t": 90,
-              "label": "Step 1: property of TM languages"
-            },
-            {
-              "t": 165,
-              "label": "Step 2: the property is non-trivial"
-            },
-            {
-              "t": 265,
-              "label": "Conclusion of proof"
-            }
-          ],
-          "covers": [
-            "Applying Rice's theorem: language property + non-trivial"
-          ],
-          "role": "primary"
         },
         {
           "youtubeId": "Trs3QhhSeUU",
@@ -1602,8 +1741,8 @@
       ],
       "gaps": [
         {
-          "item": "Tracing configurations step by step",
-          "note": "The syllabus asks for TM configurations (for example, xq₁ab). The Neso examples design machines but may not write configuration sequences. Status: uncertain.",
+          "item": "TM configurations",
+          "note": "The syllabus asks for TM configurations (for example, xq₁ab). The path's Neso clip states the rules and the Neso aⁿbⁿ example (More videos) moves the head on the tape, but no clip writes a configuration sequence. Learn the notation from the walkthrough.",
           "walkConcept": "c04"
         },
         {
@@ -1612,65 +1751,104 @@
           "walkConcept": "c10"
         },
         {
-          "item": "Undecidability and static analysis limits",
-          "note": "The course links Rice's theorem to what a compiler cannot know (for example, 'does this code ever run?'). The videos stay in pure TOC.",
+          "item": "Undecidability and optimization limits",
+          "note": "No clip links undecidability to what an optimizer cannot do (for example, perfect dead-code detection is impossible, so optimizers stay conservative). The walkthrough ties Rice's theorem to these compiler limits.",
           "walkConcept": "c13"
-        },
-        {
-          "item": "Reduction direction (known-hard ≤ new)",
-          "note": "lydia and Easy Theory are outside the trusted list and are only short supports. Learn the direction rule and the proof template from the walkthrough.",
-          "walkConcept": "c12"
         }
       ]
     },
     {
       "block": "09",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "IE4NWYTZA7g",
+              "title": "storage allocation strategies in compiler design||Storage Organization in compiler design",
+              "channel": "Sudhakar Atchala",
+              "start": 0,
+              "end": 95,
+              "label": "Static, stack and heap allocation; static means fixed at compile time",
+              "covers": [
+                "Static memory and global variable placement"
+              ]
+            },
+            {
+              "youtubeId": "IE4NWYTZA7g",
+              "title": "storage allocation strategies in compiler design||Storage Organization in compiler design",
+              "channel": "Sudhakar Atchala",
+              "start": 300,
+              "end": 821,
+              "label": "Stack allocation, the seven activation-record fields, then heap allocation",
+              "covers": [
+                "Stack frame structure — return address, saved registers, locals",
+                "Heap organization and dynamic allocation"
+              ]
+            },
+            {
+              "youtubeId": "aZY0czGum0k",
+              "title": "parameter passing techniques call by name",
+              "channel": "GATEBOOK VIDEO LECTURES",
+              "start": 0,
+              "end": 521,
+              "label": "Call by name traced on one program, then the same program by reference",
+              "covers": [
+                "Calling convention — argument passing"
+              ]
+            },
+            {
+              "youtubeId": "CrdVTw4JaiQ",
+              "title": "Issues in the design of a code generator",
+              "channel": "Sudhakar Atchala",
+              "start": 455,
+              "end": 700,
+              "label": "Turn x = y + z into MOV, ADD, MOV; pick INC for a = a + 1",
+              "covers": [
+                "IR-to-assembly mapping — arithmetic ops"
+              ]
+            },
+            {
+              "youtubeId": "K3mi2m7ccDQ",
+              "title": "Coloring Code: How Compilers Use Graph Theory",
+              "channel": "Heon Lee",
+              "start": 30,
+              "end": 380,
+              "label": "Variable lifetimes, the interference graph, greedy colouring into registers",
+              "covers": [
+                "Live range analysis",
+                "Interference graph construction",
+                "Graph coloring — k-colorability and register assignment"
+              ]
+            },
+            {
+              "youtubeId": "eWp_-XCwN1A",
+              "title": "Register Allocation using Graph Coloring",
+              "channel": "David Broman",
+              "start": 745,
+              "end": 875,
+              "label": "Too few registers: pick a high-degree node to spill",
+              "covers": [
+                "Spill candidate selection"
+              ]
+            },
+            {
+              "youtubeId": "eYk0EennUrA",
+              "title": "Compiler Design Module 51 : Stack Machine",
+              "channel": "compilerai",
+              "start": 0,
+              "end": 335,
+              "label": "A stack machine: push, add, 3 + 4 as bytecode, why the JVM uses a stack",
+              "covers": [
+                "Bytecode virtual machine model",
+                "Bytecode instruction set design",
+                "IR-to-bytecode mapping"
+              ]
+            }
+          ]
+        }
+      ],
       "videos": [
-        {
-          "youtubeId": "IE4NWYTZA7g",
-          "title": "storage allocation strategies in compiler design||Storage Organization in compiler design",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 821,
-          "covers": [
-            "Memory areas: code, static, stack, heap",
-            "Static, stack and heap allocation"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "kZJIeZAT_Xc",
-          "title": "Activation Record in Compiler Design",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 312,
-          "covers": [
-            "Fields of an activation record"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "tGOByZDpF-8",
-          "title": "Activation Record in Compiler Design",
-          "channel": "THE GATEHUB",
-          "lang": "hi",
-          "durationSec": 706,
-          "covers": [
-            "Activation record fields, access and control links, activation tree"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "HcVVyiP0_BQ",
-          "title": "Run Time Environment | Compiler Design",
-          "channel": "THE GATEHUB",
-          "lang": "hi",
-          "durationSec": 1309,
-          "covers": [
-            "Runtime environment overview: activation records, stack allocation"
-          ],
-          "role": "deeper"
-        },
         {
           "youtubeId": "fj5C3aIzJGg",
           "title": "6.3 - Parameter Passing Methods - Call by Value, Call by Reference, Copy-Restore, Call by Name - CD",
@@ -1701,17 +1879,6 @@
             "Copy-restore",
             "Call by name"
           ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "aZY0czGum0k",
-          "title": "parameter passing techniques call by name",
-          "channel": "GATEBOOK VIDEO LECTURES",
-          "lang": "en",
-          "durationSec": 521,
-          "covers": [
-            "Call by name traced on an example"
-          ],
           "role": "alternative"
         },
         {
@@ -1734,7 +1901,29 @@
           "covers": [
             "Target machine model: instruction format and addressing modes"
           ],
-          "role": "primary"
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "kZJIeZAT_Xc",
+          "title": "Activation Record in Compiler Design",
+          "channel": "Sudhakar Atchala",
+          "lang": "en",
+          "durationSec": 312,
+          "covers": [
+            "Fields of an activation record"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "tGOByZDpF-8",
+          "title": "Activation Record in Compiler Design",
+          "channel": "THE GATEHUB",
+          "lang": "hi",
+          "durationSec": 706,
+          "covers": [
+            "Activation record fields, access and control links, activation tree"
+          ],
+          "role": "alternative"
         },
         {
           "youtubeId": "Zz94_c-xFvA",
@@ -1745,67 +1934,186 @@
           "covers": [
             "Simple code generator: TAC → assembly with register and address descriptors"
           ],
-          "role": "primary"
+          "role": "alternative"
         },
         {
-          "youtubeId": "CrdVTw4JaiQ",
-          "title": "Issues in the design of a code generator",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 1211,
+          "youtubeId": "HcVVyiP0_BQ",
+          "title": "Run Time Environment | Compiler Design",
+          "channel": "THE GATEHUB",
+          "lang": "hi",
+          "durationSec": 1309,
           "covers": [
-            "Instruction selection, register allocation, evaluation order"
-          ],
-          "role": "deeper"
-        },
-        {
-          "youtubeId": "eYk0EennUrA",
-          "title": "Compiler Design Module 51 : Stack Machine",
-          "channel": "compilerai",
-          "lang": "en",
-          "durationSec": 1130,
-          "covers": [
-            "Code generation for a stack machine"
+            "Runtime environment overview: activation records, stack allocation"
           ],
           "role": "deeper"
         }
       ],
       "gaps": [
         {
-          "item": "Liveness and the interference graph",
-          "note": "The best-matching Gate Smashers video (Lec-31, Liveness Analysis) has embedding disabled (oEmbed 401), so it is left out. No embeddable trusted video covers it.",
-          "walkConcept": "c11"
+          "item": "Memory layout — text, data, heap, stack segments",
+          "note": "Sudhakar names static, stack and heap allocation but never draws the four areas of a running program (code, static data, heap, stack) or which way the heap and stack grow. Learn the picture from the walkthrough.",
+          "walkConcept": "c01"
         },
         {
-          "item": "Graph colouring, spilling and the final code",
-          "note": "The Monalisa CS register-allocation video has embedding disabled. Sudhakar's 'issues' video only names register allocation, so the walkthrough is the only colouring practice.",
-          "walkConcept": "c12"
+          "item": "Instruction format — opcode and operand fields",
+          "note": "Sudhakar's target-machine video (in More videos) teaches this but has no captions or chapters, so it could not be clipped. The walkthrough shows the op source, destination format.",
+          "walkConcept": "c09"
         },
         {
-          "item": "Recursion frames and the calling/return sequence",
-          "note": "The activation-record videos list the fields. Whether they trace frames piling up for a recursive call, or split caller and callee duties, is uncertain.",
-          "walkConcept": "c03"
+          "item": "Addressing modes — immediate, register, memory",
+          "note": "Same as above: the target-machine video is uncaptioned and 14 minutes, and no embeddable captioned video was found. The walkthrough lists each mode with an example.",
+          "walkConcept": "c09"
         },
         {
-          "item": "Contest 2 parameter-passing puzzles",
-          "note": "The Ayan Memon video explains the four methods. Contest 2 asks for the printed output under each method. Practise the traces in the walkthrough.",
-          "walkConcept": "c06"
+          "item": "Calling convention — caller-saved vs. callee-saved registers",
+          "note": "The activation-record clip lists the saved machine status but does not split caller and callee duties or show the calling and return sequences. Use the walkthrough.",
+          "walkConcept": "c04"
         },
         {
-          "item": "Heap and dangling references (compiler view)",
-          "note": "Neso explains dangling pointers in C, not heap allocation as a runtime strategy. Explicit vs garbage-collected deallocation is covered only in the walkthrough.",
-          "walkConcept": "c08"
-        },
-        {
-          "item": "Bytecode for a stack machine",
-          "note": "The compilerai lecture is deeper NPTEL-style material. A beginner should first do the walkthrough's short version.",
-          "walkConcept": "c13"
+          "item": "IR-to-assembly mapping — branch and jump",
+          "note": "The code-generator clip translates arithmetic only. Translating if goto and goto into compare and jump instructions is only in the walkthrough. Sudhakar's 'simple code generator' video has no captions, so it was not clipped.",
+          "walkConcept": "c10"
         }
       ]
     },
     {
       "block": "10",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "id4p10d17KU",
+              "title": "Peephole optimization in compiler design",
+              "channel": "Sudhakar Atchala",
+              "start": 0,
+              "end": 512,
+              "label": "Peephole optimization: slide a small window over the target code",
+              "covers": [
+                "Peephole window and pattern matching"
+              ]
+            },
+            {
+              "youtubeId": "CrdVTw4JaiQ",
+              "title": "Issues in the design of a code generator",
+              "channel": "Sudhakar Atchala",
+              "start": 700,
+              "end": 910,
+              "label": "Spot MOV R0,a then MOV a,R0 and delete the redundant load",
+              "covers": [
+                "Redundant instruction elimination"
+              ]
+            },
+            {
+              "youtubeId": "OKSlupcFGjc",
+              "title": "Optimization of Basic Blocks in compiler Design",
+              "channel": "Sudhakar Atchala",
+              "start": 540,
+              "end": 606,
+              "label": "Algebraic tricks: x - x is 0, and a multiply by 2 becomes a left shift",
+              "covers": [
+                "Strength reduction via peephole"
+              ]
+            },
+            {
+              "youtubeId": "OKSlupcFGjc",
+              "title": "Optimization of Basic Blocks in compiler Design",
+              "channel": "Sudhakar Atchala",
+              "start": 300,
+              "end": 380,
+              "label": "Dead code: an if whose condition is always false never runs, so delete it",
+              "covers": [
+                "Dead code — unreachable code elimination"
+              ]
+            },
+            {
+              "youtubeId": "ckx1aWLrx6U",
+              "title": "Constant Propagation in Compiler Design | Constant Folding in compiler design | Local optimization",
+              "channel": "CSE concepts with Parinita",
+              "start": 50,
+              "end": 415,
+              "label": "Write 3.14 for 22/7 (folding), then put 14 in place of x (propagation)",
+              "covers": [
+                "Constant folding — compile-time expression evaluation",
+                "Constant propagation — value substitution across statements"
+              ]
+            },
+            {
+              "youtubeId": "e2cF8a5aAhE",
+              "title": "8. NP-Hard and NP-Complete Problems",
+              "channel": "Abdul Bari",
+              "start": 665,
+              "end": 830,
+              "label": "P: deterministic polynomial time. NP: non-deterministic polynomial. P is inside NP",
+              "covers": [
+                "P class & NP class"
+              ]
+            },
+            {
+              "youtubeId": "e2cF8a5aAhE",
+              "title": "8. NP-Hard and NP-Complete Problems",
+              "channel": "Abdul Bari",
+              "start": 1225,
+              "end": 1555,
+              "label": "NP-hard by reduction from satisfiability, then NP-complete",
+              "covers": [
+                "NP-hardness and optimization intractability"
+              ]
+            },
+            {
+              "youtubeId": "K3mi2m7ccDQ",
+              "title": "Coloring Code: How Compilers Use Graph Theory",
+              "channel": "Heon Lee",
+              "start": 510,
+              "end": 575,
+              "label": "Register colouring uses heuristics (greedy, DSatur), and may still run out of registers",
+              "covers": [
+                "Heuristics as practical substitutes"
+              ]
+            },
+            {
+              "youtubeId": "kaD54VXxGrI",
+              "title": "Fuzzing Programs to Find Bugs - Computerphile",
+              "channel": "Computerphile",
+              "start": 160,
+              "end": 550,
+              "label": "Fuzzing compilers: random programs, two compilers, compare outputs",
+              "covers": [
+                "Regression testing and fuzzing basics"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "clb4tnEm8l4",
+              "title": "Lec-24: Peephole Optimization in Compiler | Dead code elimination | Strength reduction",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 619,
+              "label": "Peephole optimization, dead code and strength reduction (whole video)",
+              "covers": [
+                "Peephole window and pattern matching",
+                "Strength reduction via peephole"
+              ]
+            }
+          ]
+        }
+      ],
       "videos": [
+        {
+          "youtubeId": "yHZFVz6TVmI",
+          "title": "code optimization techniques in compiler design||principal sources of optimization",
+          "channel": "Sudhakar Atchala",
+          "lang": "en",
+          "durationSec": 707,
+          "covers": [
+            "Principal sources of optimization: CSE, copy propagation, dead code, code motion, loops"
+          ],
+          "role": "alternative"
+        },
         {
           "youtubeId": "O5YlRUYFDA8",
           "title": "Lec-25: What is Code Optimization | Machine Dependent vs Machine Independent Techniques",
@@ -1816,18 +2124,7 @@
             "What optimization is",
             "Machine-dependent vs machine-independent"
           ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "yHZFVz6TVmI",
-          "title": "code optimization techniques in compiler design||principal sources of optimization",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 707,
-          "covers": [
-            "Principal sources of optimization: CSE, copy propagation, dead code, code motion, loops"
-          ],
-          "role": "primary"
+          "role": "alternative"
         },
         {
           "youtubeId": "rq1Xo0TUkA4",
@@ -1837,6 +2134,28 @@
           "durationSec": 536,
           "covers": [
             "Local vs global scope of optimization"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "AKYuP3vpdlg",
+          "title": "Lec-26: Loop Optimization in Compiler",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 415,
+          "covers": [
+            "Loop optimizations: code motion, strength reduction, and related techniques"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "5j33V-HV7_w",
+          "title": "Testing Compilers - Software Testing",
+          "channel": "Udacity",
+          "lang": "en",
+          "durationSec": 147,
+          "covers": [
+            "Random testing of C compilers with Csmith"
           ],
           "role": "alternative"
         },
@@ -1851,53 +2170,7 @@
             "Copy propagation",
             "Constant propagation"
           ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "OKSlupcFGjc",
-          "title": "Optimization of Basic Blocks in compiler Design",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 606,
-          "covers": [
-            "Optimizing a basic block with examples"
-          ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "AKYuP3vpdlg",
-          "title": "Lec-26: Loop Optimization in Compiler",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 415,
-          "covers": [
-            "Loop optimizations: code motion, strength reduction, and related techniques"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "clb4tnEm8l4",
-          "title": "Lec-24: Peephole Optimization in Compiler | Dead code elimination | Strength reduction",
-          "channel": "Gate Smashers",
-          "lang": "hi",
-          "durationSec": 619,
-          "covers": [
-            "Peephole optimization",
-            "Dead code elimination",
-            "Strength reduction"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "id4p10d17KU",
-          "title": "Peephole optimization in compiler design",
-          "channel": "Sudhakar Atchala",
-          "lang": "en",
-          "durationSec": 512,
-          "covers": [
-            "Peephole optimization"
-          ],
-          "role": "alternative"
+          "role": "deeper"
         },
         {
           "youtubeId": "kdpLBNPg_ZE",
@@ -1911,38 +2184,6 @@
           "role": "deeper"
         },
         {
-          "youtubeId": "e2cF8a5aAhE",
-          "title": "8. NP-Hard and NP-Complete Problems",
-          "channel": "Abdul Bari",
-          "lang": "en",
-          "durationSec": 1913,
-          "chapters": [
-            {
-              "t": 0,
-              "label": "P, NP and non-deterministic algorithms"
-            },
-            {
-              "t": 875,
-              "label": "Satisfiability"
-            },
-            {
-              "t": 1415,
-              "label": "Reduction"
-            },
-            {
-              "t": 1685,
-              "label": "NP-hard vs NP-complete"
-            }
-          ],
-          "covers": [
-            "P vs NP; non-deterministic algorithms",
-            "Satisfiability",
-            "Reduction",
-            "NP-hard vs NP-complete"
-          ],
-          "role": "primary"
-        },
-        {
           "youtubeId": "2cyryXRmN5Q",
           "title": "7.1 NP Completeness | Complexity Theory | TOC | Theory Of Computation | Automata Theory",
           "channel": "KnowledgeGATE by Sanchit Sir",
@@ -1951,56 +2192,34 @@
           "covers": [
             "NP-completeness from the TOC side"
           ],
-          "role": "alternative"
-        },
-        {
-          "youtubeId": "5j33V-HV7_w",
-          "title": "Testing Compilers - Software Testing",
-          "channel": "Udacity",
-          "lang": "en",
-          "durationSec": 147,
-          "covers": [
-            "Random testing of C compilers with Csmith"
-          ],
-          "role": "primary"
-        },
-        {
-          "youtubeId": "kaD54VXxGrI",
-          "title": "Fuzzing Programs to Find Bugs - Computerphile",
-          "channel": "Computerphile",
-          "lang": "en",
-          "durationSec": 1153,
-          "covers": [
-            "Fuzzing: random and smarter test inputs (includes compiler fuzzing context)"
-          ],
           "role": "deeper"
         }
       ],
       "gaps": [
         {
-          "item": "How the optimizer knows (dataflow, liveness)",
-          "note": "The Gate Smashers liveness video cannot be embedded. No other chosen video explains how reaching definitions or liveness justify a transformation.",
-          "walkConcept": "c06"
+          "item": "Dead code — useless assignment elimination",
+          "note": "The clips cover code that never runs. Deleting an assignment whose value is never used needs liveness, and the Gate Smashers liveness video cannot be embedded. Learn it in the walkthrough.",
+          "walkConcept": "c05"
         },
         {
-          "item": "Optimizing a whole block in the right order",
-          "note": "The course's long question applies folding → propagation → CSE → dead code to one block in sequence. The videos teach each technique separately.",
+          "item": "Interaction between folding and propagation",
+          "note": "The folding and propagation clip teaches each step on its own. No clip shows propagation creating a new constant expression to fold, then folding again.",
           "walkConcept": "c10"
         },
         {
-          "item": "NP-hard problems inside the compiler and heuristics",
-          "note": "Abdul Bari teaches P/NP in general. The link to register allocation (graph colouring) and instruction scheduling, and why compilers use heuristics, comes from the walkthrough.",
+          "item": "Fundamental limits of compiler optimization",
+          "note": "Abdul Bari teaches NP-hardness in general. Why no compiler can find the best code (undecidability, NP-hard register allocation and scheduling) comes from the walkthrough.",
           "walkConcept": "c12"
         },
         {
-          "item": "Compiler testing methods (regression, differential, test suites)",
-          "note": "The Udacity clip shows random testing only. The syllabus's broader testing ideas, such as regression suites, differential testing and validating lexer and parser output, have no matching video.",
-          "walkConcept": "c13"
+          "item": "Phase ordering and pipeline integration",
+          "note": "The course's long question applies folding, propagation, CSE and dead code to one block in sequence. No video shows that order or why it matters.",
+          "walkConcept": "c10"
         },
         {
-          "item": "Constant folding as a separate item",
-          "note": "Folding appears inside the propagation and peephole videos. A dedicated short fold-then-propagate drill is only in the walkthrough. Status: uncertain.",
-          "walkConcept": "c03"
+          "item": "Compiler testing strategy — per-phase unit tests",
+          "note": "The fuzzing clip shows random and differential testing only. Testing each phase (lexer tokens, parser trees) with its own test suite is only in the walkthrough.",
+          "walkConcept": "c13"
         }
       ]
     }
