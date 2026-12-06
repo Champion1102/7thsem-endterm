@@ -65,7 +65,7 @@ export function StageView({ stage, data, state, instant }: { stage: Stage; data:
         } : undefined}
       />
     );
-  } else if (stage.kind === "table" && r.table) body = <TableStage table={r.table} state={state} instant={instant} />;
+  } else if (stage.kind === "table" && r.table) body = <TableStage table={r.table} state={state} instant={instant} reason={stage.reason} />;
   else if (stage.kind === "tree" && r.tree) body = <TreeStage tree={r.tree} state={state} instant={instant} />;
 
   return (
