@@ -276,7 +276,7 @@ Since e^(−∞) = 0, every future position gets weight exactly 0: "future token
 |---|---|---|
 | I | [0.707] | [1, 0, 0] |
 | love | [0, 0.707] | [0.330, 0.670, 0] |
-| cats | [0.707, 0.707, 1.414] | [0.248, 0.248, 0.504] |
+| cats | [0.707, 0.707, 1.414] | [0.248, 0.248, 0.503] |
 
 **Padding mask.** [PAD] positions are also set to −∞ so no token attends to padding (Contest 2 Q6).
 
@@ -460,7 +460,7 @@ ALiBi:   scoreᵢⱼ = qᵢ·kⱼ / √dₖ − m·|i − j|  (fixed linear pena
 
 **Why better:** language patterns depend on distance ("the word just before"), not on absolute index; the same offset gets the same treatment anywhere in the sequence; and it extrapolates better to longer inputs.
 
-**Numeric (new example, verified, ALiBi):** three keys with equal content scores [2, 2, 2] at distances [2, 1, 0] from the query, slope m = 0.5 → [1, 1.5, 2] → softmax [0.186, 0.307, 0.507]. Nearer tokens get more weight.
+**Numeric (new example, verified, ALiBi):** three keys with equal content scores [2, 2, 2] at distances [2, 1, 0] from the query, slope m = 0.5 → [1, 1.5, 2] → softmax [0.186, 0.307, 0.506]. Nearer tokens get more weight.
 
 ### Rotary Positional Embeddings (RoPE)
 
@@ -537,7 +537,7 @@ o_I = 0.422[1, 0] + 0.155[0, 1] + 0.422[1, 1]
 Z ≈ [[0.844, 0.577], [0.577, 0.844], [0.788, 0.788]]
 ```
 
-**Step 4 — with scaling** (dₖ = 2, √2 = 1.414) [Transformers Phase 1 p. 12]: scaled scores [[0.707, 0, 0.707], [0, 0.707, 0.707], [0.707, 0.707, 1.414]]. Row I: e^0.707 = 2.028, e⁰ = 1; sum 5.056 → [0.401, 0.198, 0.401]. Full result (verified): A = [[0.401, 0.198, 0.401], [0.198, 0.401, 0.401], [0.248, 0.248, 0.504]], Z = [[0.802, 0.599], [0.599, 0.802], [0.752, 0.752]]. Scaling makes the weights slightly flatter.
+**Step 4 — with scaling** (dₖ = 2, √2 = 1.414) [Transformers Phase 1 p. 12]: scaled scores [[0.707, 0, 0.707], [0, 0.707, 0.707], [0.707, 0.707, 1.414]]. Row I: e^0.707 = 2.028, e⁰ = 1; sum 5.056 → [0.401, 0.198, 0.401]. Full result (verified): A = [[0.401, 0.198, 0.401], [0.198, 0.401, 0.401], [0.248, 0.248, 0.503]], Z = [[0.802, 0.599], [0.599, 0.802], [0.752, 0.752]]. Scaling makes the weights slightly flatter.
 
 ### Example 2 — Non-trivial W_Q, W_K, W_V (Contest 2 Q7, 3 marks)
 
@@ -708,7 +708,7 @@ S = I/√2 = [[0.707, 0], [0, 0.707]]. Row 1: e^0.707 = 2.028, e⁰ = 1; 2.028/3
 
 <details><summary>Answer</summary>
 
-PE(2) = [sin 2, cos 2, sin 0.02, cos 0.02] = [0.9093, −0.4161, 0.0200, 0.9998]. PE(5) = [−0.9589, 0.2837, 0.0500, 0.9988]. Dot = −0.8719 − 0.1181 + 0.0010 + 0.9986 = 0.0096. cos 3 + cos 0.03 = −0.9900 + 0.9996 = 0.0096. ✓
+PE(2) = [sin 2, cos 2, sin 0.02, cos 0.02] = [0.9093, −0.4161, 0.0200, 0.9998]. PE(5) = [−0.9589, 0.2837, 0.0500, 0.9988]. Dot = −0.8720 − 0.1180 + 0.0010 + 0.9986 ≈ 0.0096. cos 3 + cos 0.03 = −0.9900 + 0.9996 = 0.0096. ✓
 
 </details>
 
