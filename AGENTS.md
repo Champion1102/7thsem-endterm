@@ -251,3 +251,7 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
   video controls. Use shadcn/Radix components, or a small custom component,
   styled to `research/ux-v2/visual-design.md`. The lesson film uses a custom
   player with chapter markers, speed, keys and auto-hiding controls.
+- **v2 look approved (2026-12-06).** The user opened the v2 build (Today,
+  notes, practice, search, lab) and said they like the new UI. Keep the
+  "quiet study desk" direction in `research/ux-v2/visual-design.md` for
+  further pages and subjects.
