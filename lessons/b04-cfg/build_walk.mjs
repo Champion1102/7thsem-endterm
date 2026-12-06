@@ -133,13 +133,13 @@ const symCode = (s) => ({ "(": "L", ")": "R", Z0: "Z" }[s] ?? s);
 const splitStack = (s) => (s === "ε" ? [] : s.match(/Z0|./g));
 // rows: [{ q, inp, stack, mv }] where inp is the unread input ("" = ε), stack is top-right ("" = ε).
 function pdaTrace(tag, input, rows, o) {
-  const { idX, rowY0, rowDy, mvX, tapeX0, tapeY, stackX0, stackY, pitch = 46, stateXY, show = 1, consumedBefore = 0, stateWord = "position" } = o;
+  const { idX, rowY0, rowDy, mvX, tapeX0, tapeY, stackX0, stackY, pitch = 46, stateXY, show = 1, consumedBefore = 0, stateWord = "position", br = ["(", ")"] } = o;
   const els = [];
   rows.forEach((r, i) => {
     const h = i >= show;
     const y = rowY0 + i * rowDy;
     if (i > 0) els.push(label(`I${tag}t${i}`, "⊢", idX - 190, y, hid(h)));
-    els.push(code(`I${tag}${i}`, `(${r.q}, ${r.inp || "ε"}, ${r.stack || "ε"})`, idX, y, hid(h)));
+    els.push(code(`I${tag}${i}`, `${br[0]}${r.q}, ${r.inp || "ε"}, ${r.stack || "ε"}${br[1]}`, idX, y, hid(h)));
     if (r.mv) els.push(label(`I${tag}m${i}`, r.mv, mvX, y, hid(h)));
   });
   [...input].forEach((c, i) => els.push(char(`P${tag}t${i}`, c, tapeX0 + i * 44, tapeY, i < consumedBefore ? { tone: "muted" } : {})));
@@ -378,7 +378,7 @@ C("c03", "Derivations and the language of a grammar",
       st(code("x1", "aⁿbⁿ   (n ≥ 1) :  S → aSb | ab", 500, 200), code("x2", "aⁿb²ⁿ  (n ≥ 1) :  S → aSbb | abb", 500, 300)),
       [
         R("[[Write a CFG for aⁿbⁿ (n ≥ 1): S → aSb | ab.]] Build from the outside in: one production wraps a matching pair around S, one production ends it."),
-        R("Your teacher's Lecture 09 homework, aⁿb²ⁿ, works the same way: each `a` brings two `b`s, so `S → aSbb | abb`. Then write L(G) in set form."),
+        R("Your teacher's Lecture 09 homework, aⁿb²ⁿ, works the same way: each `a` brings two `b`s, so `S → aSbb | abb`. Then write L(G) = { aⁿb²ⁿ | n ≥ 1 }."),
       ], { legacyStep: 6, source: "Lecture 08 'Revisiting: CFG examples'; Lecture 09 HOMEWORK" }),
   ]);
 
@@ -574,21 +574,16 @@ C("c06", "Ambiguity: one string, two trees",
         ], { legacyStep: 14, source: "Lecture 13 p. 43; tree counts recomputed by verify_walk.mjs" });
     })(),
     S("c06-name", "name", "Name it: ambiguous grammar",
-      st(code("g", "E → E + E | E * E | id", 500, 150), label("tag", "ambiguous: id + id * id has 2 trees", 500, 230, { tone: "trap", hidden: true }),
-        code("g2", "E → E + T | T, T → T * F | F, F → ( E ) | id", 500, 380, H), label("tag2", "unambiguous (next concept)", 500, 450, { tone: "reason", hidden: true })),
+      st(code("g", "E → E + E | E * E | id", 500, 70), label("tag", "ambiguous: id + id * id has 2 trees", 500, 135, { tone: "trap", hidden: true }),
+        code("lA", "A: E ⇒ E+E ⇒ id+E ⇒ id+E*E ⇒ id+id*E ⇒ id+id*id", 500, 215, H),
+        code("lB", "B: E ⇒ E*E ⇒ E+E*E ⇒ id+E*E ⇒ id+id*E ⇒ id+id*id", 500, 285, H),
+        code("g2", "E → E + T | T, T → T * F | F, F → ( E ) | id", 500, 400, H), label("tag2", "unambiguous (next concept)", 500, 465, { tone: "reason", hidden: true })),
       [
         R("A grammar is an **ambiguous grammar** when some one string has two or more different parse trees. `E → E + E | E * E | id` is ambiguous, because `id + id * id` has trees A and B.", [appear("tag")]),
-        R("Two different trees always give two different leftmost derivations. So you may show either one: two trees, or two LMDs, for the same string."),
+        R("Two different trees always give two different leftmost derivations. The LMDs of trees A and B split at the first step. So show either: two trees, or two LMDs.", [appear("lA", "lB")]),
         R("A grammar in which every string has exactly one tree is called unambiguous. Lecture 13 gives one for these sums.", [appear("g2", "tag2")]),
       ], { legacyStep: 15, source: "Notebook §2.5; Lecture 13 p. 43" }),
-    S("c06-watch", "watchout", "Watch out: what is not ambiguity",
-      st(box("n1", "LMD + RMD of aab: 1 tree", 280, 220, { w: 380, tone: "trap" }),
-        box("n2", "one tree of ab, one of aab", 720, 220, { w: 380, tone: "trap" }),
-        box("y1", "one string, two trees", 500, 400, { w: 380, tone: "reason" })),
-      [
-        R("!!An LMD and an RMD of one string are not proof!!. For `aab` they built one tree: the order changed, not the structure.", [mark("n1")]),
-        R("Two trees for two different strings prove nothing either. You need one string with two different trees.", [unmark("n1"), mark("y1")]),
-      ], { legacyStep: 12 }),
+    // c06-watch was cut in the beginner review: c05-check and c07-watch already make both points.
     S("c06-exam", "exam", "Exam line: the definition",
       st(code("x1", "ambiguous ⇔ one w ∈ L(G) with 2 parse trees", 500, 220), code("x2", "Yacc: shift-reduce / reduce-reduce conflicts", 500, 330)),
       [
@@ -630,7 +625,7 @@ C("c07", "Proving ambiguity: Contest 1 Q1",
       return S("c07-build2", "build", "Leftmost derivation 1 and tree 1",
         st(d.els, t.els),
         [
-          R("Write the leftmost derivation and grow its tree together. `S ⇒ XY`, then `X → XX` on the first `X`: `XXY`.", [d.step(1), t.grow(""), d.step(2), t.grow("0")]),
+          R("Write the leftmost derivation and grow its tree together. `S ⇒ XY`, then `X → XX` on that `X`: `XXY`.", [d.step(1), t.grow(""), d.step(2), t.grow("0")]),
           R("Here is the choice: the first `X` doubles again, `X → XX`, giving `XXXY`. The left side of the tree now holds three `X`s.", [d.step(3), t.grow("00")]),
           R("Now each `X` becomes `a`, always the leftmost first: `aXXY`, `aaXY`, `aaaY`.", [d.step(4), t.grow("000"), d.step(5), t.grow("001"), d.step(6), t.grow("01")]),
           R("`Y → b` gives `aaab`. In tree 1 ++the first two `a`s hang under one `X`++: the grouping (aa)a.", [d.step(7), t.grow("1"), d.clear(), mark(t.id("00"))]),
@@ -652,11 +647,11 @@ C("c07", "Proving ambiguity: Contest 1 Q1",
       const a = tree("7c", t1Spec, { x0: 80, x1: 420, y0: 70, dy: 100, show: "all" });
       const b = tree("7d", t2Spec, { x0: 580, x1: 920, y0: 70, dy: 100, show: "all" });
       return S("c07-build4", "build", "Same string, different trees",
-        st(a.els, b.els, label("r1", "LMD 1 row 3: XXXY", 250, 560, H), label("r2", "LMD 2 row 3: aXY", 750, 560, H)),
+        st(a.els, b.els, label("r1", "LMD 1 after XXY: XXXY", 250, 560, H), label("r2", "LMD 2 after XXY: aXY", 750, 560, H)),
         [
           R("Here are both trees. Read the leaves of each from left to right: `a a a b` and `a a a b`. ++The same string.++", [a.edgesAll(), b.edgesAll(), trace(a.leafIds), trace(b.leafIds)]),
           R("Now look higher up. In tree 1 ==the left `X` child splits==. In tree 2 the right one does. So the trees are different.", [mark(a.id("00"), b.id("01"))]),
-          R("The derivations first differ at row 3: `XXXY` in LMD 1 and `aXY` in LMD 2. Both are leftmost all the way, and both end in `aaab`.", [appear("r1", "r2")]),
+          R("The two derivations agree up to `XXY`, then split: `XXXY` in LMD 1 and `aXY` in LMD 2. Both are leftmost all the way, and both end in `aaab`.", [appear("r1", "r2")]),
         ], { legacyStep: 18, source: "Contest 1 Q1" });
     })(),
     S("c07-name", "name", "Name it: witness, and the four-part proof",
@@ -677,7 +672,7 @@ C("c07", "Proving ambiguity: Contest 1 Q1",
       ], { legacyStep: 15 }),
     S("c07-check", "check", "Check: choose the witness",
       st(code("g", "E → E − E | id", 500, 250)),
-      [R("Find the production that can group two ways, and use it twice.")],
+      [R("Hunt for the witness the way you did for `aaab`.")],
       {
         legacyStep: 15,
         check: {
@@ -713,7 +708,7 @@ const etfSpec = { id: "e", label: "E", children: [
 const etfIds = []; (function walk(n) { etfIds.push(n.id); (n.children || []).forEach(walk); })(etfSpec);
 const subSpec = ["E", ["E", ["E", ["T", "8"]], "−", ["T", "3"]], "−", ["T", "2"]];
 C("c08", "Removing ambiguity: precedence and associativity",
-  "One non-terminal per precedence level (lowest nearest the start symbol); left recursion for left-associative operators, right recursion for ^.",
+  "One non-terminal per precedence level (lowest precedence nearest the start symbol); left recursion for left-associative operators, right recursion for ^.",
   [
     S("c08-why", "why", "Fix the grammar, not the guess",
       st(code("g", "E → E + E | E * E | id", 500, 140), label("v1", "20 ✗", 380, 230, { tone: "trap" }), label("v2", "14 ✓", 620, 230, { tone: "reason" }),
@@ -743,7 +738,7 @@ C("c08", "Removing ambiguity: precedence and associativity",
       [
         R("Start at `E`. The only production that makes a `+` is `E → E + T`, so the root gets three children.", [appear("e0", "e1", "e2")]),
         R("The left `E` holds just the first `id`: `E → T`, `T → F`, `F → id`. A chain of single steps is fine.", [appear("e00"), appear("e000"), appear("e0000")]),
-        R("The right `T` must make `id * id`: `T → T * F`. Then `T → F → id`, and `F → id`.", [appear("e20", "e21", "e22"), appear("e200", "e220"), appear("e2000")]),
+        R("The right `T` must make `id * id`: `T → T * F`. Its lower `T` becomes `F`, then `id`, and its `F` becomes `id`.", [appear("e20", "e21", "e22"), appear("e200", "e220"), appear("e2000")]),
         R("The `*` sits ++below the `+`++, so 3 × 4 is worked out first: 2 + 12 = 14. No other tree is possible.", [mark("e21")]),
       ], { legacyStep: 22, source: "Lecture 13 pp. 18–20, 43; tree counts recomputed by verify_walk.mjs" }),
     (() => {
@@ -761,7 +756,7 @@ C("c08", "Removing ambiguity: precedence and associativity",
       st(code("a", "E → E − T", 300, 200), label("al", "left end: leans left", 300, 270, H),
         code("b", "P → F ^ P", 700, 200), label("bl", "right end: leans right", 700, 270, H)),
       [
-        R("Which operator is done first is its **precedence**. Higher precedence goes deeper: one non-terminal per level, the lowest level nearest the start symbol."),
+        R("Which operator is done first is its **precedence**. Higher precedence goes deeper: one non-terminal per level, with the lowest-precedence operator nearest the start symbol."),
         R("Which side goes first when one operator repeats is its **associativity**. `−` is left-associative: (8 − 3) − 2."),
         R("`E → E − T`, with its own name at the left end, has **left recursion** and gives left-associativity. `P → F ^ P` has **right recursion** and suits `^`, which is right-associative.", [appear("al", "bl")]),
       ], { legacyStep: 24, source: "Notebook §2.5; Mid-Sem Set A Q2 (pow)" }),
@@ -774,7 +769,7 @@ C("c08", "Removing ambiguity: precedence and associativity",
       ], { legacyStep: 22 }),
     S("c08-check", "check", "Check: a right-recursive power",
       st(code("g", "P → F ^ P | F     F → num", 500, 200), code("s", "2 ^ 3 ^ 2", 500, 310)),
-      [R("Right recursion puts the rightmost `^` deepest. Deeper is done first.")],
+      [R("Sketch the tree on paper first. Which `^` ends up deepest?")],
       {
         legacyStep: 24,
         check: {
@@ -851,9 +846,9 @@ C("c09", "Dangling else and grammars for statements",
         code("s1", "stmt → M | O   (if, while, assign, { list })", 500, 410, H),
         code("p", "program → list     list → stmt list | ε", 500, 500, H)),
       [
-        R("Exam grammars for whole statements reuse the same two tricks. An assignment is `assign → id = expr ;`, with `expr` built in precedence levels as before. The terminals are the lexer's tokens.", [appear("a")]),
-        R("Conditions get their own levels: `||` at the top, `&&` one level deeper, `!` deeper still. So `&&` is done before `||`, just as `*` is before `+`.", [appear("b1", "b2", "b3")]),
-        R("Statements use the M / O split for if, while and assignment. A program is a list, `list → stmt list | ε`, so even an empty program is allowed.", [appear("s1", "p")]),
+        R("Exam grammars for whole statements reuse the same two tricks. An assignment is `assign → id = expr ;`, with `expr` in precedence levels. Its terminals are the lexer's tokens.", [appear("a")]),
+        R("Conditions get their own levels: `||` at the top, `&&` one level deeper, `!` deeper still. So `&&` is done before `||`, just as `*` is before `+`. `relop` is the lexer's token for `<`, `<=`, `==` and the rest.", [appear("b1", "b2", "b3")]),
+        R("Statements reuse the M / O split; while and assignment are more kinds of statement. A program is `list → stmt list | ε`: the ε lets the list stop, so an empty program is allowed.", [appear("s1", "p")]),
       ], { legacyStep: 39, source: "Lex & Yacc guide p. 18 (MiniLang grammar)" }),
     S("c09-name", "name", "Name it: dangling else, matched, unmatched",
       st(code("m", "i u e u", 300, 220), label("ml", "every if has its else", 300, 290, H),
@@ -865,7 +860,7 @@ C("c09", "Dangling else and grammars for statements",
       ], { legacyStep: 25, source: "Lecture 11 p. 3" }),
     S("c09-check", "check", "Check: who owns the else?",
       st(code("g1", "S → M | O", 500, 140), code("g2", "M → i M e M | u", 500, 210), code("g3", "O → i S | i M e O", 500, 280), code("s", "i i u e u", 500, 400)),
-      [R("Only an `M` may stand between an `i` and its `e`.")],
+      [R("Try giving the else to each if in turn, and test each try against the grammar.")],
       {
         legacyStep: 25,
         check: {
@@ -899,13 +894,7 @@ C("c10", "Left recursion and left factoring",
         R("In block 05 you will build a parser from the top. Each non-terminal becomes a function that follows its production from left to right."),
         R("For `E → E + T`, the function for `E` starts by calling `E`, which calls `E` again, and again. ++It never reads a single token.++ The program runs until it crashes.", [appear("lp"), mark("c1")]),
       ], { legacyStep: 27, source: "Notebook §2.10" }),
-    S("c10-picture", "picture", "Picture a helpline on hold",
-      st(box("h", "Please hold, transferring you to this helpline…", 500, 220, { w: 640 }),
-        label("hl", "the first thing it does is call itself", 500, 320, { tone: "trap", hidden: true })),
-      [
-        R("You call a helpline. A voice says: 'Please hold, we are transferring you to this helpline.' Then the same message plays again."),
-        R("You never reach a person, because the first thing the line does is call itself. A production that begins with its own name does the same to a top-down parser.", [appear("hl")], "Khud ko hi call, kabhi khatam nahi."),
-      ], { legacyStep: 27 }),
+    // c10-picture (helpline) was cut in the beginner review: it repeated c10-why without adding a skill.
     S("c10-build1", "build", "What E → E + T | T really makes",
       st(code("g", "E → E + T | T", 200, 70),
         code("r1", "T", 500, 150, H), code("r2", "T + T", 500, 220, H), code("r3", "T + T + T", 500, 290, H),
@@ -926,12 +915,12 @@ C("c10", "Left recursion and left factoring",
         ], { legacyStep: 28, source: "Notebook §2.10; languages compared by verify_walk.mjs" });
     })(),
     S("c10-build3", "build", "Two productions that start the same way",
-      st(code("g", "stmt → if E then S else S | if E then S", 500, 100),
-        code("f1", "stmt → if E then S S′", 500, 300, H), code("f2", "S′ → else S | ε", 500, 380, H),
+      st(code("g", "S → if E then S else S | if E then S", 500, 100),
+        code("f1", "S → if E then S S′", 500, 300, H), code("f2", "S′ → else S | ε", 500, 380, H),
         label("pre", "shared start: if E then S", 500, 180, { tone: "look", hidden: true })),
       [
-        R("A second trap for a top-down parser: `stmt → if E then S else S | if E then S`. Seeing the word `if`, which choice should it take? Both start the same way."),
-        R("The shared start is `if E then S`. Write it once and decide later: `stmt → if E then S S′`.", [appear("pre", "f1")]),
+        R("A second trap for a top-down parser: `S → if E then S else S | if E then S`, where `S` is any statement. Seeing the word `if`, which choice should it take? Both start the same way."),
+        R("The shared start is `if E then S`. Write it once and decide later: `S → if E then S S′`.", [appear("pre", "f1")]),
         R("`S′` makes the different endings: `S′ → else S | ε`. Now the parser reads the shared part first, then chooses by whether `else` comes next.", [appear("f2")], "Common hissa pehle, faisla baad mein."),
       ], { legacyStep: 30, source: "Notebook §2.11; Re-Mid B Q1 ('Using left factoring, we restate these rules')" }),
     S("c10-name", "name", "Name it: left recursion kinds, left factoring",
@@ -951,7 +940,7 @@ C("c10", "Left recursion and left factoring",
       ], { legacyStep: 29, source: "Notebook §2.10 (indirect example); languages compared by verify_walk.mjs" }),
     S("c10-check", "check", "Check: write the A′ production",
       st(code("g", "A → Ab | c", 500, 200), code("n", "A → cA′", 500, 300)),
-      [R("Name α and β first. Then A′ adds α again and again, or stops.")],
+      [R("Name α and β first, then use the formula from the Name-it scene.")],
       {
         legacyStep: 28,
         check: {
@@ -983,17 +972,9 @@ C("c11", "Chomsky Normal Form",
       [
         R("Some methods work best when every production has the same tiny shape. Lecture 08 drills this conversion with three worked examples."),
         R("The target: every production makes exactly two non-terminals, like `S → XY`, or exactly one terminal, like `X → a`. Nothing else is allowed.", [mark("ok1", "ok2")]),
-        R("So productions like `S → (S)S` or `X → Λ` must be rewritten without changing the language. Λ is your teacher's handwritten ε.", [unmark("ok1", "ok2"), appear("nol")]),
+        R("So productions like `S → (S)S` or `X → Λ` must be rewritten without changing the language. Λ is your teacher's handwritten ε. Getting there takes five tidy-up jobs, always in the same order.", [unmark("ok1", "ok2"), appear("nol")]),
       ], { legacyStep: 32, source: "Lecture 08 (Lecture_12.png), 'Q. Convert into …'" }),
-    (() => {
-      const t = tree("11p", ["A", ["B", "b"], ["C", ["D", "d"], ["E", "e"]]], { x0: 300, x1: 700, y0: 100, dy: 130, show: "all" });
-      return S("c11-picture", "picture", "Picture two children or one gift",
-        st(t.els),
-        [
-          R("Imagine a family tree where every parent has exactly two children, or else holds one gift. No only children, and no crowds of three.", [t.edgesAll()]),
-          R("Every parse tree in this shape is neat: each split is in two. Getting there takes five tidy-up jobs, always in the same order.", [], "Do bachche, ya ek terminal."),
-        ], { legacyStep: 32 });
-    })(),
+    // c11-picture was cut in the beginner review; its "five jobs" line moved into c11-why.
     S("c11-build1", "build", "Job 1: remove the empty production",
       st(code("b1", "S → aX | bX", 260, 160), code("b2", "X → a | b | Λ", 260, 240, { tone: "look" }),
         code("a1", "S → aX | bX | a | b", 700, 160, H), code("a2", "X → a | b", 700, 240, H),
@@ -1026,15 +1007,15 @@ C("c11", "Chomsky Normal Form",
         ["1 remove ε-productions", "2 remove unit productions", "3 remove useless symbols", "4 isolate terminals", "5 binarize"].map((t, i) =>
           label("j" + i, t, 500, 220 + i * 65, H))),
       [
-        R("The target shape is **Chomsky Normal Form** (CNF): every production is `A → BC` or `A → a`."),
+        R("The target shape is **Chomsky Normal Form** (CNF): every production is `A → BC` or `A → a`.", [], "Do non-terminal, ya ek terminal."),
         R("An **ε-production** is `A → ε`, written `A → Λ` in Lecture 08. A **unit production** only renames, like `A → B`. A **useless symbol** cannot be reached from S, or never finishes into terminals."),
         R("The order: remove ε-productions, then unit productions, then useless symbols, then isolate terminals, then binarize (cut into pairs).", [appear("j0", "j1", "j2", "j3", "j4")]),
       ], { legacyStep: 37, source: "Lecture 08; Notebook §2.6" }),
     S("c11-watch", "watchout", "Watch out: two shape slips",
-      st(code("bad", "A → aB", 280, 200), label("badl", "terminal + non-terminal ✗", 280, 270, { tone: "trap" }),
+      st(code("bad", "X → bY", 280, 200), label("badl", "terminal + non-terminal ✗", 280, 270, { tone: "trap" }),
         code("ok", "A → a", 720, 200), label("okl", "already CNF: leave it", 720, 270, { tone: "reason" })),
       [
-        R("!!`A → aB` is not CNF!!: it mixes a terminal with a non-terminal. Isolate the `a` first.", [mark("bad")]),
+        R("!!`X → bY` is not CNF!!: it mixes a terminal with a non-terminal. Isolate the `b` first.", [mark("bad")]),
         R("But `A → a` is already fine, so do not give a lone terminal a new production. And keep the order: removing ε-productions can create new unit productions.", [unmark("bad")]),
       ], { legacyStep: 32 }),
     S("c11-check", "check", "Check: spot the rule that breaks CNF",
@@ -1054,11 +1035,16 @@ C("c11", "Chomsky Normal Form",
         },
       }),
     S("c11-exam", "exam", "Exam line: convert into CNF",
-      st(code("x1", "S → AX | AB   X → SY   Y → BS   A → (   B → )", 500, 250)),
+      st(code("x1", "S → AX | AB   X → SY   Y → BS   A → (   B → )", 500, 120),
+        label("pen", "finish exercise 1 on paper first", 500, 260, { tone: "look", hidden: true }),
+        code("e1", "after job 1:  S → aX | bX | a | b    X → a | b", 500, 330, H),
+        code("e2", "CNF:  S → CX | DX | a | b   X → a | b   C → a   D → b", 500, 430, H)),
       [
-        R("[[Lecture 08: 'Q. Convert into CNF'. Expect 4–5 marks: one block of working per job, in order.]]"),
-        R("Finish by checking every production against `A → BC` or `A → a`. For the Q3 grammar the answer is `S → AX | AB`, `X → SY`, `Y → BS`, `A → (`, `B → )`."),
-      ], { legacyStep: 37, source: "Lecture 08" }),
+        R("[[Lecture 08: 'Q. Convert into CNF'. Show one block of working per job, in order.]]"),
+        R("Finish by checking each production against `A → BC` or `A → a`, as in the Q3 answer on the board."),
+        R("Now finish Lecture 08 exercise 1 on paper: run jobs 2 to 5 on job 1's result, then continue.", [appear("pen", "e1")]),
+        R("No unit productions, no useless symbols. Job 4 adds `C → a` and `D → b`, so `S → CX | DX | a | b`; the lone `a` and `b` stay. Job 5 has nothing to cut.", [hide("pen"), appear("e2")]),
+      ], { legacyStep: 37, source: "Lecture 08; exercise 1 finished by hand in the beginner review" }),
   ]);
 
 // ===== c12 · The pushdown automaton =====
@@ -1078,7 +1064,7 @@ C("c12", "The pushdown automaton",
         label("lim", "no fixed limit on n", 500, 360, { tone: "reason", hidden: true })),
       [
         R("A grammar describes aⁿbⁿ. But the parser also needs a machine that reads a string from left to right and answers yes or no."),
-        R("Block 01 showed that a machine with a fixed number of positions cannot count without limit. To check `aaabbb` it must remember how many `a`s it saw, so it needs a memory that can grow.", [appear("need", "lim")]),
+        R("A DFA from block 02 has a fixed number of circles, so, like a regex, it cannot count without limit. To check `aaabbb` it must remember how many `a`s it saw, so it needs a memory that can grow.", [appear("need", "lim")]),
       ], { legacyStep: 42, source: "Lecture 03 p. 27 (block 01)" }),
     S("c12-picture", "picture", "Picture a pile of plates",
       st(chip("pl0", "plate", 500, 420), chip("pl1", "plate", 500, 350), chip("pl2", "plate", 500, 280, H),
@@ -1097,7 +1083,7 @@ C("c12", "The pushdown automaton",
           label("res", "Z0 on top, input done: yes", 500, 520, { tone: "reason", hidden: true })),
         [
           R("Here is the input `aabb` and a pile. A special mark, `Z0`, sits at the bottom so we can tell when the pile is empty.", [mark("K12p0_Z")]),
-          R("Read `a`: put an `a` on the pile. Read the next `a`: put another. ++The top of the pile is on the right++, as in your teacher's traces.", [unmark("K12p0_Z"), trace("P12t0"), appear("K12p1_a"), trace("P12t1"), appear("K12p2_a")]),
+          R("Read `a`: put an `a` on the pile. Read the next `a`: put another. ++The top of the pile is on the right++, as in your teacher's parsing traces.", [unmark("K12p0_Z"), trace("P12t0"), appear("K12p1_a"), trace("P12t1"), appear("K12p2_a")]),
           R("Each `b` takes one `a` off the top.", [trace("P12t2"), hide("K12p2_a"), trace("P12t3"), hide("K12p1_a")]),
           R("The input is finished and `Z0` is on top again: the counts matched, yes. With `aab`, an `a` would be left over: no.", [mark("K12p0_Z"), appear("res")]),
         ], { legacyStep: 43, source: "Lecture 09 (aⁿbⁿ machine); simulated by verify_walk.mjs" });
@@ -1108,7 +1094,7 @@ C("c12", "The pushdown automaton",
         label("yes", "means yes", 800, 320, { tone: "reason", hidden: true }),
         code("key", "read, pop / push", 500, 450, H)),
       [
-        R("The machine also has positions `q0`, `q1` and `q2`. It starts in `q0`, the counting-a position.", [mark("q0")]),
+        R("Like a DFA, the machine has positions `q0`, `q1`, `q2`, and starts in `q0`.", [mark("q0")]),
         R("Each move is written `read, pop / push`. `a, Z0 / aZ0` means read `a`, take `Z0` off, put back `aZ0`. The push is written ==top first==, so `a` lands on top.", [unmark("q0"), appear("key", "loop0a")]),
         R("In `q0`, `a, a / aa` adds an `a`. The first `b` moves to `q1` with `b, a / ε`: pop an `a`, push nothing.", [appear("loop0b"), arrow("q0", "q1", "b, a / ε")]),
         R("`q1` pops one `a` per `b`. When `Z0` shows again, `ε, Z0 / Z0` moves to `q2` without reading. `q2` means yes.", [appear("loop1", "yes"), arrow("q1", "q2", "ε, Z0 / Z0")]),
@@ -1128,7 +1114,7 @@ C("c12", "The pushdown automaton",
     S("c12-name1", "name", "Name it: state, stack, PDA",
       { kind: "automaton", ref: "anbn" },
       [
-        R("Each position is a **state**: `q0` is the start state, and `q2`, drawn with a double ring, is an accepting state. The pile is a **stack**: push puts a symbol on top, pop takes the top off.", [mark("q0", "q2")]),
+        R("Each position is a **state**, as in a DFA. `q0` is the start state, and `q2`, drawn with a double ring, is an accepting state. The pile is a **stack**: push puts a symbol on top, pop takes the top off.", [mark("q0", "q2")]),
         R("A machine that reads its input with states and one stack is a **pushdown automaton** (PDA). `Z0` is the **bottom marker**.", [unmark("q0", "q2"), trace("q0", "q1", "q2")]),
         R("Formally P = (Q, Σ, Γ, δ, q0, Z0, F): states, input symbols, stack symbols, moves, start state, bottom marker, accepting states."),
       ], { legacyStep: 42, source: "Notebook §2.7; Lecture 09 ('Γ = stack alphabet, Σ = tape alphabet')" }),
@@ -1187,9 +1173,9 @@ const q3Rows = [
   { q: "q", inp: ")", stack: ")", mv: "3 match (" },
   { q: "q", inp: "", stack: "", mv: "4 match )" },
 ];
-const q3Opts = { idX: 250, rowDy: 90, mvX: 520, tapeX0: 710, tapeY: 160, stackX0: 724, stackY: 360 };
+const q3Opts = { br: ["[", "]"], idX: 250, rowDy: 90, mvX: 520, tapeX0: 710, tapeY: 160, stackX0: 724, stackY: 360 };
 C("c13", "CFG → PDA: Contest 1 Q3",
-  "Contest 1 Q3 (4 marks): one state q, start stack S, ε, A / α for each production, a, a / ε for each terminal, accept by empty stack, and a trace to (q, ε, ε).",
+  "Contest 1 Q3 (4 marks): one state q, start stack S, ε, A / α for each production, a, a / ε for each terminal, accept by empty stack, and a trace to [q, ε, ε].",
   [
     S("c13-why", "why", "Contest 1 Q3, 4 marks",
       st(label("q", "Contest 1 · Q3 · 4 marks", 500, 80, { tone: "exam" }),
@@ -1239,7 +1225,7 @@ C("c13", "CFG → PDA: Contest 1 Q3",
       return S("c13-build4", "build", "Trace (())(): the first half",
         st(p.els, label("tl", "input", 820, 100, { tone: "muted" }), label("kl", "stack, top →", 800, 430, { tone: "muted" })),
         [
-          R("Trace `(())()`. Start: state `q`, all input unread, stack `S`.", [p.start()]),
+          R("Trace `(())()`. The input is made of round brackets, so write each snapshot in square brackets: `[q, (())(), S]`. Start: state `q`, all input unread, stack `S`.", [p.start()]),
           R("Move 1 expands `S` to `(S)S`, mirrored as `S)S(`. Nothing is read.", [p.step(1)]),
           R("Top `(`, input `(`: move 3 matches them, and both disappear.", [p.step(2)]),
           R("Top `S`, and the input starts `()`. This `S` must make just one pair, so choose ==move 2==: `S → ()`.", [p.step(3)]),
@@ -1254,7 +1240,7 @@ C("c13", "CFG → PDA: Contest 1 Q3",
           R("Top `)`, input `)`: match. Again `)` and `)`: match. The stack is back to `S`.", [p.start(), p.step(1), p.step(2)]),
           R("The input left is `()`. Expand `S` with move 2: `)(`.", [p.step(3)]),
           R("Match `(`, then match `)`.", [p.step(4), p.step(5)]),
-          R("Input finished, stack empty: `(q, ε, ε)`. ++Accept.++ Every row followed one of the four moves."),
+          R("Input finished, stack empty: `[q, ε, ε]`. ++Accept.++ Every row followed one of the four moves."),
         ], { legacyStep: 52, source: "Contest 1 Q3; every row simulated by verify_walk.mjs" });
     })(),
     S("c13-name", "name", "Name it: expand, match, CFG–PDA equivalence",
@@ -1292,7 +1278,7 @@ C("c13", "CFG → PDA: Contest 1 Q3",
     S("c13-exam", "exam", "Exam line: the 4-mark answer",
       { kind: "automaton", ref: "q3" },
       [
-        R("[[Contest 1 Q3: write P = ({q}, {(, )}, {S, (, )}, δ, q, S, ∅), the four moves, a one-state diagram, and one trace to (q, ε, ε).]]"),
+        R("[[Contest 1 Q3: write P = ({q}, {(, )}, {S, (, )}, δ, q, S, ∅), the four moves, a one-state diagram, and one trace to [q, ε, ε].]]"),
         R("State 'accept by empty stack'. A practice split of 1 mark each: tuple and acceptance, expand moves, match moves, trace.", [mark("q")]),
       ], { legacyStep: 53, source: "Contest 1 Q3; Notebook §2.7; Cohen ch. 18" }),
   ]);

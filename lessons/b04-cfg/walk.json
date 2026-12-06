@@ -2314,7 +2314,7 @@
               "text": "[[Write a CFG for aⁿbⁿ (n ≥ 1): S → aSb | ab.]] Build from the outside in: one production wraps a matching pair around S, one production ends it."
             },
             {
-              "text": "Your teacher's Lecture 09 homework, aⁿb²ⁿ, works the same way: each `a` brings two `b`s, so `S → aSbb | abb`. Then write L(G) in set form."
+              "text": "Your teacher's Lecture 09 homework, aⁿb²ⁿ, works the same way: each `a` brings two `b`s, so `S → aSbb | abb`. Then write L(G) = { aⁿb²ⁿ | n ≥ 1 }."
             }
           ],
           "legacyStep": 6,
@@ -5260,15 +5260,31 @@
                 "type": "code",
                 "text": "E → E + E | E * E | id",
                 "x": 500,
-                "y": 150
+                "y": 70
               },
               {
                 "id": "tag",
                 "type": "label",
                 "text": "ambiguous: id + id * id has 2 trees",
                 "x": 500,
-                "y": 230,
+                "y": 135,
                 "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "lA",
+                "type": "code",
+                "text": "A: E ⇒ E+E ⇒ id+E ⇒ id+E*E ⇒ id+id*E ⇒ id+id*id",
+                "x": 500,
+                "y": 215,
+                "hidden": true
+              },
+              {
+                "id": "lB",
+                "type": "code",
+                "text": "B: E ⇒ E*E ⇒ E+E*E ⇒ id+E*E ⇒ id+id*E ⇒ id+id*id",
+                "x": 500,
+                "y": 285,
                 "hidden": true
               },
               {
@@ -5276,7 +5292,7 @@
                 "type": "code",
                 "text": "E → E + T | T, T → T * F | F, F → ( E ) | id",
                 "x": 500,
-                "y": 380,
+                "y": 400,
                 "hidden": true
               },
               {
@@ -5284,7 +5300,7 @@
                 "type": "label",
                 "text": "unambiguous (next concept)",
                 "x": 500,
-                "y": 450,
+                "y": 465,
                 "tone": "reason",
                 "hidden": true
               }
@@ -5303,7 +5319,16 @@
               ]
             },
             {
-              "text": "Two different trees always give two different leftmost derivations. So you may show either one: two trees, or two LMDs, for the same string."
+              "text": "Two different trees always give two different leftmost derivations. The LMDs of trees A and B split at the first step. So show either: two trees, or two LMDs.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lA",
+                    "lB"
+                  ]
+                }
+              ]
             },
             {
               "text": "A grammar in which every string has exactly one tree is called unambiguous. Lecture 13 gives one for these sums.",
@@ -5320,74 +5345,6 @@
           ],
           "legacyStep": 15,
           "source": "Notebook §2.5; Lecture 13 p. 43"
-        },
-        {
-          "id": "c06-watch",
-          "kind": "watchout",
-          "title": "Watch out: what is not ambiguity",
-          "stage": {
-            "kind": "elements",
-            "items": [
-              {
-                "id": "n1",
-                "type": "box",
-                "text": "LMD + RMD of aab: 1 tree",
-                "x": 280,
-                "y": 220,
-                "w": 380,
-                "tone": "trap"
-              },
-              {
-                "id": "n2",
-                "type": "box",
-                "text": "one tree of ab, one of aab",
-                "x": 720,
-                "y": 220,
-                "w": 380,
-                "tone": "trap"
-              },
-              {
-                "id": "y1",
-                "type": "box",
-                "text": "one string, two trees",
-                "x": 500,
-                "y": 400,
-                "w": 380,
-                "tone": "reason"
-              }
-            ]
-          },
-          "reveals": [
-            {
-              "text": "!!An LMD and an RMD of one string are not proof!!. For `aab` they built one tree: the order changed, not the structure.",
-              "moves": [
-                {
-                  "do": "mark",
-                  "ids": [
-                    "n1"
-                  ]
-                }
-              ]
-            },
-            {
-              "text": "Two trees for two different strings prove nothing either. You need one string with two different trees.",
-              "moves": [
-                {
-                  "do": "unmark",
-                  "ids": [
-                    "n1"
-                  ]
-                },
-                {
-                  "do": "mark",
-                  "ids": [
-                    "y1"
-                  ]
-                }
-              ]
-            }
-          ],
-          "legacyStep": 12
         },
         {
           "id": "c06-exam",
@@ -6043,7 +6000,7 @@
           },
           "reveals": [
             {
-              "text": "Write the leftmost derivation and grow its tree together. `S ⇒ XY`, then `X → XX` on the first `X`: `XXY`.",
+              "text": "Write the leftmost derivation and grow its tree together. `S ⇒ XY`, then `X → XX` on that `X`: `XXY`.",
               "moves": [
                 {
                   "do": "mark",
@@ -7179,7 +7136,7 @@
               {
                 "id": "r1",
                 "type": "label",
-                "text": "LMD 1 row 3: XXXY",
+                "text": "LMD 1 after XXY: XXXY",
                 "x": 250,
                 "y": 560,
                 "hidden": true
@@ -7187,7 +7144,7 @@
               {
                 "id": "r2",
                 "type": "label",
-                "text": "LMD 2 row 3: aXY",
+                "text": "LMD 2 after XXY: aXY",
                 "x": 750,
                 "y": 560,
                 "hidden": true
@@ -7331,7 +7288,7 @@
               ]
             },
             {
-              "text": "The derivations first differ at row 3: `XXXY` in LMD 1 and `aXY` in LMD 2. Both are leftmost all the way, and both end in `aaab`.",
+              "text": "The two derivations agree up to `XXY`, then split: `XXXY` in LMD 1 and `aXY` in LMD 2. Both are leftmost all the way, and both end in `aaab`.",
               "moves": [
                 {
                   "do": "appear",
@@ -7524,7 +7481,7 @@
           },
           "reveals": [
             {
-              "text": "Find the production that can group two ways, and use it twice."
+              "text": "Hunt for the witness the way you did for `aaab`."
             }
           ],
           "legacyStep": 15,
@@ -7596,7 +7553,7 @@
     {
       "id": "c08",
       "title": "Removing ambiguity: precedence and associativity",
-      "examLine": "One non-terminal per precedence level (lowest nearest the start symbol); left recursion for left-associative operators, right recursion for ^.",
+      "examLine": "One non-terminal per precedence level (lowest precedence nearest the start symbol); left recursion for left-associative operators, right recursion for ^.",
       "scenes": [
         {
           "id": "c08-why",
@@ -7876,7 +7833,7 @@
               ]
             },
             {
-              "text": "The right `T` must make `id * id`: `T → T * F`. Then `T → F → id`, and `F → id`.",
+              "text": "The right `T` must make `id * id`: `T → T * F`. Its lower `T` becomes `F`, then `id`, and its `F` becomes `id`.",
               "moves": [
                 {
                   "do": "appear",
@@ -8205,7 +8162,7 @@
           },
           "reveals": [
             {
-              "text": "Which operator is done first is its **precedence**. Higher precedence goes deeper: one non-terminal per level, the lowest level nearest the start symbol."
+              "text": "Which operator is done first is its **precedence**. Higher precedence goes deeper: one non-terminal per level, with the lowest-precedence operator nearest the start symbol."
             },
             {
               "text": "Which side goes first when one operator repeats is its **associativity**. `−` is left-associative: (8 − 3) − 2."
@@ -8316,7 +8273,7 @@
           },
           "reveals": [
             {
-              "text": "Right recursion puts the rightmost `^` deepest. Deeper is done first."
+              "text": "Sketch the tree on paper first. Which `^` ends up deepest?"
             }
           ],
           "legacyStep": 24,
@@ -9176,7 +9133,7 @@
           },
           "reveals": [
             {
-              "text": "Exam grammars for whole statements reuse the same two tricks. An assignment is `assign → id = expr ;`, with `expr` built in precedence levels as before. The terminals are the lexer's tokens.",
+              "text": "Exam grammars for whole statements reuse the same two tricks. An assignment is `assign → id = expr ;`, with `expr` in precedence levels. Its terminals are the lexer's tokens.",
               "moves": [
                 {
                   "do": "appear",
@@ -9187,7 +9144,7 @@
               ]
             },
             {
-              "text": "Conditions get their own levels: `||` at the top, `&&` one level deeper, `!` deeper still. So `&&` is done before `||`, just as `*` is before `+`.",
+              "text": "Conditions get their own levels: `||` at the top, `&&` one level deeper, `!` deeper still. So `&&` is done before `||`, just as `*` is before `+`. `relop` is the lexer's token for `<`, `<=`, `==` and the rest.",
               "moves": [
                 {
                   "do": "appear",
@@ -9200,7 +9157,7 @@
               ]
             },
             {
-              "text": "Statements use the M / O split for if, while and assignment. A program is a list, `list → stmt list | ε`, so even an empty program is allowed.",
+              "text": "Statements reuse the M / O split; while and assignment are more kinds of statement. A program is `list → stmt list | ε`: the ε lets the list stop, so an empty program is allowed.",
               "moves": [
                 {
                   "do": "appear",
@@ -9316,7 +9273,7 @@
           },
           "reveals": [
             {
-              "text": "Only an `M` may stand between an `i` and its `e`."
+              "text": "Try giving the else to each if in turn, and test each try against the grammar."
             }
           ],
           "legacyStep": 25,
@@ -9461,51 +9418,6 @@
           ],
           "legacyStep": 27,
           "source": "Notebook §2.10"
-        },
-        {
-          "id": "c10-picture",
-          "kind": "picture",
-          "title": "Picture a helpline on hold",
-          "stage": {
-            "kind": "elements",
-            "items": [
-              {
-                "id": "h",
-                "type": "box",
-                "text": "Please hold, transferring you to this helpline…",
-                "x": 500,
-                "y": 220,
-                "w": 640
-              },
-              {
-                "id": "hl",
-                "type": "label",
-                "text": "the first thing it does is call itself",
-                "x": 500,
-                "y": 320,
-                "tone": "trap",
-                "hidden": true
-              }
-            ]
-          },
-          "reveals": [
-            {
-              "text": "You call a helpline. A voice says: 'Please hold, we are transferring you to this helpline.' Then the same message plays again."
-            },
-            {
-              "text": "You never reach a person, because the first thing the line does is call itself. A production that begins with its own name does the same to a top-down parser.",
-              "hinglish": "Khud ko hi call, kabhi khatam nahi.",
-              "moves": [
-                {
-                  "do": "appear",
-                  "ids": [
-                    "hl"
-                  ]
-                }
-              ]
-            }
-          ],
-          "legacyStep": 27
         },
         {
           "id": "c10-build1",
@@ -9845,14 +9757,14 @@
               {
                 "id": "g",
                 "type": "code",
-                "text": "stmt → if E then S else S | if E then S",
+                "text": "S → if E then S else S | if E then S",
                 "x": 500,
                 "y": 100
               },
               {
                 "id": "f1",
                 "type": "code",
-                "text": "stmt → if E then S S′",
+                "text": "S → if E then S S′",
                 "x": 500,
                 "y": 300,
                 "hidden": true
@@ -9878,10 +9790,10 @@
           },
           "reveals": [
             {
-              "text": "A second trap for a top-down parser: `stmt → if E then S else S | if E then S`. Seeing the word `if`, which choice should it take? Both start the same way."
+              "text": "A second trap for a top-down parser: `S → if E then S else S | if E then S`, where `S` is any statement. Seeing the word `if`, which choice should it take? Both start the same way."
             },
             {
-              "text": "The shared start is `if E then S`. Write it once and decide later: `stmt → if E then S S′`.",
+              "text": "The shared start is `if E then S`. Write it once and decide later: `S → if E then S S′`.",
               "moves": [
                 {
                   "do": "appear",
@@ -10066,7 +9978,7 @@
           },
           "reveals": [
             {
-              "text": "Name α and β first. Then A′ adds α again and again, or stops."
+              "text": "Name α and β first, then use the formula from the Name-it scene."
             }
           ],
           "legacyStep": 28,
@@ -10191,7 +10103,7 @@
               ]
             },
             {
-              "text": "So productions like `S → (S)S` or `X → Λ` must be rewritten without changing the language. Λ is your teacher's handwritten ε.",
+              "text": "So productions like `S → (S)S` or `X → Λ` must be rewritten without changing the language. Λ is your teacher's handwritten ε. Getting there takes five tidy-up jobs, always in the same order.",
               "moves": [
                 {
                   "do": "unmark",
@@ -10211,119 +10123,6 @@
           ],
           "legacyStep": 32,
           "source": "Lecture 08 (Lecture_12.png), 'Q. Convert into …'"
-        },
-        {
-          "id": "c11-picture",
-          "kind": "picture",
-          "title": "Picture two children or one gift",
-          "stage": {
-            "kind": "elements",
-            "items": [
-              {
-                "id": "T11p_r",
-                "type": "chip",
-                "text": "A",
-                "x": 450,
-                "y": 100
-              },
-              {
-                "id": "T11p_r0",
-                "type": "chip",
-                "text": "B",
-                "x": 300,
-                "y": 230
-              },
-              {
-                "id": "T11p_r00",
-                "type": "chip",
-                "text": "b",
-                "x": 300,
-                "y": 360
-              },
-              {
-                "id": "T11p_r1",
-                "type": "chip",
-                "text": "C",
-                "x": 600,
-                "y": 230
-              },
-              {
-                "id": "T11p_r10",
-                "type": "chip",
-                "text": "D",
-                "x": 500,
-                "y": 360
-              },
-              {
-                "id": "T11p_r100",
-                "type": "chip",
-                "text": "d",
-                "x": 500,
-                "y": 490
-              },
-              {
-                "id": "T11p_r11",
-                "type": "chip",
-                "text": "E",
-                "x": 700,
-                "y": 360
-              },
-              {
-                "id": "T11p_r110",
-                "type": "chip",
-                "text": "e",
-                "x": 700,
-                "y": 490
-              }
-            ]
-          },
-          "reveals": [
-            {
-              "text": "Imagine a family tree where every parent has exactly two children, or else holds one gift. No only children, and no crowds of three.",
-              "moves": [
-                {
-                  "do": "arrow",
-                  "from": "T11p_r",
-                  "to": "T11p_r0"
-                },
-                {
-                  "do": "arrow",
-                  "from": "T11p_r",
-                  "to": "T11p_r1"
-                },
-                {
-                  "do": "arrow",
-                  "from": "T11p_r0",
-                  "to": "T11p_r00"
-                },
-                {
-                  "do": "arrow",
-                  "from": "T11p_r1",
-                  "to": "T11p_r10"
-                },
-                {
-                  "do": "arrow",
-                  "from": "T11p_r1",
-                  "to": "T11p_r11"
-                },
-                {
-                  "do": "arrow",
-                  "from": "T11p_r10",
-                  "to": "T11p_r100"
-                },
-                {
-                  "do": "arrow",
-                  "from": "T11p_r11",
-                  "to": "T11p_r110"
-                }
-              ]
-            },
-            {
-              "text": "Every parse tree in this shape is neat: each split is in two. Getting there takes five tidy-up jobs, always in the same order.",
-              "hinglish": "Do bachche, ya ek terminal."
-            }
-          ],
-          "legacyStep": 32
         },
         {
           "id": "c11-build1",
@@ -10672,7 +10471,8 @@
           },
           "reveals": [
             {
-              "text": "The target shape is **Chomsky Normal Form** (CNF): every production is `A → BC` or `A → a`."
+              "text": "The target shape is **Chomsky Normal Form** (CNF): every production is `A → BC` or `A → a`.",
+              "hinglish": "Do non-terminal, ya ek terminal."
             },
             {
               "text": "An **ε-production** is `A → ε`, written `A → Λ` in Lecture 08. A **unit production** only renames, like `A → B`. A **useless symbol** cannot be reached from S, or never finishes into terminals."
@@ -10706,7 +10506,7 @@
               {
                 "id": "bad",
                 "type": "code",
-                "text": "A → aB",
+                "text": "X → bY",
                 "x": 280,
                 "y": 200
               },
@@ -10737,7 +10537,7 @@
           },
           "reveals": [
             {
-              "text": "!!`A → aB` is not CNF!!: it mixes a terminal with a non-terminal. Isolate the `a` first.",
+              "text": "!!`X → bY` is not CNF!!: it mixes a terminal with a non-terminal. Isolate the `b` first.",
               "moves": [
                 {
                   "do": "mark",
@@ -10810,20 +10610,74 @@
                 "type": "code",
                 "text": "S → AX | AB   X → SY   Y → BS   A → (   B → )",
                 "x": 500,
-                "y": 250
+                "y": 120
+              },
+              {
+                "id": "pen",
+                "type": "label",
+                "text": "finish exercise 1 on paper first",
+                "x": 500,
+                "y": 260,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "after job 1:  S → aX | bX | a | b    X → a | b",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "CNF:  S → CX | DX | a | b   X → a | b   C → a   D → b",
+                "x": 500,
+                "y": 430,
+                "hidden": true
               }
             ]
           },
           "reveals": [
             {
-              "text": "[[Lecture 08: 'Q. Convert into CNF'. Expect 4–5 marks: one block of working per job, in order.]]"
+              "text": "[[Lecture 08: 'Q. Convert into CNF'. Show one block of working per job, in order.]]"
             },
             {
-              "text": "Finish by checking every production against `A → BC` or `A → a`. For the Q3 grammar the answer is `S → AX | AB`, `X → SY`, `Y → BS`, `A → (`, `B → )`."
+              "text": "Finish by checking each production against `A → BC` or `A → a`, as in the Q3 answer on the board."
+            },
+            {
+              "text": "Now finish Lecture 08 exercise 1 on paper: run jobs 2 to 5 on job 1's result, then continue.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pen",
+                    "e1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "No unit productions, no useless symbols. Job 4 adds `C → a` and `D → b`, so `S → CX | DX | a | b`; the lone `a` and `b` stay. Job 5 has nothing to cut.",
+              "moves": [
+                {
+                  "do": "hide",
+                  "ids": [
+                    "pen"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
             }
           ],
           "legacyStep": 37,
-          "source": "Lecture 08"
+          "source": "Lecture 08; exercise 1 finished by hand in the beginner review"
         }
       ]
     },
@@ -10871,7 +10725,7 @@
               "text": "A grammar describes aⁿbⁿ. But the parser also needs a machine that reads a string from left to right and answers yes or no."
             },
             {
-              "text": "Block 01 showed that a machine with a fixed number of positions cannot count without limit. To check `aaabbb` it must remember how many `a`s it saw, so it needs a memory that can grow.",
+              "text": "A DFA from block 02 has a fixed number of circles, so, like a regex, it cannot count without limit. To check `aaabbb` it must remember how many `a`s it saw, so it needs a memory that can grow.",
               "moves": [
                 {
                   "do": "appear",
@@ -11062,7 +10916,7 @@
               ]
             },
             {
-              "text": "Read `a`: put an `a` on the pile. Read the next `a`: put another. ++The top of the pile is on the right++, as in your teacher's traces.",
+              "text": "Read `a`: put an `a` on the pile. Read the next `a`: put another. ++The top of the pile is on the right++, as in your teacher's parsing traces.",
               "moves": [
                 {
                   "do": "unmark",
@@ -11222,7 +11076,7 @@
           },
           "reveals": [
             {
-              "text": "The machine also has positions `q0`, `q1` and `q2`. It starts in `q0`, the counting-a position.",
+              "text": "Like a DFA, the machine has positions `q0`, `q1`, `q2`, and starts in `q0`.",
               "moves": [
                 {
                   "do": "mark",
@@ -11713,7 +11567,7 @@
           },
           "reveals": [
             {
-              "text": "Each position is a **state**: `q0` is the start state, and `q2`, drawn with a double ring, is an accepting state. The pile is a **stack**: push puts a symbol on top, pop takes the top off.",
+              "text": "Each position is a **state**, as in a DFA. `q0` is the start state, and `q2`, drawn with a double ring, is an accepting state. The pile is a **stack**: push puts a symbol on top, pop takes the top off.",
               "moves": [
                 {
                   "do": "mark",
@@ -12015,7 +11869,7 @@
     {
       "id": "c13",
       "title": "CFG → PDA: Contest 1 Q3",
-      "examLine": "Contest 1 Q3 (4 marks): one state q, start stack S, ε, A / α for each production, a, a / ε for each terminal, accept by empty stack, and a trace to (q, ε, ε).",
+      "examLine": "Contest 1 Q3 (4 marks): one state q, start stack S, ε, A / α for each production, a, a / ε for each terminal, accept by empty stack, and a trace to [q, ε, ε].",
       "scenes": [
         {
           "id": "c13-why",
@@ -12543,7 +12397,7 @@
               {
                 "id": "I13a0",
                 "type": "code",
-                "text": "(q, (())(), S)",
+                "text": "[q, (())(), S]",
                 "x": 250,
                 "y": 90
               },
@@ -12558,7 +12412,7 @@
               {
                 "id": "I13a1",
                 "type": "code",
-                "text": "(q, (())(), S)S()",
+                "text": "[q, (())(), S)S(]",
                 "x": 250,
                 "y": 180,
                 "hidden": true
@@ -12582,7 +12436,7 @@
               {
                 "id": "I13a2",
                 "type": "code",
-                "text": "(q, ())(), S)S)",
+                "text": "[q, ())(), S)S]",
                 "x": 250,
                 "y": 270,
                 "hidden": true
@@ -12606,7 +12460,7 @@
               {
                 "id": "I13a3",
                 "type": "code",
-                "text": "(q, ())(), S))()",
+                "text": "[q, ())(), S))(]",
                 "x": 250,
                 "y": 360,
                 "hidden": true
@@ -12630,7 +12484,7 @@
               {
                 "id": "I13a4",
                 "type": "code",
-                "text": "(q, ))(), S)))",
+                "text": "[q, ))(), S))]",
                 "x": 250,
                 "y": 450,
                 "hidden": true
@@ -12744,7 +12598,7 @@
           },
           "reveals": [
             {
-              "text": "Trace `(())()`. Start: state `q`, all input unread, stack `S`.",
+              "text": "Trace `(())()`. The input is made of round brackets, so write each snapshot in square brackets: `[q, (())(), S]`. Start: state `q`, all input unread, stack `S`.",
               "moves": [
                 {
                   "do": "mark",
@@ -12913,7 +12767,7 @@
               {
                 "id": "I13b0",
                 "type": "code",
-                "text": "(q, ))(), S)))",
+                "text": "[q, ))(), S))]",
                 "x": 250,
                 "y": 90
               },
@@ -12935,7 +12789,7 @@
               {
                 "id": "I13b1",
                 "type": "code",
-                "text": "(q, )(), S))",
+                "text": "[q, )(), S)]",
                 "x": 250,
                 "y": 180,
                 "hidden": true
@@ -12959,7 +12813,7 @@
               {
                 "id": "I13b2",
                 "type": "code",
-                "text": "(q, (), S)",
+                "text": "[q, (), S]",
                 "x": 250,
                 "y": 270,
                 "hidden": true
@@ -12983,7 +12837,7 @@
               {
                 "id": "I13b3",
                 "type": "code",
-                "text": "(q, (), )()",
+                "text": "[q, (), )(]",
                 "x": 250,
                 "y": 360,
                 "hidden": true
@@ -13007,7 +12861,7 @@
               {
                 "id": "I13b4",
                 "type": "code",
-                "text": "(q, ), ))",
+                "text": "[q, ), )]",
                 "x": 250,
                 "y": 450,
                 "hidden": true
@@ -13031,7 +12885,7 @@
               {
                 "id": "I13b5",
                 "type": "code",
-                "text": "(q, ε, ε)",
+                "text": "[q, ε, ε]",
                 "x": 250,
                 "y": 540,
                 "hidden": true
@@ -13327,7 +13181,7 @@
               ]
             },
             {
-              "text": "Input finished, stack empty: `(q, ε, ε)`. ++Accept.++ Every row followed one of the four moves."
+              "text": "Input finished, stack empty: `[q, ε, ε]`. ++Accept.++ Every row followed one of the four moves."
             }
           ],
           "legacyStep": 52,
@@ -13524,7 +13378,7 @@
           },
           "reveals": [
             {
-              "text": "[[Contest 1 Q3: write P = ({q}, {(, )}, {S, (, )}, δ, q, S, ∅), the four moves, a one-state diagram, and one trace to (q, ε, ε).]]"
+              "text": "[[Contest 1 Q3: write P = ({q}, {(, )}, {S, (, )}, δ, q, S, ∅), the four moves, a one-state diagram, and one trace to [q, ε, ε].]]"
             },
             {
               "text": "State 'accept by empty stack'. A practice split of 1 mark each: tuple and acceptance, expand moves, match moves, trace.",
