@@ -255,3 +255,11 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
   notes, practice, search, lab) and said they like the new UI. Keep the
   "quiet study desk" direction in `research/ux-v2/visual-design.md` for
   further pages and subjects.
+- **Walkthrough v2 (2026-12-07).** After the block 01 film, the learner found
+  the walkthrough confusing: big headings, small text, no animation, no real
+  explanation. They asked for a 3–4 member council and a rebuilt walkthrough:
+  explain every concept in the easiest way, animate the board, highlight the
+  important text, and add Brilliant-style interactivity driven by learner
+  input. The council writes to `research/walkthrough-v2/` (explanation,
+  interactivity, visuals, authoring). Pilot on block 01 in the v2 player, then
+  roll out by marks.
