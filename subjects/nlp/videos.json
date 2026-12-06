@@ -1,0 +1,2450 @@
+{
+  "subject": "nlp",
+  "blocks": [
+    {
+      "block": "01",
+      "videos": [
+        {
+          "youtubeId": "zlUpTlaxAKI",
+          "title": "Introduction to NLP | NLP Lecture 1 | End to End NLP Course",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 2869,
+          "chapters": [
+            {
+              "t": 120,
+              "label": "What is NLP?"
+            },
+            {
+              "t": 564,
+              "label": "Real world applications"
+            },
+            {
+              "t": 930,
+              "label": "Common NLP tasks"
+            },
+            {
+              "t": 2290,
+              "label": "Challenges in NLP"
+            }
+          ],
+          "covers": [
+            "Introduction to Natural Language Processing",
+            "Applications and challenges of NLP"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "6C0sLtw5ctc",
+          "title": "Text Preprocessing | NLP Course Lecture 3",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 4068,
+          "chapters": [
+            {
+              "t": 243,
+              "label": "Lowercasing"
+            },
+            {
+              "t": 473,
+              "label": "Remove HTML tags"
+            },
+            {
+              "t": 916,
+              "label": "Remove punctuation"
+            },
+            {
+              "t": 1691,
+              "label": "Removing stop words"
+            },
+            {
+              "t": 2051,
+              "label": "Tokenization"
+            },
+            {
+              "t": 2958,
+              "label": "Stemming"
+            },
+            {
+              "t": 3470,
+              "label": "Lemmatization"
+            }
+          ],
+          "covers": [
+            "Text normalization and cleaning",
+            "Tokenization: sentence and word tokenization",
+            "Stemming and Lemmatization",
+            "Stop-word removal"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "JpxCt3kvbLk",
+          "title": "Natural Language Processing| Stemming And Lemmatization Intuition",
+          "channel": "Krish Naik",
+          "lang": "en",
+          "durationSec": 346,
+          "covers": [
+            "Stemming and Lemmatization"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "hL4ZnAWSyuU",
+          "title": "LLM Tokenizers Explained: BPE Encoding, WordPiece and SentencePiece",
+          "channel": "DataMListic",
+          "lang": "en",
+          "durationSec": 313,
+          "chapters": [
+            {
+              "t": 32,
+              "label": "BPE encoding"
+            },
+            {
+              "t": 136,
+              "label": "WordPiece"
+            },
+            {
+              "t": 225,
+              "label": "SentencePiece"
+            }
+          ],
+          "covers": [
+            "Subword tokenization: BPE, WordPiece and SentencePiece"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "APnKbi448O4",
+          "title": "A visual introduction to tokenization in LLMs | Byte Pair Encoding Algorithm",
+          "channel": "Vizuara",
+          "lang": "en",
+          "durationSec": 889,
+          "covers": [
+            "Subword tokenization: BPE, WordPiece and SentencePiece",
+            "Tokenization: sentence and word tokenization"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "zduSFxRajkE",
+          "title": "Let's build the GPT Tokenizer",
+          "channel": "Andrej Karpathy",
+          "lang": "en",
+          "durationSec": 8014,
+          "start": 1430,
+          "chapters": [
+            {
+              "t": 1430,
+              "label": "BPE algorithm walkthrough"
+            },
+            {
+              "t": 1715,
+              "label": "Counting pairs, finding the most common pair"
+            },
+            {
+              "t": 1836,
+              "label": "Merging the most common pair"
+            },
+            {
+              "t": 5322,
+              "label": "SentencePiece library intro"
+            }
+          ],
+          "covers": [
+            "Subword tokenization: BPE, WordPiece and SentencePiece"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "IKgBLTeQQL8",
+          "title": "Natural Language Processing|Bag Of Words Intuition",
+          "channel": "Krish Naik",
+          "lang": "en",
+          "durationSec": 562,
+          "covers": [
+            "Bag of Words (BoW)"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "D2V1okCEsiE",
+          "title": "Natural Language Processing|TF-IDF Intuition| Text Prerocessing",
+          "channel": "Krish Naik",
+          "lang": "en",
+          "durationSec": 507,
+          "covers": [
+            "TF-IDF representation"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "E_mN90TYnlg",
+          "title": "N-Grams in Natural Language Processing | Data Science in Minutes",
+          "channel": "Data Science Dojo",
+          "lang": "en",
+          "durationSec": 212,
+          "covers": [
+            "N-grams"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "vo6gQz5lYRI",
+          "title": "Text Representation | NLP Lecture 4 | Bag of Words | Tf-Idf | N-grams, Bi-grams and Uni-grams",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 6278,
+          "start": 2005,
+          "chapters": [
+            {
+              "t": 1080,
+              "label": "One-hot encoding"
+            },
+            {
+              "t": 2005,
+              "label": "Bag of Words"
+            },
+            {
+              "t": 3465,
+              "label": "N-grams"
+            },
+            {
+              "t": 4594,
+              "label": "TF-IDF"
+            }
+          ],
+          "covers": [
+            "Bag of Words (BoW)",
+            "N-grams",
+            "TF-IDF representation"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "02",
+      "videos": [
+        {
+          "youtubeId": "viZrOnJclY0",
+          "title": "Word Embedding and Word2Vec, Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 971,
+          "chapters": [
+            {
+              "t": 265,
+              "label": "Building a network to do word embedding"
+            },
+            {
+              "t": 498,
+              "label": "Visualising the embedding"
+            },
+            {
+              "t": 704,
+              "label": "word2vec"
+            },
+            {
+              "t": 816,
+              "label": "Negative sampling"
+            }
+          ],
+          "covers": [
+            "Introduction to word representations",
+            "Word embeddings",
+            "Continuous Bag of Words (CBOW)",
+            "Skip-gram",
+            "Negative Sampling"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "DDfLc5AHoJI",
+          "title": "Word2vec Complete Tutorial | CBOW and Skip-gram | Game of Thrones Word2vec",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 4560,
+          "start": 2073,
+          "chapters": [
+            {
+              "t": 57,
+              "label": "Word embeddings"
+            },
+            {
+              "t": 1264,
+              "label": "w2v intuition"
+            },
+            {
+              "t": 2152,
+              "label": "CBOW"
+            },
+            {
+              "t": 3028,
+              "label": "Skip-gram"
+            }
+          ],
+          "covers": [
+            "Word embeddings",
+            "Continuous Bag of Words (CBOW)",
+            "Skip-gram"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "vo6gQz5lYRI",
+          "title": "Text Representation | NLP Lecture 4 | Bag of Words | Tf-Idf | N-grams, Bi-grams and Uni-grams",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 6278,
+          "start": 1080,
+          "chapters": [
+            {
+              "t": 1080,
+              "label": "One-hot encoding"
+            },
+            {
+              "t": 2005,
+              "label": "Bag of Words (stop here)"
+            }
+          ],
+          "covers": [
+            "One-hot encoding and its limitations"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "Fn_U2OG1uqI",
+          "title": "Introduction to NLP | GloVe Model Explained",
+          "channel": "Normalized Nerd",
+          "lang": "en",
+          "durationSec": 1395,
+          "covers": [
+            "GloVe (Global Vectors for Word Representation)",
+            "Word2Vec vs GloVe"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "9S0-OC4LFNo",
+          "title": "Word2Vec, GloVe, FastText- EXPLAINED!",
+          "channel": "CodeEmporium",
+          "lang": "en",
+          "durationSec": 800,
+          "covers": [
+            "Continuous Bag of Words (CBOW)",
+            "Skip-gram",
+            "GloVe (Global Vectors for Word Representation)"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "YZerhaFMPTw",
+          "title": "ELMo (Deep contextualized word representations)",
+          "channel": "Minsuk Heo 허민석",
+          "lang": "en",
+          "durationSec": 533,
+          "covers": [
+            "Contextual word embeddings",
+            "ELMo (Embeddings from Language Models)",
+            "Static vs contextual embeddings"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "95eQCwQpS4k",
+          "title": "Introduction to Word Embedding | Static vs Dynamic Embedding | Deep Learning",
+          "channel": "Gate Smashers",
+          "lang": "hi",
+          "durationSec": 570,
+          "covers": [
+            "Introduction to word representations",
+            "Static vs contextual embeddings"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Context window",
+          "note": "The context window is how many words on each side of the target word count as its neighbours (for example, window size 2 means two words to the left and two to the right). Word2vec makes (target, context) training pairs from every word inside this window. A small window captures syntactic similarity; a large window captures topical similarity.",
+          "uncertain": true
+        }
+      ]
+    },
+    {
+      "block": "03",
+      "videos": [
+        {
+          "youtubeId": "AsNTP8Kwu80",
+          "title": "Recurrent Neural Networks (RNNs), Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 997,
+          "chapters": [
+            {
+              "t": 253,
+              "label": "Basic anatomy of an RNN"
+            },
+            {
+              "t": 359,
+              "label": "Running data through an RNN"
+            },
+            {
+              "t": 631,
+              "label": "Shared weights and biases"
+            },
+            {
+              "t": 683,
+              "label": "Vanishing/exploding gradient"
+            }
+          ],
+          "covers": [
+            "Introduction to sequence modelling",
+            "Recurrent Neural Networks (RNN)",
+            "Forward propagation in RNN",
+            "Vanishing and exploding gradient problems"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "BjWqCcbusMM",
+          "title": "Recurrent Neural Network | Forward Propagation | Architecture",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 2504,
+          "start": 1512,
+          "chapters": [
+            {
+              "t": 590,
+              "label": "How RNN works"
+            },
+            {
+              "t": 1512,
+              "label": "RNN forward propagation"
+            }
+          ],
+          "covers": [
+            "Recurrent Neural Networks (RNN)",
+            "Forward propagation in RNN"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "OvCz1acvt-k",
+          "title": "How Backpropagation works in RNN | Backpropagation Through Time",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 2038,
+          "start": 119,
+          "covers": [
+            "Backpropagation Through Time (BPTT)",
+            "Vanishing and exploding gradient problems"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "6EXP2-d_xQA",
+          "title": "Tutorial 31- Back Propagation In Recurrent Neural Network",
+          "channel": "Krish Naik",
+          "lang": "en",
+          "durationSec": 450,
+          "covers": [
+            "Backpropagation Through Time (BPTT)"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "YCzL96nL7j0",
+          "title": "Long Short-Term Memory (LSTM), Clearly Explained",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 1245,
+          "chapters": [
+            {
+              "t": 259,
+              "label": "Sigmoid and tanh"
+            },
+            {
+              "t": 358,
+              "label": "Stage 1: % to remember (forget gate)"
+            },
+            {
+              "t": 565,
+              "label": "Stage 2: update long-term memory (input gate)"
+            },
+            {
+              "t": 762,
+              "label": "Stage 3: update short-term memory (output gate)"
+            },
+            {
+              "t": 873,
+              "label": "LSTM in action"
+            }
+          ],
+          "covers": [
+            "Long Short-Term Memory (LSTM)",
+            "LSTM architecture and gates:",
+            "Forget gate",
+            "Input gate",
+            "Cell state",
+            "Output gate",
+            "RNN vs LSTM"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "rdkIOM78ZPk",
+          "title": "Tutorial 34- LSTM Recurrent Neural Network In Depth Intuition",
+          "channel": "Krish Naik",
+          "lang": "en",
+          "durationSec": 1407,
+          "covers": [
+            "LSTM architecture and gates:",
+            "Forget gate",
+            "Input gate",
+            "Cell state",
+            "Output gate"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "L8HKweZIOmg",
+          "title": "Sequence-to-Sequence (seq2seq) Encoder-Decoder Neural Networks, Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 1010,
+          "chapters": [
+            {
+              "t": 223,
+              "label": "Building the encoder"
+            },
+            {
+              "t": 507,
+              "label": "Building the decoder"
+            },
+            {
+              "t": 778,
+              "label": "Training the encoder-decoder"
+            },
+            {
+              "t": 880,
+              "label": "vs. the original paper"
+            }
+          ],
+          "covers": [
+            "Sequence-to-sequence (Encoder–Decoder) architecture",
+            "Context vector and information bottleneck"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "KiL74WsgxoA",
+          "title": "Encoder Decoder | Sequence-to-Sequence Architecture | Deep Learning | CampusX",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 4421,
+          "chapters": [
+            {
+              "t": 610,
+              "label": "High level overview"
+            },
+            {
+              "t": 1165,
+              "label": "Training"
+            },
+            {
+              "t": 2924,
+              "label": "Prediction"
+            }
+          ],
+          "covers": [
+            "Sequence-to-sequence (Encoder–Decoder) architecture",
+            "Context vector and information bottleneck"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "04",
+      "videos": [
+        {
+          "youtubeId": "PSs6nxngL6k",
+          "title": "Attention for Neural Networks, Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 950,
+          "chapters": [
+            {
+              "t": 194,
+              "label": "Main idea of attention"
+            },
+            {
+              "t": 334,
+              "label": "Worked example"
+            },
+            {
+              "t": 618,
+              "label": "Dot-product similarity"
+            },
+            {
+              "t": 712,
+              "label": "Similarity scores -> attention values"
+            },
+            {
+              "t": 807,
+              "label": "Predicting the output word"
+            }
+          ],
+          "covers": [
+            "Limitations of the traditional Encoder–Decoder architecture",
+            "Introduction to Attention Mechanism",
+            "Alignment scores",
+            "Attention weights and Softmax",
+            "Context vector calculation",
+            "Attention-based Encoder–Decoder architecture",
+            "Luong (Multiplicative) Attention"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "rj5V6q6-XUM",
+          "title": "Attention Mechanism in 1 video | Seq2Seq Networks | Encoder Decoder Architecture",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 2483,
+          "chapters": [
+            {
+              "t": 56,
+              "label": "The why"
+            },
+            {
+              "t": 520,
+              "label": "The solution"
+            },
+            {
+              "t": 681,
+              "label": "The what"
+            }
+          ],
+          "covers": [
+            "Limitations of the traditional Encoder–Decoder architecture",
+            "Introduction to Attention Mechanism",
+            "Alignment scores",
+            "Attention weights and Softmax",
+            "Context vector calculation",
+            "Attention-based Encoder–Decoder architecture"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "0hZT4_fHfNQ",
+          "title": "Bahdanau Attention Vs Luong Attention",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 3152,
+          "start": 840,
+          "chapters": [
+            {
+              "t": 840,
+              "label": "Bahdanau attention overview"
+            },
+            {
+              "t": 1212,
+              "label": "Neural-network alignment"
+            },
+            {
+              "t": 1296,
+              "label": "Bahdanau architecture"
+            },
+            {
+              "t": 2420,
+              "label": "Luong attention"
+            },
+            {
+              "t": 2785,
+              "label": "Luong architecture"
+            }
+          ],
+          "covers": [
+            "Bahdanau (Additive) Attention",
+            "Luong (Multiplicative) Attention",
+            "Bahdanau vs Luong Attention"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "aXStSw-XSms",
+          "title": "Bahdanau vs Luong Attention — Additive vs Multiplicative",
+          "channel": "SourceCode AI",
+          "lang": "en",
+          "durationSec": 956,
+          "covers": [
+            "Bahdanau (Additive) Attention",
+            "Luong (Multiplicative) Attention",
+            "Bahdanau vs Luong Attention"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "eMlx5fFNoYc",
+          "title": "Attention in transformers, step-by-step | Deep Learning Chapter 6",
+          "channel": "3Blue1Brown",
+          "lang": "en",
+          "durationSec": 1569,
+          "start": 269,
+          "chapters": [
+            {
+              "t": 269,
+              "label": "The attention pattern (Q, K)"
+            },
+            {
+              "t": 790,
+              "label": "Values"
+            }
+          ],
+          "covers": [
+            "Query, Key and Value (Q, K, V)"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "05",
+      "videos": [
+        {
+          "youtubeId": "zxQyTK8quyY",
+          "title": "Transformer Neural Networks, ChatGPT's foundation, Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 2175,
+          "chapters": [
+            {
+              "t": 450,
+              "label": "Positional encoding"
+            },
+            {
+              "t": 773,
+              "label": "Self-attention"
+            },
+            {
+              "t": 1417,
+              "label": "Encoder and decoder defined"
+            },
+            {
+              "t": 1550,
+              "label": "Designed for parallel computing"
+            },
+            {
+              "t": 1633,
+              "label": "Decoder self-attention"
+            },
+            {
+              "t": 1679,
+              "label": "Encoder-decoder attention"
+            },
+            {
+              "t": 1879,
+              "label": "Decoding numbers into words"
+            },
+            {
+              "t": 2053,
+              "label": "Extra stuff (layer norm etc.)"
+            }
+          ],
+          "covers": [
+            "Introduction to Transformers",
+            "Self-Attention Mechanism",
+            "Positional Encoding",
+            "Transformer Encoder architecture",
+            "Residual Connections",
+            "Masked Self-Attention",
+            "Decoder Block",
+            "Cross-Attention",
+            "Linear Layer and Softmax",
+            "Autoregressive text generation",
+            "Limitations of RNN-based architectures"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "eMlx5fFNoYc",
+          "title": "Attention in transformers, step-by-step | Deep Learning Chapter 6",
+          "channel": "3Blue1Brown",
+          "lang": "en",
+          "durationSec": 1569,
+          "chapters": [
+            {
+              "t": 269,
+              "label": "The attention pattern"
+            },
+            {
+              "t": 668,
+              "label": "Masking"
+            },
+            {
+              "t": 762,
+              "label": "Context size"
+            },
+            {
+              "t": 790,
+              "label": "Values"
+            },
+            {
+              "t": 1101,
+              "label": "Cross-attention"
+            },
+            {
+              "t": 1159,
+              "label": "Multiple heads"
+            },
+            {
+              "t": 1336,
+              "label": "Output matrix"
+            }
+          ],
+          "covers": [
+            "Self-Attention Mechanism",
+            "Scaled Dot-Product Attention",
+            "Multi-Head Attention",
+            "Masked Self-Attention",
+            "Cross-Attention"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "KphmOJnLAdI",
+          "title": "The matrix math behind transformer neural networks, one step at a time!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 1422,
+          "chapters": [
+            {
+              "t": 268,
+              "label": "Self-attention matrices"
+            },
+            {
+              "t": 729,
+              "label": "Residual connections"
+            },
+            {
+              "t": 933,
+              "label": "Masked self-attention"
+            },
+            {
+              "t": 1218,
+              "label": "Encoder-decoder attention"
+            },
+            {
+              "t": 1291,
+              "label": "Fully connected layer"
+            },
+            {
+              "t": 1336,
+              "label": "SoftMax"
+            }
+          ],
+          "covers": [
+            "Scaled Dot-Product Attention",
+            "Masked Self-Attention",
+            "Residual Connections",
+            "Cross-Attention",
+            "Linear Layer and Softmax"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "r7mAt0iVqwo",
+          "title": "Scaled Dot Product Attention | Why do we scale Self Attention?",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 3041,
+          "start": 300,
+          "covers": [
+            "Scaled Dot-Product Attention"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "GeoQBNNqIbM",
+          "title": "Positional Encoding in Transformers | Deep Learning | CampusX",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 4395,
+          "chapters": [
+            {
+              "t": 78,
+              "label": "Why positional encoding?"
+            },
+            {
+              "t": 478,
+              "label": "A simple solution"
+            },
+            {
+              "t": 1337,
+              "label": "Sine function as solution"
+            },
+            {
+              "t": 2066,
+              "label": "Explaining positional encoding"
+            }
+          ],
+          "covers": [
+            "Positional Encoding",
+            "Positional encoding limitations"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "qti0QPdaelg",
+          "title": "Layer Normalization in Transformers | Layer Norm Vs Batch Norm",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 2816,
+          "start": 1376,
+          "chapters": [
+            {
+              "t": 1376,
+              "label": "Why not batch norm in transformers"
+            },
+            {
+              "t": 2305,
+              "label": "How layer normalization works"
+            },
+            {
+              "t": 2580,
+              "label": "Layer norm in the transformer"
+            }
+          ],
+          "covers": [
+            "Layer Normalization"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "m6onaKFzF94",
+          "title": "Masked Self Attention | Masked Multi-head Attention in Transformer | Transformer Decoder",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 3654,
+          "chapters": [
+            {
+              "t": 325,
+              "label": "Autoregressive models"
+            },
+            {
+              "t": 2125,
+              "label": "The problem in parallelizing"
+            },
+            {
+              "t": 2987,
+              "label": "Answering the problem (mask)"
+            }
+          ],
+          "covers": [
+            "Masked Self-Attention",
+            "Autoregressive text generation"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "UM-YGZi6jRo",
+          "title": "L9: Teacher forcing & masked attention | autoregressive decoding with masking in transformers",
+          "channel": "IIT Madras - B.S. Degree Programme",
+          "lang": "en",
+          "durationSec": 1881,
+          "covers": [
+            "Teacher Forcing",
+            "Masked Self-Attention",
+            "Autoregressive text generation"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "bCz4OMemCcA",
+          "title": "Attention is all you need (Transformer) - Model explanation (including math), Inference and Training",
+          "channel": "Umar Jamil",
+          "lang": "en",
+          "durationSec": 3484,
+          "chapters": [
+            {
+              "t": 70,
+              "label": "RNNs and their problems"
+            },
+            {
+              "t": 904,
+              "label": "Positional encoding"
+            },
+            {
+              "t": 1208,
+              "label": "Single-head self-attention"
+            },
+            {
+              "t": 1710,
+              "label": "Multi-head attention"
+            },
+            {
+              "t": 2275,
+              "label": "Layer normalization"
+            },
+            {
+              "t": 2544,
+              "label": "Masked multi-head attention"
+            },
+            {
+              "t": 2699,
+              "label": "Training"
+            },
+            {
+              "t": 3129,
+              "label": "Inference"
+            }
+          ],
+          "covers": [
+            "Limitations of RNN-based architectures",
+            "Positional Encoding",
+            "Multi-Head Attention",
+            "Layer Normalization",
+            "Masked Self-Attention",
+            "Teacher Forcing",
+            "Autoregressive text generation"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "80bIUggRJf4",
+          "title": "The KV Cache: Memory Usage in Transformers",
+          "channel": "Efficient NLP",
+          "lang": "en",
+          "durationSec": 513,
+          "chapters": [
+            {
+              "t": 75,
+              "label": "Review of self-attention"
+            },
+            {
+              "t": 247,
+              "label": "How the KV cache works"
+            },
+            {
+              "t": 355,
+              "label": "Memory usage and example"
+            }
+          ],
+          "covers": [
+            "KV Cache",
+            "Memory and long-sequence limitations"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "o29P0Kpobz0",
+          "title": "Rotary Positional Embeddings: Combining Absolute and Relative",
+          "channel": "Efficient NLP",
+          "lang": "en",
+          "durationSec": 677,
+          "chapters": [
+            {
+              "t": 82,
+              "label": "Absolute positional embeddings"
+            },
+            {
+              "t": 199,
+              "label": "Relative positional embeddings"
+            },
+            {
+              "t": 351,
+              "label": "Rotary positional embeddings"
+            },
+            {
+              "t": 476,
+              "label": "Matrix formulation"
+            }
+          ],
+          "covers": [
+            "Rotary Positional Embeddings (RoPE)",
+            "Relative Positional Encoding",
+            "Positional encoding limitations"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "a17DlNxkv2k",
+          "title": "Rotary Positional Encodings | Explained Visually",
+          "channel": "Vizuara",
+          "lang": "en",
+          "durationSec": 2078,
+          "covers": [
+            "Rotary Positional Embeddings (RoPE)"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "Y-o545eYjXM",
+          "title": "How Attention Got So Efficient [GQA/MLA/DSA]",
+          "channel": "Jia-Bin Huang",
+          "lang": "en",
+          "durationSec": 1742,
+          "chapters": [
+            {
+              "t": 266,
+              "label": "Attention (matrix form)"
+            },
+            {
+              "t": 427,
+              "label": "Key-value caching"
+            },
+            {
+              "t": 582,
+              "label": "Multi-query attention"
+            },
+            {
+              "t": 663,
+              "label": "Grouped-query attention"
+            },
+            {
+              "t": 1338,
+              "label": "DeepSeek sparse attention"
+            }
+          ],
+          "covers": [
+            "Efficient Attention",
+            "KV Cache"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Feed-Forward Neural Network",
+          "note": "Each transformer block has a position-wise feed-forward network applied to every token separately: FFN(x) = max(0, xW1 + b1)W2 + b2. In the original paper the inner layer is 4 times wider (d_model 512, d_ff 2048). Attention mixes information across tokens; the FFN transforms each token's vector on its own.",
+          "uncertain": true
+        },
+        {
+          "item": "Encoder Block",
+          "note": "One encoder block is: multi-head self-attention, then Add & Norm (residual plus layer norm), then the feed-forward network, then Add & Norm again. The original Transformer stacks 6 such blocks. Input and output of every block have the same shape (sequence length x d_model), so blocks can be stacked.",
+          "uncertain": true
+        },
+        {
+          "item": "Computational complexity of Self-Attention",
+          "note": "Self-attention compares every token with every other token, so the score matrix QK^T is n x n for a sequence of n tokens. Time and memory therefore grow as O(n^2 * d). Doubling the sequence length makes attention four times as expensive, which is the main reason long inputs are costly."
+        },
+        {
+          "item": "Autoregressive generation limitations",
+          "note": "A decoder generates one token at a time, and each new token needs a full forward pass, so generation cannot be parallelised across output positions. Errors made early are fed back as input and can compound (exposure bias, the training/inference mismatch caused by teacher forcing). The KV cache reduces repeated work but not the sequential nature."
+        },
+        {
+          "item": "Sparse and Local Attention",
+          "note": "Sparse attention lets each token attend to only a chosen subset of positions instead of all n. Local (sliding-window) attention restricts each token to the w nearest tokens, giving O(n*w) cost instead of O(n^2). Models such as Longformer and BigBird combine local windows with a few global tokens so information can still travel across the whole sequence."
+        }
+      ]
+    },
+    {
+      "block": "06",
+      "videos": [
+        {
+          "youtubeId": "GDN649X_acE",
+          "title": "Encoder-Only Transformers (like BERT) for RAG, Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 1131,
+          "chapters": [
+            {
+              "t": 210,
+              "label": "Word embedding"
+            },
+            {
+              "t": 675,
+              "label": "Positional encoding"
+            },
+            {
+              "t": 759,
+              "label": "Attention"
+            },
+            {
+              "t": 917,
+              "label": "Applications"
+            },
+            {
+              "t": 979,
+              "label": "RAG"
+            }
+          ],
+          "covers": [
+            "Introduction to BERT",
+            "Encoder-only Transformer architecture",
+            "Bidirectional Self-Attention",
+            "Position Embeddings"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "xI0HHN5XKDo",
+          "title": "BERT Neural Network - EXPLAINED!",
+          "channel": "CodeEmporium",
+          "lang": "en",
+          "durationSec": 696,
+          "covers": [
+            "Introduction to BERT",
+            "BERT pretraining",
+            "BERT fine-tuning"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "90mGPxR2GgY",
+          "title": "BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token",
+          "channel": "Umar Jamil",
+          "lang": "en",
+          "durationSec": 3291,
+          "start": 1748,
+          "chapters": [
+            {
+              "t": 1748,
+              "label": "BERT overview"
+            },
+            {
+              "t": 1928,
+              "label": "BERT vs GPT/LLaMA"
+            },
+            {
+              "t": 2065,
+              "label": "Left and right context"
+            },
+            {
+              "t": 2225,
+              "label": "Masked language model"
+            },
+            {
+              "t": 2701,
+              "label": "[CLS] token"
+            },
+            {
+              "t": 2906,
+              "label": "Fine-tuning"
+            },
+            {
+              "t": 2940,
+              "label": "Text classification"
+            },
+            {
+              "t": 3050,
+              "label": "Question answering"
+            }
+          ],
+          "covers": [
+            "Masked Language Modelling (MLM)",
+            "Special tokens: [CLS], [SEP], [MASK] and [PAD]",
+            "BERT pretraining",
+            "BERT fine-tuning",
+            "Text Classification",
+            "Question Answering",
+            "Applications of BERT:",
+            "BERT vs Transformer vs GPT",
+            "Bidirectional Self-Attention"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "BERT input representation:",
+          "note": "BERT builds each input vector by adding three embeddings: token, segment and position. Token embeddings come from the WordPiece vocabulary; segment embeddings mark sentence A vs sentence B; position embeddings are learned (not sinusoidal), up to 512 positions. The three vectors are summed element-wise."
+        },
+        {
+          "item": "Token Embeddings",
+          "note": "A learned vector for each WordPiece token in BERT's roughly 30,000-token vocabulary (768 dimensions in BERT-base). It is looked up by token id and is the first of the three embeddings summed to form the input."
+        },
+        {
+          "item": "Segment Embeddings",
+          "note": "A learned vector E_A or E_B added to every token to say which sentence it belongs to. This lets BERT handle sentence pairs (for NSP, QA, similarity). Single-sentence inputs use only E_A."
+        },
+        {
+          "item": "WordPiece Tokenization",
+          "note": "WordPiece splits rare words into known subword units, marking continuation pieces with ##, for example 'playing' to 'play', '##ing'. It builds its vocabulary like BPE but chooses merges that most increase the training-data likelihood. This avoids out-of-vocabulary words with a fixed vocabulary of about 30k."
+        },
+        {
+          "item": "Next Sentence Prediction (NSP)",
+          "note": "NSP is BERT's second pretraining task: given sentences A and B, predict whether B really follows A (IsNext) or is a random sentence (NotNext), with a 50/50 split. The prediction is made from the final [CLS] vector. Later work (RoBERTa) found NSP adds little and dropped it.",
+          "uncertain": true
+        },
+        {
+          "item": "Sentiment Analysis",
+          "note": "Sentiment analysis is text classification with labels such as positive, negative or neutral. With BERT, the final [CLS] vector is passed to a small classification layer (softmax over labels) and the whole model is fine-tuned on labelled examples."
+        },
+        {
+          "item": "Named Entity Recognition (NER)",
+          "note": "NER labels each token with an entity type (person, location, organisation, or O for none), often using B-/I- tags. With BERT, every token's final vector goes through a classifier, so it is a token-level task, unlike sentence classification which uses only [CLS]."
+        },
+        {
+          "item": "Sentence Similarity",
+          "note": "To score how similar two sentences are, BERT can take them as a pair ([CLS] A [SEP] B [SEP]) and regress a score from [CLS] (a cross-encoder). Alternatively, each sentence is embedded separately and compared with cosine similarity, as Sentence-BERT does (a bi-encoder, faster for search)."
+        },
+        {
+          "item": "BERT limitations",
+          "note": "BERT is encoder-only, so it cannot generate text autoregressively. Its input is capped at 512 tokens, and attention cost grows as O(n^2). The [MASK] token appears in pretraining but never in fine-tuning (a mismatch), and only about 15% of tokens give a training signal per pass."
+        }
+      ]
+    },
+    {
+      "block": "07",
+      "videos": [
+        {
+          "youtubeId": "bQ5BoolX9Ag",
+          "title": "Decoder-Only Transformers, ChatGPTs specific Transformer, Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 2204,
+          "chapters": [
+            {
+              "t": 94,
+              "label": "Word embedding"
+            },
+            {
+              "t": 446,
+              "label": "Position encoding"
+            },
+            {
+              "t": 610,
+              "label": "Masked self-attention"
+            },
+            {
+              "t": 1355,
+              "label": "Residual connections"
+            },
+            {
+              "t": 1380,
+              "label": "Generating the next word"
+            },
+            {
+              "t": 1640,
+              "label": "Generating the output"
+            },
+            {
+              "t": 1934,
+              "label": "Normal vs decoder-only transformers"
+            }
+          ],
+          "covers": [
+            "Introduction to GPT",
+            "Decoder-only Transformer architecture",
+            "Autoregressive Language Modelling",
+            "Next-Token Prediction",
+            "Causal Masked Self-Attention",
+            "GPT input representation"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "wjZofJX0v4M",
+          "title": "Transformers, the tech behind LLMs | Deep Learning Chapter 5",
+          "channel": "3Blue1Brown",
+          "lang": "en",
+          "durationSec": 1634,
+          "chapters": [
+            {
+              "t": 0,
+              "label": "Predict, sample, repeat"
+            },
+            {
+              "t": 183,
+              "label": "Inside a transformer"
+            },
+            {
+              "t": 747,
+              "label": "Word embeddings"
+            },
+            {
+              "t": 1222,
+              "label": "Unembedding"
+            },
+            {
+              "t": 1342,
+              "label": "Softmax with temperature"
+            }
+          ],
+          "covers": [
+            "Next-Token Prediction",
+            "Temperature Sampling",
+            "GPT input representation"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "-BBulGM6xF0",
+          "title": "LLM Prompt Engineering with Random Sampling: Temperature, Top-k, Top-p",
+          "channel": "DataMListic",
+          "lang": "en",
+          "durationSec": 491,
+          "chapters": [
+            {
+              "t": 37,
+              "label": "Greedy decoding"
+            },
+            {
+              "t": 65,
+              "label": "Random sampling"
+            },
+            {
+              "t": 110,
+              "label": "Temperature"
+            },
+            {
+              "t": 235,
+              "label": "Top-k"
+            },
+            {
+              "t": 267,
+              "label": "Top-p"
+            },
+            {
+              "t": 310,
+              "label": "Pros and cons"
+            }
+          ],
+          "covers": [
+            "Text generation strategies:",
+            "Greedy Decoding",
+            "Temperature Sampling",
+            "Top-k Sampling",
+            "Top-p (Nucleus) Sampling"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "NURcDHhYe98",
+          "title": "What is perplexity?",
+          "channel": "Hugging Face",
+          "lang": "en",
+          "durationSec": 133,
+          "covers": [
+            "Perplexity"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "80bIUggRJf4",
+          "title": "The KV Cache: Memory Usage in Transformers",
+          "channel": "Efficient NLP",
+          "lang": "en",
+          "durationSec": 513,
+          "start": 247,
+          "covers": [
+            "KV Cache and efficient generation"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "LPZh9BOjkQs",
+          "title": "Large Language Models explained briefly",
+          "channel": "3Blue1Brown",
+          "lang": "en",
+          "durationSec": 478,
+          "covers": [
+            "Introduction to GPT",
+            "Training vs Inference"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "kCc8FmEb1nY",
+          "title": "Let's build GPT: from scratch, in code, spelled out.",
+          "channel": "Andrej Karpathy",
+          "lang": "en",
+          "durationSec": 6980,
+          "start": 1331,
+          "chapters": [
+            {
+              "t": 1331,
+              "label": "Bigram LM, loss, generation"
+            },
+            {
+              "t": 3720,
+              "label": "Self-attention (the crux)"
+            },
+            {
+              "t": 4616,
+              "label": "Scaled attention: why sqrt(head_size)"
+            },
+            {
+              "t": 6533,
+              "label": "Pretraining vs fine-tuning, RLHF"
+            }
+          ],
+          "covers": [
+            "GPT training objective",
+            "Softmax and Cross-Entropy Loss",
+            "Causal Masked Self-Attention",
+            "Training vs Inference"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Evolution of GPT models",
+          "note": "GPT-1 (2018, 117M parameters) showed generative pretraining plus fine-tuning works. GPT-2 (2019, 1.5B) showed zero-shot task ability from scale. GPT-3 (2020, 175B) introduced few-shot in-context learning. InstructGPT/ChatGPT (2022) added SFT and RLHF to follow instructions, and GPT-4 (2023) added multimodal input and stronger reasoning."
+        }
+      ]
+    },
+    {
+      "block": "08",
+      "videos": [
+        {
+          "youtubeId": "t1caDsMzWBk",
+          "title": "LoRA & QLoRA Fine-tuning Explained In-Depth",
+          "channel": "Mark Hennings",
+          "lang": "en",
+          "durationSec": 879,
+          "chapters": [
+            {
+              "t": 26,
+              "label": "Why parameter-efficient fine-tuning"
+            },
+            {
+              "t": 92,
+              "label": "Full-parameter fine-tuning"
+            },
+            {
+              "t": 139,
+              "label": "LoRA explanation"
+            },
+            {
+              "t": 389,
+              "label": "What should rank be?"
+            },
+            {
+              "t": 484,
+              "label": "QLoRA"
+            },
+            {
+              "t": 677,
+              "label": "Alpha"
+            }
+          ],
+          "covers": [
+            "Full Fine-Tuning",
+            "Parameter-Efficient Fine-Tuning (PEFT)",
+            "Low-Rank Adaptation (LoRA)",
+            "LoRA parameter-efficient training",
+            "Quantized LoRA (QLoRA)",
+            "Full Fine-Tuning vs LoRA vs QLoRA"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "PXWYUTMt-AU",
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models - Explained visually + PyTorch code from scratch",
+          "channel": "Umar Jamil",
+          "lang": "en",
+          "durationSec": 1614,
+          "chapters": [
+            {
+              "t": 108,
+              "label": "How fine-tuning works"
+            },
+            {
+              "t": 230,
+              "label": "LoRA"
+            },
+            {
+              "t": 538,
+              "label": "Math intuition"
+            },
+            {
+              "t": 625,
+              "label": "Math explanation"
+            },
+            {
+              "t": 845,
+              "label": "PyTorch implementation"
+            }
+          ],
+          "covers": [
+            "LoRA mathematical formulation",
+            "Low-Rank Adaptation (LoRA)",
+            "Pretraining vs Fine-Tuning"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "mmns33BsBcY",
+          "title": "What Is Quantization? How AI Models Get Smaller & Faster",
+          "channel": "IBM Technology",
+          "lang": "en",
+          "durationSec": 481,
+          "chapters": [
+            {
+              "t": 51,
+              "label": "Parameters to memory"
+            },
+            {
+              "t": 91,
+              "label": "Memory of a 70B LLM"
+            },
+            {
+              "t": 133,
+              "label": "Reducing precision"
+            },
+            {
+              "t": 261,
+              "label": "FP16, FP8, INT8, INT4"
+            },
+            {
+              "t": 393,
+              "label": "PTQ vs QAT"
+            }
+          ],
+          "covers": [
+            "Quantization fundamentals"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "SrYXAd4nMvQ",
+          "title": "Finetuning LLM- LoRA And QLoRA Techniques- Krish Naik Hindi",
+          "channel": "Krish Naik Hindi",
+          "lang": "hi",
+          "durationSec": 1613,
+          "covers": [
+            "Low-Rank Adaptation (LoRA)",
+            "LoRA mathematical formulation",
+            "Quantized LoRA (QLoRA)",
+            "Quantization fundamentals"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "qPN_XZcJf_s",
+          "title": "Reinforcement Learning with Human Feedback (RLHF), Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 1081,
+          "start": 145,
+          "chapters": [
+            {
+              "t": 145,
+              "label": "Pre-training an LLM"
+            },
+            {
+              "t": 306,
+              "label": "Supervised fine-tuning"
+            },
+            {
+              "t": 455,
+              "label": "RLHF (block 09)"
+            }
+          ],
+          "covers": [
+            "Pretraining vs Fine-Tuning",
+            "Supervised Fine-Tuning (SFT)"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "ezdIOLbUSWg",
+          "title": "Fine Tuning LLM Explained Simply",
+          "channel": "codebasics",
+          "lang": "en",
+          "durationSec": 406,
+          "covers": [
+            "Pretraining vs Fine-Tuning"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "zjkBMFhNj_g",
+          "title": "[1hr Talk] Intro to Large Language Models",
+          "channel": "Andrej Karpathy",
+          "lang": "en",
+          "durationSec": 3588,
+          "start": 854,
+          "chapters": [
+            {
+              "t": 258,
+              "label": "LLM training"
+            },
+            {
+              "t": 854,
+              "label": "Finetuning into an assistant"
+            },
+            {
+              "t": 1072,
+              "label": "Summary so far"
+            }
+          ],
+          "covers": [
+            "Pretraining vs Fine-Tuning"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Instruction Tuning",
+          "note": "Instruction tuning is SFT on many tasks phrased as natural-language instructions with the desired responses (for example 'Summarise this: ... -> summary'). It teaches the model to follow instructions in general, including unseen tasks, rather than one task. FLAN and InstructGPT's SFT stage are examples.",
+          "uncertain": true
+        },
+        {
+          "item": "Fine-Tuning workflow and applications",
+          "note": "A typical workflow: choose a base model, prepare and format the dataset (prompt/response pairs), choose full fine-tuning or PEFT (LoRA/QLoRA), train while watching validation loss, evaluate, then merge adapters and deploy. Applications include domain assistants (legal, medical), custom style or format, classification and chatbots.",
+          "uncertain": true
+        }
+      ]
+    },
+    {
+      "block": "09",
+      "videos": [
+        {
+          "youtubeId": "qPN_XZcJf_s",
+          "title": "Reinforcement Learning with Human Feedback (RLHF), Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 1081,
+          "start": 455,
+          "chapters": [
+            {
+              "t": 455,
+              "label": "RLHF"
+            },
+            {
+              "t": 607,
+              "label": "Training the reward model"
+            },
+            {
+              "t": 902,
+              "label": "Using the reward model"
+            }
+          ],
+          "covers": [
+            "Introduction to LLM Alignment",
+            "Human Preference Data",
+            "Chosen and Rejected Responses",
+            "Reward Modelling",
+            "Reinforcement Learning from Human Feedback (RLHF)"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "k2pD3k1485A",
+          "title": "Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning",
+          "channel": "Luis Serrano Academy",
+          "lang": "en",
+          "durationSec": 1274,
+          "chapters": [
+            {
+              "t": 68,
+              "label": "RLHF vs DPO"
+            },
+            {
+              "t": 439,
+              "label": "Bradley-Terry model"
+            },
+            {
+              "t": 685,
+              "label": "KL divergence"
+            },
+            {
+              "t": 992,
+              "label": "The loss function"
+            }
+          ],
+          "covers": [
+            "Direct Preference Optimization (DPO)",
+            "RLHF vs DPO",
+            "KL Divergence and Reference Policy",
+            "Chosen and Rejected Responses"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "TjHH_--7l8g",
+          "title": "Proximal Policy Optimization (PPO) - How to train Large Language Models",
+          "channel": "Luis Serrano Academy",
+          "lang": "en",
+          "durationSec": 2303,
+          "chapters": [
+            {
+              "t": 85,
+              "label": "Gridworld"
+            },
+            {
+              "t": 241,
+              "label": "Values"
+            },
+            {
+              "t": 450,
+              "label": "Policy"
+            },
+            {
+              "t": 974,
+              "label": "Training the value network"
+            },
+            {
+              "t": 1370,
+              "label": "Surrogate objective"
+            },
+            {
+              "t": 2018,
+              "label": "Clipping"
+            }
+          ],
+          "covers": [
+            "Proximal Policy Optimization (PPO)"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "hvGa5Mba4c8",
+          "title": "Direct Preference Optimization (DPO) explained: Bradley-Terry model, log probabilities, math",
+          "channel": "Umar Jamil",
+          "lang": "en",
+          "durationSec": 2926,
+          "start": 248,
+          "chapters": [
+            {
+              "t": 248,
+              "label": "AI alignment"
+            },
+            {
+              "t": 644,
+              "label": "Reward model"
+            },
+            {
+              "t": 787,
+              "label": "Bradley-Terry model"
+            },
+            {
+              "t": 1294,
+              "label": "Optimization objective (KL)"
+            },
+            {
+              "t": 1792,
+              "label": "Deriving the DPO loss"
+            }
+          ],
+          "covers": [
+            "Introduction to LLM Alignment",
+            "Direct Preference Optimization (DPO)",
+            "Reward Modelling",
+            "KL Divergence and Reference Policy"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "qGyFrqc34yc",
+          "title": "Reinforcement Learning from Human Feedback explained with math derivations and the PyTorch code.",
+          "channel": "Umar Jamil",
+          "lang": "en",
+          "durationSec": 8113,
+          "start": 661,
+          "chapters": [
+            {
+              "t": 661,
+              "label": "Reward model"
+            },
+            {
+              "t": 5582,
+              "label": "PPO loss"
+            },
+            {
+              "t": 6059,
+              "label": "Reward hacking (KL divergence)"
+            }
+          ],
+          "covers": [
+            "Reward Modelling",
+            "Proximal Policy Optimization (PPO)",
+            "KL Divergence and Reference Policy"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Alignment limitations and challenges",
+          "note": "Reward models can be exploited (reward hacking), giving high reward for unhelpful outputs. Human preferences are noisy, inconsistent and costly to collect, and may encode labeller bias. RLHF with PPO is unstable and memory-hungry (policy, reference, reward and value models), and aligned models can become over-cautious or sycophantic."
+        }
+      ]
+    },
+    {
+      "block": "10",
+      "videos": [
+        {
+          "youtubeId": "OATCgQtNX2o",
+          "title": "Text embeddings & semantic search",
+          "channel": "Hugging Face",
+          "lang": "en",
+          "durationSec": 210,
+          "covers": [
+            "Introduction to Text Embeddings",
+            "Sentence and Document Embeddings",
+            "Semantic Search"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "e9U0QAFbfLI",
+          "title": "Cosine Similarity, Clearly Explained!!!",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 613,
+          "chapters": [
+            {
+              "t": 106,
+              "label": "Visualising cosine similarity"
+            },
+            {
+              "t": 379,
+              "label": "The equation"
+            }
+          ],
+          "covers": [
+            "Cosine Similarity",
+            "Embedding Space and Semantic Similarity"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "gl1r1XV0SLw",
+          "title": "What is a Vector Database? Powering Semantic Search & AI Applications",
+          "channel": "IBM Technology",
+          "lang": "en",
+          "durationSec": 588,
+          "covers": [
+            "Vector Databases",
+            "Semantic Search",
+            "Embedding Space and Semantic Similarity"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "chz74Mtd1AA",
+          "title": "Vector Search & Approximate Nearest Neighbors (ANN) | FAISS (HNSW & IVF)",
+          "channel": "Mustafa Zaki",
+          "lang": "en",
+          "durationSec": 1116,
+          "start": 300,
+          "chapters": [
+            {
+              "t": 300,
+              "label": "Problem statement"
+            },
+            {
+              "t": 425,
+              "label": "IVF (inverted file index)"
+            },
+            {
+              "t": 542,
+              "label": "HNSW"
+            },
+            {
+              "t": 1022,
+              "label": "Other ANN methods"
+            }
+          ],
+          "covers": [
+            "Approximate Nearest Neighbour (ANN) Search",
+            "HNSW and IVF"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "77QH0Y2PYKg",
+          "title": "Vector Database Search - Hierarchical Navigable Small Worlds (HNSW) Explained",
+          "channel": "DataMListic",
+          "lang": "en",
+          "durationSec": 482,
+          "chapters": [
+            {
+              "t": 102,
+              "label": "Navigable small worlds"
+            },
+            {
+              "t": 209,
+              "label": "Skip linked lists"
+            },
+            {
+              "t": 289,
+              "label": "HNSW"
+            }
+          ],
+          "covers": [
+            "HNSW and IVF"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "r0Dciuq0knU",
+          "title": "Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained",
+          "channel": "IBM Technology",
+          "lang": "en",
+          "durationSec": 508,
+          "covers": [
+            "Dense vs Sparse Retrieval",
+            "Hybrid Search"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "aVgZE746OXw",
+          "title": "How Retrieval and Reranking works in RAG | Bi Encoder vs Cross Encoder",
+          "channel": "Techventures",
+          "lang": "en",
+          "durationSec": 314,
+          "chapters": [
+            {
+              "t": 89,
+              "label": "Cross encoder"
+            },
+            {
+              "t": 156,
+              "label": "Bi encoder"
+            },
+            {
+              "t": 207,
+              "label": "Differences"
+            }
+          ],
+          "covers": [
+            "Reranking and Cross-Encoders"
+          ],
+          "role": "primary"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Euclidean Distance and Dot Product",
+          "note": "Euclidean distance d(a,b) = sqrt(sum (a_i - b_i)^2) is straight-line distance: smaller means more similar. The dot product a.b = sum a_i*b_i grows with both angle alignment and vector length. Cosine similarity = a.b / (|a||b|), so for unit-normalised vectors the dot product equals cosine similarity and ranks results the same way as Euclidean distance."
+        }
+      ]
+    },
+    {
+      "block": "11",
+      "videos": [
+        {
+          "youtubeId": "T-D1OfcDW1M",
+          "title": "What is Retrieval-Augmented Generation (RAG)?",
+          "channel": "IBM Technology",
+          "lang": "en",
+          "durationSec": 395,
+          "covers": [
+            "Introduction to RAG",
+            "Limitations of LLMs and the need for RAG",
+            "Grounded Response Generation"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "rhZgXNdhWDY",
+          "title": "Retrieval Augmented Generation (RAG) Explained: Embedding, Sentence BERT, Vector Database (HNSW)",
+          "channel": "Umar Jamil",
+          "lang": "en",
+          "durationSec": 2964,
+          "start": 615,
+          "chapters": [
+            {
+              "t": 615,
+              "label": "RAG pipeline"
+            },
+            {
+              "t": 818,
+              "label": "Embedding vectors"
+            },
+            {
+              "t": 1181,
+              "label": "Sentence embedding"
+            },
+            {
+              "t": 1690,
+              "label": "RAG pipeline (review)"
+            },
+            {
+              "t": 1898,
+              "label": "Vector database"
+            },
+            {
+              "t": 2135,
+              "label": "HNSW"
+            }
+          ],
+          "covers": [
+            "RAG Architecture",
+            "Embedding Generation and Vector Indexing",
+            "Query Processing"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "ZTOtxiWb2bE",
+          "title": "Chunking Strategies Explained",
+          "channel": "Redis",
+          "lang": "en",
+          "durationSec": 505,
+          "chapters": [
+            {
+              "t": 77,
+              "label": "What is chunking"
+            },
+            {
+              "t": 261,
+              "label": "Fixed-size chunking"
+            },
+            {
+              "t": 282,
+              "label": "Content-aware chunking"
+            },
+            {
+              "t": 305,
+              "label": "Recursive chunking"
+            },
+            {
+              "t": 334,
+              "label": "Semantic chunking"
+            },
+            {
+              "t": 354,
+              "label": "Choosing chunk size"
+            }
+          ],
+          "covers": [
+            "Document Chunking Strategies",
+            "Chunk Size and Overlap"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "r0Dciuq0knU",
+          "title": "Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained",
+          "channel": "IBM Technology",
+          "lang": "en",
+          "durationSec": 508,
+          "covers": [
+            "Dense, Sparse and Hybrid Retrieval"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "aVgZE746OXw",
+          "title": "How Retrieval and Reranking works in RAG | Bi Encoder vs Cross Encoder",
+          "channel": "Techventures",
+          "lang": "en",
+          "durationSec": 314,
+          "covers": [
+            "Reranking"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "A0K3K4fOvY8",
+          "title": "Understanding Precision@K and Recall@K Metrics",
+          "channel": "TechViz - The Data Science Guy",
+          "lang": "en",
+          "durationSec": 368,
+          "covers": [
+            "Precision@k",
+            "Recall@k"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "2XegvMul_mE",
+          "title": "Every Ranking Metric : MRR, MAP, NDCG",
+          "channel": "ritvikmath",
+          "lang": "en",
+          "durationSec": 1276,
+          "chapters": [
+            {
+              "t": 259,
+              "label": "MRR"
+            },
+            {
+              "t": 467,
+              "label": "MAP"
+            },
+            {
+              "t": 823,
+              "label": "NDCG"
+            },
+            {
+              "t": 1158,
+              "label": "Recap"
+            }
+          ],
+          "covers": [
+            "Mean Reciprocal Rank (MRR)",
+            "Normalized Discounted Cumulative Gain (nDCG)"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "7_LTU0LA374",
+          "title": "RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly",
+          "channel": "Logical Lenses",
+          "lang": "en",
+          "durationSec": 739,
+          "start": 310,
+          "chapters": [
+            {
+              "t": 310,
+              "label": "RAG needs new metrics"
+            },
+            {
+              "t": 367,
+              "label": "Context precision"
+            },
+            {
+              "t": 413,
+              "label": "Context recall"
+            },
+            {
+              "t": 454,
+              "label": "Answer relevance"
+            },
+            {
+              "t": 487,
+              "label": "Faithfulness"
+            },
+            {
+              "t": 520,
+              "label": "Groundedness"
+            },
+            {
+              "t": 617,
+              "label": "What RAGAS is"
+            }
+          ],
+          "covers": [
+            "RAG Evaluation:",
+            "Faithfulness",
+            "Answer Relevance",
+            "Context Relevance"
+          ],
+          "role": "primary"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Document Ingestion and Preprocessing",
+          "note": "Ingestion loads source documents (PDF, HTML, docs), extracts clean text, removes boilerplate such as headers and navigation, and attaches metadata (source, date, section). Good preprocessing matters because the retriever can only find what was extracted cleanly."
+        },
+        {
+          "item": "Context Construction and Prompt Augmentation",
+          "note": "After retrieval, the top-k chunks are inserted into the prompt together with the user's question and an instruction such as 'answer only from the context below; cite sources'. The context must fit the model's context window, so chunks are ordered and truncated. This augmented prompt is what makes the answer grounded.",
+          "uncertain": true
+        },
+        {
+          "item": "RAG Implementation Workflow",
+          "note": "Offline: load documents, chunk, embed each chunk, store vectors in an index. Online: embed the query, retrieve top-k chunks, optionally rerank, build the augmented prompt, generate the answer, and return it with citations. Then evaluate retrieval and generation separately.",
+          "uncertain": true
+        },
+        {
+          "item": "Advanced RAG Concepts",
+          "note": "Advanced RAG improves each stage: query rewriting or expansion (HyDE, multi-query), hybrid retrieval plus reranking, parent-child or hierarchical chunks, iterative or multi-hop retrieval, and agentic RAG that decides when to retrieve. GraphRAG retrieves over a knowledge graph."
+        },
+        {
+          "item": "RAG Limitations and Failure Analysis",
+          "note": "RAG fails if retrieval misses the relevant chunk (low recall), if bad chunking splits the answer, or if the model ignores or contradicts the context (unfaithful answers). Too many irrelevant chunks add noise ('lost in the middle'). Diagnose by checking retrieval metrics (P@k, R@k, MRR) separately from generation metrics (faithfulness, answer relevance)."
+        }
+      ]
+    },
+    {
+      "block": "12",
+      "videos": [
+        {
+          "youtubeId": "6eOcgYP5D4Q",
+          "title": "LLM evaluation methods and metrics",
+          "channel": "Evidently AI",
+          "lang": "en",
+          "durationSec": 309,
+          "chapters": [
+            {
+              "t": 38,
+              "label": "Ground truth vs open-ended"
+            },
+            {
+              "t": 95,
+              "label": "Generative quality metrics"
+            },
+            {
+              "t": 125,
+              "label": "Semantic similarity"
+            },
+            {
+              "t": 173,
+              "label": "LLM-as-a-judge"
+            }
+          ],
+          "covers": [
+            "Introduction to LLM Evaluation"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "NURcDHhYe98",
+          "title": "What is perplexity?",
+          "channel": "Hugging Face",
+          "lang": "en",
+          "durationSec": 133,
+          "covers": [
+            "Perplexity"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "M05L1DhFqcw",
+          "title": "What is the BLEU metric?",
+          "channel": "Hugging Face",
+          "lang": "en",
+          "durationSec": 281,
+          "covers": [
+            "BLEU Score"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "TMshhnrEXlg",
+          "title": "What is the ROUGE metric?",
+          "channel": "Hugging Face",
+          "lang": "en",
+          "durationSec": 249,
+          "covers": [
+            "ROUGE Score"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "7_LTU0LA374",
+          "title": "RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly",
+          "channel": "Logical Lenses",
+          "lang": "en",
+          "durationSec": 739,
+          "chapters": [
+            {
+              "t": 32,
+              "label": "BLEU with examples"
+            },
+            {
+              "t": 129,
+              "label": "ROUGE with examples"
+            },
+            {
+              "t": 310,
+              "label": "RAG needs new metrics"
+            },
+            {
+              "t": 560,
+              "label": "LLM-as-a-judge"
+            }
+          ],
+          "covers": [
+            "BLEU Score",
+            "ROUGE Score",
+            "Faithfulness",
+            "LLM-as-a-Judge",
+            "Evaluation of RAG-based LLM Applications"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "Nq4VKXhumSY",
+          "title": "BERTScore: Evaluating Text Generation with BERT (Paper Summary)",
+          "channel": "TechViz - The Data Science Guy",
+          "lang": "en",
+          "durationSec": 115,
+          "covers": [
+            "BERTScore"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "trfUBIDeI1Y",
+          "title": "LLM as a Judge: Scaling AI Evaluation Strategies",
+          "channel": "IBM Technology",
+          "lang": "en",
+          "durationSec": 368,
+          "covers": [
+            "LLM-as-a-Judge"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "uQFLY8rQVYA",
+          "title": "LLM Eval Methods | LLM-as-a-Judge | Reference Based Evals Vs Reference Free Evals | CampusX",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 3189,
+          "start": 838,
+          "chapters": [
+            {
+              "t": 355,
+              "label": "Recall@K worked example"
+            },
+            {
+              "t": 838,
+              "label": "Human-based evaluation"
+            },
+            {
+              "t": 1805,
+              "label": "LLM as a judge"
+            },
+            {
+              "t": 2913,
+              "label": "Reference-based vs reference-free"
+            }
+          ],
+          "covers": [
+            "Human Evaluation",
+            "LLM-as-a-Judge",
+            "Evaluation of RAG-based LLM Applications"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "cfqtFvWOfg0",
+          "title": "Why Large Language Models Hallucinate",
+          "channel": "IBM Technology",
+          "lang": "en",
+          "durationSec": 577,
+          "covers": [
+            "Hallucination in LLMs",
+            "Types and Causes of Hallucination",
+            "Hallucination Mitigation Techniques"
+          ],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "r0q1n8BJ0QI",
+          "title": "What Is LLM HAllucination And How to Reduce It?",
+          "channel": "Krish Naik",
+          "lang": "en",
+          "durationSec": 720,
+          "covers": [
+            "Hallucination in LLMs",
+            "Hallucination Mitigation Techniques"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Evaluation Dimensions:",
+          "note": "LLM outputs are judged on several separate dimensions rather than one score. Correctness: is it factually right? Relevance: does it answer the question asked? Completeness: does it cover all parts? Faithfulness: is it supported by the given context? Coherence: is it logical and well organised? Safety: does it avoid harmful, biased or toxic content?"
+        },
+        {
+          "item": "Factuality vs Faithfulness",
+          "note": "Factuality means the output agrees with real-world truth. Faithfulness means it agrees with the provided source or context. An answer can be faithful but not factual (the source was wrong), or factual but unfaithful (true, but not stated in the given documents). RAG evaluation mainly measures faithfulness."
+        },
+        {
+          "item": "Hallucination Detection and Measurement",
+          "note": "Hallucinations are detected by checking claims against a source: split the answer into atomic claims and verify each against the context or a knowledge base (NLI models, QA-based checks, LLM-as-judge). Self-consistency checks (SelfCheckGPT) sample several answers and flag claims that disagree. Faithfulness score = supported claims / total claims."
+        }
+      ]
+    }
+  ]
+}

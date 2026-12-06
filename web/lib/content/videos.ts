@@ -31,6 +31,8 @@ const gap = z.strictObject({
   item: z.string().min(1),
   note: z.string().min(1),
   walkConcept: z.string().min(1).optional(),
+  /** The curator could not confirm from chapters/description whether a video covers it. */
+  uncertain: z.boolean().optional(),
 });
 
 const blockEntry = z.strictObject({
@@ -89,6 +91,8 @@ export interface LessonGap {
   note: string;
   /** Set when walkConcept names a concept of the lesson's walk.json. */
   walkConcept?: { id: string; title: string };
+  /** A video may partly cover it; the curator could not confirm. */
+  uncertain?: boolean;
 }
 
 /** The lesson's `youtube` field: the block's picks (primary first) and its gaps. */
@@ -123,7 +127,7 @@ export function attachVideos(subject: string, entry: BlockVideos | undefined, wa
   const concepts = new Map((walk?.concepts ?? []).map((c) => [c.id, c.title]));
   const gaps = entry.gaps.map((g): LessonGap => {
     const title = g.walkConcept ? concepts.get(g.walkConcept) : undefined;
-    return { item: g.item, note: g.note, ...(g.walkConcept && title !== undefined ? { walkConcept: { id: g.walkConcept, title } } : {}) };
+    return { item: g.item, note: g.note, ...(g.uncertain ? { uncertain: true } : {}), ...(g.walkConcept && title !== undefined ? { walkConcept: { id: g.walkConcept, title } } : {}) };
   });
   return { subject, videos: sortVideos(entry.videos), gaps };
 }

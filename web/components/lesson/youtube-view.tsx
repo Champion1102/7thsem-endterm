@@ -154,7 +154,10 @@ export function YouTubeView({
               const walk = g.walkConcept ? lessonHref(base, { stage: "walk", q: retryQ, concept: g.walkConcept.id }) : null;
               return (
                 <li key={g.item} className="grid gap-1 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-x-6">
-                  <p className="font-semibold">{g.item}</p>
+                  <p className="font-semibold">
+                    {g.item}
+                    {g.uncertain && <span className="ml-2 align-middle text-xs font-normal text-muted-foreground" title="A video may touch on this; the curator could not confirm from its chapters.">may be partly covered</span>}
+                  </p>
                   <div className="min-w-0 space-y-1.5">
                     <p className="max-w-[72ch] text-muted-foreground"><RichText text={g.note} /></p>
                     {walk && g.walkConcept && (
