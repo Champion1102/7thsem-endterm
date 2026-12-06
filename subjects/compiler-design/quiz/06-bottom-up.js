@@ -72,7 +72,7 @@ window.QUIZ_BANK.push(
       2: 'I6 = {M → iM•eM, T → M•eO, S → M•} is reached on M from I4, not on i.',
       3: 'The resulting set equals I4 completely, so no new state is created; the printed automaton draws the arrow from I9 to I4.'
     },
-    source: 'Re-Mid Set B Q1 p. 2'
+    source: 'adapted from Re-Mid Set B Q1 automaton, p. 2'
   },
   {
     id: 'cd-06-06', block: '06', topic: 'Canonical LR(0) automaton — state construction', skill: 'explain',
@@ -110,7 +110,7 @@ window.QUIZ_BANK.push(
       2: 'The shift on e is lost, and r1 is placed under e although e ∉ FOLLOW(S).',
       3: '<code>acc</code> belongs only to I1 (S′ → S•). S → M• is an ordinary reduce, r1.'
     },
-    source: 'Re-Mid Set B Q1 pp. 1–3'
+    source: 'Re-Mid Set B Q1, row 6 of the table'
   },
   {
     id: 'cd-06-08', block: '06', topic: 'SLR(1) ACTION & SLR(1) GOTO table population', skill: 'produce',
@@ -119,7 +119,7 @@ window.QUIZ_BANK.push(
     accept: ['e,$'],
     set: true,
     why: 'SLR reduces on FOLLOW of the rule\'s left side: FOLLOW(M) = {e, $}. So r4 goes under e and $.',
-    source: 'Re-Mid Set B Q1 p. 2'
+    source: 'Re-Mid Set B Q1, row 5 of the table'
   },
   {
     id: 'cd-06-09', block: '06', topic: 'SLR(1) parse trace', skill: 'produce',
@@ -147,7 +147,7 @@ window.QUIZ_BANK.push(
       2: '1 is the lookahead of [F → •A, 1], which comes from S → •F 1. Do not mix up the E and F items.',
       3: '1/2 is the lookahead of A → •, which collects from both E → •A, 2 and F → •A, 1. E alone gets only 2.'
     },
-    source: 'Mid-Sem Set A Q1 p. 2'
+    source: 'adapted from Mid-Sem Set A Q1 automaton, p. 2'
   },
   {
     id: 'cd-06-11', block: '06', topic: 'CLR(1) table construction', skill: 'produce',
@@ -155,7 +155,7 @@ window.QUIZ_BANK.push(
     prompt: 'Mid-Sem A (CLR). State 9 = {E → A., 2 ; F → A., 1}. Productions: (6) E → A, (7) F → A. Type the entry for ACTION[9, 1].',
     accept: ['r7'],
     why: 'In CLR a complete item reduces only under its own lookahead. F → A. has lookahead 1, so r7 goes under 1 (and E → A., 2 gives r6 under 2).',
-    source: 'Mid-Sem Set A Q1 pp. 2–3'
+    source: 'Mid-Sem Set A Q1, one cell of the table'
   },
   {
     id: 'cd-06-12', block: '06', topic: 'CLR(1) table construction', skill: 'recognize',
@@ -174,7 +174,7 @@ window.QUIZ_BANK.push(
       2: '$ is not a lookahead of A → . in State 0 (only 1/2). CLR uses lookaheads, not FOLLOW-like guessing.',
       3: '9 is GOTO[0, A], a non-terminal arrow. It goes in the GOTO table, never as a shift under a terminal.'
     },
-    source: 'Mid-Sem Set A Q1 pp. 2–3'
+    source: 'Mid-Sem Set A Q1, row 0 of the table'
   },
   {
     id: 'cd-06-13', block: '06', topic: 'LALR(1): state merging by core', skill: 'recognize',
@@ -193,7 +193,7 @@ window.QUIZ_BANK.push(
       2: 'Neither state contains a shift item. Merging can never create a new shift-reduce conflict, because shifts do not depend on lookaheads.',
       3: 'After the union, both complete items have lookaheads {1, 2}. Two reduces in one cell is a conflict.'
     },
-    source: 'Mid-Sem Set A Q1; Lecture 13 pp. 35, 38–39'
+    source: 'adapted from Mid-Sem Set A Q1 (extension, not asked); Lecture 13 pp. 35, 38–39'
   },
   {
     id: 'cd-06-14', block: '06', topic: 'Shift-reduce conflict: cause, detection & resolution', skill: 'explain',
@@ -296,6 +296,6 @@ window.QUIZ_BANK.push(
     prompt: 'After <code>flex Expr.l</code> and <code>yacc -d Expr.y</code>, type the gcc command that builds an executable named <code>result</code>.',
     accept: ['gcc lex.yy.c y.tab.c -o result', 'gcc y.tab.c lex.yy.c -o result', 'gcc lex.yy.c y.tab.c -o result -lm', 'gcc y.tab.c lex.yy.c -o result -lm', 'gcc -o result lex.yy.c y.tab.c', 'gcc lex.yy.c y.tab.c -lm -o result', 'gcc lex.yy.c y.tab.c -o result -ll -ly', 'cc lex.yy.c y.tab.c -o result'],
     why: 'flex wrote lex.yy.c (yylex) and yacc -d wrote y.tab.c (yyparse) plus y.tab.h. gcc compiles and links both C files into one program; -o names it result. Add -lm on Linux if pow() is used.',
-    source: 'Mid-Sem Set A Q2 item 5; Lec22_Lex_and_Yacc p. 16'
+    source: 'Mid-Sem Set A Q2, Test Item 5; Lec22_Lex_and_Yacc p. 16'
   }
 );

@@ -63,11 +63,11 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-02-05', block: '02', topic: 'NFA Definition and Epsilon Transitions', skill: 'produce',
     type: 'input',
-    prompt: 'Contest 1 NFA: q1 –ε→ q2, q1 –ε→ q3, q2 –a→ q3, q3 –ε→ q2, q2 –ε→ q4, q3 –a→ q4.<br>Write ε-closure(q3) as a comma-separated set, e.g. <code>q1, q2</code>',
+    prompt: 'The Contest 1 Q2 machine (drawn as a diagram in the paper), as its list of arrows:<pre>start q1, accepting q4, alphabet {a}\nq1 –ε→ q2    q1 –ε→ q3\nq2 –a→ q3    q3 –ε→ q2\nq2 –ε→ q4    q3 –a→ q4</pre>Write ε-closure(q3) as a comma-separated set, e.g. <code>q1, q2</code>',
     accept: ['q2,q3,q4'],
     set: true,
     why: 'Start with q3 itself. q3 –ε→ q2, and q2 –ε→ q4. No more ε-arrows. So {q2, q3, q4}.',
-    source: 'Contest 1 Q2'
+    source: 'Contest 1 Q2, first step of the answer'
   },
   {
     id: 'cd-02-06', block: '02', topic: 'NFA Tracing and Acceptance', skill: 'produce',
@@ -127,16 +127,16 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-02-10', block: '02', topic: 'Subset Construction (NFA → DFA)', skill: 'produce',
     type: 'input',
-    prompt: 'Contest 1 NFA (start q1, accept q4): q1 –ε→ q2, q1 –ε→ q3, q2 –a→ q3, q3 –ε→ q2, q2 –ε→ q4, q3 –a→ q4.<br>What is the DFA start state? Write the NFA states, comma-separated.',
+    prompt: 'The Contest 1 Q2 machine (drawn as a diagram in the paper), as its list of arrows:<pre>start q1, accepting q4, alphabet {a}\nq1 –ε→ q2    q1 –ε→ q3\nq2 –a→ q3    q3 –ε→ q2\nq2 –ε→ q4    q3 –a→ q4</pre>What is the DFA start state? Write the NFA states, comma-separated.',
     accept: ['q1,q2,q3,q4'],
     set: true,
     why: 'DFA start = ε-closure({q1}). q1 –ε→ q2, q3; q2 –ε→ q4. So {q1, q2, q3, q4}. It contains q4, so the start is also accepting (ε ∈ L).',
-    source: 'Contest 1 Q2'
+    source: 'Contest 1 Q2, step of the answer'
   },
   {
     id: 'cd-02-11', block: '02', topic: 'Subset Construction (NFA → DFA)', skill: 'recognize',
     type: 'mcq',
-    prompt: 'Contest 1 Q2 asks for the language and regex of that NFA. Its DFA is 1234 –a→ 234, 234 –a→ 234, both accepting. Which answer is correct?',
+    prompt: 'Contest 1 Q2 machine:<pre>start q1, accepting q4, alphabet {a}\nq1 –ε→ q2    q1 –ε→ q3\nq2 –a→ q3    q3 –ε→ q2\nq2 –ε→ q4    q3 –a→ q4</pre>Subset construction gives the DFA <code>{q1,q2,q3,q4} –a→ {q2,q3,q4}</code> and <code>{q2,q3,q4} –a→ {q2,q3,q4}</code>, both accepting. The paper then asks for the language L and a regular expression. Which answer is correct?',
     options: [
       'L = one or more a\'s; regex a⁺',
       'L = all strings of a\'s including ε; regex a*',
@@ -150,7 +150,7 @@ window.QUIZ_BANK.push(
       2: '234 loops to itself on every a and is accepting, so odd lengths like a and aaa are accepted too.',
       3: 'aa is also accepted: 1234 –a→ 234 –a→ 234, which is accepting.'
     },
-    source: 'Contest 1 Q2'
+    source: 'Contest 1 Q2, last two parts'
   },
   {
     id: 'cd-02-12', block: '02', topic: 'Subset Construction (NFA → DFA)', skill: 'produce',

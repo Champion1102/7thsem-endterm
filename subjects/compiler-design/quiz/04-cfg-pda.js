@@ -3,11 +3,11 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-04-01', block: '04', topic: 'CFG definition — non-terminals, terminals, productions', skill: 'produce',
     type: 'input',
-    prompt: 'For Contest 1 Q1, <code>S → XY, X → XX | a, Y → YY | b</code>, list the non-terminals as a comma-separated set, e.g. <code>A, B</code>.',
+    prompt: 'The Contest 1 Q1 grammar:<pre>S → XY\nX → XX | a\nY → YY | b</pre>List the non-terminals as a comma-separated set, e.g. <code>A, B</code>.',
     accept: ['s,x,y'],
     set: true,
     why: 'Non-terminals are the symbols that appear on the left of a production and can still be replaced: S, X, Y. <code>a</code> and <code>b</code> are terminals.',
-    source: 'CD Contest 1 Subjective_2023 Q1'
+    source: 'adapted from Contest 1 Q1 (same grammar)'
   },
   {
     id: 'cd-04-02', block: '04', topic: 'Start symbol and language of a grammar', skill: 'recognize',
@@ -40,12 +40,12 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-04-05', block: '04', topic: 'Ambiguity — multiple parse trees', skill: 'produce',
     type: 'mcq',
-    prompt: 'Contest 1 Q1: <code>S → XY, X → XX | a, Y → YY | b</code>. Which string is a valid witness of ambiguity?',
+    prompt: 'Contest 1 Q1 asks you to prove this grammar is ambiguous:<pre>S → XY\nX → XX | a\nY → YY | b</pre>Which string is a valid witness of ambiguity (a string with two parse trees)?',
     options: ['<code>ab</code>', '<code>aab</code>', '<code>aaab</code>', '<code>aabb</code>'],
     answer: 2,
     why: 'Three a’s need <code>X → XX</code> twice, and the second split can go on the left X or the right X: (aa)a vs a(aa). Two trees.',
     wrong: { 0: '<code>ab</code> uses only X → a, Y → b: one tree.', 1: '<code>aab</code> uses X → XX once: one tree only.', 3: '<code>aabb</code> uses X → XX once and Y → YY once: each has a single way, so one tree.' },
-    source: 'CD Contest 1 Subjective_2023 Q1'
+    source: 'Contest 1 Q1, first step of the proof'
   },
   {
     id: 'cd-04-06', block: '04', topic: 'Ambiguity — multiple parse trees', skill: 'explain',
@@ -120,20 +120,20 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-04-13', block: '04', topic: 'CFG–PDA equivalence', skill: 'produce',
     type: 'input',
-    prompt: 'Contest 1 Q3, one-state PDA for <code>S → (S)S | ()</code>, stack top at left. The stack is <code>S)S</code>. Apply the move <code>ε, S / ()</code>. Type the new stack.',
+    prompt: 'Contest 1 Q3 asks for a PDA for <code>S → (S) S | ()</code>. In the one-state PDA built from the grammar (stack top written at the left), the stack is <code>S)S</code>. Apply the move <code>ε, S / ()</code>. Type the new stack.',
     accept: ['())s'],
     why: 'Replace only the top S by <code>()</code> with <code>(</code> on top; the rest <code>)S</code> stays below: <code>())S</code>.',
-    source: 'CD Contest 1 Subjective_2023 Q3'
+    source: 'adapted from Contest 1 Q3 (one move of the answer PDA)'
   },
   {
     id: 'cd-04-14', block: '04', topic: 'CFG–PDA equivalence', skill: 'explain',
     type: 'mcq',
-    prompt: 'For Contest 1 Q3 (<code>S → (S)S | ()</code>), why is a simple "push on <code>(</code>, pop on <code>)</code>, accept on empty stack" PDA wrong?',
+    prompt: 'Contest 1 Q3 asks for a PDA for <code>S → (S) S | ()</code>. Why is a simple "push on <code>(</code>, pop on <code>)</code>, accept on empty stack" PDA wrong?',
     options: ['It rejects <code>()</code>', 'It also accepts <code>()()</code> and <code>(())</code>, which this grammar cannot generate', 'A PDA cannot match brackets', 'It needs two states'],
     answer: 1,
     why: 'The grammar has no ε rule, so every long expansion needs a non-empty S after the <code>)</code>. Its language is (), (())(), … — a proper subset of balanced strings. Build the PDA from the grammar.',
     wrong: { 0: 'It accepts <code>()</code> correctly; the problem is accepting too much.', 2: 'Matching brackets is exactly what a stack can do.', 3: 'The number of states is not the issue; the accepted language is.' },
-    source: 'CD Contest 1 Subjective_2023 Q3'
+    source: 'adapted from Contest 1 Q3'
   },
   {
     id: 'cd-04-15', block: '04', topic: 'Grammar for assignment statements, arithmetic expressions, Boolean expressions, control-flow statements', skill: 'recognize',

@@ -26,7 +26,7 @@ window.QUIZ_BANK.push(
       2: 'Allocator metadata (block sizes, free lists) lives in the heap itself.',
       3: 'Globals live in the static data segment for the whole run, not in a per-call frame.'
     },
-    source: 'Contest 2 Set B Q8'
+    source: 'Contest 2 Set B Section A Q8'
   },
   {
     id: 'cd-09-03', block: '09', topic: 'Stack frame structure — return address, saved registers, locals', skill: 'produce',
@@ -99,7 +99,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-09-08', block: '09', topic: 'Calling convention — argument passing', skill: 'produce',
     type: 'input',
-    prompt: '<code>void revise(int *x, int y) { *x = *x + y; y = y * 2; *x = *x - y; }</code><br><code>int n = 9, m = 4; revise(&amp;n, m);</code><br>Give the final values as <code>n,m</code> (e.g. <code>1,2</code>).',
+    prompt: 'What are the final values of n and m after the <code>revise(&amp;n, m)</code> call finishes?<pre>void revise(int *x, int y)\n{ *x = *x + y; y = y * 2; *x = *x - y; }\n\nint main()\n{ int n = 9, m = 4; revise(&amp;n, m); return 0; }</pre>Give the final values as <code>n,m</code> (e.g. <code>1,2</code>).',
     accept: ['5,4'],
     why: 'x points to n, but y is a copy of m. n = 9 + 4 = 13. Then y = 8 (only the copy changes). n = 13 − 8 = 5. m stays 4.',
     source: 'Contest 2 Set A Section B Q3'
@@ -121,7 +121,7 @@ window.QUIZ_BANK.push(
       2: 'Returning &i as int* is type-correct. The bug appears only at run time.',
       3: 'i is an automatic (stack) local. If it were static, the pointer would stay valid.'
     },
-    source: 'Lecture 22 p. 13; Contest 2 Set A Q10'
+    source: 'Lecture 22 p. 13 (related: Contest 2 Set A Section A Q10)'
   },
   {
     id: 'cd-09-10', block: '09', topic: 'Calling convention — caller-saved vs. callee-saved registers', skill: 'explain',

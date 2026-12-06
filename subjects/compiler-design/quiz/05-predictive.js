@@ -211,7 +211,7 @@ window.QUIZ_BANK.push(
     topic: 'Table conflict detection',
     skill: 'explain',
     type: 'mcq',
-    prompt: 'Re-Mid Set B Q1 gives the left-factored grammar <code>S → M | O</code>, <code>M → i M e M | u</code>, <code>O → i T</code>, <code>T → M e O | S</code>. Why is it <b>not</b> LL(1)?',
+    prompt: 'Re-Mid Set B Q1 gives this left-factored grammar (the paper asks for an SLR table; this question asks about LL(1) instead):<pre>S → M | O\nM → i M e M | u\nO → i T\nT → M e O | S</pre>Why is it <b>not</b> LL(1)?',
     options: [
       'Because it is ambiguous',
       'Because FOLLOW(M) = {e, $} contains $',
@@ -225,7 +225,7 @@ window.QUIZ_BANK.push(
       1: 'Having $ in a FOLLOW set is normal. It causes a conflict only if an ε-rule and another rule share a column, and this grammar has no ε-rule.',
       3: 'No rule starts with its own left side, directly or through others. The problem is a shared first token, not left recursion.'
     },
-    source: 'Re-Mid Set B Q1'
+    source: 'adapted from Re-Mid Set B Q1 (same grammar, new question)'
   },
   {
     id: 'cd-05-12',
