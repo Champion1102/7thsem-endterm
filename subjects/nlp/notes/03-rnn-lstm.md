@@ -293,7 +293,7 @@ One unit; x_t = 1, h_(t−1) = 0.5, C_(t−1) = 1, biases 0. Pre-activations: fo
 | C̃_t | 2 − 1 = 1 | tanh(1) = 0.762 |
 | o_t | 1 + 0.5 = 1.5 | σ(1.5) = 0.818 |
 | C_t | | 0.881 × 1 + 0.5 × 0.762 = 1.262 |
-| h_t | | 0.818 × tanh(1.262) = 0.818 × 0.851 = **0.696** |
+| h_t | | 0.818 × tanh(1.262) = 0.818 × 0.8515 = **0.696** (rounding tanh to 0.852 first gives 0.697; both are fine) |
 
 (Verified by script: 0.6962.) Wrong options come from skipping tanh on C_t (1.031), ignoring the input gate (0.578), or ignoring the forget path (0.297).
 
