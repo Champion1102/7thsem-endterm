@@ -1342,7 +1342,7 @@
           },
           "reveals": [
             {
-              "text": "▷ is the **left-end marker**. If the head is on ▷ and is told to move left, it stays where it is.",
+              "text": "▷ is the **left-end marker**. If the head is on ▷ and is told to move left, it stays where it is. Her formal rules go further: on ▷ the only move is right.",
               "moves": [
                 {
                   "do": "appear",
@@ -2839,7 +2839,7 @@
               ]
             },
             {
-              "text": "K is the set of states. Σ is the set of tape symbols, and it always includes ⊔ and ▷. δ is the rule table.",
+              "text": "K is the set of states. Σ is the set of tape symbols, so it includes ⊔ and ▷. (In a DFA, Σ held only input symbols.) δ is the rule table.",
               "moves": [
                 {
                   "do": "appear",
@@ -2864,7 +2864,7 @@
               ]
             },
             {
-              "text": "Two extra conditions: ++on ▷ the only action allowed is →++, and no rule may write ▷. So the left edge can never move or vanish.",
+              "text": "Two extra conditions: ++on ▷ the only action allowed is →++, and no rule may write ▷. So ▷ always stays put.",
               "moves": [
                 {
                   "do": "appear",
@@ -3058,7 +3058,7 @@
               "text": "[[A definition question wants the quintuple with each part in words, the type of δ, and the two ▷ conditions.]]"
             },
             {
-              "text": "Read the type of δ aloud: it takes a state that is not halting and a symbol, and gives a new state plus either a symbol to write or an arrow to move."
+              "text": "Read the type of δ aloud. It takes a state that is not halting and a symbol. It gives a new state plus a symbol to write or an arrow to move. Here the first → means \"gives\"; the ← and → in braces are the two moves."
             }
           ],
           "legacyStep": 9,
@@ -3452,7 +3452,7 @@
           },
           "reveals": [
             {
-              "text": "Her second machine swaps every a and b. q0 swaps the scanned symbol, q1 steps right. The head starts on the first a, as on her slide. ==The line at the bottom writes the current moment.==",
+              "text": "Her second machine swaps a's and b's. q0 swaps the scanned symbol, q1 steps right. `a/b/⊔` is short for three rows, one per symbol. The head starts on the first a, as on her slide. ==The bottom line writes the moment.==",
               "moves": [
                 {
                   "do": "mark",
@@ -3537,7 +3537,7 @@
               ]
             },
             {
-              "text": "Steps 3 and 4 repeat the pair: write b, then step right onto the first b.",
+              "text": "Steps 3 and 4 repeat the pair onto the first b.",
               "moves": [
                 {
                   "do": "unmark",
@@ -4713,7 +4713,7 @@
               ]
             },
             {
-              "text": "On paper the instructor underlines the scanned symbol instead: she writes (q1, ▷bbabba) and underlines the a after bb. Here brackets do the underline's job.",
+              "text": "On paper the instructor underlines the scanned symbol instead: she writes (q1, ▷bbabba) and underlines the a after bb. Slide 7 also shows the first ⊔ at the end. Here brackets do the underline's job.",
               "moves": [
                 {
                   "do": "unmark",
@@ -4789,7 +4789,7 @@
           },
           "reveals": [
             {
-              "text": "When one step turns a configuration into the next, we say it **yields** the next, and write ⊢M between them. So the step-5 line yields the step-6 line, by one rule.",
+              "text": "When one step turns a configuration into the next, it **yields** the next: write ⊢M between them. So the step-4 line yields the step-5 line, by one rule.",
               "moves": [
                 {
                   "do": "appear",
@@ -4801,7 +4801,7 @@
               ]
             },
             {
-              "text": "⊢M* means \"yields in zero or more steps\". The whole chain, from the start configuration to a halting configuration, is a **computation**.",
+              "text": "⊢M* means \"yields in zero or more steps\". The whole chain, from start to halt, is a **computation**.",
               "moves": [
                 {
                   "do": "appear",
@@ -4812,7 +4812,7 @@
               ]
             },
             {
-              "text": "A start configuration has the start state, the input on the tape, and the head where the run begins. A halting configuration has a halting state, so no step follows it."
+              "text": "A start configuration has the start state and the input on the tape. The head sits where the question puts it: on ▷ or on the first input symbol. The ▷ row makes both work. A halting configuration has a halting state: no step follows."
             }
           ],
           "legacyStep": 11,
@@ -6540,7 +6540,7 @@
               ]
             },
             {
-              "text": "q4 runs left over a's and Y's to the X, then steps right into q0 for the next round.",
+              "text": "q4 runs left over a's and Y's to the X, then steps right into q0.",
               "moves": [
                 {
                   "do": "appear",
@@ -6606,7 +6606,7 @@
               ]
             },
             {
-              "text": "Jump ahead to round 3. q0 now scans a Y, so every a is crossed off. δ(q0, Y) = (q5, →) moves right into q5.",
+              "text": "Jump to round 3. q0 scans a Y: every a is crossed off. δ(q0, Y) = (q5, →) moves right into q5.",
               "moves": [
                 {
                   "do": "appear",
@@ -6745,7 +6745,7 @@
               ]
             },
             {
-              "text": "Any pair with no row, such as q5 on b, goes to n, the no state. ++The table is complete.++",
+              "text": "Any pair with no row, such as q5 on b, goes to n, the no state. ++This note stands for every missing row.++",
               "moves": [
                 {
                   "do": "appear",
@@ -7751,10 +7751,13 @@
             },
             {
               "text": "The idea line: \"mark the leftmost a as X and the first b as Y, return, repeat; when a round starts on Y, check that only Y's remain.\""
+            },
+            {
+              "text": "Her handwritten notes draw machines as chains such as R → dR instead of tables. The block 08 notes explain how to read that diagram form."
             }
           ],
           "legacyStep": 26,
-          "source": "Block 08 notes: How it is asked"
+          "source": "Block 08 notes: How it is asked; Lecture 20 handwritten notes (machine diagrams)"
         }
       ]
     },
@@ -10975,7 +10978,7 @@
           },
           "reveals": [
             {
-              "text": "A run that reaches a halting state halts. A run that never reaches one **loops**. So every run has exactly three possible outcomes: accept, reject or loop.",
+              "text": "A run that reaches a halting state halts. A run that never reaches one **loops**; her notes write M(w) = ↗. So every run has exactly three possible outcomes: accept, reject or loop.",
               "moves": [
                 {
                   "do": "appear",
@@ -11977,7 +11980,7 @@
           },
           "reveals": [
             {
-              "text": "A TM with several tapes is a **multi-tape TM**. A plain TM copies t of its steps in about t × t steps.",
+              "text": "A TM with several tapes is a **multi-tape TM**. A plain one-tape TM can imitate t of its steps in about t × t steps.",
               "moves": [
                 {
                   "do": "appear",
@@ -12141,7 +12144,7 @@
               ]
             },
             {
-              "text": "They change how fast or how neatly a machine works, never what it can compute. ++Same computability as a standard TM++ is the match the contest wanted.",
+              "text": "They change how fast or how neatly a machine works, never what it can compute. ++Same power, only faster or neater.++ A plain TM can always imitate them, just more slowly.",
               "moves": [
                 {
                   "do": "unmark",
@@ -12684,7 +12687,7 @@
               ]
             },
             {
-              "text": "Group 3: no TM says yes to exactly the members. ++Group 1 sits inside group 2++, since a machine that always answers also says yes to members.",
+              "text": "Group 3: no TM says yes to exactly the members. Concept 11 explains its example. ++Group 1 sits inside group 2++, since a machine that always answers also says yes to members.",
               "moves": [
                 {
                   "do": "appear",
@@ -13879,7 +13882,7 @@
           },
           "reveals": [
             {
-              "text": "Back in concept 7, whether a machine stops depended on its input. A compiler writer would love a checker that takes any program P and input x and says whether P ever stops on x.",
+              "text": "Back in concept 7, whether a machine stops depended on its input. A compiler writer would love a checker that takes any program P and input x and says whether P ever stops on x. ++A program is just text++, so it can be fed to another program, or even to itself.",
               "moves": [
                 {
                   "do": "arrow",
@@ -14213,7 +14216,7 @@
           },
           "reveals": [
             {
-              "text": "List every TM down the side: M1, M2, M3, and so on. Each is written as a code string, wᵢ for Mᵢ. Cell (i, j) says whether Mᵢ accepts wⱼ."
+              "text": "List every TM down the side: M1, M2, M3, … Each has a code string wᵢ: its rule table spelled out in 0s and 1s. Cell (i, j) is ✓ if Mᵢ accepts wⱼ, ✗ if it rejects or loops."
             },
             {
               "text": "Look along the diagonal: each machine run on its own code.",
@@ -15045,7 +15048,7 @@
           },
           "reveals": [
             {
-              "text": "Known hard: Lu, \"does M accept w?\". New: HALT. Given (M, w), the converter builds M′, which runs M and turns a reject into a deliberate endless run.",
+              "text": "Known hard: Lu, \"does M accept w?\". New: HALT, already proved, so this practises the method. Given (M, w), the converter builds M′, which runs M and turns a reject into a deliberate endless run.",
               "moves": [
                 {
                   "do": "appear",
@@ -15754,7 +15757,7 @@
           },
           "reveals": [
             {
-              "text": "**Rice's theorem**: every **nontrivial** property of the language a TM accepts is undecidable. Nontrivial means true for some machines and false for others.",
+              "text": "**Rice's theorem**: every **nontrivial** property of the language a TM accepts is undecidable. Nontrivial means true for the languages of some machines and false for others.",
               "moves": [
                 {
                   "do": "appear",
@@ -15858,7 +15861,7 @@
               ]
             },
             {
-              "text": "Optimizers likewise change code only when the change is proved safe. They are sound but incomplete.",
+              "text": "Optimizers likewise change code only when the change is proved safe. They are sound (never a wrong \"safe\") but incomplete (they miss some safe changes).",
               "moves": [
                 {
                   "do": "mark",
@@ -16247,7 +16250,7 @@
           },
           "reveals": [
             {
-              "text": "[[Contest 2 gave this block 5 to 6 of 25 marks, all definitions. A trace is the likely longer question: start with (s, ▷w).]]",
+              "text": "[[Contest 2 gave this block 5 to 6 of 25 marks, all definitions. A longer trace question is possible: start with (s, ▷w).]]",
               "moves": [
                 {
                   "do": "appear",
