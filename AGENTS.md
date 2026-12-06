@@ -130,6 +130,12 @@ handoff.
   source of truth so the migration is a shell rewrite, not a content
   rewrite. Exclude `sources/` (the instructor's files) from any public
   deployment.
+  - Update (2026-12-06, evening): every study task was finished, and the
+    user asked to start the v2 rebuild now with shadcn/ui, a more modern look,
+    ⌘K search and better learning psychology. The council writes to
+    `research/ux-v2/` (visual design, learning UX, architecture). The app goes
+    in `web/`; the static site stays the working version until v2 reaches
+    parity. The old roadmap and the "Old lesson" buttons are hidden from the hub.
 - Notes and quizzes for all ten blocks were drafted by a parallel council:
   one investigator per block group, one for past papers and teacher style,
   and one for learnharness. Each verified its procedures with throwaway

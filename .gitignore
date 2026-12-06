@@ -10,3 +10,9 @@ node_modules/
 
 # local browser-automation scratch
 /.playwright-mcp/
+
+# v2 web app (web/) build output and generated media
+web/node_modules
+web/.next
+web/out
+web/public/media
