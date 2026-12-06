@@ -624,14 +624,14 @@ With W_K = I the weights are mirror-symmetric (left and right neighbours equal).
 ### Example 9 — One decoder training step and one generation step (Sample Paper Section B Q8)
 
 **Training (teacher forcing), target "J' aime les chats":**
-1. Decoder input = [<BOS>, J', aime, les, chats] + PE.
+1. Decoder input = [&lt;BOS&gt;, J', aime, les, chats] + PE.
 2. Masked self-attention: row t attends only to positions ≤ t (−∞ above the diagonal).
 3. Add & Norm.
 4. Cross-attention: Q from these decoder vectors, K and V from the encoder output of "I love cats".
 5. Add & Norm → FFN (per token) → Add & Norm.
-6. Linear + softmax at every position; cross-entropy loss against [J', aime, les, chats, <EOS>], all positions in one pass.
+6. Linear + softmax at every position; cross-entropy loss against [J', aime, les, chats, &lt;EOS&gt;], all positions in one pass.
 
-**Generation:** start with <BOS>; run the decoder; take the softmax at the last position; pick a token (e.g. J'); append it; repeat until <EOS>. Each step needs a new pass (sequential); the KV cache avoids recomputing old keys and values.
+**Generation:** start with &lt;BOS&gt;; run the decoder; take the softmax at the last position; pick a token (e.g. J'); append it; repeat until &lt;EOS&gt;. Each step needs a new pass (sequential); the KV cache avoids recomputing old keys and values.
 
 ## How it is asked
 
@@ -752,7 +752,7 @@ n²d = 5,120,000; nd² = 26,214,400; self-attention ≈ 5.1 times cheaper. Equal
 - **Decoder block:** masked self-attn → A&N → cross-attn (Q decoder, K/V encoder) → A&N → FFN → A&N.
 - **Mask:** −∞ above diagonal before softmax → weight 0. Padding mask too.
 - **Linear + softmax:** d × |V| matrix → logits → probabilities.
-- **Autoregressive:** <BOS> → J' → aime → … → <EOS>.
+- **Autoregressive:** &lt;BOS&gt; → J' → aime → … → &lt;EOS&gt;.
 - **Teacher forcing:** true tokens shifted right; parallel training; inference sequential; exposure bias.
 - **O(n²):** 1,000 → 10⁶ scores, 100,000 → 10¹⁰; n²d vs nd²; 100/512 → 5× cheaper.
 - **Memory:** h·n²·bytes: 4,096, 16 heads, fp16 → 512 MiB. Local w = 256 → 16× smaller.
