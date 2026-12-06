@@ -10,9 +10,12 @@ import { useEffect } from "react";
 import { create } from "zustand";
 
 import {
-  LEGACY_PROGRESS_KEY, checkKey, emptyHub, emptyLegacy, filmTimeKey, hubKey, predictKey, walkStepKey,
-  type CheckAttempt, type HubAnswer, type HubState, type LegacyProgress, type PredictRecord,
+  LEGACY_PROGRESS_KEY, checkKey, emptyHub, emptyLegacy, filmTimeKey, hubKey, predictKey, reviewKey, walkStepKey,
+  type CheckAttempt, type Confidence, type HubAnswer, type HubState, type LegacyProgress, type PredictRecord,
+  type ReviewState,
 } from "./keys";
+import type { ProgressCatalog } from "./catalog";
+import { applyReview, cleanReview } from "./review";
 import { read, readRaw, remove, store, storeRaw } from "./storage";
 import { PROGRESS_TOPICS } from "../legacy-topics";
 
@@ -31,6 +34,10 @@ export interface ProgressState {
   hubs: Record<string, HubState>;
   legacy: LegacyProgress;
   lessons: Record<string, LessonProgress>;
+  /** subject -> review ladder (`study-hub:<subject>:review:v1`, v2 only) */
+  reviews: Record<string, ReviewState>;
+  /** subject -> catalog registered by a page (see ProgressCatalogProvider); not persisted */
+  catalogs: Record<string, ProgressCatalog>;
 
   hydrate: (subjectIds: string[]) => void;
   /** Reload one key after a `storage` event from another tab (or after import). */
@@ -40,6 +47,16 @@ export interface ProgressState {
   markRead: (subject: string, slug: string, read?: boolean) => void;
   recordAnswer: (subject: string, questionId: string, answer: Omit<HubAnswer, "at"> & { at?: number }) => void;
   setExamDate: (subject: string, date: string) => void;
+
+  // review ladder (study-hub:<subject>:review:v1)
+  /** Move one question on the ladder after it is finished (see review.ts). */
+  recordReview: (subject: string, questionId: string, firstTry: boolean, now?: number) => void;
+  /**
+   * Finish a practice question: writes the v1 answer record (same shape hub.js writes)
+   * and moves the question on the review ladder.
+   */
+  finishQuestion: (subject: string, questionId: string, result: { first: boolean; conf: Confidence | null; tries: number }) => void;
+  registerCatalog: (catalog: ProgressCatalog) => void;
 
   // legacy (compiler-design:progress:v1)
   recordScore: (topic: string, earned: number, checked: number, possible: number) => boolean;
@@ -56,6 +73,10 @@ export interface ProgressState {
 function readHub(subject: string): HubState {
   const saved = read<Partial<HubState>>(hubKey(subject));
   return { ...emptyHub(), ...(saved && typeof saved === "object" ? saved : {}) };
+}
+
+function readReview(subject: string): ReviewState {
+  return cleanReview(read(reviewKey(subject)));
 }
 
 function readLegacy(): LegacyProgress {
@@ -99,13 +120,16 @@ export const useProgress = create<ProgressState>()((set, get) => ({
   hubs: {},
   legacy: emptyLegacy(),
   lessons: {},
+  reviews: {},
+  catalogs: {},
 
   hydrate: (subjectIds) => {
     const hubs: Record<string, HubState> = {};
-    for (const id of subjectIds) hubs[id] = readHub(id);
+    const reviews: Record<string, ReviewState> = {};
+    for (const id of subjectIds) { hubs[id] = readHub(id); reviews[id] = readReview(id); }
     const lessons: Record<string, LessonProgress> = {};
     for (const [topic, size] of lessonSizes) lessons[topic] = readLesson(topic, size.steps, size.checks);
-    set({ hydrated: true, subjectIds, hubs, legacy: readLegacy(), lessons });
+    set({ hydrated: true, subjectIds, hubs, reviews, legacy: readLegacy(), lessons });
   },
 
   reloadKey: (key) => {
@@ -113,6 +137,8 @@ export const useProgress = create<ProgressState>()((set, get) => ({
     if (key === null) { get().hydrate(subjectIds); return; }
     const hub = /^study-hub:([^:]+):v1$/.exec(key);
     if (hub?.[1]) { set((s) => ({ hubs: { ...s.hubs, [hub[1]!]: readHub(hub[1]!) } })); return; }
+    const review = /^study-hub:([^:]+):review:v1$/.exec(key);
+    if (review?.[1]) { set((s) => ({ reviews: { ...s.reviews, [review[1]!]: readReview(review[1]!) } })); return; }
     if (key === LEGACY_PROGRESS_KEY) { set({ legacy: readLegacy() }); return; }
     const lesson = /^compiler-design:([^:]+):/.exec(key);
     const size = lesson?.[1] ? lessonSizes.get(lesson[1]) : undefined;
@@ -143,6 +169,25 @@ export const useProgress = create<ProgressState>()((set, get) => ({
     const next = { ...hub, examDate: date };
     store(hubKey(subject), next);
     set((s) => ({ hubs: { ...s.hubs, [subject]: next } }));
+  },
+
+  recordReview: (subject, questionId, firstTry, now = Date.now()) => {
+    const cur = get().reviews[subject] ?? readReview(subject);
+    const next = applyReview(cur, questionId, firstTry, now);
+    if (next === cur) return;
+    store(reviewKey(subject), next);
+    set((s) => ({ reviews: { ...s.reviews, [subject]: next } }));
+  },
+
+  finishQuestion: (subject, questionId, { first, conf, tries }) => {
+    const now = Date.now();
+    get().recordAnswer(subject, questionId, { first, conf, tries, at: now });
+    get().recordReview(subject, questionId, first, now);
+  },
+
+  registerCatalog: (catalog) => {
+    if (get().catalogs[catalog.id] === catalog) return;
+    set((s) => ({ catalogs: { ...s.catalogs, [catalog.id]: catalog } }));
   },
 
   recordScore: (topic, earned, checked, possible) => {

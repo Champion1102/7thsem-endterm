@@ -13,6 +13,8 @@ export const MARKS_SCENARIO_KEY = "compiler-design:marks-scenario:v1";
 export const GRAMMAR_LAB_KEY = "grammar-lab:v1";
 
 export const hubKey = (subject: string) => `study-hub:${subject}:v1`;
+/** v2 only: the spaced-review ladder for one subject (see review.ts). */
+export const reviewKey = (subject: string) => `study-hub:${subject}:review:v1`;
 export const walkStepKey = (topic: string) => `compiler-design:${topic}:walk-step`;
 export const predictKey = (topic: string, step: number) => `${walkStepKey(topic)}:predict:${step}`;
 export const checkKey = (topic: string, n: number) => `compiler-design:${topic}:check:${n}`;
@@ -25,6 +27,7 @@ export function isProgressKey(key: string): boolean {
     || key === MARKS_SCENARIO_KEY
     || key === GRAMMAR_LAB_KEY
     || /^study-hub:[^:]+:v1$/.test(key)
+    || /^study-hub:[^:]+:review:v1$/.test(key)
     || /^compiler-design:[^:]+:(walk-step(:predict:\d+)?|check:\d+|film-time)$/.test(key);
 }
 
@@ -96,3 +99,12 @@ export interface GrammarLabState {
   g: string;
   input: string;
 }
+
+/** One question on the review ladder. `rung` 0..2 (see REVIEW_LADDER in review.ts); `due` is ms since epoch. */
+export interface ReviewEntry {
+  rung: number;
+  due: number;
+}
+
+/** `study-hub:<subject>:review:v1` (v2 only): question id -> ladder position. */
+export type ReviewState = Record<string, ReviewEntry>;
