@@ -2,6 +2,8 @@
 // and the files they are evaluated from (subjects/**, lessons/*/lesson.js).
 // Owned by P1. Later packages import these; extend rather than rename.
 
+import type { Walk } from "../walk/types.ts";
+
 export type Priority = "top" | "high" | "core";
 
 export interface LessonLink {
@@ -140,6 +142,8 @@ export interface Lesson {
   paper?: { prompt: string; solution: string };
   /** Present only when lessons/<folder>/video/lesson.mp4 exists. URLs go through mediaUrl(). */
   video?: { src: string; poster: string };
+  /** Walkthrough v2 (lessons/<folder>/walk.json), validated at build time. The walkthrough uses it when present. */
+  walk?: Walk;
 }
 
 export interface PaperQuestion {

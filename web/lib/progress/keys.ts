@@ -19,6 +19,10 @@ export const walkStepKey = (topic: string) => `compiler-design:${topic}:walk-ste
 export const predictKey = (topic: string, step: number) => `${walkStepKey(topic)}:predict:${step}`;
 export const checkKey = (topic: string, n: number) => `compiler-design:${topic}:check:${n}`;
 export const filmTimeKey = (topic: string) => `compiler-design:${topic}:film-time`;
+/** Walkthrough v2 position `{ concept, scene, reveal }` (research/walkthrough-v2/spec.md §7). */
+export const walk2Key = (topic: string) => `compiler-design:${topic}:walk2`;
+/** Walkthrough v2 check result, in the predict record shape `{ first, tries, skipped }`. */
+export const walk2CheckKey = (topic: string, sceneId: string) => `${walk2Key(topic)}-check:${sceneId}`;
 
 /** Every key this app (and v1) owns: used by export/import. */
 export function isProgressKey(key: string): boolean {
@@ -28,7 +32,7 @@ export function isProgressKey(key: string): boolean {
     || key === GRAMMAR_LAB_KEY
     || /^study-hub:[^:]+:v1$/.test(key)
     || /^study-hub:[^:]+:review:v1$/.test(key)
-    || /^compiler-design:[^:]+:(walk-step(:predict:\d+)?|check:\d+|film-time)$/.test(key);
+    || /^compiler-design:[^:]+:(walk-step(:predict:\d+)?|check:\d+|film-time|walk2|walk2-check:.+)$/.test(key);
 }
 
 // ------------------------------------------------------------------ shapes

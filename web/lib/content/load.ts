@@ -12,6 +12,8 @@ import { execFileSync } from "node:child_process";
 
 import { LEGACY_TOPICS, isLegacyTopic, lessonFile, topicFromHref } from "../legacy-topics.ts";
 import { mediaUrl } from "../media.ts";
+import { parseWalk, type WalkLint } from "../walk/schema.ts";
+import type { Walk } from "../walk/types.ts";
 import type {
   Block, Lesson, LessonLink, Note, Paper, PaperQuestion, Question, Subject, TocEntry,
 } from "./types.ts";
@@ -275,6 +277,36 @@ function checkLesson(l: Lesson, where: string): void {
   });
 }
 
+// ---------------------------------------------------------------- walkthrough v2
+
+export interface LoadedWalk { walk: Walk; lint: WalkLint; file: string }
+
+/**
+ * lessons/<folder>/walk.json (plus an optional sibling walk-data.json), validated.
+ * Throws with every schema problem listed, which fails `npm run check` and the build.
+ * For development, WALK_FIXTURE=<topic> attaches web/lib/walk/fixture.walk.json to that
+ * lesson instead (never set it for a real build).
+ */
+export function loadWalk(topic: string, folder: string): LoadedWalk | undefined {
+  return memo(`walk:${topic}`, () => {
+    const fixture = process.env.WALK_FIXTURE === topic;
+    const file = fixture ? fromRoot("web", "lib", "walk", "fixture.walk.json") : fromRoot("lessons", folder, "walk.json");
+    if (!fs.existsSync(file)) return undefined;
+    const rel = path.relative(repoRoot(), file);
+    const readJson = (f: string): unknown => {
+      try {
+        return JSON.parse(fs.readFileSync(f, "utf8"));
+      } catch (error) {
+        throw new ContentError(`${path.relative(repoRoot(), f)}: not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+      }
+    };
+    const sideFile = fromRoot("lessons", folder, "walk-data.json");
+    const side = !fixture && fs.existsSync(sideFile) ? readJson(sideFile) : undefined;
+    const { walk, lint } = parseWalk(readJson(file), rel, side);
+    return { walk, lint, file: rel };
+  });
+}
+
 /** Every lesson in LEGACY_TOPICS whose file exists, keyed by topic id. */
 export function loadLessons(): Lesson[] {
   return memo("lessons", () => {
@@ -295,10 +327,12 @@ export function loadLessons(): Lesson[] {
       const video = fs.existsSync(fromRoot("lessons", folder, "video", "lesson.mp4"))
         ? { src: mediaUrl(`${folder}/lesson.mp4`), poster: mediaUrl(`${folder}/lesson.jpg`) }
         : undefined;
+      const walk = loadWalk(topic, folder)?.walk;
       lessons.push({
         ...lesson, topic, folder,
         sources: lesson.sources ?? [], chapters: lesson.chapters ?? [],
         ...(video ? { video } : {}),
+        ...(walk ? { walk } : {}),
       });
     }
     return lessons;

@@ -39,6 +39,14 @@ Expected `npm run check` counts for Compiler Design: 10 blocks, 137 topics, 166
 questions, 11 notes (10 chapters and past papers), 5 assessments with 37 questions,
 10 block lessons (one per block), and 19 lessons in total (803 steps, 278 checks).
 
+## Walkthrough v2
+
+A lesson switches to the v2 walkthrough when `lessons/<folder>/walk.json` exists (an optional
+`walk-data.json` beside it may hold named `machines`, `tables`, `trees` and `grammars`).
+`npm run check` and the build validate it and fail with every problem listed. To develop
+the renderer against the fixture, build with `WALK_FIXTURE=<topic>` (for example
+`WALK_FIXTURE=b02 npm run build`); never set it for a real build.
+
 ## Deploy (Vercel)
 
 - Use a **Git-connected** project. Set Root Directory to `web` and keep "Include
@@ -85,6 +93,9 @@ lib/progress/           client progress store (zustand) on the v1 localStorage k
   storage.ts            read/store port of course-topic.js (localStorage, sessionStorage fallback)
   store.ts              useProgress, useHydrated, ProgressHydrator
   transfer.ts           exportProgress, downloadProgress, importProgress
+lib/walk/               walkthrough v2 (research/walkthrough-v2/spec.md): types, zod schema, stage frames,
+                        lexer / regex / DFA engines for the widgets, fixture.walk.json (dev only)
+components/walk/        the v2 walk stage, used when lessons/<folder>/walk.json exists
 lib/legacy-topics.ts    topic -> lessons/<folder>, copied from assets/course-topic.js
 lib/media.ts            mediaUrl()
 scripts/                sync-media.mjs, check-content.ts, serve.mjs
@@ -100,6 +111,8 @@ scripts/                sync-media.mjs, check-content.ts, serve.mjs
 | `compiler-design:<topic>:walk-step:predict:<n>` | `{ first, tries, skipped }` |
 | `compiler-design:<topic>:check:<n>` | `{ answer, draft?, assisted?, sawHint? }` |
 | `compiler-design:<topic>:film-time` | seconds as a raw string |
+| `compiler-design:<topic>:walk2` | v2 walkthrough position `{ concept, scene, reveal }` (ids, 0-based reveal) |
+| `compiler-design:<topic>:walk2-check:<sceneId>` | `{ first, tries, skipped }` |
 | `compiler-design:marks-scenario:v1` | `{ total, prepared, other }` |
 | `grammar-lab:v1` | `{ g, input }` |
 | `study:theme` | `system` \| `light` \| `dark` (raw string; next-themes uses the same key) |

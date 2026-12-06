@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Expand, Keyboard, ListOrdered, Shrink } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -33,7 +33,7 @@ const TICK_LABEL: Record<PredictStatus, string> = {
 // ---------------------------------------------------------------- header
 
 export function StageHeader({
-  base, stage, stageHrefs, chapterTitle, step, total, onSteps, onHelp, fullscreen, onFullscreen, navigate,
+  base, stage, stageHrefs, chapterTitle, step, total, onSteps, onHelp, fullscreen, onFullscreen, navigate, extra,
 }: {
   base: string;
   stage: Stage;
@@ -46,6 +46,8 @@ export function StageHeader({
   fullscreen: boolean | null;
   onFullscreen: () => void;
   navigate: (href: string) => void;
+  /** Extra header actions (the v2 walkthrough's Glossary button). */
+  extra?: ReactNode;
 }) {
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2" data-base={base}>
@@ -72,6 +74,7 @@ export function StageHeader({
         </p>
       )}
       <div className="ml-auto flex items-center gap-1">
+        {extra}
         {stage === "walk" && (
           <Button variant="outline" size="lg" onClick={onSteps} data-testid="open-steps" aria-keyshortcuts="s">
             <ListOrdered aria-hidden="true" />Steps

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
-  findStaleNotes, lessonForBlock, loadLessons, loadNotes, loadPapers, loadQuestions, loadSubjects, repoRoot,
+  findStaleNotes, lessonForBlock, loadLessons, loadWalk, loadNotes, loadPapers, loadQuestions, loadSubjects, repoRoot,
 } from "../lib/content/load.ts";
 import { LEGACY_TOPICS, isLegacyTopic, lessonFile } from "../lib/legacy-topics.ts";
 import { slugify } from "../lib/slugify.ts";
@@ -57,6 +57,19 @@ function contentChecks(): void {
     for (const line of blockLessons) console.log(line);
     for (const q of questions) if (!subject.blocks.some((b) => b.id === q.block)) errors.push(`${q.id}: unknown block ${q.block}`);
     for (const stale of findStaleNotes(subject.id)) errors.push(`stale notes: ${stale.md} is newer than ${stale.js}`);
+  }
+
+  // Walkthrough v2: every walk.json was validated by loadLessons(); list them and their lint.
+  const walks = lessons.flatMap((l) => {
+    const loaded = loadWalk(l.topic, l.folder);
+    return loaded ? [{ lesson: l, ...loaded }] : [];
+  });
+  console.log(`\nWalkthrough v2 files ${walks.length}`);
+  for (const w of walks) {
+    const scenes = w.walk.concepts.reduce((n, c) => n + c.scenes.length, 0);
+    const checks = w.walk.concepts.reduce((n, c) => n + c.scenes.filter((s) => s.kind === "check").length, 0);
+    console.log(`    ${w.lesson.topic.padEnd(13)} ${String(w.walk.concepts.length).padStart(3)} concepts ${String(scenes).padStart(3)} scenes ${String(checks).padStart(3)} checks  ${w.file}`);
+    for (const warning of w.lint.warnings) warnings.push(`${w.file}: ${warning}`);
   }
 
   const steps = lessons.reduce((n, l) => n + l.steps.length, 0);

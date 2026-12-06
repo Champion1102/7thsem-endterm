@@ -2,15 +2,20 @@
 
 import "@/styles/board.css";
 
+import { BookOpenText } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
+import { Walk2Stage } from "@/components/walk/walk2-stage";
+import { Walk2Summary } from "@/components/walk/walk2-summary";
 import type { Lesson } from "@/lib/content/types";
 import { chapterIndexFor, hasFixedDarkBoard, stepOrNull } from "@/lib/lesson/logic";
 import { ignoreKey, lessonHref, parseStage, type Stage } from "@/lib/lesson/urls";
 import { useHydrated, useProgress } from "@/lib/progress";
 import { cn } from "@/lib/utils";
+import type { Walk } from "@/lib/walk/types";
 
 import { ShortcutsDialog, StageHeader, StepTicks, StepsSheet } from "./lesson-chrome";
 import { LessonSummary } from "./lesson-summary";
@@ -67,6 +72,8 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
   const progress = useProgress((s) => s.lessons[topic]);
   const setPredict = useProgress((s) => s.setPredict);
   const ready = hydrated && progress !== undefined;
+  /** Walkthrough v2: the lesson has a walk.json (spec §7); the old step walkthrough is not used. */
+  const walk2 = lesson.walk ? (lesson as Lesson & { walk: Walk }) : null;
   useAutoCollapseSidebar();
 
   const retryQ = checks ? stepOrNull(params.get("q"), checks) : null;
@@ -82,17 +89,17 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
 
   // Resume: put the resolved step into the URL (stored walk-step, or a #step= link).
   useEffect(() => {
-    if (!ready || stage !== "walk" || end || stepParam !== null) return;
+    if (!ready || stage !== "walk" || end || stepParam !== null || walk2) return;
     window.history.replaceState(null, "", lessonHref(base, { stage: "walk", step: walkStep, q: retryQ }));
-  }, [ready, stage, end, stepParam, walkStep, base, retryQ]);
+  }, [ready, stage, end, stepParam, walkStep, base, retryQ, walk2]);
 
   // v1 renderStep: store the step; the last step marks the lesson complete for the hub.
   useEffect(() => {
-    if (!ready || stage !== "walk" || end) return;
+    if (!ready || stage !== "walk" || end || walk2) return;
     const store = useProgress.getState();
     if (store.lessons[topic]?.walkStep !== walkStep) store.setWalkStep(topic, walkStep);
     if (walkStep === total && !store.legacy.completed[topic]) store.setCompleted(topic, true);
-  }, [ready, stage, end, walkStep, topic, total]);
+  }, [ready, stage, end, walkStep, topic, total, walk2]);
 
   // Stage switches change the page, so start at the top.
   const lastStage = useRef(stage);
@@ -110,6 +117,7 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
   // ---- panels, full screen and stage keys
   const [stepsOpen, setStepsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
   const canFullscreen = useSyncExternalStore(noop, () => document.fullscreenEnabled, () => false);
   const isFullscreen = useSyncExternalStore(subscribeFullscreen, () => Boolean(document.fullscreenElement), () => false);
   const toggleFullscreen = useCallback(async () => {
@@ -145,7 +153,8 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
   const fixedDark = useMemo(() => hasFixedDarkBoard(lesson.steps.map((s) => s.board)), [lesson.steps]);
   const predicts = progress?.predicts ?? {};
   const chapterIndex = stage === "walk" && !end ? chapterIndexFor(lesson.chapters, walkStep) : -1;
-  const showStep = ready && stage === "walk" && !end;
+  const showStep = ready && stage === "walk" && !end && !walk2;
+  const walk2Live = Boolean(ready && walk2 && stage === "walk" && !end);
 
   let body: React.ReactNode;
   if (!ready) {
@@ -158,6 +167,24 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
         chapterParam={stepOrNull(params.get("chapter"), lesson.chapters.length)}
         resumeStep={progress.walkStep}
         retryQ={retryQ}
+        navigate={navigate}
+      />
+    );
+  } else if (stage === "walk" && walk2 && end) {
+    body = <Walk2Summary lesson={walk2} base={base} links={links} navigate={navigate} />;
+  } else if (stage === "walk" && walk2) {
+    body = (
+      <Walk2Stage
+        lesson={walk2}
+        base={base}
+        retryQ={retryQ}
+        sceneParam={params.get("scene")}
+        revealParam={params.get("reveal") !== null && /^\d+$/.test(params.get("reveal")!) ? Number(params.get("reveal")) : null}
+        stepParam={stepParam}
+        stepsOpen={stepsOpen}
+        onStepsOpenChange={setStepsOpen}
+        glossaryOpen={glossaryOpen}
+        onGlossaryOpenChange={setGlossaryOpen}
         navigate={navigate}
       />
     );
@@ -193,13 +220,13 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
 
   return (
     <div
-      className="-m-3 flex min-h-[calc(100svh-5.5rem)] flex-col gap-4 md:-m-4"
+      className={cn("-m-3 flex flex-col gap-4 md:-m-4", walk2Live ? "h-[calc(100svh-5.5rem)] min-h-[560px] gap-3" : "min-h-[calc(100svh-5.5rem)]")}
       data-testid="lesson-player"
       data-stage={stage}
       data-ready={ready || undefined}
       data-topic={topic}
     >
-      <div className={cn("mx-auto flex w-full max-w-[80rem] flex-col gap-2", stage === "watch" && "max-w-[72rem] min-[1800px]:max-w-[100rem]")}>
+      <div className={cn("mx-auto flex w-full max-w-[80rem] flex-col gap-2", stage === "watch" && "max-w-[72rem] min-[1800px]:max-w-[100rem]", walk2Live && "max-w-[1880px]")}>
         <StageHeader
           base={base}
           stage={stage}
@@ -212,13 +239,18 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
           fullscreen={canFullscreen ? isFullscreen : null}
           onFullscreen={() => void toggleFullscreen()}
           navigate={navigate}
+          extra={walk2Live ? (
+            <Button variant="outline" size="lg" onClick={() => setGlossaryOpen(true)} data-testid="open-glossary" aria-keyshortcuts="g">
+              <BookOpenText aria-hidden="true" />Glossary
+            </Button>
+          ) : null}
         />
-        {ready && stage === "walk" && (
+        {ready && stage === "walk" && !walk2 && (
           <StepTicks lesson={lesson} base={base} step={end ? null : walkStep} retryQ={retryQ} predicts={predicts} navigate={navigate} />
         )}
       </div>
       {body}
-      {ready && (
+      {ready && !walk2 && (
         <StepsSheet
           open={stepsOpen}
           onOpenChange={setStepsOpen}
