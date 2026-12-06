@@ -111,7 +111,7 @@
     ];
     nav.innerHTML = items.map(([path, label, current]) =>
       `<a href="#/${subject.id}${path ? '/' + path : ''}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('')
-      + '<a href="grammar-lab.html">Grammar lab ↗</a><a href="study.html" title="The earlier roadmap page, kept for its marks estimates">Old roadmap ↗</a>';
+      + '<a href="grammar-lab.html">Grammar lab ↗</a>';
   }
 
   // ---------- theme (shared key with the lesson player) ----------
@@ -255,7 +255,7 @@
     const s = blockStats(subject, b, topics);
     const heat = s.topics.map((t) => `<i class="${t.status === 'none' ? '' : t.status}" title="${esc(t.topic)}${t.tried ? ` · ${t.right}/${t.tried}` : ''}"></i>`).join('');
     const lg = legacy(subject);
-    const lessons = b.lessons.map((l) => {
+    const lessons = b.lessons.filter((l) => !/^Old /.test(l.label || '')).map((l) => {
       const sc = l.legacy && lg.scores?.[l.legacy];
       const done = l.legacy && (lg.completed?.[l.legacy] || (sc && sc.checked === sc.possible));
       const tip = l.title + (sc ? ` · practice ${sc.earned}/${sc.possible}` : '');
