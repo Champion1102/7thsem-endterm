@@ -898,7 +898,7 @@
        {
         "id": "c1-a-call",
         "type": "box",
-        "text": "one block per call",
+        "text": "run-time stack",
         "x": 230,
         "y": 100,
         "w": 300
@@ -928,7 +928,7 @@
        {
         "id": "c1-a-pool",
         "type": "box",
-        "text": "blocks made on request",
+        "text": "heap",
         "x": 230,
         "y": 380,
         "w": 300
@@ -936,7 +936,7 @@
        {
         "id": "c1-a-glob",
         "type": "box",
-        "text": "globals",
+        "text": "static area",
         "x": 230,
         "y": 465,
         "w": 300
@@ -944,7 +944,7 @@
        {
         "id": "c1-a-code",
         "type": "box",
-        "text": "program's instructions",
+        "text": "code area",
         "x": 230,
         "y": 550,
         "w": 300
@@ -1103,7 +1103,7 @@
        {
         "id": "c1-a-call",
         "type": "box",
-        "text": "one block per call",
+        "text": "run-time stack",
         "x": 230,
         "y": 100,
         "w": 300
@@ -1133,7 +1133,7 @@
        {
         "id": "c1-a-pool",
         "type": "box",
-        "text": "blocks made on request",
+        "text": "heap",
         "x": 230,
         "y": 380,
         "w": 300
@@ -1141,7 +1141,7 @@
        {
         "id": "c1-a-glob",
         "type": "box",
-        "text": "globals",
+        "text": "static area",
         "x": 230,
         "y": 465,
         "w": 300
@@ -1149,7 +1149,7 @@
        {
         "id": "c1-a-code",
         "type": "box",
-        "text": "program's instructions",
+        "text": "code area",
         "x": 230,
         "y": 550,
         "w": 300
@@ -1189,7 +1189,7 @@
        {
         "id": "c1-a-call",
         "type": "box",
-        "text": "one block per call",
+        "text": "run-time stack",
         "x": 230,
         "y": 100,
         "w": 300
@@ -1219,7 +1219,7 @@
        {
         "id": "c1-a-pool",
         "type": "box",
-        "text": "blocks made on request",
+        "text": "heap",
         "x": 230,
         "y": 380,
         "w": 300
@@ -1227,7 +1227,7 @@
        {
         "id": "c1-a-glob",
         "type": "box",
-        "text": "globals",
+        "text": "static area",
         "x": 230,
         "y": 465,
         "w": 300
@@ -1235,7 +1235,7 @@
        {
         "id": "c1-a-code",
         "type": "box",
-        "text": "program's instructions",
+        "text": "code area",
         "x": 230,
         "y": 550,
         "w": 300
@@ -3840,7 +3840,7 @@
        {
         "id": "c4-b2",
         "type": "box",
-        "text": "return address",
+        "text": "control link → alpha",
         "x": 330,
         "y": 282,
         "w": 300,
@@ -3849,7 +3849,7 @@
        {
         "id": "c4-b3",
         "type": "box",
-        "text": "control link → alpha",
+        "text": "return address",
         "x": 330,
         "y": 348,
         "w": 300,
@@ -3978,7 +3978,7 @@
        ]
       },
       {
-       "text": "Step 2: alpha writes the return address and the old stack top. That old top is the control link back to alpha's frame.",
+       "text": "Step 2: alpha writes the old stack top, which is the control link to alpha's frame, then the return address. Same order as the seven fields; beta needs no access link.",
        "moves": [
         {
          "do": "appear",
@@ -4013,7 +4013,7 @@
        ]
       },
       {
-       "text": "Steps 5 and 6: ==now beta, the callee, takes over==. It saves the registers it will reuse, sets up its locals and starts running.",
+       "text": "Steps 5 and 6: ==now beta, the callee, takes over==. It saves the registers it will reuse and sets up its locals.",
        "moves": [
         {
          "do": "set",
@@ -4076,7 +4076,7 @@
        {
         "id": "c4-b2",
         "type": "box",
-        "text": "return address",
+        "text": "control link → alpha",
         "x": 330,
         "y": 282,
         "w": 300
@@ -4084,7 +4084,7 @@
        {
         "id": "c4-b3",
         "type": "box",
-        "text": "control link → alpha",
+        "text": "return address",
         "x": 330,
         "y": 348,
         "w": 300
@@ -4225,7 +4225,7 @@
         {
          "do": "mark",
          "ids": [
-          "c4-b2"
+          "c4-b3"
          ]
         },
         {
@@ -7044,7 +7044,7 @@
      },
      "reveals": [
       {
-       "text": "Here the global a is set to 1 and passed to `unsafe`. With this method, the call first copies a's value into x, just like call-by-value.",
+       "text": "Here the global a is set to 1 and passed to `unsafe`. (The slide writes `var x`; here, read it as this new method.) The call first copies a's value into x, just like call-by-value.",
        "moves": [
         {
          "do": "set",
@@ -7556,6 +7556,110 @@
      ],
      "legacyStep": 25,
      "source": "Lecture 22 (Run-Time Environments Part 2) pp. 19–20"
+    },
+    {
+     "id": "c07-watch",
+     "kind": "watchout",
+     "title": "Watch out: one program, four different answers",
+     "stage": {
+      "kind": "elements",
+      "items": [
+       {
+        "id": "c7f-0",
+        "type": "text",
+        "text": "global a = 1",
+        "x": 500,
+        "y": 70,
+        "w": 300
+       },
+       {
+        "id": "c7f-1",
+        "type": "text",
+        "text": "void f(x) { x = x + 1;  a = a * 10; }",
+        "x": 500,
+        "y": 115,
+        "w": 520
+       },
+       {
+        "id": "c7f-2",
+        "type": "text",
+        "text": "main: f(a); print a",
+        "x": 500,
+        "y": 160,
+        "w": 300
+       },
+       {
+        "id": "c7f-v",
+        "type": "box",
+        "text": "value: prints 10",
+        "x": 290,
+        "y": 280,
+        "w": 340,
+        "hidden": true
+       },
+       {
+        "id": "c7f-r",
+        "type": "box",
+        "text": "reference: prints 20",
+        "x": 710,
+        "y": 280,
+        "w": 340,
+        "hidden": true
+       },
+       {
+        "id": "c7f-c",
+        "type": "box",
+        "text": "copy-restore: prints 2",
+        "x": 290,
+        "y": 390,
+        "w": 340,
+        "hidden": true
+       },
+       {
+        "id": "c7f-n",
+        "type": "box",
+        "text": "name: prints 20",
+        "x": 710,
+        "y": 390,
+        "w": 340,
+        "hidden": true
+       }
+      ]
+     },
+     "reveals": [
+      {
+       "text": "The slip is to trace it once and !!reuse that answer for every method!!. By value, x is a copy: x becomes 2, then a becomes 10. By reference, x is a itself: a becomes 2, then 2 × 10 = 20.",
+       "moves": [
+        {
+         "do": "appear",
+         "ids": [
+          "c7f-v",
+          "c7f-r"
+         ]
+        }
+       ]
+      },
+      {
+       "text": "Copy-restore runs like value, so a becomes 10, but at return x's 2 is copied back: it prints 2. By name, `x` is replaced by the text `a`, so it runs like reference: 20. Name differs from reference ++only when the argument has a changing part++, like `A[j]`.",
+       "moves": [
+        {
+         "do": "appear",
+         "ids": [
+          "c7f-c",
+          "c7f-n"
+         ]
+        },
+        {
+         "do": "mark",
+         "ids": [
+          "c7f-c"
+         ]
+        }
+       ]
+      }
+     ],
+     "legacyStep": 26,
+     "source": "New example (fresh code for all four methods); rules from Lecture 22 pp. 16–20"
     },
     {
      "id": "c07-check",
@@ -8190,7 +8294,7 @@
      },
      "reveals": [
       {
-       "text": "A heap after some use: blocks in use, with free holes between them. The heap keeps a list of the holes.",
+       "text": "A heap: blocks in use, with free holes between them. Pointers p and q point at two used blocks. The heap keeps a list of the holes.",
        "moves": [
         {
          "do": "appear",
@@ -8252,7 +8356,7 @@
        ]
       },
       {
-       "text": "The block of 60 has lost its last pointer, so the program can never use it again. Java and Python find such blocks and free them automatically.",
+       "text": "No pointer reaches the block of 60 any more, so the program can never use it again. Java and Python free such blocks automatically.",
        "moves": [
         {
          "do": "tone",
@@ -8933,7 +9037,7 @@
      },
      "reveals": [
       {
-       "text": "`ADD R1, R2, R3` means R1 = R2 + R3. The first part says what to do; the others say where the result goes, then the two inputs.",
+       "text": "`ADD R1, R2, R3` means R1 = R2 + R3. Its parts: what to do, where the result goes, then the two inputs.",
        "moves": [
         {
          "do": "appear",
@@ -8951,7 +9055,7 @@
        ]
       },
       {
-       "text": "Inside, it is 32 bits cut into fields of 6, 5, 5, 5, 5 and 6 bits. Your teacher calls this layout R.",
+       "text": "Inside, it is 32 bits cut into fields of 6, 5, 5, 5, 5 and 6 bits. Your teacher calls this layout R. Inside, the result field comes third.",
        "moves": [
         {
          "do": "appear",
@@ -8991,7 +9095,7 @@
        ]
       },
       {
-       "text": "A 5-bit field can name 2⁵ = 32 registers at most. ++A 16-bit constant only reaches −32768 to 32767.++",
+       "text": "A 5-bit field names at most 2⁵ = 32 registers. ++A 16-bit constant only reaches −32768 to 32767.++",
        "moves": [
         {
          "do": "mark",
@@ -14688,7 +14792,7 @@
      },
      "reveals": [
       {
-       "text": "Each variable gets a numbered slot: x is 0, a is 1, b is 2. For `s = a + b`, `LOAD 1` and `LOAD 2` push what those slots hold: a's 1, b's 2.",
+       "text": "Each variable gets a numbered slot: x is 0, a is 1, b is 2. Lines 1–4 filled them (`PUSH 10 STORE 0`, …). For `s = a + b`, `LOAD 1` and `LOAD 2` push a's 1 and b's 2.",
        "moves": [
         {
          "do": "mark",
@@ -14710,7 +14814,7 @@
        ]
       },
       {
-       "text": "`ADD` leaves 3. `STORE 4` moves the 3 off the stack into slot 4, which is s.",
+       "text": "`ADD` leaves 3. `STORE 4` moves the 3 into slot 4, which is s.",
        "moves": [
         {
          "do": "unmark",
@@ -14741,7 +14845,7 @@
        ]
       },
       {
-       "text": "`t = s * c` works the same way, leaving 9 in slot 5.",
+       "text": "`t = s * c` works the same way: 9 in slot 5.",
        "moves": [
         {
          "do": "set",
@@ -15002,7 +15106,7 @@
      },
      "reveals": [
       {
-       "text": "Now the while loop, with numbered addresses. The test pushes i and n; `LT` leaves 1 if i < n, else 0.",
+       "text": "The while loop, with numbered addresses. We now write names, like `LOAD i`, not slot numbers. The test pushes i and n; `LT` leaves 1 if i < n, else 0.",
        "moves": [
         {
          "do": "appear",
@@ -15039,7 +15143,7 @@
        ]
       },
       {
-       "text": "The body fills 4–11. `JMP 0` jumps back to the test: address 0 is already known.",
+       "text": "The body fills 4–11. `JMP 0` jumps back to the test, a known address.",
        "moves": [
         {
          "do": "unmark",

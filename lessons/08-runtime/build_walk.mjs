@@ -63,14 +63,15 @@ const c1Program = (o = {}) => [
   text("c1-p4", "  int *p = malloc(8);", 850, 348, { w: 260 }),
   text("c1-p5", "}", 850, 404, { w: 220 }),
 ].map((e) => ({ ...e, ...o }));
-const c1Areas = (shown) => [
-  box("c1-a-call", "one block per call", 230, MAP.call, { w: 300, ...(shown.call ? {} : H) }),
+// After the Name-it scene the boxes carry the exam names (named = true).
+const c1Areas = (shown, named = false) => [
+  box("c1-a-call", named ? "run-time stack" : "one block per call", 230, MAP.call, { w: 300, ...(shown.call ? {} : H) }),
   label("c1-down", "grows down ↓", 230, 165, shown.grow ? {} : H),
   text("c1-free", "free space", 230, MAP.free, { tone: "muted", ...(shown.grow ? {} : H) }),
   label("c1-up", "grows up ↑", 230, 305, shown.grow ? {} : H),
-  box("c1-a-pool", "blocks made on request", 230, MAP.pool, { w: 300, ...(shown.pool ? {} : H) }),
-  box("c1-a-glob", "globals", 230, MAP.glob, { w: 300, ...(shown.glob ? {} : H) }),
-  box("c1-a-code", "program's instructions", 230, MAP.code, { w: 300, ...(shown.code ? {} : H) }),
+  box("c1-a-pool", named ? "heap" : "blocks made on request", 230, MAP.pool, { w: 300, ...(shown.pool ? {} : H) }),
+  box("c1-a-glob", named ? "static area" : "globals", 230, MAP.glob, { w: 300, ...(shown.glob ? {} : H) }),
+  box("c1-a-code", named ? "code area" : "program's instructions", 230, MAP.code, { w: 300, ...(shown.code ? {} : H) }),
 ];
 const c1Chips = (placed) => [
   placed.code ? chip("c1-main", "main()", 500, MAP.code) : null,
@@ -134,7 +135,7 @@ C("c01", "Four areas of memory",
       ], { legacyStep: 2, source: "Notes 09 Memory layout table; Lecture 22 p. 6 (three strategies)" }),
 
     S("c01-watch", "watchout", "Watch out: which way each area grows",
-      st(c1Areas(allShown), c1Chips(allShown),
+      st(c1Areas(allShown, true), c1Chips(allShown),
         label("c1x-hi", "high addresses", 820, 100),
         label("c1x-lo", "low addresses", 820, 550),
         text("c1x-t1", "stack: toward low addresses", 760, 240, { tone: "trap", hidden: true }),
@@ -145,7 +146,7 @@ C("c01", "Four areas of memory",
       ], { legacyStep: 2, source: "Notes 09 Traps (stack and heap growth)" }),
 
     S("c01-check", "check", "Check: where does the global sit?",
-      st(c1Program(), c1Areas({ code: 1, grow: 1, glob: 1, pool: 1, call: 1 })),
+      st(c1Program(), c1Areas(allShown, true)),
       [R("Look at the program on the right and the four areas.")],
       {
         legacyStep: 3,
@@ -163,7 +164,7 @@ C("c01", "Four areas of memory",
       }),
 
     S("c01-exam", "exam", "Exam line: draw the four areas",
-      st(c1Areas(allShown), c1Chips(allShown),
+      st(c1Areas(allShown, true), c1Chips(allShown),
         text("c1e-t", "Set B Q8: which area owns what?", 760, 300, { w: 380, tone: "exam" })),
       [
         R("[[Draw code, then static, then the heap growing up, free space, and the stack growing down.]] Label one example in each: an instruction, a global, a `malloc` block, a local.", [mark("c1-a-code", "c1-a-glob", "c1-a-pool", "c1-a-call")]),
@@ -393,7 +394,8 @@ C("c03", "Recursion: frames pile up and come off",
 // C4 · Making a call
 // =====================================================================
 const CS_Y = [150, 216, 282, 348, 414, 480];
-const CS_PLAIN = ["result: ?", "parameter: 7", "return address", "control link → alpha", "saved registers", "locals"];
+// Same top-to-bottom order as the seven fields of c02 (no access link: beta has no outer code here).
+const CS_PLAIN = ["result: ?", "parameter: 7", "control link → alpha", "return address", "saved registers", "locals"];
 const csParts = (shown) => CS_PLAIN.map((t, i) => box(`c4-b${i}`, t, 330, CS_Y[i], { w: 300, ...(shown.includes(i) ? {} : H) }));
 const CS_STEPS = ["1 put the argument in", "2 store return address + link", "3 move the stack top", "4 jump to beta", "5 save registers", "6 set up locals"];
 const csSteps = (shown) => CS_STEPS.map((t, i) => text(`c4-s${i}`, t, 800, 150 + i * 50, { w: 360, ...(shown.includes(i) ? {} : H) }));
@@ -418,9 +420,9 @@ C("c04", "Making a call: the calling and return sequences",
         text("c4-who", "alpha does:", 800, 90, { w: 200, tone: "look" }), csSteps([])),
       [
         R("Step 1: alpha, the caller, writes the argument 7 into beta's new frame, below an empty result slot.", [appear("c4-b0", "c4-b1", "c4-s0")]),
-        R("Step 2: alpha writes the return address and the old stack top. That old top is the control link back to alpha's frame.", [appear("c4-b2", "c4-b3", "c4-s1")]),
+        R("Step 2: alpha writes the old stack top, which is the control link to alpha's frame, then the return address. Same order as the seven fields; beta needs no access link.", [appear("c4-b2", "c4-b3", "c4-s1")]),
         R("Steps 3 and 4: alpha moves SP, the stack pointer, past beta's frame and jumps to beta's code.", [appear("c4-s2"), fly("c4-top", "c4-t-b"), appear("c4-s3")]),
-        R("Steps 5 and 6: ==now beta, the callee, takes over==. It saves the registers it will reuse, sets up its locals and starts running.", [set("c4-who", "beta does:"), tone("c4-who", "reason"), appear("c4-b4", "c4-b5", "c4-s4", "c4-s5")]),
+        R("Steps 5 and 6: ==now beta, the callee, takes over==. It saves the registers it will reuse and sets up its locals.", [set("c4-who", "beta does:"), tone("c4-who", "reason"), appear("c4-b4", "c4-b5", "c4-s4", "c4-s5")]),
       ], { legacyStep: 17, source: `${L22} p. 10 (sample calling sequence)` }),
 
     S("c04-build2", "build", "beta finishes, and control goes back to alpha",
@@ -433,7 +435,7 @@ C("c04", "Making a call: the calling and return sequences",
       [
         R("beta finishes with the value 49. Return step 1: beta writes 49 into the result slot, ==right next to alpha's frame==, where alpha can find it.", [appear("c4-r0"), set("c4-b0", "result: 49"), mark("c4-b0")]),
         R("Step 2: using the saved status, beta puts SP back where alpha had it and restores the registers it saved.", [unmark("c4-b0"), appear("c4-r1"), fly("c4-top", "c4-t-a")]),
-        R("Step 3: beta jumps to the return address, so alpha continues right after the call. beta's frame is gone, and alpha picks up the 49.", [appear("c4-r2"), mark("c4-b2"), hide("c4-b1", "c4-b2", "c4-b3", "c4-b4", "c4-b5")]),
+        R("Step 3: beta jumps to the return address, so alpha continues right after the call. beta's frame is gone, and alpha picks up the 49.", [appear("c4-r2"), mark("c4-b3"), hide("c4-b1", "c4-b2", "c4-b3", "c4-b4", "c4-b5")]),
       ], { legacyStep: 18, source: `${L22} p. 11 (sample return sequence); 49 is a new example value` }),
 
     S("c04-build3", "build", "Who saves a shared register?",
@@ -729,7 +731,7 @@ C("c07", "Copy-restore and call-by-name",
         label("c7-gl", "global", 120, 300), box("c7-a", "a = ?", 300, 300, { w: 150 }),
         label("c7-fl", "unsafe's frame", 120, 460), text("c7-out", "writeln prints 2", 700, 460, { w: 260, tone: "reason", hidden: true })),
       [
-        R("Here the global a is set to 1 and passed to `unsafe`. With this method, the call first copies a's value into x, just like call-by-value.", [set("c7-a", "a = 1"), trace("c7-u3"), copy("c7-a", [300, 460], "c7-x"), set("c7-x", "x = 1")]),
+        R("Here the global a is set to 1 and passed to `unsafe`. (The slide writes `var x`; here, read it as this new method.) The call first copies a's value into x, just like call-by-value.", [set("c7-a", "a = 1"), trace("c7-u3"), copy("c7-a", [300, 460], "c7-x"), set("c7-x", "x = 1")]),
         R("`x := 2` changes only the copy.", [trace("c7-u2"), set("c7-x", "x = 2")]),
         R("`a := 0` changes the global a directly, since unsafe can see it.", [set("c7-a", "a = 0"), mark("c7-a")]),
         R("At return, ==x's final value is copied back into a==, overwriting the 0. So `writeln(a)` prints 2.", [unmark("c7-a"), copy("c7-x", [300, 300], "c7-back"), set("c7-a", "a = 2"), hide("c7-back", "c7-x"), appear("c7-out")]),
@@ -756,6 +758,17 @@ C("c07", "Copy-restore and call-by-name",
         R("Copying in and copying back out at return is **copy-restore**, also called copy-in copy-out or value-result. It is a mix of value and reference: the caller's variable changes, but only at the end.", [set("c7w-3", "copy-restore")]),
         R("Pasting the argument's text in place of the formal is **call-by-name**, used by the language Algol. ++The text is worked out again at every use++, so `A[j]` meant a new element each time j changed.", [set("c7w-4", "call-by-name")], "Copy-restore: end mein wapas copy. Call-by-name: text hi chipka do."),
       ], { legacyStep: 25, source: `${L22} pp. 19–20` }),
+
+    S("c07-watch", "watchout", "Watch out: one program, four different answers",
+      st(text("c7f-0", "global a = 1", 500, 70, { w: 300 }),
+        text("c7f-1", "void f(x) { x = x + 1;  a = a * 10; }", 500, 115, { w: 520 }),
+        text("c7f-2", "main: f(a); print a", 500, 160, { w: 300 }),
+        box("c7f-v", "value: prints 10", 290, 280, { w: 340, hidden: true }), box("c7f-r", "reference: prints 20", 710, 280, { w: 340, hidden: true }),
+        box("c7f-c", "copy-restore: prints 2", 290, 390, { w: 340, hidden: true }), box("c7f-n", "name: prints 20", 710, 390, { w: 340, hidden: true })),
+      [
+        R("The slip is to trace it once and !!reuse that answer for every method!!. By value, x is a copy: x becomes 2, then a becomes 10. By reference, x is a itself: a becomes 2, then 2 × 10 = 20.", [appear("c7f-v", "c7f-r")]),
+        R("Copy-restore runs like value, so a becomes 10, but at return x's 2 is copied back: it prints 2. By name, `x` is replaced by the text `a`, so it runs like reference: 20. Name differs from reference ++only when the argument has a changing part++, like `A[j]`.", [appear("c7f-c", "c7f-n"), mark("c7f-c")]),
+      ], { legacyStep: 26, source: "New example (fresh code for all four methods); rules from Lecture 22 pp. 16–20" }),
 
     S("c07-check", "check", "Check: the same unsafe, by reference",
       st(UNSAFE.map((l, i) => text(`c7-u${i}`, l, 500, 150 + i * 50, { w: 480 }))),
@@ -835,10 +848,10 @@ C("c08", "The heap and dangling references",
         text("c8-fail", "malloc(200) fails: 210 free, no hole ≥ 200", 500, 450, { w: 520, tone: "trap", hidden: true }),
         text("c8-gc", "nothing points here: reclaimed", HX(2) + 60, 520, { w: 380, tone: "muted", hidden: true })),
       [
-        R("A heap after some use: blocks in use, with free holes between them. The heap keeps a list of the holes.", [appear("c8-fl"), mark("c8-h1", "c8-h3", "c8-h5")]),
+        R("A heap: blocks in use, with free holes between them. Pointers p and q point at two used blocks. The heap keeps a list of the holes.", [appear("c8-fl"), mark("c8-h1", "c8-h3", "c8-h5")]),
         R("`malloc(90)` takes the first hole that fits, the 100, and leaves 10 free.", [unmark("c8-h1", "c8-h3", "c8-h5"), set("c8-h1", "used 90"), appear("c8-left")]),
         R("Now `malloc(200)`. The holes are 10, 120 and 80: 210 bytes free in total, but !!no single hole is 200 long!!, so it fails.", [trace("c8-h1", "c8-h3", "c8-h5"), appear("c8-fail")]),
-        R("The block of 60 has lost its last pointer, so the program can never use it again. Java and Python find such blocks and free them automatically.", [tone("c8-h2", "muted"), set("c8-h2", "free 60"), appear("c8-gc")]),
+        R("No pointer reaches the block of 60 any more, so the program can never use it again. Java and Python free such blocks automatically.", [tone("c8-h2", "muted"), set("c8-h2", "free 60"), appear("c8-gc")]),
       ], { legacyStep: 5, source: "Notes 09 Heap organisation (standard explanation; hole sizes are a new example)" }),
 
     S("c08-name1", "name", "Name it: heap allocation, dangling reference",
@@ -930,10 +943,10 @@ C("c09", "Machine instructions: format and addressing modes",
         bitRow("c9r", [6, 5, 5, 5, 5, 6], ["what", "in 1", "in 2", "out", "shift", "kind"], 300, false),
         bitRow("c9i", [6, 5, 5, 16], ["what", "reg", "reg", "constant"], 430, false)),
       [
-        R("`ADD R1, R2, R3` means R1 = R2 + R3. The first part says what to do; the others say where the result goes, then the two inputs.", [appear("c9-f0", "c9-f1", "c9-f2", "c9-f3", "c9-l0", "c9-l1", "c9-l2", "c9-l3")]),
-        R("Inside, it is 32 bits cut into fields of 6, 5, 5, 5, 5 and 6 bits. Your teacher calls this layout R.", [appear("c9r-b0", "c9r-n0", "c9r-b1", "c9r-n1", "c9r-b2", "c9r-n2", "c9r-b3", "c9r-n3", "c9r-b4", "c9r-n4", "c9r-b5", "c9r-n5")]),
+        R("`ADD R1, R2, R3` means R1 = R2 + R3. Its parts: what to do, where the result goes, then the two inputs.", [appear("c9-f0", "c9-f1", "c9-f2", "c9-f3", "c9-l0", "c9-l1", "c9-l2", "c9-l3")]),
+        R("Inside, it is 32 bits cut into fields of 6, 5, 5, 5, 5 and 6 bits. Your teacher calls this layout R. Inside, the result field comes third.", [appear("c9r-b0", "c9r-n0", "c9r-b1", "c9r-n1", "c9r-b2", "c9r-n2", "c9r-b3", "c9r-n3", "c9r-b4", "c9r-n4", "c9r-b5", "c9r-n5")]),
         R("`ADDI R1, R1, 5` carries the number 5, so layout I has a 16-bit field for it. Layout J holds a jump target.", [appear("c9i-b0", "c9i-n0", "c9i-b1", "c9i-n1", "c9i-b2", "c9i-n2", "c9i-b3", "c9i-n3")]),
-        R("A 5-bit field can name 2⁵ = 32 registers at most. ++A 16-bit constant only reaches −32768 to 32767.++", [mark("c9r-b1", "c9i-b3")]),
+        R("A 5-bit field names at most 2⁵ = 32 registers. ++A 16-bit constant only reaches −32768 to 32767.++", [mark("c9r-b1", "c9i-b3")]),
       ], { legacyStep: 31, source: `${L26} §1 (formats R, I, J)` }),
 
     S("c09-build2", "build", "Where does each input sit?",
@@ -1392,9 +1405,9 @@ C("c13", "Bytecode for a stack machine",
         label("c13-sk", "stack", 160, 330), stackEl("c13-st", "", 520, 330, { w: 420 }),
         text("c13-ret", "RET returns 19", 500, 460, { w: 260, tone: "reason", hidden: true })),
       [
-        R("Each variable gets a numbered slot: x is 0, a is 1, b is 2. For `s = a + b`, `LOAD 1` and `LOAD 2` push what those slots hold: a's 1, b's 2.", [mark("c13-v1", "c13-v2"), push("c13-st", "1"), push("c13-st", "2")]),
-        R("`ADD` leaves 3. `STORE 4` moves the 3 off the stack into slot 4, which is s.", [unmark("c13-v1", "c13-v2"), pop("c13-st", 2), push("c13-st", "3"), pop("c13-st"), set("c13-v4", "s = 3")]),
-        R("`t = s * c` works the same way, leaving 9 in slot 5.", [set("c13-ln", "t = s * c   →   LOAD 4  LOAD 3  MUL  STORE 5"), push("c13-st", "3"), push("c13-st", "3"), pop("c13-st", 2), push("c13-st", "9"), pop("c13-st"), set("c13-v5", "t = 9")]),
+        R("Each variable gets a numbered slot: x is 0, a is 1, b is 2. Lines 1–4 filled them (`PUSH 10 STORE 0`, …). For `s = a + b`, `LOAD 1` and `LOAD 2` push a's 1 and b's 2.", [mark("c13-v1", "c13-v2"), push("c13-st", "1"), push("c13-st", "2")]),
+        R("`ADD` leaves 3. `STORE 4` moves the 3 into slot 4, which is s.", [unmark("c13-v1", "c13-v2"), pop("c13-st", 2), push("c13-st", "3"), pop("c13-st"), set("c13-v4", "s = 3")]),
+        R("`t = s * c` works the same way: 9 in slot 5.", [set("c13-ln", "t = s * c   →   LOAD 4  LOAD 3  MUL  STORE 5"), push("c13-st", "3"), push("c13-st", "3"), pop("c13-st", 2), push("c13-st", "9"), pop("c13-st"), set("c13-v5", "t = 9")]),
         R("`r = t + x` puts 19 in slot 6, and `return r` becomes `LOAD 6 RET`, handing back 19. ++Partial results wait on the stack, nameless.++", [set("c13-ln", "r = t + x   →   LOAD 5  LOAD 0  ADD  STORE 6"), push("c13-st", "9"), push("c13-st", "10"), pop("c13-st", 2), push("c13-st", "19"), pop("c13-st"), set("c13-v6", "r = 19"), appear("c13-ret")]),
       ], { legacyStep: 51, source: `${L26} §11 mapping rules; notes 09 Example 9 (slots are new example work)` }),
 
@@ -1405,9 +1418,9 @@ C("c13", "Bytecode for a stack machine",
         text("c13-n2", "JZ jumps if the top is 0", 680, 250, { w: 340, hidden: true }),
         text("c13-n3", "L2 is at 13: fill the hole", 680, 330, { w: 340, tone: "reason", hidden: true })),
       [
-        R("Now the while loop, with numbered addresses. The test pushes i and n; `LT` leaves 1 if i < n, else 0.", [appear("c13-b0", "c13-b1", "c13-b2", "c13-n1")]),
+        R("The while loop, with numbered addresses. We now write names, like `LOAD i`, not slot numbers. The test pushes i and n; `LT` leaves 1 if i < n, else 0.", [appear("c13-b0", "c13-b1", "c13-b2", "c13-n1")]),
         R("`JZ` jumps when the top is 0, leaving the loop. But L2 is not written yet, so ==its address is unknown==. Leave a hole and note \"fix address 3\".", [appear("c13-b3", "c13-n2"), set("c13-pl", "jumps to fix later: 3"), mark("c13-b3")]),
-        R("The body fills 4–11. `JMP 0` jumps back to the test: address 0 is already known.", [unmark("c13-b3"), appear("c13-b4", "c13-b5", "c13-b6", "c13-b7", "c13-b8", "c13-b9", "c13-b10", "c13-b11", "c13-b12")]),
+        R("The body fills 4–11. `JMP 0` jumps back to the test, a known address.", [unmark("c13-b3"), appear("c13-b4", "c13-b5", "c13-b6", "c13-b7", "c13-b8", "c13-b9", "c13-b10", "c13-b11", "c13-b12")]),
         R("L2 arrives at address 13. Go back and fill the hole: `JZ 13`. ++Nothing else moves.++", [appear("c13-b13", "c13-n3"), set("c13-b3", "3  JZ 13"), set("c13-pl", "jumps to fix later: none"), mark("c13-b3")]),
       ], { legacyStep: 52, source: `${L26} §11 (labels to addresses); notes 09 Example 9 loop (new example)` }),
 
