@@ -196,9 +196,9 @@ export function SearchCommand({ subjects }: { subjects: NavSubject[] }) {
       });
     }
     list.push(
-      { id: "action:weak", kind: "action", icon: TriangleAlert, title: "Practise weak topics", href: href.practice(s, "weak"), keywords: ["weak", "practice", "mistakes", "practise"] },
+      { id: "action:weak", kind: "action", icon: TriangleAlert, title: "Practice weak topics", href: href.practice(s, "weak"), keywords: ["weak", "practice", "mistakes", "practice"] },
       { id: "action:review", kind: "action", icon: Repeat, title: "Review due questions", href: href.practice(s, "review"), keywords: ["review", "spaced", "due", "practice"] },
-      { id: "action:mixed", kind: "action", icon: ListChecks, title: "Mixed practice", href: href.practice(s, "mixed"), keywords: ["practice", "quiz", "mixed", "practise"] },
+      { id: "action:mixed", kind: "action", icon: ListChecks, title: "Mixed practice", href: href.practice(s, "mixed"), keywords: ["practice", "quiz", "mixed", "practice"] },
       { id: "action:today", kind: "action", icon: House, title: "Today", href: href.subject(s), keywords: ["dashboard", "home", "today"] },
       { id: "action:order", kind: "action", icon: GraduationCap, title: "Best order", href: href.order(s), keywords: ["learn", "order", "plan", "roadmap"] },
       { id: "action:papers", kind: "action", icon: ScrollText, title: "Past papers", href: href.papers(s), keywords: ["papers", "exam", "mid", "contest"] },
@@ -461,8 +461,8 @@ export function SearchCommand({ subjects }: { subjects: NavSubject[] }) {
                       <Button size="sm" variant="outline" onClick={() => setQuery(suggestion.title)}>
                         Search “{suggestion.title}”
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => activate({ id: "practise-closest", kind: "action", icon: ListChecks, title: suggestion.title, href: href.practice(suggestion.subject, `block-${suggestion.block}`) })}>
-                        Practise block {suggestion.block}
+                      <Button size="sm" variant="outline" onClick={() => activate({ id: "practice-closest", kind: "action", icon: ListChecks, title: suggestion.title, href: href.practice(suggestion.subject, `block-${suggestion.block}`) })}>
+                        Practice block {suggestion.block}
                       </Button>
                     </div>
                   )}

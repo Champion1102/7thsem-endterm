@@ -337,7 +337,7 @@ function PracticeReport({ lesson, base, attempts, links, navigate }: Props) {
       {lesson.paper && <PaperPractice paper={lesson.paper} />}
 
       <div className="flex flex-wrap gap-2 border-t pt-4">
-        {links.blockPractice && <Button asChild variant="outline" className="h-11 px-4"><Link href={links.blockPractice}>Practise this block&apos;s questions</Link></Button>}
+        {links.blockPractice && <Button asChild variant="outline" className="h-11 px-4"><Link href={links.blockPractice}>Practice this block&apos;s questions</Link></Button>}
         {links.notes && <Button asChild variant="ghost" className="h-11 px-4"><Link href={links.notes}>Read the notes</Link></Button>}
       </div>
     </section>

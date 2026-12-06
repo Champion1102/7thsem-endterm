@@ -107,7 +107,7 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
                   </Button>
                 )}
                 <Button asChild variant="ghost" size="sm" className="text-muted-foreground"><Link href={href.notes(s, b.slug)}>Notes</Link></Button>
-                <Button asChild variant="ghost" size="sm" className="text-muted-foreground"><Link href={href.practice(s, `block-${b.id}`)}>Practise</Link></Button>
+                <Button asChild variant="ghost" size="sm" className="text-muted-foreground"><Link href={href.practice(s, `block-${b.id}`)}>Practice</Link></Button>
               </div>
             </li>
           );

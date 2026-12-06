@@ -64,11 +64,11 @@ function wrapTables(html: string): string {
   return html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, "</table></div>");
 }
 
-/** After each `###` whose id matches a quiz topic of this block, add "Practise this topic". */
+/** After each `###` whose id matches a quiz topic of this block, add "Practice this topic". */
 function addTopicPractice(html: string, subjectId: string, blockId: string, topicSlugs: Set<string>): string {
   return html.replace(/(<h3 id="([^"]+)">[\s\S]*?<\/h3>)/g, (whole, _h: string, id: string) =>
     topicSlugs.has(id)
-      ? `${whole}\n<p class="topic-practice"><a href="${href.practice(subjectId, `topic-${blockId}-${id}`)}">Practise this topic <span aria-hidden="true">→</span></a></p>`
+      ? `${whole}\n<p class="topic-practice"><a href="${href.practice(subjectId, `topic-${blockId}-${id}`)}">Practice this topic <span aria-hidden="true">→</span></a></p>`
       : whole);
 }
 

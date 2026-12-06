@@ -207,12 +207,12 @@ export function nextStep<B extends AnalyticsBlock>(
     }
     const qs = subjectQuestions(subject, bank).filter((q) => q.block === b.id);
     if (qs.length && !qs.some((q) => st.answers[q.id])) {
-      return { title: `Practise: ${b.title}`, why: "You have studied it. Check it sticks before moving on.", href: links.practice(subject.id, `block-${b.id}`), cta: "Start practice" };
+      return { title: `Practice: ${b.title}`, why: "You have studied it. Check it sticks before moving on.", href: links.practice(subject.id, `block-${b.id}`), cta: "Start practice" };
     }
   }
   const weak = topics.filter((t) => t.status === "weak");
   if (weak.length) {
-    return { title: "Work through your weak topics", why: `${weak.length} topic${weak.length > 1 ? "s are" : " is"} below 70%.`, href: links.practice(subject.id, "weak"), cta: "Practise weak topics" };
+    return { title: "Work through your weak topics", why: `${weak.length} topic${weak.length > 1 ? "s are" : " is"} below 70%.`, href: links.practice(subject.id, "weak"), cta: "Practice weak topics" };
   }
   return { title: "Do a timed past paper", why: "Everything is read and practised. Write a full answer on paper, the way the exam marks it.", href: links.papers(subject.id), cta: "Open past papers" };
 }

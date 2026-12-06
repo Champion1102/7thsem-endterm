@@ -269,3 +269,10 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
     just explained (at most one check per concept). Practice is the separate
     question stage. `research/walkthrough-v2/spec.md` is the binding decision
     spec: concept units, the scene order, `walk.json`, motion and text rules.
+- **Walkthrough v2 approved (2026-12-07).** The learner tried block 01
+  (`lessons/b01-foundations/walk.json`) and liked the explanations and
+  animations. They asked for the same for every block, with brainstorming
+  before writing, the simplest explanations, the best animation quality,
+  and councils where useful, without compromising quality. Avoid ambiguous
+  verbs: "read" was confusing where "run" was meant. The UI says "Practice",
+  not "Practise".

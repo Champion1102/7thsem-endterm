@@ -54,7 +54,7 @@ function useAutoCollapseSidebar() {
 // ---------------------------------------------------------------- player
 
 /**
- * The lesson player: Watch, Walk through and Practise for one lesson.lesson.js, ported
+ * The lesson player: Watch, Walk through and Practice for one lesson.lesson.js, ported
  * from lessons/course-topic.html + assets/course-topic.js. The URL is the state
  * (?stage=&step=&q=&chapter=&report=&end=); moves use history.pushState, which Next's
  * useSearchParams follows, so Back and Forward work without page loads. Progress uses

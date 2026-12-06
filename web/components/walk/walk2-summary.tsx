@@ -57,7 +57,7 @@ export function Walk2Summary({
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild className="h-11 px-5">
-          <a href={practiceHref} onClick={go(practiceHref)} data-testid="summary-practise">Practise this block<ArrowRight aria-hidden="true" /></a>
+          <a href={practiceHref} onClick={go(practiceHref)} data-testid="summary-practice">Practice this block<ArrowRight aria-hidden="true" /></a>
         </Button>
         {links.notes && <Button asChild variant="outline" className="h-11 px-4"><Link href={links.notes}>Read the notes</Link></Button>}
         {links.blockPractice && <Button asChild variant="ghost" className="h-11 px-4"><Link href={links.blockPractice}>Block question bank</Link></Button>}

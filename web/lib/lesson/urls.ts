@@ -1,5 +1,5 @@
 // Lesson player URLs: /[subject]/learn/[block]/?stage=watch|walk|practice&step=N&q=N
-// Extra parameters: chapter=N (Watch: seek to film chapter N), report=1 (Practise:
+// Extra parameters: chapter=N (Watch: seek to film chapter N), report=1 (Practice:
 // results), end=1 (Walk through: the end-of-lesson summary). `q` on a walkthrough URL
 // is the practice question the learner came from (v1's retry), so links keep it.
 
@@ -17,7 +17,7 @@ export interface LessonQuery {
 /** v1 used stage=walkthrough; both spellings open the walkthrough. */
 export function parseStage(value: string | null): Stage {
   if (value === "walk" || value === "walkthrough") return "walk";
-  if (value === "practice" || value === "practise") return "practice";
+  if (value === "practice" || value === "practice") return "practice";
   return "watch";
 }
 

@@ -152,7 +152,7 @@ export function candidates(subject: HubSubject, hub: HubState, legacy: LegacyPro
       why: "You were sure and still got it wrong. That gap costs marks quietly, so it comes first.",
       minutes: 10,
       primary: { href: href.notes(s, t.block.slug, t.slug), label: "Re-read that topic" },
-      secondary: { href: href.practice(s, "weak"), label: "Practise weak topics" },
+      secondary: { href: href.practice(s, "weak"), label: "Practice weak topics" },
     });
   }
 
@@ -173,7 +173,7 @@ export function candidates(subject: HubSubject, hub: HubState, legacy: LegacyPro
     const qs = subject.questions.filter((q) => q.block === b.id);
     if (qs.length && !qs.some((q) => hub.answers[q.id])) {
       out.push({
-        id: `practise:${b.id}`, title: `Practise: ${b.title}`,
+        id: `practice:${b.id}`, title: `Practice: ${b.title}`,
         why: "You have studied it. Check it sticks before moving on.",
         minutes: round5(qs.length),
         primary: { href: href.practice(s, `block-${b.id}`), label: "Start practice" },
@@ -187,7 +187,7 @@ export function candidates(subject: HubSubject, hub: HubState, legacy: LegacyPro
       id: "weak", title: "Work through your weak topics",
       why: `${weak.length} topic${weak.length > 1 ? "s are" : " is"} below 70%.`,
       minutes: round5(Math.min(15, weak.length * 2)),
-      primary: { href: href.practice(s, "weak"), label: "Practise weak topics" },
+      primary: { href: href.practice(s, "weak"), label: "Practice weak topics" },
     });
   }
 

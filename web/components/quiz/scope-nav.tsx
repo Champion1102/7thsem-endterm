@@ -46,7 +46,7 @@ export function ScopeNav({ catalog, scope }: { catalog: ProgressCatalog; scope: 
       })}
       <div className="ml-auto">
         <Select value={blockScope ?? ""} onValueChange={(id) => router.push(href.practice(catalog.id, `block-${id}`))}>
-          <SelectTrigger aria-label="Practise one block" className="w-56" size="sm">
+          <SelectTrigger aria-label="Practice one block" className="w-56" size="sm">
             <SelectValue placeholder="One block…" />
           </SelectTrigger>
           <SelectContent align="end">

@@ -92,7 +92,7 @@ export function WeakTopics({ subject, weak }: { subject: HubSubject; weak: Topic
         <h2 id="weak-title" className="text-sm font-semibold">Weak topics</h2>
         {weak.length > 0 && (
           <Button asChild variant="outline" size="sm">
-            <Link href={href.practice(subject.id, "weak")}>Practise weak topics</Link>
+            <Link href={href.practice(subject.id, "weak")}>Practice weak topics</Link>
           </Button>
         )}
       </div>
@@ -180,7 +180,7 @@ export function BlockRow({ subject, block, stats }: { subject: HubSubject; block
           <span className="px-2.5 text-xs text-muted-foreground">Notes coming</span>
         )}
         {stats.total > 0 && (
-          <Button asChild variant="ghost" size="sm"><Link href={href.practice(s, `block-${block.id}`)}>Practise</Link></Button>
+          <Button asChild variant="ghost" size="sm"><Link href={href.practice(s, `block-${block.id}`)}>Practice</Link></Button>
         )}
         {block.lesson && (
           <Button asChild variant="ghost" size="sm">

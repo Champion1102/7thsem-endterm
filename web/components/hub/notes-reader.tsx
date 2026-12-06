@@ -163,7 +163,7 @@ export function NotesReader({
               >
                 {isRead ? <><Check aria-hidden className="text-reason" />Read</> : "Mark chapter read"}
               </Button>
-              <p><Link href={href.practice(subject, `block-${block.id}`)} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Practise this block →</Link></p>
+              <p><Link href={href.practice(subject, `block-${block.id}`)} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Practice this block →</Link></p>
               {block.hasLesson && (
                 <p><Link href={href.learn(subject, block.slug)} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Open the lesson →</Link></p>
               )}

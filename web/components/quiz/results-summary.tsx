@@ -92,7 +92,7 @@ export function ResultsSummary({ subject, scope, results, blocks, partial, onAga
                     <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                       <Link className="underline underline-offset-4" href={href.notes(subject, b.slug, slugify(r.q.topic))}>Notes: {r.q.topic}</Link>
                       {b.hasLesson && <Link className="underline underline-offset-4" href={href.learn(subject, b.slug)}>Lesson: {b.title}</Link>}
-                      <Link className="text-muted-foreground underline underline-offset-4" href={href.practice(subject, topicScope(b.id, r.q.topic))}>Practise this topic</Link>
+                      <Link className="text-muted-foreground underline underline-offset-4" href={href.practice(subject, topicScope(b.id, r.q.topic))}>Practice this topic</Link>
                     </p>
                   )}
                 </li>
@@ -165,7 +165,7 @@ export function ResultsSummary({ subject, scope, results, blocks, partial, onAga
       <div className="flex flex-wrap gap-2">
         <Button size="lg" onClick={onAgain} data-testid="again">{scope === "review" ? "Check the review set again" : "Try this set again"}</Button>
         {s.wrong > 0 && scope !== "weak" && (
-          <Button size="lg" variant="outline" asChild><Link href={href.practice(subject, "weak")}>Practise weak topics</Link></Button>
+          <Button size="lg" variant="outline" asChild><Link href={href.practice(subject, "weak")}>Practice weak topics</Link></Button>
         )}
         <Button size="lg" variant="ghost" asChild><Link href={href.subject(subject)}>Back to Today</Link></Button>
       </div>

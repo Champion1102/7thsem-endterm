@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const STAGES: { id: Stage; label: string; key: string }[] = [
   { id: "watch", label: "Watch", key: "W" },
   { id: "walk", label: "Walk through", key: "W" },
-  { id: "practice", label: "Practise", key: "P" },
+  { id: "practice", label: "Practice", key: "P" },
 ];
 
 /** Predict tick colours: teal first try, amber after help, grey shown, outline not answered. */
@@ -228,7 +228,7 @@ export function StepsSheet({
 const KEYS: { group: string; keys: [string[], string][] }[] = [
   { group: "Anywhere", keys: [
     [["W"], "Switch between Watch and Walk through"],
-    [["P"], "Practise"],
+    [["P"], "Practice"],
     [["?"], "This list"],
     [["Esc"], "Close a panel"],
   ] },
