@@ -17,3 +17,6 @@ web/.next
 web/out
 web/public/media
 /.claude/worktrees/
+
+# Instructor and portal material: keep out of the public repo
+/sources/nlp/
