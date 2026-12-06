@@ -13,7 +13,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-08-02', block: '08', topic: 'Transition function: read, write, move', skill: 'produce',
     type: 'mcq',
-    prompt: 'Swap machine (Lecture 20 Example 2): δ(q0,a) = (q1,b), δ(q0,b) = (q1,a), δ(q1,a/b/⊔) = (q0,→), δ(q0,⊔) = (h,⊔). The machine is in configuration <code>(q0, ▷b[b]a)</code> (brackets = head). What is the next configuration?',
+    prompt: 'Swap machine (Lecture 20 Example 2). ▷ marks the left end of the tape, ⊔ is a blank, h is the halt state. In one step the machine either writes a symbol or moves the head (→ means move right).<pre>δ(q0, a) = (q1, b)      write b\nδ(q0, b) = (q1, a)      write a\nδ(q1, a) = δ(q1, b) = δ(q1, ⊔) = (q0, →)\nδ(q0, ⊔) = (h, ⊔)       halt</pre>The machine is in configuration <code>(q0, ▷b[b]a)</code>; the brackets mark the cell under the head. What is the next configuration?',
     options: ['<code>(q1, ▷b[a]a)</code>', '<code>(q1, ▷ba[a])</code>', '<code>(q0, ▷bb[a])</code>', '<code>(q1, ▷b[b]a)</code>'],
     answer: 0,
     why: 'Read b in q0, so apply δ(q0,b) = (q1,a): write a in the scanned cell, head stays, state becomes q1.',
@@ -33,7 +33,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-08-04', block: '08', topic: 'TM configurations', skill: 'produce',
     type: 'input',
-    prompt: 'Erase-a machine (Lecture 20 Example 1): δ(q0,▷)=(q0,→), δ(q0,a)=(q1,⊔), δ(q1,⊔)=(q0,→), δ(q0,⊔)=(h,⊔). Start in <code>(q0, [▷]aa)</code>. How many steps (⊢M) until the machine reaches h? Type a number.',
+    prompt: 'Erase-a machine (Lecture 20 Example 1). ▷ marks the left end of the tape, ⊔ is a blank, h is the halt state, → means move right.<pre>δ(q0, ▷) = (q0, →)      step off the left end\nδ(q0, a) = (q1, ⊔)      erase the a\nδ(q1, ⊔) = (q0, →)      move to the next cell\nδ(q0, ⊔) = (h, ⊔)       halt</pre>It starts in <code>(q0, [▷]aa)</code>; the brackets mark the cell under the head. How many steps (each ⊢ is one step) until the machine reaches h? Type a number.',
     accept: ['6'],
     why: '(q0,[▷]aa) ⊢ (q0,▷[a]a) ⊢ (q1,▷[⊔]a) ⊢ (q0,▷⊔[a]) ⊢ (q1,▷⊔[⊔]) ⊢ (q0,▷⊔⊔[⊔]) ⊢ (h,▷⊔⊔[⊔]) — 6 steps: 1 to leave ▷, 2 per a, 1 to halt.',
     source: 'Lecture 20 slides 5–6 (shorter input)'
@@ -41,7 +41,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-08-05', block: '08', topic: 'Computation steps: halting vs. looping', skill: 'explain',
     type: 'mcq',
-    prompt: 'Example 3: δ(q0,a) = (q0,←), δ(q0,▷) = (q0,→), δ(q0,⊔) = (h,⊔). Input ▷aaaa, head on the first a. What happens and why?',
+    prompt: 'Lecture 20 Example 3. ▷ marks the left end of the tape, ⊔ is a blank, h is the halt state, ← and → move the head.<pre>δ(q0, a) = (q0, ←)\nδ(q0, ▷) = (q0, →)\nδ(q0, ⊔) = (h, ⊔)</pre>The tape is <code>▷aaaa</code> and the head starts on the first a. What happens, and why?',
     options: ['Halts after 4 steps because it reads all four a\'s', 'Loops forever: on a it moves left to ▷, on ▷ it moves right back to the same a', 'Rejects, because there is no rule for a', 'Halts immediately because ▷ is a halting symbol'],
     answer: 1,
     why: 'The head bounces between ▷ and the first a and never reaches a blank, so it never enters h: the run loops forever.',

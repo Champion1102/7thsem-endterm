@@ -3,7 +3,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-06-01', block: '06', topic: 'Shift, Reduce, Accept & Error Actions', skill: 'recognize',
     type: 'mcq',
-    prompt: 'In an LR parsing table, the ACTION cell for state 5 under <code>+</code> contains <code>r6</code>. What does the parser do?',
+    prompt: 'In the SLR table for the expression grammar, rule (6) is <code>F → id</code>. The ACTION cell for state 5 under <code>+</code> contains <code>r6</code>. What does the parser do?',
     options: [
       'Push <code>+</code> and go to state 6',
       'Reduce by production number 6 (pop its right side, then push GOTO of the exposed state)',
@@ -44,7 +44,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-06-04', block: '06', topic: 'Closure operation', skill: 'recognize',
     type: 'mcq',
-    prompt: 'Expression grammar E → E+T | T, T → T*F | F, F → (E) | id. Which set is closure({E → E + •T})?',
+    prompt: 'Expression grammar:<pre>E → E + T | T\nT → T * F | F\nF → ( E ) | id</pre>Which set is closure({E → E + •T})?',
     options: [
       'E → E+•T, T → •T*F, T → •F, F → •(E), F → •id',
       'E → E+•T, T → •T*F, T → •F',
@@ -198,7 +198,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-06-14', block: '06', topic: 'Shift-reduce conflict: cause, detection & resolution', skill: 'explain',
     type: 'mcq',
-    prompt: 'Grammar (1) S → L=R (2) S → R (3) L → *R (4) L → id (5) R → L. SLR state I2 = {S → L•=R, R → L•}. Why does SLR get action[2, =] = s6 and r5?',
+    prompt: 'Grammar:<pre>(1) S → L = R\n(2) S → R\n(3) L → * R\n(4) L → id\n(5) R → L</pre>The SLR state I2 = {S → L•=R, R → L•}. Why does the SLR table get two actions, s6 and r5, in the cell ACTION[2, =]?',
     options: [
       'Because = ∈ FOLLOW(R) (S ⇒ L=R ⇒ *R=R), so SLR puts r5 under =, while S → L•=R shifts on =',
       'Because the grammar is ambiguous',

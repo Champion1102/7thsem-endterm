@@ -23,7 +23,7 @@ window.QUIZ_BANK.push(
     id: 'cd-04-03', block: '04', topic: 'Leftmost & Rightmost Derivation', skill: 'produce',
     type: 'input',
     prompt: 'Grammar <code>E → E + E | E * E | id</code>. In a <b>rightmost</b> derivation of <code>id + id * id</code>, the sentential form after <code>E ⇒ E + E ⇒ E + E * E</code> is? Type it without spaces.',
-    accept: ['e+e*id'],
+    accept: ['E+E*id'],
     why: 'Rightmost: replace the last non-terminal, the E after <code>*</code>, by <code>id</code>.',
     source: 'Notebook §2.3'
   },
@@ -110,7 +110,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-04-12', block: '04', topic: 'PDA acceptance by final state & empty stack', skill: 'explain',
     type: 'mcq',
-    prompt: 'A one-state PDA accepting by empty stack reaches the snapshot <code>(q, (), ε)</code>. Does it accept?',
+    prompt: 'A one-state PDA accepts by empty stack. A snapshot is written <code>(state, input still unread, stack)</code>. It reaches the snapshot <code>(q, (), ε)</code> and has no move from there. Does it accept?',
     options: ['Yes, the stack is empty', 'No, the input <code>()</code> is still unread', 'Yes, q is the only state', 'It depends on Z₀'],
     answer: 1,
     why: 'Empty-stack acceptance needs both: all input read AND stack empty. Here two symbols are unread and no move is possible.',
@@ -148,7 +148,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-04-16', block: '04', topic: 'Toy language grammar — full consolidation', skill: 'recognize',
     type: 'mcq',
-    prompt: 'In the MiniLang grammar, which operator binds <b>loosest</b> (is nearest the start symbol among expressions)?',
+    prompt: 'The Boolean part of the MiniLang grammar:<pre>bool_expr   → bool_expr || bool_term | bool_term\nbool_term   → bool_term &amp;&amp; bool_factor | bool_factor\nbool_factor → ! bool_factor | ( bool_expr ) | relation | true | false\nrelation    → expr relop expr          (expr holds + - * / ^)</pre>Which operator binds <b>loosest</b>, that is, is applied last when an expression is grouped?',
     options: ['<code>&&</code>', '<code>||</code>', '<code>!</code>', '<code>+</code>'],
     answer: 1,
     why: '<code>bool_expr → bool_expr || bool_term</code> is the top Boolean level; deeper levels bind tighter.',

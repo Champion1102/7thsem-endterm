@@ -135,7 +135,7 @@ window.QUIZ_BANK.push(
   {
     id: 'cd-03-15', block: '03', topic: 'Toy language lexer specification', skill: 'recognize',
     type: 'mcq',
-    prompt: 'In the ExprLang lexer (<code>ID {LOWER}{DIGIT}+</code>, <code>INT {DIGIT}+</code>, catch-all <code>[a-zA-Z0-9_]+</code> ERROR listed last), what is the output for <code>9x</code>?',
+    prompt: 'The ExprLang lexer has these rules, in this order:<pre>IDENTIFIER   [a-z][0-9]+       one lowercase letter, then digits (x1)\nINT_LITERAL  [0-9]+\nERROR        [a-zA-Z0-9_]+     catch-all, listed last</pre>What does it output for the input <code>9x</code>?',
     options: ['INT_LITERAL 9, then ERROR x', 'One ERROR token <code>9x</code>', 'IDENTIFIER <code>9x</code>', 'INT_LITERAL 9, then IDENTIFIER x'],
     answer: 1,
     why: 'INT matches only <code>9</code> (length 1) but the catch-all matches <code>9x</code> (length 2); longest match wins even though the catch-all is listed last. Verified by running the lab file.',
