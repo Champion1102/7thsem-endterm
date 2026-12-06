@@ -14,6 +14,7 @@ import { LEGACY_TOPICS, isLegacyTopic, lessonFile, topicFromHref } from "../lega
 import { mediaUrl } from "../media.ts";
 import { classicWalkTime, walkTime } from "./walk-time.ts";
 import { parseWalk, type WalkLint } from "../walk/schema.ts";
+import { hasWatchable } from "../lesson/watch-source.ts";
 import { attachVideos, parseVideos, type VideosFile } from "./videos.ts";
 import type { Walk } from "../walk/types.ts";
 import type {
@@ -401,7 +402,7 @@ export function blockLesson(subjectId: string, block: Block): Lesson | undefined
 export function blockVideosOnly(subjectId: string, block: Block) {
   if (lessonForBlock(block)) return undefined;
   const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), undefined);
-  return youtube && youtube.videos.length > 0 ? youtube : undefined;
+  return hasWatchable(youtube) ? youtube : undefined;
 }
 
 export { ContentError };

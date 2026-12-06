@@ -35,9 +35,31 @@ const gap = z.strictObject({
   uncertain: z.boolean().optional(),
 });
 
+/** One stretch of a video in a watch path: [start, end) in seconds of the original video. */
+const clip = z.strictObject({
+  youtubeId,
+  title: z.string().min(1),
+  channel: z.string().min(1),
+  start: seconds,
+  end: seconds.positive(),
+  /** What this clip teaches, shown as the clip's name in the path. */
+  label: z.string().min(1),
+  /** Syllabus items this clip covers (chips). */
+  covers: z.array(z.string().min(1)),
+});
+
+/** An ordered playlist of clips that covers the block's syllabus once, in one language. */
+const watchPath = z.strictObject({
+  lang: z.enum(["en", "hi"]),
+  clips: z.array(clip).min(1),
+});
+
 const blockEntry = z.strictObject({
   block: z.string().regex(/^\d\d$/, "a two-digit block id such as \"01\""),
-  videos: z.array(video),
+  /** At most one path per language. When present, the Watch stage shows the path first. */
+  paths: z.array(watchPath).optional(),
+  /** Whole videos: the list itself, or "More videos" under a path. */
+  videos: z.array(video).default([]),
   gaps: z.array(gap),
 });
 
@@ -51,6 +73,9 @@ export type BlockVideos = z.infer<typeof blockEntry>;
 export type YouTubeVideo = z.infer<typeof video>;
 export type VideoChapter = z.infer<typeof chapter>;
 export type VideoRole = YouTubeVideo["role"];
+export type WatchClip = z.infer<typeof clip>;
+export type WatchPath = z.infer<typeof watchPath>;
+export type WatchLang = WatchPath["lang"];
 
 export class VideosError extends Error {}
 
@@ -64,6 +89,9 @@ export function parseVideos(raw: unknown, where: string, subjectId: string, bloc
   const file = result.data;
   const problems: string[] = [];
   if (file.subject !== subjectId) problems.push(`subject is "${file.subject}", expected "${subjectId}"`);
+  // Known lengths, from any block's videos list, to bound clip ends.
+  const durations = new Map<string, number>();
+  for (const b of file.blocks) for (const v of b.videos) if (v.durationSec) durations.set(v.youtubeId, v.durationSec);
   const seenBlocks = new Set<string>();
   for (const [bi, b] of file.blocks.entries()) {
     const at = `blocks.${bi} (block ${b.block})`;
@@ -81,6 +109,22 @@ export function parseVideos(raw: unknown, where: string, subjectId: string, bloc
       if (ts.some((t, i) => i > 0 && t <= ts[i - 1]!)) problems.push(`${vat}: chapter times must increase`);
       if (ts.some((t) => t >= end)) problems.push(`${vat}: a chapter starts after the video ends`);
     }
+    const seenLangs = new Set<string>();
+    for (const [pi, p] of (b.paths ?? []).entries()) {
+      const pat = `${at} paths.${pi} (${p.lang})`;
+      if (seenLangs.has(p.lang)) problems.push(`${pat}: a second ${p.lang} path (at most one per language)`);
+      seenLangs.add(p.lang);
+      for (const [ci, c] of p.clips.entries()) {
+        const cat = `${pat} clips.${ci} (${c.youtubeId} ${c.start}-${c.end})`;
+        if (c.start >= c.end) problems.push(`${cat}: start ${c.start} is not before end ${c.end}`);
+        const length = durations.get(c.youtubeId);
+        if (length !== undefined && c.end > length) problems.push(`${cat}: end ${c.end} is after the video ends (${length}s)`);
+        // No repeats: two clips of one video in a path must not overlap.
+        for (const [oi, o] of p.clips.slice(0, ci).entries()) {
+          if (o.youtubeId === c.youtubeId && c.start < c.end && o.start < o.end && c.start < o.end && o.start < c.end) problems.push(`${cat}: overlaps clips.${oi} of the same video`);
+        }
+      }
+    }
   }
   if (problems.length) throw new VideosError(`${where}: ${problems.length} problem(s)\n${problems.map((p) => `  - ${p}`).join("\n")}`);
   return file;
@@ -95,9 +139,12 @@ export interface LessonGap {
   uncertain?: boolean;
 }
 
-/** The lesson's `youtube` field: the block's picks (primary first) and its gaps. */
+/** The lesson's `youtube` field: the block's watch paths (English first), picks (primary first) and gaps. */
 export interface LessonVideos {
   subject: string;
+  /** Two-digit block id, for per-block progress keys. */
+  block: string;
+  paths: WatchPath[];
   videos: YouTubeVideo[];
   gaps: LessonGap[];
 }
@@ -118,16 +165,17 @@ export function unknownWalkConcepts(entry: BlockVideos, walk: Walk | undefined):
 }
 
 /**
- * The `youtube` field for a lesson, or undefined when the block has neither videos nor
+ * The `youtube` field for a lesson, or undefined when the block has no paths, videos or
  * gaps. A walkConcept is resolved to the concept's id and title; an unknown one is
  * dropped here (the check script reports it).
  */
 export function attachVideos(subject: string, entry: BlockVideos | undefined, walk: Walk | undefined): LessonVideos | undefined {
-  if (!entry || (entry.videos.length === 0 && entry.gaps.length === 0)) return undefined;
+  const paths = [...(entry?.paths ?? [])].sort((a, b) => (a.lang === b.lang ? 0 : a.lang === "en" ? -1 : 1));
+  if (!entry || (entry.videos.length === 0 && entry.gaps.length === 0 && paths.length === 0)) return undefined;
   const concepts = new Map((walk?.concepts ?? []).map((c) => [c.id, c.title]));
   const gaps = entry.gaps.map((g): LessonGap => {
     const title = g.walkConcept ? concepts.get(g.walkConcept) : undefined;
     return { item: g.item, note: g.note, ...(g.uncertain ? { uncertain: true } : {}), ...(g.walkConcept && title !== undefined ? { walkConcept: { id: g.walkConcept, title } } : {}) };
   });
-  return { subject, videos: sortVideos(entry.videos), gaps };
+  return { subject, block: entry.block, paths, videos: sortVideos(entry.videos), gaps };
 }

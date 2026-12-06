@@ -112,8 +112,24 @@ no film shows YouTube directly, and a block with picks but no lesson gets a YouT
 Videos play through Vidstack's YouTube provider (youtube-nocookie.com) behind a click-to-load
 poster, so nothing loads from YouTube before play. `gaps` render under the videos; a gap's
 `walkConcept` links to `?stage=walk&concept=<id>`, and an unknown concept fails the check.
-To develop against `lib/content/videos.fixture.json`, build with `VIDEOS_FIXTURE=<subject>`
-(never for a real build).
+
+A block entry may also carry a **watch path** per language:
+`paths: [{ lang: "en" | "hi", clips: [{ youtubeId, title, channel, start, end, label, covers }] }]`,
+an ordered playlist of clips (`start`/`end` in seconds of the original video) that covers the
+block's syllabus once. The check allows at most one path per language, needs `start < end`,
+`end` within the video's `durationSec` when any block's `videos` list gives it, and no two
+overlapping clips of one video in a path. With a path, the YouTube view shows it first: a
+clip list (number or tick, label, channel, `mm:ss–mm:ss`, length, `covers` chips) under a
+"Watch path · N clips · M min" header, an EN/HI toggle when both exist (stored in
+`study:<subject>:watch-lang`), and Vidstack's `clipStartTime`/`clipEndTime`, so the seek bar
+shows only the clip. At a clip's end it is ticked (`study:<subject>:clips-watched:<block>`,
+a JSON array of `youtubeId@start-end`, included in progress export) and a 3-second
+"Next: <label>" countdown with Cancel plays the next clip. The view opens at the first
+unwatched clip. `videos` (now optional) becomes a collapsed "More videos" list under the path,
+then the gaps panel. Blocks without paths show the video list as before.
+
+To develop against `lib/content/videos.fixture.json` (block 01 has EN and HI paths, block 02
+only videos), build with `VIDEOS_FIXTURE=<subject>` (never for a real build).
 
 ## Deploy (Vercel)
 

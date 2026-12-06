@@ -10,7 +10,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 
 import type { VideoChapter, YouTubeVideo } from "@/lib/content/types";
-import { formatDuration, videoChapterAt } from "@/lib/lesson/watch-source";
+import { videoChapterAt } from "@/lib/lesson/watch-source";
 import { readRaw, storeRaw } from "@/lib/progress";
 
 import { chaptersVtt } from "./film-player";
@@ -55,19 +55,25 @@ const asLessonChapters = (chapters: readonly VideoChapter[]) => chapters.map((c,
  * controls, keys and theme as our films (.lesson-film in styles/board.css). Vidstack embeds
  * from youtube-nocookie.com (provider `cookies` defaults to false). Mounted only after the
  * learner presses play on YouTubePoster, so nothing loads from YouTube before that.
+ * With `clip`, Vidstack's clipStartTime/clipEndTime limit playback (and the seek bar) to
+ * that range, and `onEnded` fires at the clip's end.
  */
 export function YouTubePlayer({
-  video, startAt, onChapterChange, ref,
+  video, startAt = 0, clip, onChapterChange, onEnded, ref,
 }: {
-  video: YouTubeVideo;
-  /** Where to start: the video's `start`, or a chapter the learner picked before loading. */
-  startAt: number;
+  video: Pick<YouTubeVideo, "youtubeId" | "title" | "chapters">;
+  /** Where to start: the video's `start`, or a chapter the learner picked before loading. Ignored with `clip`. */
+  startAt?: number;
+  /** Play only [start, end) of the video (a watch-path clip). */
+  clip?: { start: number; end: number };
   onChapterChange?: (index: number) => void;
+  onEnded?: () => void;
   ref?: Ref<YouTubeHandle>;
 }) {
   const { resolvedTheme } = useTheme();
-  const storage = useMemo(() => youtubeStorage(startAt), [startAt]);
-  const chapters = video.chapters ?? [];
+  // A clip starts at clipStartTime: storage must not return a time of its own.
+  const storage = useMemo(() => youtubeStorage(clip ? 0 : startAt), [clip, startAt]);
+  const chapters = clip ? [] : (video.chapters ?? []);
 
   return (
     <MediaPlayer
@@ -78,6 +84,8 @@ export function YouTubePlayer({
       autoPlay
       load="eager"
       storage={storage}
+      {...(clip ? { clipStartTime: clip.start, clipEndTime: clip.end } : {})}
+      onEnded={onEnded}
       keyTarget="document"
       keyShortcuts={{
         togglePaused: "k Space",
@@ -149,7 +157,15 @@ function YouTubeBridge({
  * Click-to-load poster: no request goes to YouTube (not even the thumbnail) until the
  * learner presses play. Same big play button as our films.
  */
-export function YouTubePoster({ video, onLoad }: { video: YouTubeVideo; onLoad: () => void }) {
+export function YouTubePoster({
+  title, channel, meta, onLoad,
+}: {
+  title: string;
+  channel: string;
+  /** Shown after the channel in mono, e.g. the video's length or a clip's range. */
+  meta?: string;
+  onLoad: () => void;
+}) {
   return (
     <div
       className="relative grid aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] border bg-[#111113] text-[#edeef0]"
@@ -159,16 +175,16 @@ export function YouTubePoster({ video, onLoad }: { video: YouTubeVideo; onLoad: 
         type="button"
         onClick={onLoad}
         className="lesson-film-bigplay"
-        aria-label={`Play ${video.title} (loads YouTube)`}
+        aria-label={`Play ${title} (loads YouTube)`}
         data-testid="youtube-load"
       >
         <Play aria-hidden="true" className="size-8 translate-x-0.5 fill-current" />
       </button>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-black/60 to-transparent p-5 pt-16">
-        <p className="text-lg leading-snug font-semibold">{video.title}</p>
+        <p className="text-lg leading-snug font-semibold">{title}</p>
         <p className="text-sm text-[#b0b4ba]">
-          {video.channel}
-          {video.durationSec ? <> · <span className="font-mono tabular-nums">{formatDuration(video.durationSec)}</span></> : null}
+          {channel}
+          {meta ? <> · <span className="font-mono tabular-nums">{meta}</span></> : null}
         </p>
         <p className="text-xs text-[#b0b4ba]">Plays from youtube-nocookie.com. Nothing loads from YouTube until you press play.</p>
       </div>

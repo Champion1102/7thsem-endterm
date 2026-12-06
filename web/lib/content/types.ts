@@ -172,4 +172,4 @@ export interface Paper {
   questions: PaperQuestion[];
 }
 
-export type { LessonGap, LessonVideos, VideoChapter, YouTubeVideo } from "./videos.ts";
+export type { LessonGap, LessonVideos, VideoChapter, WatchClip, WatchLang, WatchPath, YouTubeVideo } from "./videos.ts";

@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { LessonVideos } from "@/lib/content/types";
+import { youtubeSummary } from "@/lib/lesson/watch-source";
 
 import { YouTubeView } from "./youtube-view";
 
@@ -21,12 +22,11 @@ export function VideoOnlyStage({
   base: string;
   links: { notes: string; practice: string };
 }) {
-  const count = youtube.videos.length;
   return (
     <section aria-labelledby="watch-title" className="mx-auto w-full max-w-[72rem] space-y-3 py-2" data-testid="video-only-stage" data-source="youtube">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 id="watch-title" className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-sm text-muted-foreground">{count} curated YouTube {count === 1 ? "video" : "videos"}</p>
+        <p className="text-sm text-muted-foreground">{youtubeSummary(youtube)}</p>
       </header>
       <YouTubeView youtube={youtube} base={base} retryQ={null} navigate={(to) => { window.location.assign(to); }} />
       <div className="flex flex-wrap items-center justify-end gap-2">

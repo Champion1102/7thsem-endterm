@@ -8,7 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Lesson } from "@/lib/content/types";
 import { chapterHasRealTime, timestamp } from "@/lib/lesson/logic";
 import { lessonHref, plainClick } from "@/lib/lesson/urls";
-import { resolveWatchSource, watchSourceKey, type WatchSource } from "@/lib/lesson/watch-source";
+import { hasWatchable, resolveWatchSource, watchSourceKey, youtubeSummary, type WatchSource } from "@/lib/lesson/watch-source";
 import { readRaw, storeRaw } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function WatchStage({
   const chapters = lesson.chapters;
   const onEnded = useCallback(() => setEnded(true), []);
   const onError = useCallback(() => setFailed(true), []);
-  const youtube = lesson.youtube && lesson.youtube.videos.length > 0 ? lesson.youtube : null;
+  const youtube = hasWatchable(lesson.youtube) ? lesson.youtube : null;
   const sourceKey = youtube ? watchSourceKey(youtube.subject) : null;
   const [stored, setStored] = useState(() => (sourceKey ? readRaw(sourceKey) : null));
   const sources = resolveWatchSource(Boolean(lesson.video), Boolean(youtube), stored);
@@ -76,7 +76,7 @@ export function WatchStage({
   const showChapters = source === "film" && chapters.length > 0;
   const subtitle = source === "film"
     ? `Animated lesson with Heart · ${chapters.length} chapters`
-    : `${youtube!.videos.length} curated YouTube ${youtube!.videos.length === 1 ? "video" : "videos"}`;
+    : youtubeSummary(youtube!);
 
   return (
     <section aria-labelledby="watch-title" className={cn("mx-auto grid w-full max-w-[72rem] gap-x-8 gap-y-5", showChapters && "min-[1800px]:max-w-[100rem] min-[1800px]:grid-cols-[minmax(0,72rem)_24rem]")} data-source={source}>

@@ -65,15 +65,18 @@ function contentChecks(): void {
     if (videos) {
       const count = videos.blocks.reduce((n, b) => n + b.videos.length, 0);
       const gaps = videos.blocks.reduce((n, b) => n + b.gaps.length, 0);
-      console.log(`  youtube    ${count} videos, ${gaps} gaps in ${videos.blocks.length} blocks${process.env.VIDEOS_FIXTURE === subject.id ? " (VIDEOS_FIXTURE)" : ""}`);
+      const paths = videos.blocks.flatMap((b) => b.paths ?? []);
+      const clips = paths.reduce((n, p) => n + p.clips.length, 0);
+      console.log(`  youtube    ${count} videos, ${paths.length} watch paths (${clips} clips), ${gaps} gaps in ${videos.blocks.length} blocks${process.env.VIDEOS_FIXTURE === subject.id ? " (VIDEOS_FIXTURE)" : ""}`);
       for (const entry of videos.blocks) {
         const block = subject.blocks.find((b) => b.id === entry.block);
         const lesson = block ? lessonForBlock(block) : undefined;
         for (const id of unknownWalkConcepts(entry, lesson?.walk)) {
           errors.push(`${subject.id} videos.json block ${entry.block}: walkConcept "${id}" is not a concept of ${lesson?.walk ? `lessons/${lesson.folder}/walk.json` : lesson ? `lesson ${lesson.topic} (it has no walk.json)` : "any walkthrough (the block has no lesson)"}`);
         }
-        if (!lesson && entry.videos.length) console.log(`    ${entry.block} YouTube-only Watch page (${entry.videos.length} videos, no lesson)`);
-        if (!entry.videos.some((v) => v.role === "primary") && entry.videos.length) warnings.push(`${subject.id} videos.json block ${entry.block}: no primary video`);
+        const langs = (entry.paths ?? []).map((p) => `${p.lang} ${p.clips.length} clips`).join(", ");
+        if (!lesson && (entry.videos.length || langs)) console.log(`    ${entry.block} YouTube-only Watch page (${langs ? `path: ${langs}; ` : ""}${entry.videos.length} videos, no lesson)`);
+        if (!entry.paths?.length && !entry.videos.some((v) => v.role === "primary") && entry.videos.length) warnings.push(`${subject.id} videos.json block ${entry.block}: no primary video`);
       }
     }
     for (const stale of findStaleNotes(subject.id)) errors.push(`stale notes: ${stale.md} is newer than ${stale.js}`);

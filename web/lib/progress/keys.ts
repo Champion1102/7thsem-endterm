@@ -24,6 +24,9 @@ export const walk2Key = (topic: string) => `compiler-design:${topic}:walk2`;
 /** Walkthrough v2 check result, in the predict record shape `{ first, tries, skipped }`. */
 export const walk2CheckKey = (topic: string, sceneId: string) => `${walk2Key(topic)}-check:${sceneId}`;
 
+/** v2 only: watched watch-path clip ids for one block (lib/lesson/watch-source.ts clipsWatchedKey). */
+const CLIPS_WATCHED = /^study:[^:]+:clips-watched:\d\d$/;
+
 /** Every key this app (and v1) owns: used by export/import. */
 export function isProgressKey(key: string): boolean {
   return key === THEME_KEY
@@ -32,6 +35,7 @@ export function isProgressKey(key: string): boolean {
     || key === GRAMMAR_LAB_KEY
     || /^study-hub:[^:]+:v1$/.test(key)
     || /^study-hub:[^:]+:review:v1$/.test(key)
+    || CLIPS_WATCHED.test(key)
     || /^compiler-design:[^:]+:(walk-step(:predict:\d+)?|check:\d+|film-time|walk2|walk2-check:.+)$/.test(key);
 }
 

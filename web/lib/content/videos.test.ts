@@ -7,7 +7,10 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { formatDuration, resolveWatchSource, videoChapterAt, watchSourceKey } from "../lesson/watch-source.ts";
+import {
+  addWatched, clipId, clipLength, clipsWatchedKey, firstUnwatched, formatDuration, hasWatchable, minutesLabel, parseWatched,
+  pathLength, resolveWatchLang, resolveWatchSource, videoChapterAt, watchLangKey, watchSourceKey, youtubeSummary,
+} from "../lesson/watch-source.ts";
 import { lessonHref } from "../lesson/urls.ts";
 import type { Walk } from "../walk/types.ts";
 import { attachVideos, parseVideos, sortVideos, unknownWalkConcepts, VideosError, type BlockVideos } from "./videos.ts";
@@ -82,12 +85,79 @@ describe("videos.json schema", () => {
   });
 });
 
+describe("watch paths schema", () => {
+  const clip = (over: Record<string, unknown> = {}) => ({ youtubeId: "abcdefghijk", title: "t", channel: "c", start: 0, end: 60, label: "l", covers: ["x"], ...over });
+  const v = { youtubeId: "abcdefghijk", title: "t", channel: "c", lang: "en", durationSec: 100, covers: [], role: "primary" };
+  const file = (paths: unknown, videos: unknown[] = []) => ({ subject: "s", blocks: [{ block: "01", paths, videos, gaps: [] }] });
+
+  it("accepts the fixture's paths and a block with paths but no videos list", () => {
+    const b01 = valid().blocks[0]!;
+    assert.deepEqual(b01.paths?.map((p) => [p.lang, p.clips.length]), [["en", 4], ["hi", 2]]);
+    assert.equal(valid().blocks[1]!.paths, undefined, "block 02 has no path");
+    const parsed = parseVideos({ subject: "s", blocks: [{ block: "01", paths: [{ lang: "hi", clips: [clip()] }], gaps: [] }] }, "x", "s", ["01"]);
+    assert.deepEqual(parsed.blocks[0]!.videos, [], "videos defaults to []");
+  });
+
+  it("rejects bad path shapes", () => {
+    const msg = errorText(() => parseVideos(file([
+      { lang: "fr", clips: [] },
+      { lang: "en", clips: [{ ...clip({ youtubeId: "x", start: -1, end: 0, label: "", covers: [""] }), extra: 1 }] },
+      { lang: "hi" },
+    ]), "x", "s", ["01"]));
+    for (const part of ["paths.0.lang", "paths.0.clips", "paths.1.clips.0.youtubeId", "paths.1.clips.0.start", "paths.1.clips.0.end", "paths.1.clips.0.label", "paths.1.clips.0.covers.0", "extra", "paths.2.clips"]) {
+      assert.match(msg, new RegExp(part.replace(/\./g, "\\.")), `mentions ${part}`);
+    }
+  });
+
+  it("cross-checks one path per language, start < end, end within a known duration and overlaps", () => {
+    const msg = errorText(() => parseVideos(file([
+      { lang: "en", clips: [clip({ start: 60, end: 60 }), clip({ start: 50, end: 120 }), clip({ start: 55, end: 70 })] },
+      { lang: "en", clips: [clip()] },
+    ], [v]), "x", "s", ["01"]));
+    assert.match(msg, /start 60 is not before end 60/);
+    assert.match(msg, /end 120 is after the video ends \(100s\)/);
+    assert.match(msg, /clips\.2 \(abcdefghijk 55-70\): overlaps clips\.1 of the same video/);
+    assert.match(msg, /a second en path/);
+    assert.doesNotMatch(msg, /clips\.1 \(abcdefghijk 50-120\): overlaps/, "an empty range overlaps nothing");
+  });
+
+  it("allows adjacent clips, the same range in each language, and any end for an unknown duration", () => {
+    parseVideos(file([
+      { lang: "en", clips: [clip({ start: 0, end: 60 }), clip({ start: 60, end: 5000, youtubeId: "zzzzzzzzzzz" })] },
+      { lang: "hi", clips: [clip({ start: 0, end: 60 })] },
+    ], [v]), "x", "s", ["01"]);
+    // A duration known from another block's videos list bounds the clip too.
+    const msg = errorText(() => parseVideos({
+      subject: "s",
+      blocks: [
+        { block: "01", videos: [v], gaps: [] },
+        { block: "02", paths: [{ lang: "en", clips: [clip({ end: 101 })] }], gaps: [] },
+      ],
+    }, "x", "s", ["01", "02"]));
+    assert.match(msg, /block 02\) paths\.0 \(en\) clips\.0 .*after the video ends/);
+  });
+});
+
 describe("attachVideos", () => {
   const entry = (): BlockVideos => valid().blocks[0]!;
 
   it("returns undefined for a missing or empty entry", () => {
     assert.equal(attachVideos("s", undefined, undefined), undefined);
     assert.equal(attachVideos("s", { block: "01", videos: [], gaps: [] }, undefined), undefined);
+    assert.equal(attachVideos("s", { block: "01", paths: [], videos: [], gaps: [] }, undefined), undefined);
+  });
+
+  it("carries the block id and the paths, English first, and counts a path as watchable", () => {
+    const yt = attachVideos("s", entry(), undefined)!;
+    assert.equal(yt.block, "01");
+    assert.deepEqual(yt.paths.map((p) => p.lang), ["en", "hi"]);
+    const hiFirst = attachVideos("s", { ...entry(), paths: [...entry().paths!].reverse() }, undefined)!;
+    assert.deepEqual(hiFirst.paths.map((p) => p.lang), ["en", "hi"]);
+    const pathOnly = attachVideos("s", { block: "01", paths: [entry().paths![1]!], videos: [], gaps: [] }, undefined)!;
+    assert.equal(pathOnly.paths.length, 1);
+    assert.ok(hasWatchable(pathOnly));
+    assert.ok(!hasWatchable(attachVideos("s", { block: "01", videos: [], gaps: entry().gaps }, undefined)), "gaps alone");
+    assert.deepEqual(attachVideos("s", valid().blocks[1]!, undefined)!.paths, [], "no paths: as before");
   });
 
   it("puts primary first, then alternative, then deeper, keeping file order within a role", () => {
@@ -135,6 +205,7 @@ describe("loader", () => {
       const lesson = load.blockLesson("compiler-design", b01)!;
       assert.equal(lesson.youtube?.videos[0]?.youtubeId, "fixture0001");
       assert.equal(lesson.youtube?.gaps.length, 3);
+      assert.equal(lesson.youtube?.paths[0]?.clips.length, 4);
       if (lesson.walk) assert.equal(lesson.youtube?.gaps[0]?.walkConcept?.id, "c06");
       assert.equal(load.blockLesson("compiler-design", b03)?.youtube, undefined, "block 03 has no entry");
       // A block with videos but no lesson gets a YouTube-only page; one with a lesson does not.
@@ -143,6 +214,7 @@ describe("loader", () => {
       assert.equal(only?.videos.length, 3);
       assert.ok(only?.gaps.every((g) => g.walkConcept === undefined), "no walkthrough to link to");
       assert.equal(load.blockVideosOnly("compiler-design", { ...b03, lessons: [] }), undefined);
+      assert.equal(only?.paths.length, 2, "a YouTube-only page gets the paths too");
     } finally {
       if (before === undefined) delete process.env.VIDEOS_FIXTURE; else process.env.VIDEOS_FIXTURE = before;
     }
@@ -169,5 +241,44 @@ describe("watch source", () => {
     assert.equal(videoChapterAt(ch, 12), 0);
     assert.equal(videoChapterAt(ch, 200), 1);
     assert.equal(videoChapterAt(ch, 9999), 2);
+  });
+});
+
+describe("watch path helpers", () => {
+  const path = valid().blocks[0]!.paths![0]!;
+
+  it("measures clips and paths", () => {
+    assert.equal(clipLength({ start: 12, end: 305 }), 293);
+    assert.equal(pathLength(path), 293 + 380 + 234 + 510);
+    assert.equal(minutesLabel(pathLength(path)), "24 min");
+    assert.equal(minutesLabel(20), "1 min");
+    const yt = attachVideos("s", valid().blocks[0]!, undefined)!;
+    assert.equal(youtubeSummary(yt), "YouTube watch path · EN and HI");
+    assert.equal(youtubeSummary({ ...yt, paths: [] }), "3 curated YouTube videos");
+  });
+
+  it("keys and resolves the language choice", () => {
+    assert.equal(watchLangKey("nlp"), "study:nlp:watch-lang");
+    assert.equal(clipsWatchedKey("nlp", "03"), "study:nlp:clips-watched:03");
+    const both = [{ lang: "en" as const }, { lang: "hi" as const }];
+    assert.equal(resolveWatchLang(both, null), "en");
+    assert.equal(resolveWatchLang(both, "hi"), "hi");
+    assert.equal(resolveWatchLang(both, "fr"), "en");
+    assert.equal(resolveWatchLang([{ lang: "hi" }], "en"), "hi");
+    assert.equal(resolveWatchLang([], "en"), null);
+  });
+
+  it("stores watched ticks by clip id and resumes at the first unwatched clip", () => {
+    assert.equal(clipId(path.clips[0]!), "fixture0001@12-305");
+    assert.deepEqual([...parseWatched(null)], []);
+    assert.deepEqual([...parseWatched("not json")], []);
+    assert.deepEqual([...parseWatched('{"a":1}')], []);
+    assert.deepEqual([...parseWatched('["a", 3, "b"]')], ["a", "b"]);
+    const once = parseWatched(addWatched(new Set(), clipId(path.clips[0]!)));
+    const twice = parseWatched(addWatched(once, clipId(path.clips[0]!)));
+    assert.deepEqual([...twice], ["fixture0001@12-305"], "no duplicates");
+    assert.equal(firstUnwatched(path.clips, new Set()), 0);
+    assert.equal(firstUnwatched(path.clips, twice), 1);
+    assert.equal(firstUnwatched(path.clips, new Set(path.clips.map(clipId))), 0, "all watched: start over");
   });
 });

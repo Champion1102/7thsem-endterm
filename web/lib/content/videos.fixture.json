@@ -3,6 +3,88 @@
   "blocks": [
     {
       "block": "01",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "fixture0001",
+              "title": "Fixture: phases of a compiler, one line at a time",
+              "channel": "Fixture Channel A",
+              "start": 12,
+              "end": 305,
+              "label": "What a compiler does, phase by phase",
+              "covers": [
+                "Phases of a compiler"
+              ]
+            },
+            {
+              "youtubeId": "fixture0005",
+              "title": "Fixture: tokens, lexemes and patterns",
+              "channel": "Fixture Channel D",
+              "start": 40,
+              "end": 420,
+              "label": "Tokens, lexemes and patterns",
+              "covers": [
+                "Tokens and lexemes"
+              ]
+            },
+            {
+              "youtubeId": "fixture0001",
+              "title": "Fixture: phases of a compiler, one line at a time",
+              "channel": "Fixture Channel A",
+              "start": 520,
+              "end": 754,
+              "label": "The symbol table across phases",
+              "covers": [
+                "Symbol table"
+              ]
+            },
+            {
+              "youtubeId": "fixture0002",
+              "title": "Fixture: regular expressions in Hindi",
+              "channel": "Fixture Channel B",
+              "start": 600,
+              "end": 1110,
+              "label": "Regular expressions and definitions",
+              "covers": [
+                "Regular expressions",
+                "Regular definitions"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "fixture0006",
+              "title": "Fixture: compiler ke phases (Hindi)",
+              "channel": "Fixture Channel B",
+              "start": 0,
+              "end": 540,
+              "label": "Compiler ke phases",
+              "covers": [
+                "Phases of a compiler",
+                "Symbol table"
+              ]
+            },
+            {
+              "youtubeId": "fixture0002",
+              "title": "Fixture: regular expressions in Hindi",
+              "channel": "Fixture Channel B",
+              "start": 90,
+              "end": 1110,
+              "label": "Tokens se regular expressions tak",
+              "covers": [
+                "Tokens and lexemes",
+                "Regular expressions",
+                "Regular definitions"
+              ]
+            }
+          ]
+        }
+      ],
       "videos": [
         {
           "youtubeId": "fixture0002",
@@ -10,7 +92,10 @@
           "channel": "Fixture Channel B",
           "lang": "hi",
           "durationSec": 1265,
-          "covers": ["Regular expressions", "Regular definitions"],
+          "covers": [
+            "Regular expressions",
+            "Regular definitions"
+          ],
           "role": "alternative"
         },
         {
@@ -21,12 +106,27 @@
           "durationSec": 754,
           "start": 12,
           "chapters": [
-            { "t": 12, "label": "What a compiler does" },
-            { "t": 140, "label": "Lexical analysis" },
-            { "t": 305, "label": "Syntax and semantic analysis" },
-            { "t": 520, "label": "Code generation and the symbol table" }
+            {
+              "t": 12,
+              "label": "What a compiler does"
+            },
+            {
+              "t": 140,
+              "label": "Lexical analysis"
+            },
+            {
+              "t": 305,
+              "label": "Syntax and semantic analysis"
+            },
+            {
+              "t": 520,
+              "label": "Code generation and the symbol table"
+            }
           ],
-          "covers": ["Phases of a compiler", "Tokens and lexemes"],
+          "covers": [
+            "Phases of a compiler",
+            "Tokens and lexemes"
+          ],
           "role": "primary"
         },
         {
@@ -35,7 +135,9 @@
           "channel": "Fixture Channel C",
           "lang": "en",
           "durationSec": null,
-          "covers": ["Alphabet, string and language"],
+          "covers": [
+            "Alphabet, string and language"
+          ],
           "role": "deeper"
         }
       ],
@@ -65,7 +167,10 @@
           "channel": "Fixture Channel A",
           "lang": "en",
           "durationSec": 900,
-          "covers": ["DFA", "NFA"],
+          "covers": [
+            "DFA",
+            "NFA"
+          ],
           "role": "primary"
         }
       ],
