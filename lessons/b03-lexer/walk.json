@@ -953,7 +953,7 @@
      },
      "reveals": [
       {
-       "text": "Use the card rules you just saw: spaces make no card, and the stream ends with one extra card."
+       "text": "Picture the lexer handing the parser one card at a time, from the first character to the end. Count every card it hands over."
       }
      ],
      "legacyStep": 2,
@@ -1625,7 +1625,7 @@
      },
      "reveals": [
       {
-       "text": "Apply the rule you just learned: keep reading while a longer token is still possible."
+       "text": "Each rule is a pattern, then its token. Text in double quotes, like `\"<=\"`, means exactly those characters. `[0-9]+` is one or more digits, from block 01."
       }
      ],
      "legacyStep": 10,
@@ -4392,94 +4392,6 @@
      "source": "Lecture 07 p. 9 (~10 rules replace ~150 lines)"
     },
     {
-     "id": "c06-picture",
-     "kind": "picture",
-     "title": "Picture an order sheet",
-     "stage": {
-      "kind": "elements",
-      "items": [
-       {
-        "id": "p1",
-        "type": "box",
-        "text": "setup: shortcuts, counters",
-        "x": 500,
-        "y": 130,
-        "w": 560
-       },
-       {
-        "id": "d1",
-        "type": "label",
-        "text": "%%",
-        "x": 500,
-        "y": 205,
-        "tone": "muted"
-       },
-       {
-        "id": "p2",
-        "type": "box",
-        "text": "if the customer says X, do Y",
-        "x": 500,
-        "y": 280,
-        "w": 560,
-        "hidden": true
-       },
-       {
-        "id": "d2",
-        "type": "label",
-        "text": "%%",
-        "x": 500,
-        "y": 355,
-        "tone": "muted",
-        "hidden": true
-       },
-       {
-        "id": "p3",
-        "type": "box",
-        "text": "the manager's own notes",
-        "x": 500,
-        "y": 430,
-        "w": 560,
-        "hidden": true
-       }
-      ]
-     },
-     "reveals": [
-      {
-       "text": "Picture a restaurant's order sheet with three parts. The top part is the setup: shortcuts and counters the kitchen will use.",
-       "moves": [
-        {
-         "do": "mark",
-         "ids": [
-          "p1"
-         ]
-        }
-       ]
-      },
-      {
-       "text": "The middle part is a list of 'if the customer says X, do Y' lines. The bottom part holds the manager's own notes. Lines across the sheet separate the parts.",
-       "hinglish": "Teen hisse, do lakeeren.",
-       "moves": [
-        {
-         "do": "unmark",
-         "ids": [
-          "p1"
-         ]
-        },
-        {
-         "do": "appear",
-         "ids": [
-          "p2",
-          "d2",
-          "p3"
-         ]
-        }
-       ]
-      }
-     ],
-     "legacyStep": 25,
-     "source": "Analogy from the block 03 blueprint"
-    },
-    {
      "id": "c06-build",
      "kind": "build",
      "title": "Part 1, line by line",
@@ -4946,6 +4858,7 @@
       },
       {
        "text": "A `%%` line separates the parts, always in this order. If the user code section is empty, Lex supplies a `main` that just calls `yylex()`.",
+       "hinglish": "Teen hisse, do lakeeren.",
        "moves": [
         {
          "do": "unmark",
@@ -5393,7 +5306,7 @@
      },
      "reveals": [
       {
-       "text": "Here is your teacher's lab program `try_lex.l`, one rule per line. A `|` in place of an action means 'same action as the next rule', so `rain` and `rose` share one reply. Each grey note says what the action prints, with `word` standing for the matched text.",
+       "text": "Here is her lab program `try_lex.l`. In her file, `rain` is followed by `|` instead of an action: 'same action as the next line'. So `rain` and `rose` share one reply. Grey notes show what is printed; `word` is the matched text.",
        "moves": [
         {
          "do": "mark",
@@ -5404,12 +5317,31 @@
        ]
       },
       {
-       "text": "Type `rainbow` and press Enter. Two rules can start matching: `rain` fits the first four letters, and `[A-Za-z]+` fits letters. ==Which rule runs, and what is printed?==",
+       "text": "Quotes make text exact, so `\"potato chip\"` includes its space. A `.` means any one character except newline, so `.|\\n` is any one character at all.",
        "moves": [
         {
          "do": "unmark",
          "ids": [
           "twr1"
+         ]
+        },
+        {
+         "do": "mark",
+         "ids": [
+          "twr3",
+          "twr5"
+         ]
+        }
+       ]
+      },
+      {
+       "text": "Type `rainbow` and press Enter. `rain` fits the first four letters, and `[A-Za-z]+` fits letters. ==Which rule runs, and what is printed?==",
+       "moves": [
+        {
+         "do": "unmark",
+         "ids": [
+          "twr3",
+          "twr5"
          ]
         },
         {
@@ -6603,28 +6535,28 @@
         "id": "cit0",
         "type": "char",
         "text": "i",
-        "x": 170,
+        "x": 148,
         "y": 200
        },
        {
         "id": "cit1",
         "type": "char",
         "text": "n",
-        "x": 214,
+        "x": 192,
         "y": 200
        },
        {
         "id": "cit2",
         "type": "char",
         "text": "t",
-        "x": 258,
+        "x": 236,
         "y": 200
        },
        {
         "id": "cit3",
         "type": "char",
         "text": "␣",
-        "x": 302,
+        "x": 280,
         "y": 200,
         "tone": "muted"
        },
@@ -6632,21 +6564,21 @@
         "id": "cit4",
         "type": "char",
         "text": "a",
-        "x": 346,
+        "x": 324,
         "y": 200
        },
        {
         "id": "cit5",
         "type": "char",
         "text": "1",
-        "x": 390,
+        "x": 368,
         "y": 200
        },
        {
         "id": "cit6",
         "type": "char",
         "text": "␣",
-        "x": 434,
+        "x": 412,
         "y": 200,
         "tone": "muted"
        },
@@ -6654,14 +6586,14 @@
         "id": "cit7",
         "type": "char",
         "text": "=",
-        "x": 478,
+        "x": 456,
         "y": 200
        },
        {
         "id": "cit8",
         "type": "char",
         "text": "␣",
-        "x": 522,
+        "x": 500,
         "y": 200,
         "tone": "muted"
        },
@@ -6669,21 +6601,21 @@
         "id": "cit9",
         "type": "char",
         "text": "b",
-        "x": 566,
+        "x": 544,
         "y": 200
        },
        {
         "id": "cit10",
         "type": "char",
         "text": "2",
-        "x": 610,
+        "x": 588,
         "y": 200
        },
        {
         "id": "cit11",
         "type": "char",
         "text": "␣",
-        "x": 654,
+        "x": 632,
         "y": 200,
         "tone": "muted"
        },
@@ -6691,14 +6623,14 @@
         "id": "cit12",
         "type": "char",
         "text": "+",
-        "x": 698,
+        "x": 676,
         "y": 200
        },
        {
         "id": "cit13",
         "type": "char",
         "text": "␣",
-        "x": 742,
+        "x": 720,
         "y": 200,
         "tone": "muted"
        },
@@ -6706,15 +6638,23 @@
         "id": "cit14",
         "type": "char",
         "text": "3",
-        "x": 786,
+        "x": 764,
         "y": 200
        },
        {
         "id": "cit15",
         "type": "char",
         "text": ";",
-        "x": 830,
+        "x": 808,
         "y": 200
+       },
+       {
+        "id": "cit16",
+        "type": "char",
+        "text": "⏎",
+        "x": 852,
+        "y": 200,
+        "tone": "muted"
        },
        {
         "id": "cnt",
@@ -6761,7 +6701,7 @@
      },
      "reveals": [
       {
-       "text": "Her lab file `countID.l` has one rule: a letter, then letters or digits, adds 1 to `count`. Input: `int a1 = b2 + 3;`.",
+       "text": "Her lab file `countID.l` has one rule: a letter, then letters or digits, adds 1 to `count`; a one-line action may skip braces. Input: `int a1 = b2 + 3;`, then Enter.",
        "moves": [
         {
          "do": "mark",
@@ -6772,7 +6712,7 @@
        ]
       },
       {
-       "text": "`int` matches, so count becomes 1. The action only counts, so nothing is printed. Next comes a space: ==no rule matches it==.",
+       "text": "`int` matches: count becomes 1, and nothing is printed. Next comes a space: ==no rule matches it==.",
        "moves": [
         {
          "do": "unmark",
@@ -6802,7 +6742,7 @@
        ]
       },
       {
-       "text": "Lex never silently drops text. A character that no rule matches is printed unchanged. So the space appears in the output.",
+       "text": "A character that no rule matches is printed unchanged, so the space appears in the output.",
        "moves": [
         {
          "do": "set",
@@ -6831,7 +6771,7 @@
        ]
       },
       {
-       "text": "The rest goes the same way: `a1` and `b2` are counted, while spaces, `=`, `+`, `3` and `;` are printed. Then `main` prints the count.",
+       "text": "Likewise `a1` and `b2` are counted, while spaces, `=`, `+`, `3`, `;` and the newline are printed. Then `main` prints the count on the next line.",
        "moves": [
         {
          "do": "dim",
@@ -6847,7 +6787,8 @@
           "cit12",
           "cit13",
           "cit14",
-          "cit15"
+          "cit15",
+          "cit16"
          ]
         },
         {
@@ -8026,7 +7967,7 @@
      },
      "reveals": [
       {
-       "text": "!!A classic wrong blank: `yytext = atof(yytext);`!! That tries to store a number into the text variable. `yytext` holds characters only.",
+       "text": "`atof` is like `atoi`, but it gives a decimal number: \"2.5\" becomes 2.5. !!A classic wrong blank: `yytext = atof(yytext);`!! That stores a number into the text variable, which holds characters only.",
        "moves": [
         {
          "do": "mark",
@@ -8162,7 +8103,7 @@
   {
    "id": "c09",
    "title": "Build and run: flex, cc, yywrap, Lex with Yacc",
-   "examLine": "Build: yacc -d Expr.y, then flex Expr.l, then gcc lex.yy.c y.tab.c -o result -lm; a Lex-only program needs just flex and gcc lex.yy.c.",
+   "examLine": "Build: flex Expr.l and yacc -d Expr.y (either order), then gcc lex.yy.c y.tab.c -o result -lm; a Lex-only program needs just flex and gcc lex.yy.c.",
    "scenes": [
     {
      "id": "c09-why",
@@ -8463,7 +8404,7 @@
        {
         "id": "h",
         "type": "label",
-        "text": "Expr.l includes y.tab.h: both agree on the token codes",
+        "text": "gcc reads y.tab.h: both agree on the token codes",
         "x": 500,
         "y": 450,
         "tone": "reason",
@@ -8473,7 +8414,7 @@
      },
      "reveals": [
       {
-       "text": "The calculator question has two files: `Expr.l` for Lex and `Expr.y` for Yacc. Step 1, `yacc -d Expr.y`, writes the parser `y.tab.c` and, because of `-d`, the header `y.tab.h` listing the token codes.",
+       "text": "Two files: `Expr.l` for Lex and `Expr.y` for Yacc. `yacc -d Expr.y` writes the parser `y.tab.c` and, because of `-d`, the header `y.tab.h` listing the token codes.",
        "moves": [
         {
          "do": "mark",
@@ -8484,7 +8425,7 @@
        ]
       },
       {
-       "text": "Step 2, `flex Expr.l`, writes `lex.yy.c`. `Expr.l` includes `y.tab.h`, so both programs agree on the number that means NUM.",
+       "text": "`flex Expr.l` writes `lex.yy.c`. Flex does not read `y.tab.h`, so these two steps can come in either order; her paper runs `flex` first. Only `gcc` needs the header.",
        "moves": [
         {
          "do": "unmark",
@@ -8625,8 +8566,8 @@
        ]
       },
       {
-       "text": "The C file Flex writes is always named `lex.yy.c`. Yacc's header is `y.tab.h`, which is why step 1 needs `-d`.",
-       "hinglish": "Pehle yacc -d, phir flex, phir gcc."
+       "text": "The C file Flex writes is always named `lex.yy.c`. Yacc writes its header `y.tab.h` only when given `-d`.",
+       "hinglish": "flex aur yacc -d pehle, gcc hamesha aakhir mein."
       }
      ],
      "legacyStep": 34,
@@ -8732,7 +8673,7 @@
       "answer": 1,
       "why": "The token names are declared in the Yacc file with `%token`. `yacc -d` writes them into `y.tab.h`, and the `-d` flag is what asks for the header. The Lex file only includes it.",
       "wrong": {
-       "0": "flex writes `lex.yy.c`. `Expr.l` includes `y.tab.h`, so the header must already exist.",
+       "0": "flex writes only `lex.yy.c`. It copies the `#include \"y.tab.h\"` line without reading the header.",
        "2": "gcc compiles the C files; it does not write headers."
       }
      }
@@ -8769,10 +8710,10 @@
      },
      "reveals": [
       {
-       "text": "[[Build: yacc -d Expr.y, then flex Expr.l, then gcc lex.yy.c y.tab.c -o result -lm; a Lex-only program needs just flex and gcc lex.yy.c.]]"
+       "text": "[[Build: flex Expr.l and yacc -d Expr.y (either order), then gcc lex.yy.c y.tab.c -o result -lm; a Lex-only program needs just flex and gcc lex.yy.c.]]"
       },
       {
-       "text": "`-o result` names the program and `-lm` links `pow()`. If you wrote no `main` or no `yywrap`, add `-ll -ly`.",
+       "text": "`-o result` names the program and `-lm` links `pow()`. No `yywrap` and no `%option noyywrap`? Add `-ll`, the Lex library.",
        "moves": [
         {
          "do": "mark",
@@ -8828,7 +8769,7 @@
      },
      "reveals": [
       {
-       "text": "Her exam asks: what does this program print for this input? Counting in your head goes wrong fast, especially with spaces and newlines you cannot see.",
+       "text": "Her exam asks: what does this program print for this input? In this `printf`, each `%d` is replaced by the next number, `\\t` prints a tab and `\\n` ends the line. Counting in your head goes wrong fast with spaces and newlines you cannot see.",
        "moves": [
         {
          "do": "mark",
@@ -10204,12 +10145,20 @@
         "x": 500,
         "y": 300,
         "hidden": true
+       },
+       {
+        "id": "pc",
+        "type": "code",
+        "text": "actions print? add a printed column",
+        "x": 500,
+        "y": 400,
+        "hidden": true
        }
       ]
      },
      "reveals": [
       {
-       "text": "This table, one row per match with each variable after its action, is a **trace table**. Write it in the exam. It earns marks even if one number slips.",
+       "text": "This table, one row per match with each variable after its action, is a **trace table**. It earns method marks even if one number slips.",
        "moves": [
         {
          "do": "mark",
@@ -10232,6 +10181,17 @@
          "do": "appear",
          "ids": [
           "last"
+         ]
+        }
+       ]
+      },
+      {
+       "text": "For a new program, if an action prints, as in `try_lex.l`, add a ==printed== column. Write what that row prints, and an echoed character for text no rule matches.",
+       "moves": [
+        {
+         "do": "appear",
+         "ids": [
+          "pc"
          ]
         }
        ]
@@ -10687,6 +10647,14 @@
         "y": 260
        },
        {
+        "id": "ga",
+        "type": "code",
+        "text": "first choice's action:  { $$ = pow($1, $3); }",
+        "x": 437,
+        "y": 320,
+        "hidden": true
+       },
+       {
         "id": "v1",
         "type": "code",
         "text": "2^3^2 = 2^(3^2) = 2^9 = 512",
@@ -10707,7 +10675,7 @@
      },
      "reveals": [
       {
-       "text": "Yacc rules are grammar rules, as in block 04, written `name : parts`. `+` lives in expr and `*` in term. `pow` sits below term, so `^` binds tighter than `*`.",
+       "text": "Yacc rules say how pieces are built: `term : term '*' pow | pow` means a term is term `*` pow, or just a pow. `pow` sits below term, so `^` is done before `*`.",
        "moves": [
         {
          "do": "mark",
@@ -10718,12 +10686,18 @@
        ]
       },
       {
-       "text": "In `{ $$ = pow($1, $3); }`, `$1` and `$3` are the first and third parts. So the first blank is `factor '^' pow`, and the second is just `factor`.",
+       "text": "In `{ $$ = pow($1, $3); }`, `$1` and `$3` are the first and third parts' values; `$$` is the result. So the first blank is `factor '^' pow`, and the second is just `factor`.",
        "moves": [
         {
          "do": "unmark",
          "ids": [
           "g2"
+         ]
+        },
+        {
+         "do": "appear",
+         "ids": [
+          "ga"
          ]
         },
         {
@@ -10734,7 +10708,7 @@
        ]
       },
       {
-       "text": "With `pow` on the right, `2^3^2` groups from the right: `3^2` is 9, then `2^9`. It prints `Result = 512`.",
+       "text": "With `pow` on the right, `2^3^2` groups rightwards: `3^2` is 9, then `2^9`, so `Result = 512`.",
        "moves": [
         {
          "do": "appear",
@@ -10745,7 +10719,7 @@
        ]
       },
       {
-       "text": "!!`pow '^' factor` instead groups from the left and prints 64.!! ++In maths `^` groups from the right++, so 512 is right.",
+       "text": "!!`pow '^' factor` instead groups from the left and prints 64.!! ++In maths `^` groups from the right++.",
        "moves": [
         {
          "do": "appear",
