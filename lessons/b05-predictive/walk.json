@@ -624,7 +624,7 @@
           },
           "reveals": [
             {
-              "text": "Her harder example: `S → aBc`, where B is `bc` or `b`, on input `a b c`. After `a`, B must choose. Say it tries `bc` first, eating `b` and `c`.",
+              "text": "Your teacher's harder example: `S → aBc`, where B is `bc` or `b`, on input `a b c`. After `a`, B must choose. Say it tries `bc` first, eating `b` and `c`.",
               "moves": [
                 {
                   "do": "appear",
@@ -1143,8 +1143,8 @@
               {
                 "id": "l6",
                 "type": "code",
-                "text": "else: return   (A → ε)",
-                "x": 386,
+                "text": "other token: return   (only if A → ε)",
+                "x": 521,
                 "y": 370,
                 "tone": "reason",
                 "hidden": true
@@ -1206,7 +1206,7 @@
               ]
             },
             {
-              "text": "Her next slide has an empty rule: `A → aA | bB | ε`. The ε case matches nothing and returns. Use it when the next token ++can come right after A++.",
+              "text": "Her next slide has an empty rule: `A → aA | bB | ε`. Then one more case matches nothing and returns. Use it when the next token ++can come right after A++.",
               "moves": [
                 {
                   "do": "appear",
@@ -1258,10 +1258,11 @@
               {
                 "id": "l6",
                 "type": "code",
-                "text": "else: return   (A → ε)",
-                "x": 386,
+                "text": "other token: return   (only if A → ε)",
+                "x": 521,
                 "y": 370,
-                "tone": "reason"
+                "tone": "reason",
+                "hidden": true
               },
               {
                 "id": "l5",
@@ -1350,10 +1351,11 @@
               {
                 "id": "l6",
                 "type": "code",
-                "text": "else: return   (A → ε)",
-                "x": 386,
+                "text": "other token: return   (only if A → ε)",
+                "x": 521,
                 "y": 370,
-                "tone": "reason"
+                "tone": "reason",
+                "hidden": true
               },
               {
                 "id": "l5",
@@ -1501,7 +1503,7 @@
               ]
             },
             {
-              "text": "Rule 2 does not rescue us either. Both rules of E can begin with `id`, so peeking at one token cannot choose between them."
+              "text": "Rule 2 does not rescue us either. Both rules of E can begin with `id` (through `F → id`), so peeking at one token cannot choose between them."
             }
           ],
           "legacyStep": 9,
@@ -5456,7 +5458,7 @@
               ]
             },
             {
-              "text": "Run through every rule once more. Nothing new appears, so the sets are finished. ++Repeat until nothing changes++ is part of the method.",
+              "text": "Run through every rule once more. `E′ → +TE′` copies FOLLOW(E′) into itself, which adds nothing. Nothing new appears, so the sets are finished. ++Repeat until nothing changes++ is part of the method.",
               "moves": [
                 {
                   "do": "unmark",
@@ -5671,7 +5673,7 @@
           "legacyStep": 25,
           "source": "CD MidSem 2026 Written Set B, Q1",
           "check": {
-            "prompt": "Re-Mid Set B printed this grammar. What is FOLLOW(M)?",
+            "prompt": "Re-Mid Set B printed this grammar, with FOLLOW(S) = {$}. What is FOLLOW(M)?",
             "options": [
               "{e, $}",
               "{e}",
@@ -7627,7 +7629,7 @@
               ]
             },
             {
-              "text": "Algorithm: for each rule A → α, put it in M[A, a] for every terminal a in FIRST(α). If ε ∈ FIRST(α), also put it under every symbol of FOLLOW(A), `$` included."
+              "text": "Algorithm: for each rule A → α, put it in M[A, a] for every terminal a in FIRST(α). If α can produce ε (ε is in FIRST(α)), also put it under every symbol of FOLLOW(A), `$` included."
             },
             {
               "text": "Every empty cell is an **error entry**.",
@@ -8128,7 +8130,7 @@
           },
           "reveals": [
             {
-              "text": "FOLLOW first. S is the start symbol: `$`. In `S → iCtSE`, S is followed by E, which starts with `e` and can vanish. So FOLLOW(S) = FOLLOW(E) = {$, e}.",
+              "text": "FOLLOW first. S is the start symbol: `$`. In `S → iCtSE`, S is followed by E, starting with `e`: add `e` (rule 2). E ends that rule, so FOLLOW(E) gets FOLLOW(S) (rule 3). Both are {$, e}.",
               "moves": [
                 {
                   "do": "set",
@@ -8138,7 +8140,7 @@
                 {
                   "do": "set",
                   "id": "why2",
-                  "text": "E starts with e and can vanish"
+                  "text": "e: FIRST(E) · E ends S → iCtSE"
                 },
                 {
                   "do": "appear",
@@ -12770,7 +12772,7 @@
           },
           "reveals": [
             {
-              "text": "Recovery for case 2: pop the unmatched terminal and report it as missing. Watch `aab`. After `A → a` and `match a`, `b` is on top but the lookahead is `a`.",
+              "text": "Recovery for case 2: pop the unmatched terminal and report it as missing. Watch `aab`. After `S → AbS` (FIRST(AbS) = {a, c}), `A → a` and `match a`, `b` is on top but the lookahead is `a`.",
               "moves": [
                 {
                   "do": "appear",
@@ -14524,7 +14526,7 @@
               {
                 "id": "r.paren.4.st",
                 "type": "text",
-                "text": "$)L′S",
+                "text": "?",
                 "x": 110,
                 "y": 230,
                 "hidden": true
@@ -14532,7 +14534,7 @@
               {
                 "id": "r.paren.4.in",
                 "type": "text",
-                "text": "a,a)$",
+                "text": "?",
                 "x": 360,
                 "y": 230,
                 "hidden": true
@@ -14549,7 +14551,7 @@
               {
                 "id": "r.paren.5.st",
                 "type": "text",
-                "text": "$)L′a",
+                "text": "?",
                 "x": 110,
                 "y": 270,
                 "hidden": true
@@ -14557,7 +14559,7 @@
               {
                 "id": "r.paren.5.in",
                 "type": "text",
-                "text": "a,a)$",
+                "text": "?",
                 "x": 360,
                 "y": 270,
                 "hidden": true
@@ -14574,7 +14576,7 @@
               {
                 "id": "r.paren.6.st",
                 "type": "text",
-                "text": "$)L′",
+                "text": "?",
                 "x": 104,
                 "y": 310,
                 "hidden": true
@@ -14582,7 +14584,7 @@
               {
                 "id": "r.paren.6.in",
                 "type": "text",
-                "text": ",a)$",
+                "text": "?",
                 "x": 354,
                 "y": 310,
                 "hidden": true
@@ -14599,7 +14601,7 @@
               {
                 "id": "r.paren.7.st",
                 "type": "text",
-                "text": "$)L′S,",
+                "text": "?",
                 "x": 116,
                 "y": 350,
                 "hidden": true
@@ -14607,7 +14609,7 @@
               {
                 "id": "r.paren.7.in",
                 "type": "text",
-                "text": ",a)$",
+                "text": "?",
                 "x": 354,
                 "y": 350,
                 "hidden": true
@@ -14624,7 +14626,7 @@
               {
                 "id": "r.paren.8.st",
                 "type": "text",
-                "text": "$)L′S",
+                "text": "?",
                 "x": 110,
                 "y": 390,
                 "hidden": true
@@ -14632,7 +14634,7 @@
               {
                 "id": "r.paren.8.in",
                 "type": "text",
-                "text": "a)$",
+                "text": "?",
                 "x": 348,
                 "y": 390,
                 "hidden": true
@@ -14649,7 +14651,7 @@
               {
                 "id": "r.paren.9.st",
                 "type": "text",
-                "text": "$)L′a",
+                "text": "?",
                 "x": 110,
                 "y": 430,
                 "hidden": true
@@ -14657,7 +14659,7 @@
               {
                 "id": "r.paren.9.in",
                 "type": "text",
-                "text": "a)$",
+                "text": "?",
                 "x": 348,
                 "y": 430,
                 "hidden": true
@@ -14674,7 +14676,7 @@
               {
                 "id": "r.paren.10.st",
                 "type": "text",
-                "text": "$)L′",
+                "text": "?",
                 "x": 104,
                 "y": 470,
                 "hidden": true
@@ -14682,7 +14684,7 @@
               {
                 "id": "r.paren.10.in",
                 "type": "text",
-                "text": ")$",
+                "text": "?",
                 "x": 342,
                 "y": 470,
                 "hidden": true
@@ -14699,7 +14701,7 @@
               {
                 "id": "r.paren.11.st",
                 "type": "text",
-                "text": "$)",
+                "text": "?",
                 "x": 92,
                 "y": 510,
                 "hidden": true
@@ -14707,7 +14709,7 @@
               {
                 "id": "r.paren.11.in",
                 "type": "text",
-                "text": ")$",
+                "text": "?",
                 "x": 342,
                 "y": 510,
                 "hidden": true
@@ -14724,7 +14726,7 @@
               {
                 "id": "r.paren.12.st",
                 "type": "text",
-                "text": "$",
+                "text": "?",
                 "x": 86,
                 "y": 550,
                 "hidden": true
@@ -14732,7 +14734,7 @@
               {
                 "id": "r.paren.12.in",
                 "type": "text",
-                "text": "$",
+                "text": "?",
                 "x": 336,
                 "y": 550,
                 "hidden": true
@@ -14750,7 +14752,7 @@
           },
           "reveals": [
             {
-              "text": "Part (v): the first three rows are done for you. ==Write rows 4 to 6== on paper, then continue.",
+              "text": "Part (v): the first three rows are done for you. ==Write rows 4 to 6== on paper, all three columns: stack, input and output. Then continue.",
               "moves": [
                 {
                   "do": "appear",
@@ -14769,8 +14771,18 @@
               ]
             },
             {
-              "text": "Check rows 4 to 6: `S → a`, match `a`, then `L′ → ,SL′` on the comma. Now write rows 7 to 9.",
+              "text": "Check rows 4 to 6: `S → a` on stack `$)L′S`, match `a`, then `L′ → ,SL′` on the comma. Now write rows 7 to 9.",
               "moves": [
+                {
+                  "do": "set",
+                  "id": "r.paren.4.st",
+                  "text": "$)L′S"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.4.in",
+                  "text": "a,a)$"
+                },
                 {
                   "do": "set",
                   "id": "r.paren.4.out",
@@ -14778,8 +14790,28 @@
                 },
                 {
                   "do": "set",
+                  "id": "r.paren.5.st",
+                  "text": "$)L′a"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.5.in",
+                  "text": "a,a)$"
+                },
+                {
+                  "do": "set",
                   "id": "r.paren.5.out",
                   "text": "match a"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.6.st",
+                  "text": "$)L′"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.6.in",
+                  "text": ",a)$"
                 },
                 {
                   "do": "set",
@@ -14807,13 +14839,43 @@
               "moves": [
                 {
                   "do": "set",
+                  "id": "r.paren.7.st",
+                  "text": "$)L′S,"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.7.in",
+                  "text": ",a)$"
+                },
+                {
+                  "do": "set",
                   "id": "r.paren.7.out",
                   "text": "match ,"
                 },
                 {
                   "do": "set",
+                  "id": "r.paren.8.st",
+                  "text": "$)L′S"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.8.in",
+                  "text": "a)$"
+                },
+                {
+                  "do": "set",
                   "id": "r.paren.8.out",
                   "text": "S → a"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.9.st",
+                  "text": "$)L′a"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.9.in",
+                  "text": "a)$"
                 },
                 {
                   "do": "set",
@@ -14842,13 +14904,43 @@
               "moves": [
                 {
                   "do": "set",
+                  "id": "r.paren.10.st",
+                  "text": "$)L′"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.10.in",
+                  "text": ")$"
+                },
+                {
+                  "do": "set",
                   "id": "r.paren.10.out",
                   "text": "L′ → ε"
                 },
                 {
                   "do": "set",
+                  "id": "r.paren.11.st",
+                  "text": "$)"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.11.in",
+                  "text": ")$"
+                },
+                {
+                  "do": "set",
                   "id": "r.paren.11.out",
                   "text": "match )"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.12.st",
+                  "text": "$"
+                },
+                {
+                  "do": "set",
+                  "id": "r.paren.12.in",
+                  "text": "$"
                 },
                 {
                   "do": "set",
@@ -14912,7 +15004,7 @@
           },
           "reveals": [
             {
-              "text": "Lay out the answer in her order: (i) the new rules, (ii) a FIRST and FOLLOW table, (iii) the LL(1) parsing table, (iv) a one-line verdict, (v) the trace."
+              "text": "Lay out the answer in her order: (i) the new rules, (ii) a FIRST and FOLLOW table, (iii) the LL(1) parsing table, (iv) a one-line verdict, (v) the trace. In part (i), also left factor any shared start."
             },
             {
               "text": "Label every part. A marker looking for 'justify from the table' wants the cell named, like M[E, e], or the words 'no cell holds two rules'.",
@@ -14977,7 +15069,7 @@
         {
           "id": "c13-exam",
           "kind": "exam",
-          "title": "Exam line: practise the chain",
+          "title": "Exam line: practice the chain",
           "stage": {
             "kind": "elements",
             "items": [

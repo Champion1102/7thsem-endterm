@@ -316,7 +316,7 @@ C("c01", "Top-down parsing and the cost of guessing",
         label("try2", "try 2", 720, 160, H), chip("y-S", "S", 720, 215, H), chip("y-a", "a", 600, 310, H), chip("y-B", "B", 720, 310, H), chip("y-c", "c", 840, 310, H),
         chip("y-b", "b", 720, 410, H), label("ok", "✓ success", 720, 490, { tone: "reason", hidden: true })),
       [
-        R("Her harder example: `S → aBc`, where B is `bc` or `b`, on input `a b c`. After `a`, B must choose. Say it tries `bc` first, eating `b` and `c`.",
+        R("Your teacher's harder example: `S → aBc`, where B is `bc` or `b`, on input `a b c`. After `a`, B must choose. Say it tries `bc` first, eating `b` and `c`.",
           [appear("try1", "x-S", "x-a", "x-B", "x-c", "x-b2", "x-c2"), arrow("x-S", "x-a"), arrow("x-S", "x-B"), arrow("x-S", "x-c"), arrow("x-B", "x-b2"), arrow("x-B", "x-c2"), dim("i0", "i1", "i2")]),
         R("But S still needs its final `c`, and the input is used up. !!Dead end.!! The parser must undo B's choice and move its pointer back to `b`.",
           [appear("fail"), mark("x-c"), undim("i1", "i2")], "Galat mod liya? Wapas jao, phir try karo."),
@@ -370,7 +370,7 @@ C("c01", "Top-down parsing and the cost of guessing",
 const procLines = (hidden6 = true) => [
   codeL("l1", "proc A {", 80, 90), codeL("l2", "case next token of", 130, 160),
   codeL("l3", "'a': match a; call B; match b", 180, 230), codeL("l4", "'b': match b; call A; call B", 180, 300),
-  codeL("l6", "else: return   (A → ε)", 180, 370, hidden6 ? { tone: "reason", hidden: true } : { tone: "reason" }),
+  codeL("l6", "other token: return   (only if A → ε)", 180, 370, hidden6 ? { tone: "reason", hidden: true } : { tone: "reason" }),
   codeL("l5", "}", 80, 440),
 ];
 C("c02", "Predict with one token: recursive descent",
@@ -392,17 +392,17 @@ C("c02", "Predict with one token: recursive descent",
         R("Turn the grammar into small procedures, ==one for each non-terminal==. Procedure A starts by looking at the next token.", [appear("l1", "l2", "l5")]),
         R("Case `a`: walk along `aBb`. A terminal means match: check the token, then move on. A non-terminal means call its procedure.", [appear("l3", "note")]),
         R("Case `b`: match `b`, call A, call B. Each case is one rule's right side, read in order.", [appear("l4")]),
-        R("Her next slide has an empty rule: `A → aA | bB | ε`. The ε case matches nothing and returns. Use it when the next token ++can come right after A++.", [appear("l6")]),
+        R("Her next slide has an empty rule: `A → aA | bB | ε`. Then one more case matches nothing and returns. Use it when the next token ++can come right after A++.", [appear("l6")]),
       ], { legacyStep: 4, source: "Lecture 10 pp. 5–7" }),
     S("c02-name", "name", "Name it: lookahead, recursive descent, predictive parser",
-      st(procLines(false), label("rule", "(non-terminal, lookahead) → one rule", 500, 540, { tone: "look", hidden: true })),
+      st(procLines(), label("rule", "(non-terminal, lookahead) → one rule", 500, 540, { tone: "look", hidden: true })),
       [
         R("The next token, which the parser peeks at but does not use up, is the **lookahead**.", [mark("l2")]),
         R("Writing the parser as one procedure per non-terminal is **recursive descent**. When the lookahead always decides the rule, so it never backtracks, the parser is a **predictive parser**."),
         R("Later we swap the procedures for a stack and a chart. The decision stays the same: a non-terminal plus a lookahead gives one rule.", [appear("rule")], "Ek token aage dekho, phir rule chuno."),
       ], { legacyStep: 5, source: "Lecture 10 pp. 5–8; Notebook §2.12" }),
     S("c02-exam", "exam", "Exam line: write the procedure",
-      st(procLines(false)),
+      st(procLines()),
       [
         R("[[Short answer: write the recursive-descent procedure for `A → aBb | bAB`.]] One `proc A`, one case per rule, chosen by the current token."),
         R("Terminals are matched, non-terminals are called. Her slide's wording is safe to copy: 'match the current token with a, and move to the next token'."),
@@ -424,7 +424,7 @@ C("c03", "Make the grammar ready",
       [
         R("Now your teacher's expression grammar: `E → E + T | T`, `T → T * F | F`, `F → (E) | id`. Write proc E for rule 1. Its very first step is `call E`.", [appear("e0"), mark("i0")]),
         R("That call starts proc E again, whose first step is `call E` again, and so on. !!No token is ever matched!!, so the input pointer never moves. The parser loops forever.", [appear("e1", "e2", "dots", "ptr")]),
-        R("Rule 2 does not rescue us either. Both rules of E can begin with `id`, so peeking at one token cannot choose between them."),
+        R("Rule 2 does not rescue us either. Both rules of E can begin with `id` (through `F → id`), so peeking at one token cannot choose between them."),
       ], { legacyStep: 9, source: "Lecture 10 p. 13; block 04" }),
     S("c03-build", "build", "Rewrite E and T",
       st(label("bl", "before", 160, 30), label("al", "after", 700, 30),
@@ -701,7 +701,7 @@ C("c07", "FOLLOW rule 3: copy from the left side",
         R("T is followed by E′, which is nullable. So T also gets FOLLOW(E): FOLLOW(T) = {+, $, )}.", [c07m.T]),
         R("T′ ends `T → FT′`. Copy FOLLOW(T) into FOLLOW(T′): {+, $, )}.", [unmark("g.E"), mark("g.T"), c07m.Tp]),
         R("F is followed by T′, which is nullable. Add FOLLOW(T): FOLLOW(F) = {*, +, $, )}.", [c07m.F]),
-        R("Run through every rule once more. Nothing new appears, so the sets are finished. ++Repeat until nothing changes++ is part of the method.", [unmark("g.T")]),
+        R("Run through every rule once more. `E′ → +TE′` copies FOLLOW(E′) into itself, which adds nothing. Nothing new appears, so the sets are finished. ++Repeat until nothing changes++ is part of the method.", [unmark("g.T")]),
       ], { legacyStep: 22, source: "Lecture 10 p. 19" }),
     S("c07-name", "name", "Name it: FOLLOW rule 3",
       st(code("r3", "A → αB   or   A → αBβ, β nullable", 500, 140), code("r3b", "FOLLOW(A) ⊆ FOLLOW(B)", 500, 230, { tone: "reason" }),
@@ -729,7 +729,7 @@ C("c07", "FOLLOW rule 3: copy from the left side",
         legacyStep: 25,
         source: "CD MidSem 2026 Written Set B, Q1",
         check: {
-          prompt: "Re-Mid Set B printed this grammar. What is FOLLOW(M)?",
+          prompt: "Re-Mid Set B printed this grammar, with FOLLOW(S) = {$}. What is FOLLOW(M)?",
           options: ["{e, $}", "{e}", "{e, $, u}"],
           answer: 0,
           why: "In `M → iMeM` and `T → MeO`, M is followed by `e`, so `e` joins (rule 2). M is also the last symbol of `S → M`, so FOLLOW(S) = {$} joins (rule 3). So FOLLOW(M) = {e, $}, exactly what the paper printed.",
@@ -808,7 +808,7 @@ C("c08", "The LL(1) parsing table, cell by cell",
       st(exprGrid(fullFill("expr", EXPR_NT, EXPR_COLS)), code("mm", "M[A, a]", 500, 510, H)),
       [
         R("This chart is the **LL(1) parsing table**, written M[A, a]: row A, column a.", [appear("mm")]),
-        R("Algorithm: for each rule A → α, put it in M[A, a] for every terminal a in FIRST(α). If ε ∈ FIRST(α), also put it under every symbol of FOLLOW(A), `$` included."),
+        R("Algorithm: for each rule A → α, put it in M[A, a] for every terminal a in FIRST(α). If α can produce ε (ε is in FIRST(α)), also put it under every symbol of FOLLOW(A), `$` included."),
         R("Every empty cell is an **error entry**.", [mark(cid("expr", "E", "+"), cid("expr", "F", ")"))]),
       ], { legacyStep: 29, source: "Lecture 10 pp. 9, 20" }),
     S("c08-watch", "watchout", "Watch out: no ε column",
@@ -863,7 +863,7 @@ C("c09", "Conflicts and the LL(1) condition",
     S("c09-build", "build", "Fill her if-grammar table",
       st(dGrid(), reason(400, 470), label("rules", "S → iCtSE | a    E → eS | ε    C → b", 500, 545)),
       [
-        R("FOLLOW first. S is the start symbol: `$`. In `S → iCtSE`, S is followed by E, which starts with `e` and can vanish. So FOLLOW(S) = FOLLOW(E) = {$, e}.", [say("FOLLOW(S) = FOLLOW(E) = { $, e }", "E starts with e and can vanish")]),
+        R("FOLLOW first. S is the start symbol: `$`. In `S → iCtSE`, S is followed by E, starting with `e`: add `e` (rule 2). E ends that rule, so FOLLOW(E) gets FOLLOW(S) (rule 3). Both are {$, e}.", [say("FOLLOW(S) = FOLLOW(E) = { $, e }", "e: FIRST(E) · E ends S → iCtSE")]),
         R("`E → eS`: FIRST(eS) = {e}. Row E, column `e`.", [headMarks("dangle", "E", ["e"]), set(cid("dangle", "E", "e"), "E→eS"), trace(cid("dangle", "E", "e")), say("FIRST(eS) = { e }", "→ M[E, e]")]),
         R("`E → ε` goes by FOLLOW(E) = {$, e}. Column `$` is free. But column `e` already holds `E → eS`! !!Two rules in one cell.!!",
           [headUnmarks("dangle", "E", ["e"]), headMarks("dangle", "E", ["$"]), fillCell("dangle", "E", "$"), fillCell("dangle", "E", "e"), mark(cid("dangle", "E", "e")), say("ε rule: FOLLOW(E) = { $, e }", "→ M[E, $] and M[E, e]: crowded!")]),
@@ -1104,7 +1104,7 @@ C("c12", "Errors: empty cells and panic mode",
     S("c12-build2", "build", "Missing terminal: pretend it was typed",
       st(code("g", "S → AbS | e | ε    A → a | cAd    input aab", 500, 70, { w: 900 }), code("f", "FOLLOW(S) = {$}   FOLLOW(A) = {b, d}", 500, 130), pRows("aab", 1, 10, 0)),
       [
-        R("Recovery for case 2: pop the unmatched terminal and report it as missing. Watch `aab`. After `A → a` and `match a`, `b` is on top but the lookahead is `a`.", [appear(rowIds("aab", 1), rowIds("aab", 2), rowIds("aab", 3))]),
+        R("Recovery for case 2: pop the unmatched terminal and report it as missing. Watch `aab`. After `S → AbS` (FIRST(AbS) = {a, c}), `A → a` and `match a`, `b` is on top but the lookahead is `a`.", [appear(rowIds("aab", 1), rowIds("aab", 2), rowIds("aab", 3))]),
         R("Error: !!missing b, inserted!!. The parser pops `b`, as if the programmer had typed it, and carries on.", [appear(rowIds("aab", 4)), mark("r.aab.4.out")]),
         R("The rest parses normally: `S → AbS` again, the second `a` and the real `b` match, S vanishes, and the parser accepts. One error, reported, and the parse finished.",
           [unmark("r.aab.4.out"), appear(...[5, 6, 7, 8, 9, 10].flatMap((i) => rowIds("aab", i)))]),
@@ -1165,10 +1165,12 @@ const PT = { st: 80, in: 330, out: 580, hy: 60, y0: 110, dy: 40 };
 const pr2 = traceRows("paren");
 const parenTraceStage = () => {
   const items = rowEls("paren", 1, 12, 0, PT, [4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  // rows 1–3 start visible; 4–12 start hidden with "?" outputs
-  return st(items.map((e) => (/^r\.paren\.[1-3]\./.test(e.id) ? { ...e, hidden: false } : e)));
+  // rows 1–3 start visible; 4–12 start hidden with "?" in all three columns, so the learner writes the stack too
+  return st(items.map((e) => (/^r\.paren\.[1-3]\./.test(e.id) ? { ...e, hidden: false }
+    : /^r\.paren\.\d+\.(st|in)$/.test(e.id) ? { ...e, text: "?" } : e)));
 };
-const fillParen = (rows) => rows.map((i) => set(`r.paren.${i}.out`, pr2[i - 1].out));
+const fillParen = (rows) => rows.flatMap((i) => [
+  set(`r.paren.${i}.st`, stackStr(pr2[i - 1].stack)), set(`r.paren.${i}.in`, inputStr(pr2[i - 1].input)), set(`r.paren.${i}.out`, pr2[i - 1].out)]);
 C("c13", "One full question, start to finish",
   "Full LL(1) question: (i) remove left recursion, (ii) FIRST and FOLLOW, (iii) table, (iv) LL(1)? justify by naming a cell, (v) trace with stack top on the right.",
   [
@@ -1225,15 +1227,15 @@ C("c13", "One full question, start to finish",
     S("c13-build5", "build", "Your turn: trace (a,a)",
       parenTraceStage(),
       [
-        R("Part (v): the first three rows are done for you. ==Write rows 4 to 6== on paper, then continue.", [appear(...[4, 5, 6].flatMap((i) => rowIds("paren", i)))]),
-        R("Check rows 4 to 6: `S → a`, match `a`, then `L′ → ,SL′` on the comma. Now write rows 7 to 9.", [fillParen([4, 5, 6]), appear(...[7, 8, 9].flatMap((i) => rowIds("paren", i)))]),
+        R("Part (v): the first three rows are done for you. ==Write rows 4 to 6== on paper, all three columns: stack, input and output. Then continue.", [appear(...[4, 5, 6].flatMap((i) => rowIds("paren", i)))]),
+        R("Check rows 4 to 6: `S → a` on stack `$)L′S`, match `a`, then `L′ → ,SL′` on the comma. Now write rows 7 to 9.", [fillParen([4, 5, 6]), appear(...[7, 8, 9].flatMap((i) => rowIds("paren", i)))]),
         R("Check: match the comma, `S → a`, match `a`. Now rows 10 to 12.", [fillParen([7, 8, 9]), appear(...[10, 11, 12].flatMap((i) => rowIds("paren", i)))]),
         R("Check: `L′ → ε` on `)`, match `)`, accept. Twelve rows. If yours match, you can do the whole chain from a blank page.", [fillParen([10, 11, 12])], "Khud likho, phir milao."),
       ], { legacyStep: 49, source: "Notebook §2.16 (engine trace)" }),
     S("c13-name", "name", "Name it: the answer layout",
       st(["(i) new rules", "(ii) FIRST / FOLLOW table", "(iii) LL(1) parsing table", "(iv) verdict naming a cell", "(v) Stack | Input | Output"].map((s, i) => box("b" + i, s, 500, 70 + 110 * i, { w: 520 }))),
       [
-        R("Lay out the answer in her order: (i) the new rules, (ii) a FIRST and FOLLOW table, (iii) the LL(1) parsing table, (iv) a one-line verdict, (v) the trace."),
+        R("Lay out the answer in her order: (i) the new rules, (ii) a FIRST and FOLLOW table, (iii) the LL(1) parsing table, (iv) a one-line verdict, (v) the trace. In part (i), also left factor any shared start."),
         R("Label every part. A marker looking for 'justify from the table' wants the cell named, like M[E, e], or the words 'no cell holds two rules'.", [mark("b3")]),
       ], { legacyStep: 48, source: "Re-Mid Set B Q1 and Mid-Sem Set A Q1 ('justify from the table')" }),
     S("c13-check", "check", "Check: a fresh input",
@@ -1252,7 +1254,7 @@ C("c13", "One full question, start to finish",
           },
         },
       }),
-    S("c13-exam", "exam", "Exam line: practise the chain",
+    S("c13-exam", "exam", "Exam line: practice the chain",
       st(code("x", "rules → sets → table → verdict → trace", 500, 250)),
       [
         R("[[A full LL(1) question chains five parts: rules, sets, table, verdict, trace.]] Each part uses the one before, so an early slip costs marks later."),
