@@ -394,14 +394,14 @@ export function videosForBlock(subjectId: string, blockId: string) {
 export function blockLesson(subjectId: string, block: Block): Lesson | undefined {
   const lesson = lessonForBlock(block);
   if (!lesson) return undefined;
-  const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), lesson.walk);
+  const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), lesson.walk, loadVideos(subjectId)?.blocks);
   return youtube ? { ...lesson, youtube } : lesson;
 }
 
 /** A block with curated videos but no lesson (e.g. a new subject): the videos alone, for a YouTube-only Watch page. */
 export function blockVideosOnly(subjectId: string, block: Block) {
   if (lessonForBlock(block)) return undefined;
-  const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), undefined);
+  const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), undefined, loadVideos(subjectId)?.blocks);
   return hasWatchable(youtube) ? youtube : undefined;
 }
 

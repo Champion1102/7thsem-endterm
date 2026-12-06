@@ -8,8 +8,10 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
-  addWatched, clipId, clipLength, clipsWatchedKey, firstUnwatched, formatDuration, hasWatchable, minutesLabel, parseWatched,
-  pathLength, resolveWatchLang, resolveWatchSource, videoChapterAt, watchLangKey, watchSourceKey, youtubeSummary,
+  addPlayed, addWatched, clipId, clipLength, clipsWatchedKey, firstUnwatched, formatDuration, fullVideoMarkers, hasWatchable,
+  minutesLabel, newlyWatched, OUTSIDE_PATH, parseWatched, pathLength, pathVideos, playedThrough, resolveWatchLang,
+  resolveWatchMode, resolveWatchSource, videoChapterAt, watchLangKey, watchModeKey, watchSourceKey, youtubeSummary,
+  type Played,
 } from "../lesson/watch-source.ts";
 import { lessonHref } from "../lesson/urls.ts";
 import type { Walk } from "../walk/types.ts";
@@ -280,5 +282,104 @@ describe("watch path helpers", () => {
     assert.equal(firstUnwatched(path.clips, new Set()), 0);
     assert.equal(firstUnwatched(path.clips, twice), 1);
     assert.equal(firstUnwatched(path.clips, new Set(path.clips.map(clipId))), 0, "all watched: start over");
+  });
+});
+
+describe("full videos", () => {
+  const yt = () => attachVideos("s", valid().blocks[0]!, undefined, valid().blocks)!;
+  const en = () => yt().paths[0]!.clips;
+
+  it("keys and resolves the Clips / Full videos choice", () => {
+    assert.equal(watchModeKey("nlp"), "study:nlp:watch-mode");
+    assert.equal(resolveWatchMode(null), "clips");
+    assert.equal(resolveWatchMode("full"), "full");
+    assert.equal(resolveWatchMode("junk"), "clips");
+  });
+
+  it("attaches length and chapters for path videos from any block's videos list", () => {
+    const info = yt().videoInfo;
+    assert.equal(info.fixture0001!.durationSec, 754);
+    assert.equal(info.fixture0001!.chapters!.length, 4);
+    assert.equal(info.fixture0002!.durationSec, 1265);
+    assert.equal(info.fixture0005, undefined, "not in any videos list");
+    assert.equal(info.fixture0003, undefined, "not used by a path");
+    const other = attachVideos("s", { block: "02", paths: [{ lang: "en", clips: [en()[0]!] }], videos: [], gaps: [] }, undefined, valid().blocks)!;
+    assert.equal(other.videoInfo.fixture0001!.durationSec, 754, "borrowed from block 01");
+  });
+
+  it("lists the path's distinct videos in path order, each with its clips", () => {
+    const vids = pathVideos(en(), yt().videoInfo);
+    assert.deepEqual(vids.map((v) => v.youtubeId), ["fixture0001", "fixture0005", "fixture0002"]);
+    assert.deepEqual(vids[0]!.clips.map((c) => [c.index, c.start, c.end]), [[0, 12, 305], [2, 520, 754]]);
+    assert.equal(vids[0]!.durationSec, 754);
+    assert.equal(vids[1]!.durationSec, null, "unknown length");
+    assert.deepEqual(vids[1]!.chapters, []);
+    assert.deepEqual(pathVideos([]), []);
+  });
+
+  it("builds seek-bar markers from clip ranges alone", () => {
+    const clips = [{ index: 0, start: 12, end: 305, label: "A" }, { index: 2, start: 520, end: 754, label: "B" }];
+    assert.deepEqual(fullVideoMarkers(clips, [], 754), [
+      { t: 0, label: OUTSIDE_PATH },
+      { t: 12, label: "Clip 1 · A", clip: 0 },
+      { t: 305, label: OUTSIDE_PATH },
+      { t: 520, label: "Clip 3 · B", clip: 2 },
+    ], "no empty marker at the video's end");
+    assert.equal(fullVideoMarkers(clips, [], null).at(-1)!.t, 754, "length unknown: the end stays");
+    assert.deepEqual(fullVideoMarkers([{ index: 0, start: 0, end: 60, label: "A" }], []).map((m) => m.t), [0, 60]);
+  });
+
+  it("merges clip ranges with the video's own chapters, clips winning where they overlap", () => {
+    const chapters = [{ t: 0, label: "Intro" }, { t: 200, label: "Lexer" }, { t: 400, label: "Parser" }];
+    const clips = [{ index: 1, start: 150, end: 250, label: "Tokens" }];
+    assert.deepEqual(fullVideoMarkers(clips, chapters, 600), [
+      { t: 0, label: "Intro" },
+      { t: 150, label: "Clip 2 · Tokens", clip: 1 },
+      { t: 250, label: "Lexer" },
+      { t: 400, label: "Parser" },
+    ], "Lexer resumes after the clip; the chapter at 200 is inside it");
+    // Two adjacent clips stay two markers; a chapter that starts where a clip ends follows it.
+    const back = fullVideoMarkers([{ index: 0, start: 0, end: 100, label: "X" }, { index: 1, start: 100, end: 200, label: "Y" }], [{ t: 200, label: "Tail" }]);
+    assert.deepEqual(back.map((m) => m.label), ["Clip 1 · X", "Clip 2 · Y", "Tail"]);
+    // Unsorted chapters are sorted first.
+    assert.deepEqual(fullVideoMarkers([], [{ t: 50, label: "B" }, { t: 0, label: "A" }]).map((m) => m.label), ["A", "B"]);
+  });
+
+  it("records played stretches only for forward steps of up to 2 seconds", () => {
+    let played: Played = [];
+    played = addPlayed(played, 10, 10.5);
+    played = addPlayed(played, 10.5, 11.5);
+    assert.deepEqual(played, [[10, 11.5]]);
+    assert.equal(addPlayed(played, 11.5, 30), played, "a seek forward is not playing");
+    assert.equal(addPlayed(played, 30, 5), played, "a seek back is not playing");
+    assert.equal(addPlayed(played, 5, 5), played, "paused");
+    played = addPlayed(played, 20, 21);
+    assert.deepEqual(played, [[10, 11.5], [20, 21]]);
+    played = addPlayed(played, 11, 12.5);
+    assert.deepEqual(played, [[10, 12.5], [20, 21]], "overlaps merge");
+  });
+
+  it("ticks a clip played through in full mode, and only then", () => {
+    const clip = { youtubeId: "fixture0001", start: 100, end: 200 };
+    const play = (from: number, to: number, step = 0.5): Played => {
+      let p: Played = [];
+      for (let t = from; t < to; t += step) p = addPlayed(p, t, Math.min(t + step, to));
+      return p;
+    };
+    assert.ok(playedThrough(clip, play(0, 300)), "the whole video");
+    assert.ok(playedThrough(clip, play(100, 200)), "exactly the range");
+    assert.ok(playedThrough(clip, [...play(100, 150), ...play(155, 200)]), "5 s skipped (95%)");
+    assert.ok(!playedThrough(clip, play(100, 190)), "stopped before the end");
+    assert.ok(!playedThrough(clip, play(170, 200)), "jumped in near the end");
+    assert.ok(!playedThrough(clip, [...play(100, 130), ...play(160, 200)]), "skipped 30 s");
+    assert.ok(!playedThrough({ start: 5, end: 5 }, play(0, 10)), "empty range");
+
+    const other = { youtubeId: "fixture0001", start: 300, end: 400 };
+    const played = play(90, 210);
+    assert.deepEqual(newlyWatched([clip, other], played, new Set()), [clipId(clip)]);
+    assert.deepEqual(newlyWatched([clip, other], played, new Set([clipId(clip)])), [], "already ticked");
+    // The same id as Clips mode, so a tick from either mode shows in both.
+    assert.equal(clipId(clip), "fixture0001@100-200");
+    assert.deepEqual(JSON.parse(addWatched(new Set(["a"]), "b", "a", "c")), ["a", "b", "c"]);
   });
 });

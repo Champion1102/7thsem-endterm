@@ -76,6 +76,11 @@ export type VideoRole = YouTubeVideo["role"];
 export type WatchClip = z.infer<typeof clip>;
 export type WatchPath = z.infer<typeof watchPath>;
 export type WatchLang = WatchPath["lang"];
+/** What videos.json knows about a video from any block's videos list. */
+export interface VideoInfo {
+  durationSec: number | null;
+  chapters?: VideoChapter[];
+}
 
 export class VideosError extends Error {}
 
@@ -147,6 +152,8 @@ export interface LessonVideos {
   paths: WatchPath[];
   videos: YouTubeVideo[];
   gaps: LessonGap[];
+  /** Length and chapters of the videos the paths use, when some block's videos list has them. */
+  videoInfo: Record<string, VideoInfo>;
 }
 
 const ROLE_ORDER: Record<VideoRole, number> = { primary: 0, alternative: 1, deeper: 2 };
@@ -167,9 +174,12 @@ export function unknownWalkConcepts(entry: BlockVideos, walk: Walk | undefined):
 /**
  * The `youtube` field for a lesson, or undefined when the block has no paths, videos or
  * gaps. A walkConcept is resolved to the concept's id and title; an unknown one is
- * dropped here (the check script reports it).
+ * dropped here (the check script reports it). `allBlocks` (the whole file) lets a path
+ * video borrow its length and chapters from another block's videos list.
  */
-export function attachVideos(subject: string, entry: BlockVideos | undefined, walk: Walk | undefined): LessonVideos | undefined {
+export function attachVideos(
+  subject: string, entry: BlockVideos | undefined, walk: Walk | undefined, allBlocks: readonly BlockVideos[] = [],
+): LessonVideos | undefined {
   const paths = [...(entry?.paths ?? [])].sort((a, b) => (a.lang === b.lang ? 0 : a.lang === "en" ? -1 : 1));
   if (!entry || (entry.videos.length === 0 && entry.gaps.length === 0 && paths.length === 0)) return undefined;
   const concepts = new Map((walk?.concepts ?? []).map((c) => [c.id, c.title]));
@@ -177,5 +187,16 @@ export function attachVideos(subject: string, entry: BlockVideos | undefined, wa
     const title = g.walkConcept ? concepts.get(g.walkConcept) : undefined;
     return { item: g.item, note: g.note, ...(g.uncertain ? { uncertain: true } : {}), ...(g.walkConcept && title !== undefined ? { walkConcept: { id: g.walkConcept, title } } : {}) };
   });
-  return { subject, block: entry.block, paths, videos: sortVideos(entry.videos), gaps };
+  const used = new Set(paths.flatMap((p) => p.clips.map((c) => c.youtubeId)));
+  const videoInfo: Record<string, VideoInfo> = {};
+  // This block's own list wins over other blocks'.
+  for (const v of [...allBlocks.flatMap((b) => b.videos), ...entry.videos]) {
+    if (!used.has(v.youtubeId)) continue;
+    const prev = videoInfo[v.youtubeId];
+    videoInfo[v.youtubeId] = {
+      durationSec: v.durationSec ?? prev?.durationSec ?? null,
+      ...(v.chapters?.length ? { chapters: v.chapters } : prev?.chapters ? { chapters: prev.chapters } : {}),
+    };
+  }
+  return { subject, block: entry.block, paths, videos: sortVideos(entry.videos), gaps, videoInfo };
 }

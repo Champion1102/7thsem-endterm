@@ -59,7 +59,7 @@ const asLessonChapters = (chapters: readonly VideoChapter[]) => chapters.map((c,
  * that range, and `onEnded` fires at the clip's end.
  */
 export function YouTubePlayer({
-  video, startAt = 0, clip, onChapterChange, onEnded, ref,
+  video, startAt = 0, clip, onChapterChange, onEnded, onTime, onDuration, ref,
 }: {
   video: Pick<YouTubeVideo, "youtubeId" | "title" | "chapters">;
   /** Where to start: the video's `start`, or a chapter the learner picked before loading. Ignored with `clip`. */
@@ -68,6 +68,10 @@ export function YouTubePlayer({
   clip?: { start: number; end: number };
   onChapterChange?: (index: number) => void;
   onEnded?: () => void;
+  /** Each playback time update, in seconds of the video (full-video watched ticks). */
+  onTime?: (seconds: number) => void;
+  /** The video's length, once the player knows it. */
+  onDuration?: (seconds: number) => void;
   ref?: Ref<YouTubeHandle>;
 }) {
   const { resolvedTheme } = useTheme();
@@ -109,32 +113,40 @@ export function YouTubePlayer({
         seekStep={5}
         playbackRates={[0.75, 1, 1.25, 1.5, 1.75, 2]}
       />
-      <YouTubeBridge chapters={chapters} onChapterChange={onChapterChange} handleRef={ref} />
+      <YouTubeBridge chapters={chapters} onChapterChange={onChapterChange} onTime={onTime} onDuration={onDuration} handleRef={ref} />
     </MediaPlayer>
   );
 }
 
 function YouTubeChapterTrack({ chapters }: { chapters: readonly VideoChapter[] }) {
   const duration = useMediaState("duration");
-  const content = useMemo(() => (duration > 0 && chapters.length ? chaptersVtt(asLessonChapters(chapters), duration) : null), [chapters, duration]);
+  const content = useMemo(() => {
+    const inside = chapters.filter((c) => c.t < duration);
+    return duration > 0 && inside.length ? chaptersVtt(asLessonChapters(inside), duration) : null;
+  }, [chapters, duration]);
   if (!content) return null;
   return <Track kind="chapters" type="vtt" content={content} language="en" label="Chapters" default />;
 }
 
 function YouTubeBridge({
-  chapters, onChapterChange, handleRef,
+  chapters, onChapterChange, onTime, onDuration, handleRef,
 }: {
   chapters: readonly VideoChapter[];
   onChapterChange?: (index: number) => void;
+  onTime?: (seconds: number) => void;
+  onDuration?: (seconds: number) => void;
   handleRef?: Ref<YouTubeHandle>;
 }) {
   const currentTime = useMediaState("currentTime");
+  const duration = useMediaState("duration");
   const canSeek = useMediaState("canSeek");
   const remote = useMediaRemote();
   const pending = useRef<number | null>(null);
   const index = chapters.length ? videoChapterAt(chapters, currentTime) : -1;
 
   useEffect(() => { onChapterChange?.(index); }, [index, onChapterChange]);
+  useEffect(() => { onTime?.(currentTime); }, [currentTime, onTime]);
+  useEffect(() => { if (duration > 0) onDuration?.(duration); }, [duration, onDuration]);
 
   useImperativeHandle(handleRef, () => ({
     seek(seconds) {

@@ -128,6 +128,16 @@ a JSON array of `youtubeId@start-end`, included in progress export) and a 3-seco
 unwatched clip. `videos` (now optional) becomes a collapsed "More videos" list under the path,
 then the gaps panel. Blocks without paths show the video list as before.
 
+A **Clips / Full videos** toggle tops the path (`study:<subject>:watch-mode`). Full videos lists
+the path's distinct videos in path order (title, channel, full length, and "Clips from this
+video" range chips that jump there) and plays the whole video. Its seek bar carries
+chapter-style markers: each clip range is a marker named "Clip N · label", and the stretches
+between take the video's own chapters, else "Outside the path". The length and chapters come
+from any block's `videos` entry for that id (`videoInfo`), else from the player once it loads.
+Each clip row in Clips mode has a "Full video" action that switches mode and starts the video
+at the clip's start. A clip played through in Full videos (playback reached its end and covered
+at least 90% of it, seeks excluded) is ticked under the same id as in Clips mode.
+
 To develop against `lib/content/videos.fixture.json` (block 01 has EN and HI paths, block 02
 only videos), build with `VIDEOS_FIXTURE=<subject>` (never for a real build).
 
