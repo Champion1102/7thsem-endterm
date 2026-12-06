@@ -73,7 +73,7 @@ def render(md_text):
 # See research/ux-council/unified-spec.md §5–6. Works on the HTML that render()
 # returns, so the Markdown chapters need no edits. Pure function of its input,
 # so rebuilding is idempotent.
-CITE = re.compile(r'\[((?:Lecture|Lec\d|Notebook|Contest|Mid-Sem|Re-Mid)[^\]]*)\]')
+CITE = re.compile(r'\[((?:Lecture|Lec\d|Notebook|Contest|Mid-Sem|Re-Mid|LLM Notes|GPT p|BERT PDF|Attention PDF|Transformers? Phase|Limitations p|Sample [Pp]aper|Worksheet|Quiz \d|Mid-Term|Syllabus)[^\]]*)\]')
 CITE_SPAN = r'<span class="cite">\[[^\]]*\]</span>'
 SOURCES = re.compile(r'<blockquote>\s*<p>Sources:.*?</blockquote>\s*', re.S)
 BQ_CALLOUT = re.compile(
