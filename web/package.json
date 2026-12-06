@@ -5,12 +5,13 @@
   "scripts": {
     "notes": "python3 ../tools/build_notes.py",
     "media": "node scripts/sync-media.mjs",
-    "predev": "node scripts/sync-media.mjs",
+    "predev": "node scripts/sync-media.mjs && npm run search",
     "dev": "next dev",
-    "prebuild": "node scripts/sync-media.mjs && npm run check",
+    "prebuild": "node scripts/sync-media.mjs && npm run check && npm run search",
     "build": "next build",
     "postbuild": "npm run check -- --out",
     "check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-content.ts",
+    "search": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-search-index.ts",
     "serve": "node scripts/serve.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
