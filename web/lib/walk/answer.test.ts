@@ -52,3 +52,10 @@ describe("typedAnswerMatches", () => {
     assert.ok(!m("e", "2.718"));
   });
 });
+
+it("a whole-number answer must be exact", () => {
+  assert.equal(m("9", "9"), true);
+  assert.equal(m("9.0", "9"), true);
+  assert.equal(m("9.42", "9"), false);
+  assert.equal(m("30,000,000", "30000000"), true);
+});

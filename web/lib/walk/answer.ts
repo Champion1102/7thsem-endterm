@@ -3,7 +3,8 @@
 // - thousands commas are ignored in numbers ("30,000,000" = "30000000");
 // - when the expected answer is a number, a typed number (or a simple fraction such as
 //   4/9) is right when it rounds to the same value at the expected answer's number of
-//   decimals (expected 0.496 accepts 0.4960, 0.4958 and 0.49555; expected 30 accepts 30.0).
+//   decimals (expected 0.496 accepts 0.4960, 0.4958 and 0.49555; expected 30 accepts 30.0 but not 30.4:
+//   a whole-number answer must be exact).
 // No imports: shared by the client, the check script and `node --test`.
 
 const squash = (text: string) => text.trim().replace(/\s+/g, "").replace(/−/g, "-").toLowerCase();
@@ -42,5 +43,7 @@ export function typedAnswerMatches(given: string, expected: string): boolean {
   const got = parseNumber(g, true);
   if (got === null || !Number.isFinite(got)) return false;
   const d = decimalsOf(e);
+  // A whole-number answer (a count such as "9 chunks") must be exact: 9.42 is the trap, not 9.
+  if (d === 0) return Math.abs(got - want) < 1e-9;
   return rounded(got, d) === rounded(want, d);
 }
