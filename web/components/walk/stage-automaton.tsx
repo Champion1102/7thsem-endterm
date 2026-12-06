@@ -13,9 +13,12 @@ import { fadeTransition } from "./stage-motion";
 // labelled arrows, self-loops above the state, a start arrow, curved pairs and
 // back edges that bend below the row. Colours: teal fill = current state (every state
 // of an NFA's current set gets the same fill), amber = the arrow being read or a mark
-// (film convention, AGENTS.md). The double ring means accepting, nothing else.
+// (film convention, AGENTS.md). The double ring means accepting, nothing else, so a
+// `mark` on a state is a dashed ring set well apart from the circle.
 
 const R = 40;
+/** Radius of a state's dashed "look here" ring: about 10 px of clear gap outside the circle. */
+const MARK_R = R + 14;
 
 interface Pt { x: number; y: number }
 
@@ -209,13 +212,15 @@ export function AutomatonView({
               {s}
             </text>
             {marked && (
+              // "Look here" on a state: a dashed amber ring with a clear gap from the
+              // circle, so it never reads as an accepting double ring. One soft pulse in.
               <motion.circle
-                cx={p[0]} cy={p[1]} r={R + 10} fill="none" className="stroke-focus" strokeWidth={3.5}
-                strokeDasharray={reduced ? "8 6" : undefined}
-                initial={instant || reduced ? false : { pathLength: 0 }}
-                animate={reduced ? undefined : { pathLength: 1 }}
-                transition={{ duration: instant ? 0 : 0.35, ease: "easeOut" }}
-                data-ring=""
+                cx={p[0]} cy={p[1]} fill="none" className="stroke-focus" strokeWidth={3.5}
+                strokeDasharray="11 9" strokeLinecap="round"
+                initial={instant || reduced ? false : { r: MARK_R + 8, opacity: 0 }}
+                animate={{ r: MARK_R, opacity: 1 }}
+                transition={{ duration: instant || reduced ? 0 : 0.35, ease: "easeOut" }}
+                data-ring="dashed"
               />
             )}
           </motion.g>

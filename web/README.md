@@ -81,7 +81,7 @@ drawn centred on (x, y) and never clipped, and the box (and so the overlap check
 
 | Move | Shape | What it does |
 |---|---|---|
-| appear, dim, undim, mark, unmark, hide | `{do, ids}` | As spec §6. |
+| appear, dim, undim, mark, unmark, hide | `{do, ids}` | As spec §6. On an automaton, `mark` on a state draws a dashed amber ring about 10 px outside the circle (one soft pulse in), so it never reads as an accepting double ring; marks on edges and elements are unchanged. |
 | group | `{do:"group", ids, into}` | Characters slide into a chip (elements). |
 | fly | `{do:"fly", id, to}` | Moves an element to a slot or element position (elements). |
 | trace | `{do:"trace", path}` | Lights ids in order; on an automaton, edges and states. |
