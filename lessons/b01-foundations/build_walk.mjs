@@ -75,7 +75,7 @@ const S = (id, kind, title, stage, reveals, extra = {}) => ({ id, kind, title, s
 C("c01", "What a compiler is",
   "Define a compiler: a program that translates a source program into an equivalent target program and reports errors.",
   [
-    S("c01-why", "why", "Your laptop cannot read this line",
+    S("c01-why", "why", "The chip cannot run this line as written",
       st(label("you-lbl", "you write", 500, 95, { tone: "muted" }),
         code("src", LINE, 500, 150),
         label("q", "?", 500, 280, { tone: "look", hidden: true }),
@@ -83,7 +83,7 @@ C("c01", "What a compiler is",
         code("bin", "10110001 00001100", 500, 420, H)),
       [
         R("You write a line like `newval = oldval + 12`. It means: take the value stored in `oldval`, add 12, and store the answer in `newval`. You can read it easily.", [mark("src")]),
-        R("The processor, the chip that runs every program on your laptop, cannot. It only runs very simple instructions, written in 0s and 1s.", [appear("bin-lbl", "bin")]),
+        R("But the processor, the chip that runs every program on your laptop, cannot run it as written. It only understands very simple instructions, made of 0s and 1s.", [appear("bin-lbl", "bin")]),
         R("So something must translate your line into those instructions. ++It must not change what the line means++, or your program would do the wrong thing.", [appear("q"), arrow("src", "bin")]),
       ], { legacyStep: 2, source: "Lecture 01 p. 10" }),
     S("c01-picture", "picture", "Picture a translation office",

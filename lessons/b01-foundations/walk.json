@@ -60,7 +60,7 @@
         {
           "id": "c01-why",
           "kind": "why",
-          "title": "Your laptop cannot read this line",
+          "title": "The chip cannot run this line as written",
           "stage": {
             "kind": "elements",
             "items": [
@@ -120,7 +120,7 @@
               ]
             },
             {
-              "text": "The processor, the chip that runs every program on your laptop, cannot. It only runs very simple instructions, written in 0s and 1s.",
+              "text": "But the processor, the chip that runs every program on your laptop, cannot run it as written. It only understands very simple instructions, made of 0s and 1s.",
               "moves": [
                 {
                   "do": "appear",
