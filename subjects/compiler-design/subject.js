@@ -13,6 +13,19 @@ window.registerSubject({
   pastPapers: 'past-papers',
   // Legacy lessons (built before the hub) keep their own progress under this key.
   legacyProgressKey: 'compiler-design:progress:v1',
+  // Best order for marks when starting from zero: each block only needs blocks before it.
+  recommendedOrder: [
+    { block: '01', film: '13 min', why: 'The words every later lesson uses: phases, tokens, strings, regex. Regex reappears inside the Lex and DFA questions.', needs: [] },
+    { block: '04', film: '14 min', why: 'Contest 1 Q1 ambiguity proof (5 marks) and Q3 CFG → PDA (4 marks). Grammars are the base for both parsing blocks.', needs: ['01'] },
+    { block: '05', film: '14 min', why: 'FIRST and FOLLOW, which the SLR table in block 06 needs. A full LL(1) question is also likely.', needs: ['04'] },
+    { block: '06', film: '16 min', why: 'The biggest earner: 10 of 15 marks in both written mid-sems (fill an SLR or CLR table and justify).', needs: ['04', '05'] },
+    { block: '03', film: '15 min', why: 'Q2 of both mid-sems (5 marks each): Lex blanks, actions and printed output. Builds on the Yacc part of block 06.', needs: ['01'] },
+    { block: '02', film: '16 min', why: 'Contest 1 Q2 (6 marks): ε-NFA → DFA, the language and its regex.', needs: ['01'] },
+    { block: '07', film: '13 min', why: 'Contest 2 MCQs and numericals: temporaries, DAG nodes, array addresses, basic blocks.', needs: ['04'] },
+    { block: '09', film: '14 min', why: 'Contest 2 MCQs: activation records, parameter passing, register allocation.', needs: ['07'] },
+    { block: '10', film: '13 min', why: 'Optimization MCQs: folding, propagation, dead code, peephole, P vs NP.', needs: ['07'] },
+    { block: '08', film: '14 min', why: 'Turing machines and decidability MCQs. Mostly standalone; DFA and grammar ideas help.', needs: ['02', '04'] },
+  ],
   blocks: [
     {
       id: '01', slug: '01-foundations', title: 'Compiler and regex foundations', priority: 'core',

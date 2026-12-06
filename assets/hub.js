@@ -105,7 +105,7 @@
     const items = [
       ['', 'Dashboard', view === 'dash'],
       ['revise/full', 'Notes', view === 'notes' || (view === 'revise' && arg === 'full')],
-      ['revise/day', 'Revise', view === 'revise' && arg !== 'full'],
+      ['revise/day', 'Revise', (view === 'revise' && arg !== 'full') || view === 'order'],
       ['papers', 'Past papers', view === 'papers'],
       ['quiz/mixed', 'Practice', view === 'quiz'],
     ];
@@ -155,7 +155,9 @@
   }
 
   function nextStep(subject, topics) {
-    const ordered = [...subject.blocks].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.id.localeCompare(b.id));
+    const ordered = subject.recommendedOrder
+      ? subject.recommendedOrder.map((o) => subject.blocks.find((b) => b.id === o.block)).filter(Boolean)
+      : [...subject.blocks].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.id.localeCompare(b.id));
     const st = state(subject.id);
     const confident = topics.filter((t) => t.confidentWrong).sort((a, b) => b.confidentWrong - a.confidentWrong)[0];
     if (confident) return { title: `Fix a confident mistake: ${confident.topic}`, why: 'You were sure and still got it wrong. That gap costs marks quietly, so it comes first.', href: `#/${subject.id}/notes/${confident.block.slug}/${slugify(confident.topic)}`, cta: 'Re-read that topic', also: `#/${subject.id}/quiz/weak` };
@@ -234,6 +236,7 @@
       <section class="section" aria-labelledby="time-title">
         <div class="section-head"><h2 id="time-title">Revise by time left</h2><span class="muted small">Each sheet is cut from the same chapters.</span></div>
         <div class="tiers">
+          ${subject.recommendedOrder ? tier(subject, 'order', 'Best order', 'Blocks in the order that earns the most marks, each needing only what came before') : ''}
           ${tier(subject, 'revise/full', 'Full', 'All chapters, concepts and worked examples')}
           ${tier(subject, 'revise/day', '1 day', 'Every definition and recipe with a mini example')}
           ${tier(subject, 'revise/hours', '2 hours', 'What earns the most marks, plus top traps')}
@@ -370,6 +373,44 @@
       plan: ['Spend the last 20 minutes on your weak topics list on the dashboard.'] },
     minutes: { title: 'Last 30 minutes', lead: 'Read these lines once, calmly. No new material now.' },
   };
+
+  function renderOrder(subject) {
+    const st = state(subject.id);
+    const lg = legacy(subject);
+    const byId = Object.fromEntries(subject.blocks.map((b) => [b.id, b]));
+    const studied = (b) => Boolean(st.read[b.slug]) || b.lessons.some((l) => l.legacy && lg.completed?.[l.legacy]);
+    const practised = (b) => questions(subject).some((q) => q.block === b.id && st.answers[q.id]);
+    const order = subject.recommendedOrder;
+    const firstOpen = order.findIndex((o) => byId[o.block] && !(studied(byId[o.block]) && practised(byId[o.block])));
+    app.innerHTML = `<article class="order">
+      <header class="revise-head"><div><p class="crumbs"><a href="#/${subject.id}">${esc(subject.title)}</a> › Best order</p>
+        <h1>Best order for marks</h1>
+        <p class="muted">Start at 1 with no background. Each block only needs the blocks listed under it, and each film opens with a one-minute recap of them. Do the film or walkthrough, then the block's practice, before moving on.</p></div></header>
+      <ol class="order-list">${order.map((o, i) => {
+        const b = byId[o.block]; if (!b) return '';
+        const done = studied(b) && practised(b);
+        const lesson = b.lessons[0];
+        const needs = o.needs.length
+          ? 'Needs ' + o.needs.map((n) => { const k = order.findIndex((x) => x.block === n); return `<a href="#/${subject.id}/order" data-anchor="order-${n}">step ${k + 1} · ${esc(byId[n]?.title || n)}</a>`; }).join(', ')
+          : 'Needs nothing: start here';
+        return `<li id="order-${o.block}" class="order-item${done ? ' is-done' : ''}${i === firstOpen ? ' is-next' : ''}">
+          <span class="order-num" aria-hidden="true">${done ? '✓' : i + 1}</span>
+          <div class="order-body">
+            <p class="order-meta">${i === firstOpen ? '<strong class="order-now">Next up</strong> · ' : ''}Block ${b.id} · film ${esc(o.film)}${studied(b) ? ' · studied ✓' : ''}${practised(b) ? ' · practised ✓' : ''}</p>
+            <h2>${esc(b.title)}</h2>
+            <p>${esc(o.why)}</p>
+            <p class="muted small">${needs}</p>
+          </div>
+          <div class="order-actions">
+            ${lesson ? `<a class="btn${i === firstOpen ? '' : ' ghost'}" href="${lesson.href}">Film + lesson</a>` : ''}
+            <a class="btn ghost" href="#/${subject.id}/notes/${b.slug}">Notes</a>
+            <a class="btn ghost" href="#/${subject.id}/quiz/block-${b.id}">Practise</a>
+          </div>
+        </li>`;
+      }).join('')}</ol>
+    </article>`;
+    window.scrollTo(0, 0);
+  }
 
   function renderRevise(subject, key) {
     const t = TIERS[key] || TIERS.day;
@@ -591,6 +632,7 @@
     else if (v === 'revise') renderRevise(subject, arg || 'day');
     else if (v === 'papers') renderNotes(subject, subject.pastPapers, arg);
     else if (v === 'quiz') startQuiz(subject, arg || 'mixed');
+    else if (v === 'order') renderOrder(subject);
     else { renderDashboard(subject); window.scrollTo(0, 0); }
   }
 
