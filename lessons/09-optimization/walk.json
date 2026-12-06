@@ -915,7 +915,7 @@
           },
           "reveals": [
             {
-              "text": "Here is a short program in three-address code. It adds up a value n times; i counts the trips. To tidy it safely, the compiler must know which lines always run together."
+              "text": "Here is a short program in three-address code. It goes round n times; i counts the trips. To tidy it safely, the compiler must know which lines always run together."
             },
             {
               "text": "Lines (3) and (9) are jumps. Line (9) always jumps back to (3), and line (3) may jump down to (10). So the lines do not simply run top to bottom.",
@@ -1071,7 +1071,7 @@
               {
                 "id": "lb-r10",
                 "type": "label",
-                "text": "rule 2 and rule 3",
+                "text": "rule 2: target of (3)",
                 "x": 640,
                 "y": 552,
                 "tone": "reason",
@@ -1133,6 +1133,11 @@
                   "ids": [
                     "lb-r4"
                   ]
+                },
+                {
+                  "do": "set",
+                  "id": "lb-r10",
+                  "text": "rule 2 and rule 3"
                 }
               ]
             }
@@ -1661,6 +1666,86 @@
           "source": "Notebook §5.11; block 07 notes (flow graph)"
         },
         {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: find the leaders",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "kl1",
+                "type": "code",
+                "text": "(1) x = 0",
+                "x": 330,
+                "y": 110,
+                "w": 470
+              },
+              {
+                "id": "kl2",
+                "type": "code",
+                "text": "(2) L1: if x > 5 goto L2",
+                "x": 330,
+                "y": 180,
+                "w": 470
+              },
+              {
+                "id": "kl3",
+                "type": "code",
+                "text": "(3) x = x + 1",
+                "x": 330,
+                "y": 250,
+                "w": 470
+              },
+              {
+                "id": "kl4",
+                "type": "code",
+                "text": "(4) goto L1",
+                "x": 330,
+                "y": 320,
+                "w": 470
+              },
+              {
+                "id": "kl5",
+                "type": "code",
+                "text": "(5) L2: y = x * 2",
+                "x": 330,
+                "y": 390,
+                "w": 470
+              },
+              {
+                "id": "kl6",
+                "type": "code",
+                "text": "(6) return y",
+                "x": 330,
+                "y": 460,
+                "w": 470
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A fresh listing. Test every line against the three rules, then list the leaders."
+            }
+          ],
+          "legacyStep": 1,
+          "check": {
+            "prompt": "Which lines of this listing are leaders?",
+            "options": [
+              "(1), (2), (3) and (5)",
+              "(1), (2) and (5)",
+              "(1), (4) and (5)",
+              "(1), (3), (5) and (6)"
+            ],
+            "answer": 0,
+            "why": "Rule 1: (1) is the first line. Rule 2: `goto L1` lands on (2), and the `if` can land on (5). Rule 3: (3) comes right after the `if`, and (5) right after the `goto`. So the leaders are (1), (2), (3) and (5), and the blocks are (1), (2), (3)–(4) and (5)–(6).",
+            "wrong": {
+              "1": "Rule 3 is missing: (3) comes right after the `if`, which is a jump, so (3) starts a run too.",
+              "2": "(4) is the `goto` itself, so it ends a run. And (2) is where `goto L1` lands, so it is a leader.",
+              "3": "(6) comes after an ordinary line, so it is not a leader. And (2) is where `goto L1` lands."
+            }
+          }
+        },
+        {
           "id": "c02-exam",
           "kind": "exam",
           "title": "Exam line: leaders",
@@ -1779,7 +1864,7 @@
               ]
             },
             {
-              "text": "But the compiler can see both numbers while it translates. ++So it can do the sum once, while compiling, and write the answer into the code.++ The program never multiplies at all.",
+              "text": "But the compiler can see both numbers while it translates. ++So it can work out the answer once, while compiling, and write the answer into the code.++ The program never multiplies at all.",
               "moves": [
                 {
                   "do": "appear",
@@ -2171,7 +2256,7 @@
               ]
             },
             {
-              "text": "Shift 3 places and you double three times: 5 → 10 → 20 → 40, which is 5 × 8. So `a = n * 8` becomes `a = n << 3`.",
+              "text": "Shift 3 places and you double three times: 5 → 10 → 20 → 40, which is 5 × 8. So `a = n * 8` becomes `a = n << 3`, where `<<` means shift left.",
               "moves": [
                 {
                   "do": "appear",
@@ -2468,7 +2553,7 @@
           },
           "reveals": [
             {
-              "text": "Use what you just saw: how many doublings make 16?"
+              "text": "Use what you just saw about shifting left and doubling."
             }
           ],
           "legacyStep": 29,
@@ -7460,12 +7545,12 @@
               {
                 "id": "pbn",
                 "type": "label",
-                "text": "7 instructions → 2 (plus L1 if needed)",
+                "text": "7 lines → 3 (2 if nothing else jumps to L1)",
                 "x": 500,
                 "y": 500,
                 "tone": "reason",
                 "hidden": true,
-                "w": 420
+                "w": 520
               }
             ]
           },
@@ -7512,7 +7597,7 @@
               ]
             },
             {
-              "text": "Two instructions now do the work of seven. `LD R0, a` stays only if R0 is read later. ++`L1: goto L2` can go too, if nothing else jumps to L1.++",
+              "text": "Three lines are left of the seven. `LD R0, a` stays only if R0 is read later. ++`L1: goto L2` can go too, if nothing else jumps to L1.++",
               "moves": [
                 {
                   "do": "unmark",
@@ -7554,15 +7639,17 @@
               "jump to next:before",
               "jump to next:after",
               "idiom:before",
-              "idiom:after"
+              "idiom:after",
+              "times 2ⁿ:before",
+              "times 2ⁿ:after"
             ]
           },
           "reveals": [
             {
-              "text": "Sliding a small window over the machine code and replacing wasteful patterns is **peephole optimization**. It runs after code generation, just before the assembler. Here is its pattern table."
+              "text": "Sliding a small window over the machine code and replacing wasteful patterns is **peephole optimization**. It runs after code generation, just before the assembler."
             },
             {
-              "text": "Deleting a load or store whose effect is already in place, or an instruction that does nothing, is **redundant instruction elimination**. A jump to the very next line is redundant too.",
+              "text": "Deleting a load or store already in place, a do-nothing instruction, or a jump to the very next line is **redundant instruction elimination**.",
               "moves": [
                 {
                   "do": "appear",
@@ -7578,8 +7665,32 @@
               ]
             },
             {
-              "text": "Replacing a pattern with one special instruction, like `x = x + 1` with `INC x`, uses a **machine idiom**. ++Repeat the passes: one change often opens another.++",
+              "text": "Strength reduction works here too: a multiply by 8 becomes `SLL`, shift left, by 3 places.",
               "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "times 2ⁿ:before",
+                    "times 2ⁿ:after"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "times 2ⁿ:after"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "One special instruction for a common pattern, like `INC x` for `x = x + 1`, is a **machine idiom**. ++Repeat the passes: one change often opens another.++",
+              "moves": [
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "times 2ⁿ:after"
+                  ]
+                },
                 {
                   "do": "appear",
                   "ids": [
@@ -9162,7 +9273,7 @@
           },
           "reveals": [
             {
-              "text": "Work that grows like n, n² or n³ is **polynomial time**. Problems a computer can solve in polynomial time form the class **P**. Sorting and PATH are in P.",
+              "text": "Work that grows like n, n² or n³ is **polynomial time**. Problems a computer can solve in polynomial time form the class **P**. Sorting, PATH, lexing and LR parsing are all in P.",
               "moves": [
                 {
                   "do": "appear",
@@ -9429,10 +9540,10 @@
               {
                 "id": "hb2",
                 "type": "box",
-                "text": "as hard as all of NP",
-                "x": 700,
+                "text": "at least as hard as all of NP",
+                "x": 690,
                 "y": 120,
-                "w": 320
+                "w": 400
               },
               {
                 "id": "hs1",
@@ -9471,10 +9582,10 @@
           },
           "reveals": [
             {
-              "text": "Some NP problems are special: every NP problem converts into them. Solve one of these fast, and you could solve all of NP fast."
+              "text": "Some NP problems are special: every NP problem can be converted into them quickly, by a block 08 reduction. Solve one of these fast, and you could solve all of NP fast."
             },
             {
-              "text": "Graph colouring is like that, and so is SAT: can some true/false choice make a given formula true? Both are in NP, because a proposed answer is easy to check. And they are as hard as anything in NP.",
+              "text": "Graph colouring is like that, and so is SAT: can some true/false choice make a given formula true? Both are in NP, because a proposed answer is easy to check.",
               "moves": [
                 {
                   "do": "appear",
@@ -10125,7 +10236,7 @@
               {
                 "id": "db4",
                 "type": "label",
-                "text": "the join from earlier, with c = 0:",
+                "text": "concept 6's two paths, with c = 0:",
                 "x": 330,
                 "y": 400,
                 "tone": "muted",
@@ -10162,7 +10273,7 @@
           },
           "reveals": [
             {
-              "text": "Compile one program twice: with `-O0`, no tidying, and with `-O2`, full tidying. Run both. Our nine-line block from earlier gives 96 both times.",
+              "text": "Compile one program twice: with `-O0`, no tidying, and with `-O2`, full tidying. Run both. Our nine-line block gives 96 both times.",
               "moves": [
                 {
                   "do": "arrow",
@@ -10184,7 +10295,7 @@
               ]
             },
             {
-              "text": "Now imagine a broken optimizer that carries `a = 1` into the join from earlier. With c = 0, the plain build returns 3, but the tidied one returns 2. !!They differ, so an optimization has a bug.!!",
+              "text": "Now imagine a broken optimizer that carries `a = 1` into line (4) of concept 6's two-path block. With c = 0, the plain build returns 3, but the tidied one returns 2. !!They differ, so an optimization has a bug.!!",
               "moves": [
                 {
                   "do": "appear",
@@ -10197,7 +10308,7 @@
               ]
             },
             {
-              "text": "Tools like Csmith write thousands of random, valid C programs to compare this way. When one fails, C-Reduce shrinks it to the smallest program that still fails.",
+              "text": "Csmith writes thousands of random, valid C programs to compare this way. When one fails, C-Reduce shrinks it to the smallest program that still fails.",
               "moves": [
                 {
                   "do": "appear",
@@ -10778,7 +10889,7 @@
           {
             "head": "NP-hard",
             "cells": [
-              "as hard as all of NP",
+              "at least as hard as all of NP",
               "halting problem"
             ]
           }

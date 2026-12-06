@@ -208,7 +208,7 @@ const C2 = [];
       label("la-j3", "may jump to (10)", 620, ly(2), { tone: "look", hidden: true }),
       label("la-j9", "jumps back to (3)", 620, ly(8), { tone: "look", hidden: true })),
     [
-      R("Here is a short program in three-address code. It adds up a value n times; i counts the trips. To tidy it safely, the compiler must know which lines always run together.", []),
+      R("Here is a short program in three-address code. It goes round n times; i counts the trips. To tidy it safely, the compiler must know which lines always run together.", []),
       R("Lines (3) and (9) are jumps. Line (9) always jumps back to (3), and line (3) may jump down to (10). So the lines do not simply run top to bottom.", [tone("look", L0.ids("3", "9")), appear("la-j3", "la-j9")]),
       R("So the first step is to cut the code into straight runs. ++Inside a run, if the first line runs, every line after it runs, in order.++", [tone("ink", L0.ids("3", "9"))]),
     ], { legacyStep: 1, source: "LOOP is a new example; block 07 (Lecture 23 pp. 1–4) taught the method" }));
@@ -219,11 +219,11 @@ const C2 = [];
       label("lb-r1", "rule 1: the first line", 640, ly(0), { tone: "reason", hidden: true }),
       label("lb-r3", "rule 2: target of (9)", 640, ly(2), { tone: "reason", hidden: true }),
       label("lb-r4", "rule 3: right after (3)", 640, ly(3), { tone: "reason", hidden: true }),
-      label("lb-r10", "rule 2 and rule 3", 640, ly(9), { tone: "reason", hidden: true })),
+      label("lb-r10", "rule 2: target of (3)", 640, ly(9), { tone: "reason", hidden: true })),
     [
       R("Block 07 gave three rules for where a run starts. Rule 1: the very first line, (1), always starts a run.", [tone("look", L1.id("1")), appear("lb-r1")]),
       R("Rule 2: every line a jump can land on. `goto L1` lands on (3), and the `if` in (3) can land on (10).", [tone("look", L1.ids("3", "10")), appear("lb-r3", "lb-r10")]),
-      R("Rule 3: the line right after a jump. (4) comes right after the `if`, and (10) right after the `goto`. So runs start at (1), (3), (4) and (10).", [tone("look", L1.id("4")), appear("lb-r4")]),
+      R("Rule 3: the line right after a jump. (4) comes right after the `if`, and (10) right after the `goto`. So runs start at (1), (3), (4) and (10).", [tone("look", L1.id("4")), appear("lb-r4"), set("lb-r10", "rule 2 and rule 3")]),
     ], { legacyStep: 1, source: "Lecture 23 p. 1 (the three rules)" }));
 
   const L2 = new Listing("lc", { x: 250, w: 470 }).rows(LOOP, 48, 56);
@@ -261,6 +261,25 @@ const C2 = [];
       R("A rewrite that follows the arrows between blocks is a **global optimization**. ++It must think about every path that can reach a line.++", [unmark("B3"), mark("B2", "B4"), set("n2", "global: across the arrows"), appear("n2")], "Local = ek block, global = poora graph."),
     ], { legacyStep: 1, source: "Notebook §5.11; block 07 notes (flow graph)" }));
 
+  const KL = new Listing("kl", { x: 330, w: 470 }).rows(["x = 0", "L1: if x > 5 goto L2", "x = x + 1", "goto L1", "L2: y = x * 2", "return y"], 110, 70);
+  C2.push(S("c02-check", "check", "Check: find the leaders",
+    st(KL.all()),
+    [R("A fresh listing. Test every line against the three rules, then list the leaders.")],
+    {
+      legacyStep: 1,
+      check: {
+        prompt: "Which lines of this listing are leaders?",
+        options: ["(1), (2), (3) and (5)", "(1), (2) and (5)", "(1), (4) and (5)", "(1), (3), (5) and (6)"],
+        answer: 0,
+        why: "Rule 1: (1) is the first line. Rule 2: `goto L1` lands on (2), and the `if` can land on (5). Rule 3: (3) comes right after the `if`, and (5) right after the `goto`. So the leaders are (1), (2), (3) and (5), and the blocks are (1), (2), (3)–(4) and (5)–(6).",
+        wrong: {
+          1: "Rule 3 is missing: (3) comes right after the `if`, which is a jump, so (3) starts a run too.",
+          2: "(4) is the `goto` itself, so it ends a run. And (2) is where `goto L1` lands, so it is a leader.",
+          3: "(6) comes after an ordinary line, so it is not a leader. And (2) is where `goto L1` lands.",
+        },
+      },
+    }));
+
   C2.push(S("c02-exam", "exam", "Exam line: leaders",
     st(code("x1", "1. the first line", 500, 170), code("x2", "2. every jump target", 500, 250), code("x3", "3. the line right after a jump", 500, 330),
       label("x4", "not a leader: the line just before a goto", 500, 420, { tone: "trap", hidden: true })),
@@ -281,7 +300,7 @@ const C3 = [];
       label("w3", "compiler: work it out once, now", 500, 360, { tone: "reason", hidden: true })),
     [
       R("Look at `x = 3 * 4`. Every time the program runs, the processor multiplies 3 by 4 again. The answer is always 12.", [mark("w1"), appear("w2")]),
-      R("But the compiler can see both numbers while it translates. ++So it can do the sum once, while compiling, and write the answer into the code.++ The program never multiplies at all.", [appear("w3")]),
+      R("But the compiler can see both numbers while it translates. ++So it can work out the answer once, while compiling, and write the answer into the code.++ The program never multiplies at all.", [appear("w3")]),
     ], { legacyStep: 5, source: "Notebook §5.11 (x = 3 * 4 → x = 12)" }));
 
   C3.push(S("c03-picture", "picture", "Picture a price written on the box",
@@ -309,7 +328,7 @@ const C3 = [];
       label("gd-l", "shift left 1 place = double", 740, 340, { tone: "reason", hidden: true })),
     [
       R("Multiplying is one of the slower jobs for a processor. Shifting the binary digits of a number one place left is fast, and it doubles the number.", [appear("gd-l", "gd0")]),
-      R("Shift 3 places and you double three times: 5 → 10 → 20 → 40, which is 5 × 8. So `a = n * 8` becomes `a = n << 3`.", [appear("gd1"), arrow("gd0", "gd1"), appear("gd2"), arrow("gd1", "gd2"), appear("gd3"), arrow("gd2", "gd3"), tone("look", G.id("1")), G.set("1", "a = n << 3")]),
+      R("Shift 3 places and you double three times: 5 → 10 → 20 → 40, which is 5 × 8. So `a = n * 8` becomes `a = n << 3`, where `<<` means shift left.", [appear("gd1"), arrow("gd0", "gd1"), appear("gd2"), arrow("gd1", "gd2"), appear("gd3"), arrow("gd2", "gd3"), tone("look", G.id("1")), G.set("1", "a = n << 3")]),
       R("Times 2 can also become an addition: `b = n * 2` becomes `b = n + n`. ++Both lines give the same value as before, by a cheaper route.++", [tone("ink", G.id("1")), tone("look", G.id("2")), G.set("2", "b = n + n")]),
     ], { legacyStep: 25, source: "Notebook §5.11 (x * 8 → x << 3, x * 2 → x + x); Lecture 26 p. 3 (multiply by 2ⁿ = shift left by n)" }));
 
@@ -332,7 +351,7 @@ const C3 = [];
 
   C3.push(S("c03-check", "check", "Check: a cheaper multiply",
     st(code("k1", "a = x * 16", 500, 250)),
-    [R("Use what you just saw: how many doublings make 16?")],
+    [R("Use what you just saw about shifting left and doubling.")],
     {
       legacyStep: 29,
       check: {
@@ -836,19 +855,20 @@ const C9 = [];
   const Pq = new Listing("pb", { x: 260, w: 380 });
   Pq.row("1", PEEP[0], 120).row("5", PEEP[4], 200).row("6", PEEP[5], 280).row("7", PEEP[6], 360);
   C9.push(S("c09-build2", "build", "Unreachable code and a jump to a jump",
-    st(Pq.all(), label("pbn", "7 instructions → 2 (plus L1 if needed)", 500, 500, { tone: "reason", hidden: true, w: 420 })),
+    st(Pq.all(), label("pbn", "7 lines → 3 (2 if nothing else jumps to L1)", 500, 500, { tone: "reason", hidden: true, w: 520 })),
     [
       R("Line (5) always jumps to L1. Line (6) has no label, so nothing can reach it. It is unreachable: delete it.", [tone("look", Pq.id("5")), tone("trap", Pq.id("6")), hide(Pq.id("6"))]),
       R("Line (5) jumps to L1, and L1 only says `goto L2`. Jump straight there instead: line (5) becomes `goto L2`.", [mark(Pq.id("7")), Pq.set("5", "goto L2")]),
-      R("Two instructions now do the work of seven. `LD R0, a` stays only if R0 is read later. ++`L1: goto L2` can go too, if nothing else jumps to L1.++", [unmark(Pq.id("7")), tone("ink", Pq.id("5")), appear("pbn")]),
+      R("Three lines are left of the seven. `LD R0, a` stays only if R0 is read later. ++`L1: goto L2` can go too, if nothing else jumps to L1.++", [unmark(Pq.id("7")), tone("ink", Pq.id("5")), appear("pbn")]),
     ], { legacyStep: 28, source: "Notebook §5.14 Written question 3 (answer)" }));
 
   C9.push(S("c09-name", "name", "Name it: peephole optimization",
-    { kind: "table", ref: "peep", hidden: ["load after store:before", "load after store:after", "do-nothing op:before", "do-nothing op:after", "jump to next:before", "jump to next:after", "idiom:before", "idiom:after"] },
+    { kind: "table", ref: "peep", hidden: ["load after store:before", "load after store:after", "do-nothing op:before", "do-nothing op:after", "jump to next:before", "jump to next:after", "idiom:before", "idiom:after", "times 2ⁿ:before", "times 2ⁿ:after"] },
     [
-      R("Sliding a small window over the machine code and replacing wasteful patterns is **peephole optimization**. It runs after code generation, just before the assembler. Here is its pattern table.", []),
-      R("Deleting a load or store whose effect is already in place, or an instruction that does nothing, is **redundant instruction elimination**. A jump to the very next line is redundant too.", [appear("load after store:before", "load after store:after", "do-nothing op:before", "do-nothing op:after", "jump to next:before", "jump to next:after")]),
-      R("Replacing a pattern with one special instruction, like `x = x + 1` with `INC x`, uses a **machine idiom**. ++Repeat the passes: one change often opens another.++", [appear("idiom:before", "idiom:after")]),
+      R("Sliding a small window over the machine code and replacing wasteful patterns is **peephole optimization**. It runs after code generation, just before the assembler.", []),
+      R("Deleting a load or store already in place, a do-nothing instruction, or a jump to the very next line is **redundant instruction elimination**.", [appear("load after store:before", "load after store:after", "do-nothing op:before", "do-nothing op:after", "jump to next:before", "jump to next:after")]),
+      R("Strength reduction works here too: a multiply by 8 becomes `SLL`, shift left, by 3 places.", [appear("times 2ⁿ:before", "times 2ⁿ:after"), mark("times 2ⁿ:after")]),
+      R("One special instruction for a common pattern, like `INC x` for `x = x + 1`, is a **machine idiom**. ++Repeat the passes: one change often opens another.++", [unmark("times 2ⁿ:after"), appear("idiom:before", "idiom:after")]),
     ], { legacyStep: 24, source: "Notebook §5.11 peephole table; notes, Peephole" }));
 
   C9.push(S("c09-watch", "watchout", "Watch out: never across a label",
@@ -990,7 +1010,7 @@ const C11 = [];
       label("cPe", "sorting, PATH", 300, 290, { hidden: true }), label("cNPe", "Sudoku, HAMPATH", 700, 290, { hidden: true }),
       code("cSub", "P ⊆ NP", 500, 420, H)),
     [
-      R("Work that grows like n, n² or n³ is **polynomial time**. Problems a computer can solve in polynomial time form the class **P**. Sorting and PATH are in P.", [appear("cP", "cPe")]),
+      R("Work that grows like n, n² or n³ is **polynomial time**. Problems a computer can solve in polynomial time form the class **P**. Sorting, PATH, lexing and LR parsing are all in P.", [appear("cP", "cPe")]),
       R("Problems where a proposed answer can be checked in polynomial time form the class **NP**. The proposed answer, like the route or the filled grid, is a **certificate**.", [appear("cNP", "cNPe")]),
       R("Every problem in P is also in NP: if you can solve it fast, you can check it fast. We write P ⊆ NP: P sits inside NP.", [appear("cSub")]),
     ], { legacyStep: 33, source: "Lecture 24 Linked notes (P = ∪ TIME(nᵏ), verifier, certificate); Lecture 24 p. 2" }));
@@ -1039,12 +1059,12 @@ const C12 = [];
     ], { legacyStep: 39, source: "Lecture 25 p. 5; Notebook §5.10–§5.12" }));
 
   C12.push(S("c12-build1", "build", "The hardest problems in NP, and beyond",
-    st(box("hb1", "inside NP", 300, 120, { w: 260 }), box("hb2", "as hard as all of NP", 700, 120, { w: 320 }),
+    st(box("hb1", "inside NP", 300, 120, { w: 260 }), box("hb2", "at least as hard as all of NP", 690, 120, { w: 400 }),
       chip("hs1", "graph colouring", 470, 260, H), chip("hs2", "SAT", 470, 350, H),
       chip("hs3", "halting problem", 800, 470, H), label("hs3l", "not even solvable", 800, 530, { tone: "trap", hidden: true })),
     [
-      R("Some NP problems are special: every NP problem converts into them. Solve one of these fast, and you could solve all of NP fast.", []),
-      R("Graph colouring is like that, and so is SAT: can some true/false choice make a given formula true? Both are in NP, because a proposed answer is easy to check. And they are as hard as anything in NP.", [appear("hs1", "hs2"), arrow("hb1", "hs1"), arrow("hb2", "hs1")]),
+      R("Some NP problems are special: every NP problem can be converted into them quickly, by a block 08 reduction. Solve one of these fast, and you could solve all of NP fast.", []),
+      R("Graph colouring is like that, and so is SAT: can some true/false choice make a given formula true? Both are in NP, because a proposed answer is easy to check.", [appear("hs1", "hs2"), arrow("hb1", "hs1"), arrow("hb2", "hs1")]),
       R("Some problems are at least that hard but are not in NP at all. The halting problem from block 08 has no algorithm at all.", [appear("hs3", "hs3l"), arrow("hb2", "hs3")]),
     ], { legacyStep: 35, source: "Lecture 24 p. 1 (class table) and p. 2 (key relationships)" }));
 
@@ -1133,13 +1153,13 @@ const C13 = [];
     st(box("db1", "same program", 140, 200, { w: 210 }),
       box("db2", "-O0: no tidying", 470, 130, { w: 260 }), chip("db2r", "96", 720, 130, H),
       box("db3", "-O2: full tidying", 470, 270, { w: 260 }), chip("db3r", "96 ✓", 720, 270, { hidden: true, tone: "reason" }),
-      label("db4", "the join from earlier, with c = 0:", 330, 400, { tone: "muted", hidden: true, w: 360 }),
+      label("db4", "concept 6's two paths, with c = 0:", 330, 400, { tone: "muted", hidden: true, w: 360 }),
       chip("db5", "plain: 3", 600, 400, H), chip("db6", "buggy: 2 ✗", 820, 400, { hidden: true, tone: "trap" }),
       label("db7", "Csmith writes random programs; C-Reduce shrinks a failing one", 500, 520, { hidden: true, w: 650 })),
     [
-      R("Compile one program twice: with `-O0`, no tidying, and with `-O2`, full tidying. Run both. Our nine-line block from earlier gives 96 both times.", [arrow("db1", "db2"), arrow("db1", "db3"), appear("db2r", "db3r")]),
-      R("Now imagine a broken optimizer that carries `a = 1` into the join from earlier. With c = 0, the plain build returns 3, but the tidied one returns 2. !!They differ, so an optimization has a bug.!!", [appear("db4", "db5", "db6")]),
-      R("Tools like Csmith write thousands of random, valid C programs to compare this way. When one fails, C-Reduce shrinks it to the smallest program that still fails.", [appear("db7")]),
+      R("Compile one program twice: with `-O0`, no tidying, and with `-O2`, full tidying. Run both. Our nine-line block gives 96 both times.", [arrow("db1", "db2"), arrow("db1", "db3"), appear("db2r", "db3r")]),
+      R("Now imagine a broken optimizer that carries `a = 1` into line (4) of concept 6's two-path block. With c = 0, the plain build returns 3, but the tidied one returns 2. !!They differ, so an optimization has a bug.!!", [appear("db4", "db5", "db6")]),
+      R("Csmith writes thousands of random, valid C programs to compare this way. When one fails, C-Reduce shrinks it to the smallest program that still fails.", [appear("db7")]),
     ], { legacyStep: 46, source: "Lecture 25 p. 7 (differential testing, Csmith, C-Reduce)" }));
 
   C13.push(S("c13-build3", "build", "Keep every old bug as a test",
@@ -1253,7 +1273,7 @@ const data = {
         { head: "P", cells: ["solved in polynomial time", "sorting, PATH"] },
         { head: "NP", cells: ["certificate checked in polynomial time", "Sudoku, HAMPATH"] },
         { head: "NP-complete", cells: ["in NP and NP-hard", "SAT, graph colouring"] },
-        { head: "NP-hard", cells: ["as hard as all of NP", "halting problem"] },
+        { head: "NP-hard", cells: ["at least as hard as all of NP", "halting problem"] },
       ],
     },
     unit: {
