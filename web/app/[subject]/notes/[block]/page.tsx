@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Placeholder } from "@/components/shell/placeholder";
-import { getBlock, getSubjects, loadNote } from "@/lib/content";
+import { blockReaderDoc, chapterOptions } from "@/components/hub/data";
+import { NotesReader } from "@/components/hub/notes-reader";
+import { getBlock, getBlockLesson, getSubject, getSubjects, loadNote } from "@/lib/content";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -14,29 +15,27 @@ export async function generateMetadata({ params }: PageProps<"/[subject]/notes/[
   return { title: loadNote(subject, block)?.title ?? block };
 }
 
-// Notes reader. Owner: P2.
+// Notes reader (hub.js renderNotes): 68ch prose, contents rail with scroll-spy, chapter switcher.
 export default async function NotesPage({ params }: PageProps<"/[subject]/notes/[block]">) {
-  const { subject, block: slug } = await params;
-  const block = getBlock(subject, slug);
-  const note = loadNote(subject, slug);
-  if (!block || !note) notFound();
-  const subsections = note.sections.reduce((n, s) => n + s.children.length, 0);
+  const { subject: id, block: slug } = await params;
+  const subject = getSubject(id);
+  const block = getBlock(id, slug);
+  const doc = blockReaderDoc(id, slug);
+  if (!block || !doc) notFound();
+  const i = subject.blocks.indexOf(block);
+  const neighbour = (n: number) => {
+    const b = subject.blocks[n];
+    return b && loadNote(id, b.slug) ? { slug: b.slug, title: b.title } : undefined;
+  };
   return (
-    <Placeholder
-      eyebrow={`Notes · Block ${block.id}`}
-      title={note.title}
-      owner="P2 hub pages"
-      facts={[
-        ["Sections", note.sections.length],
-        ["Subsections", subsections],
-        ["Syllabus topics", block.topics.length],
-        ["HTML size", `${Math.round(note.html.length / 1024)} KB`],
-        ["Revision tiers", Object.keys(note.revision).join(", ") || "none"],
-      ]}
-    >
-      <ol className="list-decimal space-y-1 pl-5 text-sm">
-        {note.sections.map((s) => <li key={s.id} id={`toc-${s.id}`}>{s.title}</li>)}
-      </ol>
-    </Placeholder>
+    <NotesReader
+      subject={id}
+      doc={doc}
+      block={{ id: block.id, slug: block.slug, title: block.title, evidence: block.evidence, hasLesson: Boolean(getBlockLesson(id, slug)) }}
+      prev={neighbour(i - 1)}
+      next={neighbour(i + 1)}
+      chapters={chapterOptions(id)}
+      current={slug}
+    />
   );
 }
