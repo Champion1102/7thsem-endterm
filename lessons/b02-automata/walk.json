@@ -1362,24 +1362,24 @@
           },
           "reveals": [
             {
-              "text": "One of these strings is accepted by one machine and rejected by the other."
+              "text": "Exactly one of these strings is accepted by one machine and rejected by the other. Run each one on both machines."
             }
           ],
           "legacyStep": 13,
           "check": {
             "prompt": "Which string is in \"contains a 1\" but not in \"ends in 1\"?",
             "options": [
-              "10",
-              "11",
-              "01",
-              "ε, the empty string"
+              "110",
+              "011",
+              "1",
+              "000"
             ],
             "answer": 0,
-            "why": "10 contains a 1, so the contains-a-1 machine ends in q1 and accepts. Its last symbol is 0, so the ends-in-1 machine goes q0, q1, q0 and rejects. 11 and 01 end in 1, so both machines accept them, and both reject ε.",
+            "why": "110 contains a 1, so the contains-a-1 machine reaches q1, stays there and accepts. Its last symbol is 0, so the ends-in-1 machine goes q0, q1, q1, q0 and rejects. 011 and 1 end in 1, so both machines accept them. 000 has no 1, so both reject it.",
             "wrong": {
-              "1": "11 ends in 1 and contains a 1, so both machines accept it.",
-              "2": "01 ends in 1, so both machines accept it.",
-              "3": "ε has no 1 at all, so both machines reject it: both start states are single rings."
+              "1": "011 ends in 1 and contains a 1, so both machines accept it.",
+              "2": "1 ends in 1, so both machines accept it.",
+              "3": "000 has no 1 at all, so both machines reject it."
             }
           }
         },
@@ -1639,7 +1639,7 @@
               ]
             },
             {
-              "text": "The language is everything that can end in an accepting state, so read L from the accepting meanings. Then turn the words into a regex: any a's and b's, then abb, gives `(a|b)*abb`.",
+              "text": "L is every string whose run ends in an accepting state, so read L from the accepting meanings. Then turn the words into a regex: any a's and b's, then abb, gives `(a|b)*abb`.",
               "moves": [
                 {
                   "do": "unmark",
@@ -1982,7 +1982,7 @@
           },
           "reveals": [
             {
-              "text": "Another \"ends in 1\" machine. `p0` loops on 0 and 1, and has a second 1 arrow, to `p1`: ==two arrows, one label==.",
+              "text": "Again \"ends in 1\". `p0` loops on 0 and 1, and has a second 1 arrow, to `p1`: ==two arrows, one label==.",
               "moves": [
                 {
                   "do": "mark",
@@ -1993,7 +1993,7 @@
               ]
             },
             {
-              "text": "We follow both. An amber ring marks each clone. We start with one clone, in `p0`.",
+              "text": "We follow both. An amber ring outside a circle marks a clone; it is not a double ring. One clone starts in `p0`.",
               "moves": [
                 {
                   "do": "unmark",
@@ -2010,7 +2010,7 @@
               ]
             },
             {
-              "text": "Read 1: one clone loops in `p0`, one goes to `p1`. Two rings: the set spreads.",
+              "text": "Read 1: one clone loops in `p0`, one goes to `p1`. The set spreads.",
               "moves": [
                 {
                   "do": "mark",
@@ -2028,7 +2028,7 @@
               ]
             },
             {
-              "text": "Read 0: `p1` has no 0 arrow, so that clone vanishes. One ring: the set shrinks.",
+              "text": "Read 0: `p1` has no 0 arrow, so that clone vanishes. The set shrinks.",
               "moves": [
                 {
                   "do": "unmark",
@@ -2045,7 +2045,7 @@
               ]
             },
             {
-              "text": "Read 1: rings on `p0` and `p1` again. A clone is on the double ring, so `101` is accepted.",
+              "text": "Read 1: clones in `p0` and `p1` again. One stands on the double ring: `101` is accepted.",
               "moves": [
                 {
                   "do": "mark",
@@ -2467,7 +2467,7 @@
               ]
             },
             {
-              "text": "`r1` has a free arrow to `r2`. Free moves chain, so `r2` gets a clone too. Three rings, and the string has not moved.",
+              "text": "`r1` has a free arrow to `r2`. Free moves chain, so `r2` gets a clone too. Three amber rings, and the string has not moved.",
               "moves": [
                 {
                   "do": "mark",
@@ -2533,34 +2533,40 @@
                   "ids": [
                     "r0:free reach"
                   ]
-                }
-              ]
-            },
-            {
-              "text": "From `r1`: itself and `r2`. From `r2`: just itself, because it has no free arrow.",
-              "moves": [
-                {
-                  "do": "appear",
-                  "ids": [
-                    "r1:free reach",
-                    "r2:free reach"
-                  ]
-                }
-              ]
-            },
-            {
-              "text": "From `r3`: just itself. Read r0's row as: a clone in `r0` is also, for free, in `r1` and `r2`.",
-              "moves": [
-                {
-                  "do": "appear",
-                  "ids": [
-                    "r3:free reach"
-                  ]
                 },
                 {
                   "do": "mark",
                   "ids": [
                     "r0:free reach"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Row `r0`: itself, then `r1`, then `r2` by chaining. A clone in `r0` is also, for free, in `r1` and `r2`.",
+              "moves": [
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "r0:free reach"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r1:free reach"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "From `r1`: itself and `r2`. From `r2` and `r3`: just themselves, because they have no free arrow.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2:free reach",
+                    "r3:free reach"
                   ]
                 }
               ]
@@ -3862,6 +3868,17 @@
                   ]
                 }
               ]
+            },
+            {
+              "text": "Why this column? ++To close a whole set, join its members' closure entries.++ To find a move, join the entries in those rows' symbol column.",
+              "moves": [
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "q3:ε-closure"
+                  ]
+                }
+              ]
             }
           ],
           "legacyStep": 34,
@@ -3899,7 +3916,7 @@
               ]
             },
             {
-              "text": "01 on a: move {q0}, close {q0, q1}: 01 again. On b: close {q0, q1, q2, q4} is ==new==, so `0124` gets a row.",
+              "text": "01 on a: rows q0, q1 give move {q0}, close {q0, q1}: 01 again. On b: close {q0, q1, q2, q4}, ==new==: row `0124`.",
               "moves": [
                 {
                   "do": "unmark",
@@ -4594,7 +4611,7 @@
           },
           "reveals": [
             {
-              "text": "Start with the one split we are sure of. An accepting state and a non-accepting state can never be merged: one says yes to ε, the other says no."
+              "text": "Start with the one split we are sure of. An accepting state and a non-accepting state can never be merged: if the input ended right there, one says yes and the other no."
             },
             {
               "text": "So group 1 holds the accepting state `E`, and group 2 holds `A`, `B`, `C` and `D`.",
@@ -5539,7 +5556,7 @@
               {
                 "id": "k",
                 "type": "label",
-                "text": "names · numbers · >  >=",
+                "text": "names · numbers · > GT · >= GE",
                 "x": 500,
                 "y": 340,
                 "tone": "muted",
@@ -5552,7 +5569,7 @@
               "text": "A real program mixes names, numbers and symbols. A lexer must cut `count>=10` into its tokens, deciding where each one ends."
             },
             {
-              "text": "Your teacher joins the small machines, one for names, one for numbers, one for `>` and `>=`, into one machine with a shared START state.",
+              "text": "Your teacher joins the small machines, one for names, one for numbers, one for `>` (token GT) and `>=` (token GE), into one machine with a shared START state.",
               "moves": [
                 {
                   "do": "appear",
@@ -6196,39 +6213,47 @@
               {
                 "id": "n1",
                 "type": "code",
-                "text": "1. ε-closure of every state",
+                "text": "1. ε-closure(T): ε arrows only",
                 "x": 500,
                 "y": 140
               },
               {
                 "id": "n2",
                 "type": "code",
-                "text": "2. start = ε-closure(start)",
+                "text": "2. move(T, a): one a arrow only",
                 "x": 500,
                 "y": 230
               },
               {
                 "id": "n3",
                 "type": "code",
-                "text": "3. rows: ε-closure(move(T, a))",
+                "text": "3. start = ε-closure(NFA start)",
                 "x": 500,
                 "y": 320
               },
               {
                 "id": "n4",
                 "type": "code",
-                "text": "4. + on sets holding an accepting state",
+                "text": "4. rows ε-closure(move(T, a)), repeat",
                 "x": 500,
                 "y": 410
+              },
+              {
+                "id": "n4b",
+                "type": "label",
+                "text": "+ on every set holding an accepting state",
+                "x": 500,
+                "y": 470,
+                "tone": "reason"
               }
             ]
           },
           "reveals": [
             {
-              "text": "You have now used the subset construction twice. Fix the steps in this order, the same as Lecture 04 p. 12."
+              "text": "You have now used the subset construction twice. Here are her four steps from Lecture 04 p. 12, in her order."
             },
             {
-              "text": "Steps 1 and 2 happen once. Step 3 repeats for every new set, and it stops when a row brings nothing new.",
+              "text": "Steps 1 and 2 are the two tools: close and move. Step 3 uses a closure once, to get the DFA start.",
               "moves": [
                 {
                   "do": "mark",
@@ -6239,7 +6264,7 @@
               ]
             },
             {
-              "text": "Step 4 is easy to rush: check every row, not just the last one. Then draw, describe and write the regex.",
+              "text": "Step 4 repeats for every new set and stops when a row brings nothing new. Then put + on every row that holds an accepting state, not only the last one.",
               "moves": [
                 {
                   "do": "unmark",
@@ -6365,7 +6390,7 @@
               "text": "This is Contest 1 Q2, worth 6 of 15 marks: construct an equivalent DFA for this NFA, describe its language L, and write the regular expression."
             },
             {
-              "text": "It reads only the symbol a. It has three ε arrows, including one from `q3` back to `q2`, and its only accepting state is `q4`. ++Work each step on paper before you continue.++",
+              "text": "It reads only the symbol a. It has four ε arrows, including one from `q3` back up to `q2`, and its only accepting state is `q4`. ++Work each step on paper before you continue.++",
               "moves": [
                 {
                   "do": "mark",
@@ -6579,7 +6604,7 @@
               ]
             },
             {
-              "text": "Both states are double rings, and the machine never needs a dead state: every state has its one a arrow."
+              "text": "Every state has its one a arrow, so no dead state is needed. Both states accept and both go to `234` on a, so minimization could merge them into one looping state. The question asks only for an equivalent DFA, so two states are a full answer."
             }
           ],
           "legacyStep": 53,
