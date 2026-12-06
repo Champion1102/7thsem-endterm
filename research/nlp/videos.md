@@ -10,12 +10,16 @@ App data: [`subjects/nlp/videos.json`](../../subjects/nlp/videos.json). Each blo
 - Clip boundaries were read from YouTube auto-captions (`yt-dlp --write-auto-subs`), and from chapters where they exist. Starts are rounded down and ends up to 5 s, at sentence boundaries. A clip's `covers` lists only the topics the caption text inside that range teaches. Topic strings are exactly those in `subjects/nlp/subject.js`.
 - Hindi boundaries mostly follow CampusX chapter marks, spot-checked in the Hindi captions by keyword. They are less closely checked than the English ones.
 - Every id was checked with `youtube.com/oembed`. Ids new in this pass: fLvJ8VdHLA0 (IBM), FQGxPb0Tmx4 (Gate Smashers), Akv3poqqwI4, XnGGmvpDLA0, bX2QwpjsmuA, Vs87qcdm8l0, DI2_hrAulYo, smOnJtCevoU and BjRVS2wTtcA (CampusX), BIMV3Av5CRU (Learn With Jay) and 9-Jl0dxWQs8 (3Blue1Brown).
-- Captions could not be fetched (HTTP 429) for kCc8FmEb1nY, hvGa5Mba4c8, chz74Mtd1AA, rhZgXNdhWDY and 2XegvMul_mE, so those stay under More videos with their chapter lists.
+- Captions could not be fetched (HTTP 429) for kCc8FmEb1nY, hvGa5Mba4c8 and 2XegvMul_mE, so those stay under More videos with their chapter lists.
+- Round 2 (same day, user follow-up): long videos are fine when they teach a topic well. Hindi paths were added for blocks 06, 07, 09, 10 and 11, and block 12's was rebuilt. New English clips fill the gaps and thin spots: WordPiece and padding (06), GPT history (07), RLHF limitations (09), Euclidean distance and dot product, HNSW and IVF (10), ingestion, workflow, query rewriting, advanced RAG and failure analysis (11), and the BLEU brevity penalty, evaluation dimensions, human evaluation, factuality vs faithfulness and hallucination detection (12). Some transcripts in this round came from `youtube-transcript-api` because yt-dlp hit HTTP 429.
+- Stanford CS224N and CME295 lectures teach several of these topics best, but their embedding is disabled (oEmbed 401; `playable_in_embed` false), so they cannot play in the app and are not listed.
+- A clip with an empty `covers` list adds detail (for example the BLEU brevity penalty or the [PAD] token) to a topic another clip in the path already credits.
+- New ids in round 2 (oEmbed-verified): qpv6ms_t_1A, M6adb1j2jPI, OFS90-FX6pg, 2MBJOuVq380, 6eYpVV7chnc, S0wmNcnxQQQ, QXcUKp96o9M, 30VRxh22twE, 8fX3rOjTloc, NDEIoAIbv6A, sC_Od9gCH4c, zhs1IfdWye8, wd7TZ4w1mSw, MykcjWPJ6T4, JChPi0CRnDY, yl3eJAoN7C0, sGvXO7CVwc0, 25kutmqou6o, l_tk9OAULuA, vdhsy4G5wMk, A5NleSeJmBw, ImW4vJ5XZQc, bj_hkrXgtNE, k13WK0bxQP0, X0btK9X0Xnk, SEWS9P4ODmc, pJdMxwXBsk0, 41XDn81nR5c, 4zn-gSckVTQ, bL92ALSZ2Cg, DcZ-XCk-O_M, PATGn2XhmCY, YitjkFRN20Q, hva5pRbVnR8, VenmMRkLQJ4, b46DB2b8tqs, Y3K9F__Q8f4.
 - Paths are self-contained per block, so a clip can appear in two blocks (for example the retrieval and reranking clips in blocks 10 and 11, and RAG evaluation in blocks 11 and 12).
 
 ## Summary
 
-English total: 353 min across 12 blocks. Coverage counts the block topics a path's clips teach.
+English total: 407 min; Hindi total: 932 min. Coverage counts the block topics a path's clips teach.
 
 | Block | English path | Hindi path | More videos | Gaps |
 |---|---|---|---|---|
@@ -24,13 +28,13 @@ English total: 353 min across 12 blocks. Coverage counts the block topics a path
 | 03 | 5 clips, 42.0 min, 9/10 | 5 clips, 86.4 min, 8/10 | 2 | 1 |
 | 04 | 4 clips, 18.7 min, 10/10 | 2 clips, 78.3 min, 9/10 | 1 | 0 |
 | 05 | 10 clips, 68.2 min, 25/26 | 11 clips, 163.8 min, 15/26 | 4 | 1 |
-| 06 | 3 clips, 16.3 min, 13/13 | — | 1 | 0 |
-| 07 | 6 clips, 22.0 min, 12/13 | — | 2 | 1 |
+| 06 | 5 clips, 22.6 min, 13/13 | 1 clip, 12.8 min, 6/13 | 2 | 0 |
+| 07 | 7 clips, 26.8 min, 13/13 | 4 clips, 61.6 min, 7/13 | 2 | 0 |
 | 08 | 7 clips, 22.5 min, 11/12 | 1 clip, 25.4 min, 9/12 | 1 | 1 |
-| 09 | 5 clips, 33.8 min, 10/10 | — | 2 | 0 |
-| 10 | 5 clips, 20.8 min, 11/12 | — | 2 | 1 |
-| 11 | 6 clips, 26.9 min, 12/16 | — | 3 | 4 |
-| 12 | 8 clips, 30.8 min, 10/14 | 3 clips, 15.1 min, 3/14 | 1 | 4 |
+| 09 | 6 clips, 35.5 min, 10/10 | 2 clips, 17.5 min, 10/10 | 2 | 0 |
+| 10 | 7 clips, 37.4 min, 12/12 | 4 clips, 91.4 min, 10/12 | 1 | 0 |
+| 11 | 10 clips, 39.6 min, 16/16 | 8 clips, 151.8 min, 15/16 | 5 | 0 |
+| 12 | 12 clips, 43.0 min, 14/14 | 9 clips, 59.1 min, 11/14 | 3 | 0 |
 
 ## Block 01: NLP fundamentals and text preprocessing
 
@@ -232,38 +236,63 @@ Evidence: every English boundary and cover was read from auto-captions. New ids 
 
 ## Block 06: BERT
 
-### English path — 3 clips, 16.3 min
+### English path — 5 clips, 22.6 min
 
 | # | Video | Channel | Clip | Min | What you learn | Covers |
 |---|---|---|---|---|---|---|
 | 1 | BERT Neural Network - EXPLAINED! | CodeEmporium | [2:00–9:45](https://www.youtube.com/watch?v=xI0HHN5XKDo&t=120s) | 7.8 | BERT = stacked encoders; MLM and NSP pretraining; fine-tuning; token + segment + position input | Introduction to BERT; Masked Language Modelling (MLM); Next Sentence Prediction (NSP); BERT pretraining; BERT fine-tuning; Applications of BERT; BERT input representation |
-| 2 | BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token | Umar Jamil | [29:15–34:45](https://www.youtube.com/watch?v=90mGPxR2GgY&t=1755s) | 5.5 | BERT-base sizes, learned positions capped at 512, WordPiece, BERT vs GPT, left + right context | Encoder-only Transformer architecture; WordPiece Tokenization; BERT limitations; BERT vs Transformer vs GPT; Bidirectional Self-Attention |
-| 3 | BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token | Umar Jamil | [42:00–45:05](https://www.youtube.com/watch?v=90mGPxR2GgY&t=2520s) | 3.1 | Packing a sentence pair: [CLS] A [SEP] B [SEP], segment embeddings, NSP head on [CLS] | Special tokens: [CLS], [SEP], [MASK] and [PAD] |
+| 2 | BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token | Umar Jamil | [29:15–34:45](https://www.youtube.com/watch?v=90mGPxR2GgY&t=1755s) | 5.5 | BERT-base sizes, learned positions capped at 512, WordPiece, BERT vs GPT, left + right context | Encoder-only Transformer architecture; BERT limitations; BERT vs Transformer vs GPT; Bidirectional Self-Attention |
+| 3 | WordPiece Tokenization | Hugging Face | [0:05–3:35](https://www.youtube.com/watch?v=qpv6ms_t_1A&t=5s) | 3.5 | How WordPiece builds its vocabulary (## continuation pieces, pair score = freq(pair) / (freq(a) x freq(b))) and splits a new word by longest match | WordPiece Tokenization |
+| 4 | BERT explained: Training, Inference,  BERT vs GPT/LLamA, Fine tuning, [CLS] token | Umar Jamil | [42:00–45:05](https://www.youtube.com/watch?v=90mGPxR2GgY&t=2520s) | 3.1 | Packing a sentence pair: [CLS] A [SEP] B [SEP], segment embeddings, NSP head on [CLS] | Special tokens: [CLS], [SEP], [MASK] and [PAD] |
+| 5 | Batching inputs together (PyTorch) | Hugging Face | [0:05–2:50](https://www.youtube.com/watch?v=M6adb1j2jPI&t=5s) | 2.8 | Why short sentences are padded with the pad token id, and how the attention mask (1 = real token, 0 = [PAD]) makes attention ignore padding | (adds detail; topic credited to another clip) |
+
+Coverage (en): 13 of 13 topics.
+
+### Hindi path — 1 clip, 12.8 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | BERT Complete Pipeline in NLP Explained \| Architecture & Working | Gate Smashers | [0:00–12:50](https://www.youtube.com/watch?v=6eYpVV7chnc&t=0s) | 12.8 | Hindi: contextual "bank" example, bidirectional reading, tokenization, [CLS] and [SEP], token + segment + position embeddings, encoder layers with self-attention, and uses (sentiment, sentence pairs, NER, QA) | Introduction to BERT; Bidirectional Self-Attention; BERT input representation; Special tokens: [CLS], [SEP], [MASK] and [PAD]; Encoder-only Transformer architecture; Applications of BERT |
+
+Coverage (hi): 6 of 13 topics.
 
 ### More videos
 
 - [Encoder-Only Transformers (like BERT) for RAG, Clearly Explained!!!](https://www.youtube.com/watch?v=GDN649X_acE) — StatQuest with Josh Starmer, en, 18:51, alternative. Covers: Introduction to BERT; Encoder-only Transformer architecture; Bidirectional Self-Attention; Applications of BERT.
+- [What is BERT in Hindi? | Deep Learning Tutorial (Tensorflow, Keras & Python)](https://www.youtube.com/watch?v=S0wmNcnxQQQ&t=39s) — codebasics Hindi, hi, 25:24, alternative. Covers: Introduction to BERT.
 
 ### Not covered by the English path
 
 Every syllabus topic in this block is covered by an English clip.
 
-Coverage: 13 of 13 topics (EN).
-
-Evidence: CodeEmporium and Umar Jamil auto-captions. The English path names [MASK], [CLS] and [SEP] but never shows [PAD]. WordPiece gets a one-sentence definition (subword pieces, ~30k vocabulary) inside clip 2, not a worked split. No CampusX or Krish Naik Hindi BERT video was found (one YouTube search), so there is no Hindi path.
+Evidence: English boundaries from auto-captions (CodeEmporium, Umar Jamil, Hugging Face). The Hugging Face batching clip (clip 5) has no `covers` because the special-tokens topic is already credited to clip 4; it adds the [PAD] token and the attention mask, which the other clips never show. WordPiece now has its own clip. Hindi: Gate Smashers boundaries and covers from its Hindi auto-captions (keyword checks plus reading the 6:16 to end section); it shows [CLS] and [SEP] but not [MASK] or [PAD], and does not teach MLM, NSP or fine-tuning. The codebasics Hindi BERT video's captions could not be downloaded (HTTP 429), so it is listed under More videos with its chapter marks only.
 
 ## Block 07: GPT
 
-### English path — 6 clips, 22.0 min
+### English path — 7 clips, 26.8 min
 
 | # | Video | Channel | Clip | Min | What you learn | Covers |
 |---|---|---|---|---|---|---|
-| 1 | Transformers, the tech behind LLMs | Deep Learning Chapter 5 | 3Blue1Brown | [0:00–6:35](https://www.youtube.com/watch?v=wjZofJX0v4M&t=0s) | 6.6 | What GPT stands for, predict-sample-repeat generation, data flow: tokens to vectors, attention, MLP, final distribution | Introduction to GPT; Next-Token Prediction; Autoregressive Language Modelling; GPT input representation |
+| 1 | Transformers, the tech behind LLMs \| Deep Learning Chapter 5 | 3Blue1Brown | [0:00–6:35](https://www.youtube.com/watch?v=wjZofJX0v4M&t=0s) | 6.6 | What GPT stands for, predict-sample-repeat generation, data flow: tokens to vectors, attention, MLP, final distribution | Introduction to GPT; Next-Token Prediction; Autoregressive Language Modelling; GPT input representation |
 | 2 | Decoder-Only Transformers, ChatGPTs specific Transformer, Clearly Explained!!! | StatQuest with Josh Starmer | [32:15–35:55](https://www.youtube.com/watch?v=bQ5BoolX9Ag&t=1935s) | 3.7 | Decoder-only vs encoder-decoder transformer; masked self-attention on prompt and output; parallel training vs step-by-step inference | Decoder-only Transformer architecture; Training vs Inference |
-| 3 | Attention in transformers, step-by-step | Deep Learning Chapter 6 | 3Blue1Brown | [11:05–12:45](https://www.youtube.com/watch?v=eMlx5fFNoYc&t=665s) | 1.7 | Train on every next token at once; mask future tokens with minus infinity before softmax | Causal Masked Self-Attention; GPT training objective |
+| 3 | Attention in transformers, step-by-step \| Deep Learning Chapter 6 | 3Blue1Brown | [11:05–12:45](https://www.youtube.com/watch?v=eMlx5fFNoYc&t=665s) | 1.7 | Train on every next token at once; mask future tokens with minus infinity before softmax | Causal Masked Self-Attention; GPT training objective |
 | 4 | What is perplexity? | Hugging Face | [0:05–2:10](https://www.youtube.com/watch?v=NURcDHhYe98&t=5s) | 2.1 | Likelihood, cross-entropy as the LM loss, perplexity = exp(cross-entropy) | Softmax and Cross-Entropy Loss; Perplexity |
 | 5 | LLM Prompt Engineering with Random Sampling: Temperature, Top-k, Top-p | DataMListic | [0:35–5:10](https://www.youtube.com/watch?v=-BBulGM6xF0&t=35s) | 4.6 | Greedy decoding, temperature-scaled softmax, top-k, top-p (nucleus) with a worked example | Text generation strategies: Greedy Decoding, Temperature Sampling, Top-k Sampling, Top-p (Nucleus) Sampling |
 | 6 | The KV Cache: Memory Usage in Transformers | Efficient NLP | [2:35–6:00](https://www.youtube.com/watch?v=80bIUggRJf4&t=155s) | 3.4 | Why decoding recomputes K and V; caching them so each new token costs constant work | KV Cache and efficient generation |
+| 7 | The 35 Year History of ChatGPT | Art of the Problem | [15:45–20:30](https://www.youtube.com/watch?v=OFS90-FX6pg&t=945s) | 4.8 | GPT-1 (books, next-word prediction, zero-shot hints), GPT-2 (web data, much larger), GPT-3 (175B, in-context learning), then InstructGPT and ChatGPT | Evolution of GPT models |
+
+Coverage (en): 13 of 13 topics.
+
+### Hindi path — 4 clips, 61.6 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Autoregressive Transformer (GPT) Full Architecture Explained in Hindi with Example & Math | MindVector | [0:00–34:20](https://www.youtube.com/watch?v=QXcUKp96o9M&t=0s) | 34.3 | Hindi: the decoder-only GPT stack step by step: token ids to embeddings, positional encoding, masked multi-head attention with math, residual + layer norm, feed-forward, softmax over the vocabulary for the next token | Introduction to GPT; Decoder-only Transformer architecture; GPT input representation; Causal Masked Self-Attention; Next-Token Prediction |
+| 2 | Temperature, Top-p & Top-k explained simply in Hindi \| LLM Basics | Logic by Tewatia (Hindi) | [0:00–13:25](https://www.youtube.com/watch?v=30VRxh22twE&t=0s) | 13.4 | Hindi: token-by-token generation and why answers vary; temperature, top-k and top-p with examples and when to use each | Text generation strategies: Greedy Decoding, Temperature Sampling, Top-k Sampling, Top-p (Nucleus) Sampling |
+| 3 | The Epic History of Large Language Models (LLMs) \| From LSTMs to ChatGPT \| CampusX | CampusX | [66:55–70:45](https://www.youtube.com/watch?v=8fX3rOjTloc&t=4015s) | 3.8 | Hindi: 2018 BERT (encoder-only) and GPT (decoder-only), then GPT-2 and GPT-3 grow so large they are called LLMs | Evolution of GPT models |
+| 4 | The Epic History of Large Language Models (LLMs) \| From LSTMs to ChatGPT \| CampusX | CampusX | [76:10–86:10](https://www.youtube.com/watch?v=8fX3rOjTloc&t=4570s) | 10.0 | Hindi: from GPT-3 to ChatGPT: GPT vs ChatGPT, dialogue-specific fine-tuning, human feedback, GPT-4 | (adds detail; topic credited to another clip) |
+
+Coverage (hi): 7 of 13 topics.
 
 ### More videos
 
@@ -272,11 +301,9 @@ Evidence: CodeEmporium and Umar Jamil auto-captions. The English path names [MAS
 
 ### Not covered by the English path
 
-- **Evolution of GPT models**: GPT-1 (2018, 117M parameters) showed generative pretraining plus fine-tuning works. GPT-2 (2019, 1.5B) showed zero-shot task ability from scale. GPT-3 (2020, 175B) introduced few-shot in-context learning. InstructGPT/ChatGPT (2022) added SFT and RLHF to follow instructions, and GPT-4 (2023) added multimodal input and stronger reasoning.
+Every syllabus topic in this block is covered by an English clip.
 
-Coverage: 12 of 13 topics (EN).
-
-Evidence: auto-captions for every clip (3Blue1Brown, StatQuest, Hugging Face, DataMListic, Efficient NLP). Clip 1 shows tokens becoming vectors but not position embeddings; positions are covered in block 05. Karpathy's captions could not be downloaded (HTTP 429), so his video stays a deeper extra with its existing chapters. No Hindi path: the block has no CampusX or Krish Naik Hindi video.
+Evidence: auto-captions for every English clip. The Art of the Problem clip fills the former 'Evolution of GPT models' gap. Stanford CS224N 2023 Lecture 10 (SXpJ9EmG3s4) teaches GPT-1 to GPT-3 well (5:25-14:25) but has embedding disabled (oEmbed returns 401), so it was not used. Hindi: Tewatia and CampusX boundaries from Hindi captions. MindVector has no captions; its clip follows its chapter list (0:00 intro to 34:21 'Transformer models Equations and Diagrams Comparison'), and its covers rest on those chapter titles. The last CampusX clip has no `covers` because 'Evolution of GPT models' is credited to the clip before it; it continues the story to ChatGPT and GPT-4. Hindi has no clip for training objective / cross-entropy, perplexity, training vs inference or the KV cache.
 
 ## Block 08: GPT fine-tuning: SFT, LoRA and QLoRA
 
@@ -312,15 +339,27 @@ Evidence: auto-captions for every English clip; Hindi times come from the Hindi 
 
 ## Block 09: LLM alignment: RLHF and DPO
 
-### English path — 5 clips, 33.8 min
+### English path — 6 clips, 35.5 min
 
 | # | Video | Channel | Clip | Min | What you learn | Covers |
 |---|---|---|---|---|---|---|
 | 1 | Reinforcement Learning with Human Feedback (RLHF), Clearly Explained!!! | StatQuest with Josh Starmer | [3:40–17:15](https://www.youtube.com/watch?v=qPN_XZcJf_s&t=220s) | 13.6 | Why a pretrained model is unaligned; SFT then RLHF; pairwise human preferences; reward model and its loss; RL with the reward model | Introduction to LLM Alignment; Human Preference Data; Chosen and Rejected Responses; Reward Modelling; Reinforcement Learning from Human Feedback (RLHF) |
 | 2 | Reinforcement Learning from Human Feedback explained with math derivations and the PyTorch code. | Umar Jamil | [93:00–97:00](https://www.youtube.com/watch?v=qGyFrqc34yc&t=5580s) | 4.0 | PPO loss: the probability ratio between new and old policy, times the advantage, clipped to 1 +/- epsilon | Proximal Policy Optimization (PPO) |
-| 3 | Reinforcement Learning from Human Feedback explained with math derivations and the PyTorch code. | Umar Jamil | [100:55–104:00](https://www.youtube.com/watch?v=qGyFrqc34yc&t=6055s) | 3.1 | Reward hacking ("thank you thank you"); penalise the reward by the KL divergence from a frozen reference model | Alignment limitations and challenges; KL Divergence and Reference Policy |
-| 4 | Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning | Luis Serrano Academy | [3:45–11:30](https://www.youtube.com/watch?v=k2pD3k1485A&t=225s) | 7.8 | RLHF needs two networks; DPO's objective (reward minus beta x KL); Bradley-Terry turns rewards into probabilities | Direct Preference Optimization (DPO) |
-| 5 | Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning | Luis Serrano Academy | [14:55–20:15](https://www.youtube.com/watch?v=k2pD3k1485A&t=895s) | 5.3 | From the objective to the DPO loss on winning vs losing responses with a reference model; RLHF vs DPO summary | RLHF vs DPO |
+| 3 | Reinforcement Learning from Human Feedback explained with math derivations and the PyTorch code. | Umar Jamil | [100:55–104:00](https://www.youtube.com/watch?v=qGyFrqc34yc&t=6055s) | 3.1 | Reward hacking ("thank you thank you"); penalise the reward by the KL divergence from a frozen reference model | KL Divergence and Reference Policy |
+| 4 | Reinforcement Learning from Human Feedback: From Zero to chatGPT | Hugging Face | [41:10–42:55](https://www.youtube.com/watch?v=2MBJOuVq380&t=2470s) | 1.8 | Open problems of RLHF: poorly documented RL optimiser choices (is PPO needed?), costly reward-model queries, high labelling cost, annotator disagreement and no single ground truth for human values | Alignment limitations and challenges |
+| 5 | Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning | Luis Serrano Academy | [3:45–11:30](https://www.youtube.com/watch?v=k2pD3k1485A&t=225s) | 7.8 | RLHF needs two networks; DPO's objective (reward minus beta x KL); Bradley-Terry turns rewards into probabilities | Direct Preference Optimization (DPO) |
+| 6 | Direct Preference Optimization (DPO) - How to fine-tune LLMs directly without reinforcement learning | Luis Serrano Academy | [14:55–20:15](https://www.youtube.com/watch?v=k2pD3k1485A&t=895s) | 5.3 | From the objective to the DPO loss on winning vs losing responses with a reference model; RLHF vs DPO summary | RLHF vs DPO |
+
+Coverage (en): 10 of 10 topics.
+
+### Hindi path — 2 clips, 17.5 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | ChatGPT Models Kaise Train Hota Hai? Krish Naik Hindi | Krish Naik Hindi | [2:00–14:05](https://www.youtube.com/watch?v=NDEIoAIbv6A&t=120s) | 12.1 | Hindi: ChatGPT training in three stages: generative pretraining, supervised fine-tuning on request-response pairs, then RLHF where humans rank responses | Introduction to LLM Alignment; Human Preference Data |
+| 2 | Fine-tuning aur RLHF kya hai? SFT, DPO \| Hindi \| GenAI #9 | Code Improve | [3:20–8:45](https://www.youtube.com/watch?v=sC_Od9gCH4c&t=200s) | 5.4 | Hindi: the three RLHF steps; reward model and its loss (worked numbers); PPO loop; reward hacking and the KL penalty; DPO on chosen/rejected pairs; RLHF vs DPO; sycophancy and over-refusal | Reinforcement Learning from Human Feedback (RLHF); Reward Modelling; Proximal Policy Optimization (PPO); KL Divergence and Reference Policy; Direct Preference Optimization (DPO); RLHF vs DPO; Chosen and Rejected Responses; Alignment limitations and challenges |
+
+Coverage (hi): 10 of 10 topics.
 
 ### More videos
 
@@ -331,99 +370,148 @@ Evidence: auto-captions for every English clip; Hindi times come from the Hindi 
 
 Every syllabus topic in this block is covered by an English clip.
 
-Coverage: 10 of 10 topics (EN).
-
-Evidence: auto-captions for StatQuest, Umar Jamil (RLHF) and Serrano (DPO). The Umar Jamil RLHF clips sit in a 2 h 15 min lecture; they assume the advantage term from earlier chapters (64:30 Advantage function) if the learner wants it. The Umar Jamil DPO video had no downloadable captions (HTTP 429); it stays a deeper extra. No Hindi path: no CampusX or Krish Naik Hindi alignment video is in the verified list.
+Evidence: auto-captions for StatQuest, Umar Jamil (RLHF), Hugging Face and Serrano. The Umar Jamil RLHF clips sit in a 2 h 15 min lecture and assume the advantage term from its 64:30 chapter. The Hugging Face clip adds the broader limitations (labelling cost, annotator disagreement, RL design choices); the Umar Jamil reward-hacking clip remains but is credited only with the KL penalty. Stanford CS224N Lecture 10 has a stronger limitations section (62:05-68:05) but embedding is disabled, so it was not used. Hindi: both clips cut from Hindi auto-captions. Code Improve covers PPO only as the RL step that updates weights towards higher reward (no clipping), and DPO briefly; for depth use the English path.
 
 ## Block 10: Embeddings and semantic search
 
-### English path — 5 clips, 20.8 min
+### English path — 7 clips, 37.4 min
 
 | # | Video | Channel | Clip | Min | What you learn | Covers |
 |---|---|---|---|---|---|---|
 | 1 | Text embeddings & semantic search | Hugging Face | [0:10–3:30](https://www.youtube.com/watch?v=OATCgQtNX2o&t=10s) | 3.3 | What a text embedding is, mean/CLS pooling to one sentence vector, comparing vectors, and semantic search over a corpus | Introduction to Text Embeddings; Sentence and Document Embeddings; Embedding Space and Semantic Similarity; Semantic Search |
 | 2 | Cosine Similarity, Clearly Explained!!! | StatQuest with Josh Starmer | [1:45–7:45](https://www.youtube.com/watch?v=e9U0QAFbfLI&t=105s) | 6.0 | Cosine similarity from word counts: angle between vectors, values 1 / 0.71 / 0, and the formula worked out by hand | Cosine Similarity |
-| 3 | What is a Vector Database? Powering Semantic Search & AI Applications | IBM Technology | [7:25–9:35](https://www.youtube.com/watch?v=gl1r1XV0SLw&t=445s) | 2.2 | Why exact search is too slow: vector indexing with ANN, HNSW graphs and IVF clusters, and what a vector database does | Vector Databases; Approximate Nearest Neighbour (ANN) Search; HNSW and IVF |
-| 4 | Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained | IBM Technology | [1:45–7:20](https://www.youtube.com/watch?v=r0Dciuq0knU&t=105s) | 5.6 | Sparse (TF-IDF, BM25) vs dense (embedding) retrieval, then hybrid search with weighted-sum and reciprocal rank fusion | Dense vs Sparse Retrieval; Hybrid Search |
-| 5 | How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder | Techventures | [0:20–4:00](https://www.youtube.com/watch?v=aVgZE746OXw&t=20s) | 3.7 | Bi-encoder (separate embeddings, fast) vs cross-encoder (query and passage together, accurate) and why rerank after retrieval | Reranking and Cross-Encoders |
+| 3 | Cosine vs Dot Product vs Euclidean: Which Distance Metric? | Actian for Developers | [0:40–7:15](https://www.youtube.com/watch?v=zhs1IfdWye8&t=40s) | 6.6 | Embeddings, magnitude and normalisation; cosine vs dot product (magnitude counts) vs Euclidean (L2) distance, why normalised cosine is a dot product under the hood, with demos of each | Euclidean Distance and Dot Product |
+| 4 | What is a Vector Database? Powering Semantic Search & AI Applications | IBM Technology | [7:25–9:35](https://www.youtube.com/watch?v=gl1r1XV0SLw&t=445s) | 2.2 | Why exact search over millions of vectors is too slow, vector indexing with approximate nearest neighbour (ANN) search, and what a vector database does | Vector Databases; Approximate Nearest Neighbour (ANN) Search |
+| 5 | Vector Search & Approximate Nearest Neighbors (ANN) / FAISS (HNSW & IVF) | Mustafa Zaki | [7:00–17:05](https://www.youtube.com/watch?v=chz74Mtd1AA&t=420s) | 10.1 | IVF step by step (cluster the space, search only the nearest centroids) and HNSW step by step (layered small-world graph, greedy search from the top layer, how the graph is built) | HNSW and IVF |
+| 6 | Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained | IBM Technology | [1:45–7:20](https://www.youtube.com/watch?v=r0Dciuq0knU&t=105s) | 5.6 | Sparse (TF-IDF, BM25) vs dense (embedding) retrieval, then hybrid search with weighted-sum and reciprocal rank fusion | Dense vs Sparse Retrieval; Hybrid Search |
+| 7 | How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder | Techventures | [0:20–4:00](https://www.youtube.com/watch?v=aVgZE746OXw&t=20s) | 3.7 | Bi-encoder (separate embeddings, fast) vs cross-encoder (query and passage together, accurate) and why rerank after retrieval | Reranking and Cross-Encoders |
+
+### Hindi path — 4 clips, 91.4 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Semantic Search in NLP \| Sentence Embedding & Cosine Similarity with Examples | Gate Smashers | [0:05–8:40](https://www.youtube.com/watch?v=bj_hkrXgtNE&t=5s) | 8.6 | Hindi: why word-for-word matching fails, sentence embeddings, cosine similarity worked on 2-D vectors, top-k semantic search | Introduction to Text Embeddings; Sentence and Document Embeddings; Embedding Space and Semantic Similarity; Cosine Similarity; Semantic Search |
+| 2 | Vector Stores in LangChain \| Generative AI using LangChain \| Video 12 \| CampusX | CampusX | [18:30–33:40](https://www.youtube.com/watch?v=k13WK0bxQP0&t=1110s) | 15.2 | Hindi: what a vector store is (storage, similarity search, indexing, CRUD) and vector store vs vector database | Vector Databases |
+| 3 | How Vector Databases Actually Work \| ANN, HNSW, IVF & Product Quantization \| FDE Full Course #10 | Coder Army | [9:15–68:15](https://www.youtube.com/watch?v=YitjkFRN20Q&t=555s) | 59.0 | Hindi: exact k-NN cost, approximate nearest neighbours and the recall trade-off, IVF clusters and probes, HNSW layered graph search, IVF vs HNSW | Approximate Nearest Neighbour (ANN) Search; HNSW and IVF |
+| 4 | Hybrid Search in RAG 🔥 \| Dense Search, BM25 & RRF Explained \| Chapter 3 \| Episode 4 \| Hindi | Loop Kaka | [1:20–10:00](https://www.youtube.com/watch?v=hva5pRbVnR8&t=80s) | 8.7 | Hindi: dense (vector) search vs sparse BM25 keyword search, and hybrid search combining both | Dense vs Sparse Retrieval; Hybrid Search |
+
+Coverage (hi): 10 of 12 topics. Missing in Hindi: Euclidean Distance and Dot Product; Reranking and Cross-Encoders.
+
+Evidence (Hindi, 2026-12-07): boundaries come from the Hindi auto-captions (CampusX k13WK0bxQP0 also has chapters). The Coder Army ANN/IVF/HNSW clip (YitjkFRN20Q) is a 59-minute stretch of one lecture: exact k-NN cost from 9:15, ANN and recall 15:37–24:35, IVF 24:35–39:38, HNSW 39:38–67:28, and a summary of both ending 68:15. Long, but no other Hindi source teaches both index types. No Hindi clip found for Euclidean distance vs dot product or for reranking with cross-encoders (the Yash Patil reranking video is in English). New ids, verified with oEmbed: bj_hkrXgtNE (Gate Smashers), k13WK0bxQP0 (CampusX), YitjkFRN20Q (Coder Army), hva5pRbVnR8 (Loop Kaka).
 
 ### More videos
 
-- [Vector Database Search - Hierarchical Navigable Small Worlds (HNSW) Explained](https://www.youtube.com/watch?v=77QH0Y2PYKg&t=100s) — DataMListic, en, 8:02, deeper. Covers: Approximate Nearest Neighbour (ANN) Search; HNSW and IVF.
-- [Vector Search & Approximate Nearest Neighbors (ANN) / FAISS (HNSW & IVF)](https://www.youtube.com/watch?v=chz74Mtd1AA&t=300s) — Mustafa Zaki, en, 18:36, deeper. Covers: Approximate Nearest Neighbour (ANN) Search; HNSW and IVF.
+- [Vector Database Search - Hierarchical Navigable Small Worlds (HNSW) Explained](https://www.youtube.com/watch?v=77QH0Y2PYKg&t=100s) — DataMListic, en, 8:02, deeper. Covers: HNSW and IVF.
 
 ### Not covered by the English path
 
-- **Euclidean Distance and Dot Product**: Euclidean distance d(a,b) = sqrt(sum (a_i - b_i)^2) is straight-line distance: smaller means more similar. The dot product a.b = sum a_i*b_i grows with both direction and vector length. Cosine similarity = a.b / (|a||b|), so for unit-length vectors the dot product equals cosine similarity, and ||a - b||^2 = 2 - 2cos(a,b), which ranks results the same way.
+Every syllabus topic in this block is taught by a clip in the English path.
 
-Coverage: 11 of 12 topics (EN)
+Coverage: 12 of 12 topics (EN)
 
-Evidence: every clip boundary was set from the auto-caption text; the IBM vector-database clip mentions HNSW and IVF in one sentence each, so the DataMListic HNSW video (captions read) and the Mustafa Zaki FAISS video (chapters only; captions rate-limited) are listed for depth. No Hindi path: no CampusX or Krish Naik Hindi video on this block was in the verified set.
+Evidence: every clip boundary was set from auto-caption text (Mustafa Zaki captions fetched in round 2). The IBM clip now carries only vector databases and ANN; HNSW and IVF are taught step by step in the Mustafa Zaki clip. The Actian clip includes short code demos between the three metric explanations.
 
 ## Block 11: Retrieval-Augmented Generation (RAG)
 
-### English path — 6 clips, 26.9 min
+### English path — 10 clips, 39.6 min
 
 | # | Video | Channel | Clip | Min | What you learn | Covers |
 |---|---|---|---|---|---|---|
 | 1 | What is Retrieval-Augmented Generation (RAG)? | IBM Technology | [0:20–6:20](https://www.youtube.com/watch?v=T-D1OfcDW1M&t=20s) | 6.0 | Two LLM problems (no source, out of date), the RAG loop: retrieve from a content store, build a prompt of instruction + retrieved content + question, answer with evidence | Introduction to RAG; Limitations of LLMs and the need for RAG; RAG Architecture; Context Construction and Prompt Augmentation; Grounded Response Generation |
-| 2 | Chunking Strategies Explained | Redis | [1:05–7:10](https://www.youtube.com/watch?v=ZTOtxiWb2bE&t=65s) | 6.1 | What chunking is, short vs long chunks, fixed-size with overlap, sentence, recursive, specialised and semantic chunking, and how to test chunk sizes | Document Chunking Strategies; Chunk Size and Overlap |
-| 3 | Text embeddings & semantic search | Hugging Face | [2:20–3:30](https://www.youtube.com/watch?v=OATCgQtNX2o&t=140s) | 1.2 | Embed every document, store them in a FAISS index, embed the question and fetch the nearest passages | Embedding Generation and Vector Indexing; Query Processing |
-| 4 | Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained | IBM Technology | [1:45–7:20](https://www.youtube.com/watch?v=r0Dciuq0knU&t=105s) | 5.6 | Sparse, dense and hybrid retrieval with fusion (same clip as block 10) | Dense, Sparse and Hybrid Retrieval |
-| 5 | How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder | Techventures | [0:20–4:00](https://www.youtube.com/watch?v=aVgZE746OXw&t=20s) | 3.7 | Rerank retrieved passages with a cross-encoder after fast bi-encoder retrieval (same clip as block 10) | Reranking |
-| 6 | RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly | Logical Lenses | [5:05–9:30](https://www.youtube.com/watch?v=7_LTU0LA374&t=305s) | 4.4 | Why BLEU/ROUGE are not enough for RAG; context precision (2/5), context recall (2/3), answer relevance, faithfulness and groundedness | RAG Evaluation |
+| 2 | RAG From Scratch: Part 1 (Overview) | LangChain | [1:20–4:30](https://www.youtube.com/watch?v=wd7TZ4w1mSw&t=80s) | 3.2 | The three RAG stages (indexing, retrieval, generation), then a code walk-through: load a document, split into 1,000-character chunks, embed into a vector store, retrieve, fill the prompt, call the LLM | RAG Implementation Workflow |
+| 3 | 2-Build RAG Pipeline From Scratch-Data Ingestion to Vector DB Pipeline-Part 1 | Krish Naik | [2:20–4:10](https://www.youtube.com/watch?v=MykcjWPJ6T4&t=140s) | 1.8 | The data ingestion pipeline: reading many file types (PDF, HTML, Excel, DB), parsing them into a document structure with content and metadata, and why good parsing makes retrieval more accurate | Document Ingestion and Preprocessing |
+| 4 | Chunking Strategies Explained | Redis | [1:05–7:10](https://www.youtube.com/watch?v=ZTOtxiWb2bE&t=65s) | 6.1 | What chunking is, short vs long chunks, fixed-size with overlap, sentence, recursive, specialised and semantic chunking, and how to test chunk sizes | Document Chunking Strategies; Chunk Size and Overlap |
+| 5 | Text embeddings & semantic search | Hugging Face | [2:20–3:30](https://www.youtube.com/watch?v=OATCgQtNX2o&t=140s) | 1.2 | Embed every document, store them in a FAISS index, embed the question and fetch the nearest passages | Embedding Generation and Vector Indexing |
+| 6 | RAG from scratch: Part 5 (Query Translation -- Multi Query) | LangChain | [0:00–2:50](https://www.youtube.com/watch?v=JChPi0CRnDY&t=0s) | 2.8 | Query translation as the first stage of advanced RAG: why poorly worded queries retrieve the wrong chunks, rewriting vs decomposing vs step-back, and multi-query fan-out | Query Processing |
+| 7 | Top 3 RAG Retrieval Strategies: Sparse, Dense, & Hybrid Explained | IBM Technology | [1:45–7:20](https://www.youtube.com/watch?v=r0Dciuq0knU&t=105s) | 5.6 | Sparse, dense and hybrid retrieval with fusion (same clip as block 10) | Dense, Sparse and Hybrid Retrieval |
+| 8 | How Retrieval and Reranking works in RAG / Bi Encoder vs Cross Encoder | Techventures | [0:20–4:00](https://www.youtube.com/watch?v=aVgZE746OXw&t=20s) | 3.7 | Rerank retrieved passages with a cross-encoder after fast bi-encoder retrieval (same clip as block 10) | Reranking |
+| 9 | Why Classic RAG Struggles: Issues and Solutions | AppliedAI | [0:40–5:30](https://www.youtube.com/watch?v=yl3eJAoN7C0&t=40s) | 4.8 | Stage-by-stage failure points of classic RAG (segmentation, vectorisation, ambiguous questions, noisy retrieval, long context, hallucinated answers) and the advanced fixes for each: semantic chunking, query rewriting and expansion, sentence-window retrieval, reranking, prompt compression, evaluation | Advanced RAG Concepts; RAG Limitations and Failure Analysis |
+| 10 | RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly | Logical Lenses | [5:05–9:30](https://www.youtube.com/watch?v=7_LTU0LA374&t=305s) | 4.4 | Why BLEU/ROUGE are not enough for RAG; context precision (2/5), context recall (2/3), answer relevance, faithfulness and groundedness | RAG Evaluation |
+
+### Hindi path — 8 clips, 151.8 min
+
+| # | Video | Channel | Clip | Min | What you learn | Covers |
+|---|---|---|---|---|---|---|
+| 1 | Retrieval Augmented Generation \| What is RAG \| How does RAG Work \| RAG Explained \| CampusX | CampusX | [3:25–10:50](https://www.youtube.com/watch?v=X0btK9X0Xnk&t=205s) | 7.4 | Hindi: LLMs store knowledge in their weights; three failures: private data, recent data (knowledge cut-off) and hallucination | Limitations of LLMs and the need for RAG |
+| 2 | Retrieval Augmented Generation \| What is RAG \| How does RAG Work \| RAG Explained \| CampusX | CampusX | [31:25–36:20](https://www.youtube.com/watch?v=X0btK9X0Xnk&t=1885s) | 4.9 | Hindi: from in-context learning to RAG: send the relevant transcript as context with the question; the RAG definition | Introduction to RAG |
+| 3 | Retrieval Augmented Generation \| What is RAG \| How does RAG Work \| RAG Explained \| CampusX | CampusX | [36:40–58:20](https://www.youtube.com/watch?v=X0btK9X0Xnk&t=2200s) | 21.7 | Hindi: the four RAG steps: indexing (ingest documents, chunk, embed, store), retrieval (embed the query, semantic search, top chunks), augmentation (query plus context prompt), generation; how this grounds answers | RAG Architecture; Document Ingestion and Preprocessing; Embedding Generation and Vector Indexing; Query Processing; Context Construction and Prompt Augmentation; Grounded Response Generation; RAG Implementation Workflow |
+| 4 | Text Splitters in LangChain \| Generative AI using LangChain \| Video 11 \| CampusX | CampusX | [0:35–58:35](https://www.youtube.com/watch?v=SEWS9P4ODmc&t=35s) | 58.0 | Hindi: why split text; length-based splitting with chunk size and chunk overlap; text-structure (recursive), document-structure and semantic chunking | Document Chunking Strategies; Chunk Size and Overlap |
+| 5 | Hybrid Search in RAG 🔥 \| Dense Search, BM25 & RRF Explained \| Chapter 3 \| Episode 4 \| Hindi | Loop Kaka | [1:20–10:00](https://www.youtube.com/watch?v=hva5pRbVnR8&t=80s) | 8.7 | Hindi: dense (vector) search vs sparse BM25 keyword search, and hybrid search combining both | Dense, Sparse and Hybrid Retrieval |
+| 6 | Retrievers in LangChain \| Generative AI using LangChain \| Video 13 \| CampusX | CampusX | [22:05–47:55](https://www.youtube.com/watch?v=pJdMxwXBsk0&t=1325s) | 25.8 | Hindi: advanced retrievers: maximal marginal relevance, multi-query (query rewriting) and contextual compression | Advanced RAG Concepts |
+| 7 | Advanced RAG: How Corrective RAG (CRAG) Solves Traditional RAG Problems \| CampusX | CampusX | [4:05–19:40](https://www.youtube.com/watch?v=41XDn81nR5c&t=245s) | 15.6 | Hindi: where traditional RAG fails (blind trust in irrelevant retrieved chunks gives wrong answers), a live failure demo, and how corrective RAG grades retrieval | RAG Limitations and Failure Analysis |
+| 8 | How to Answer "How Do You Evaluate Your RAG App?" in GenAI Interviews \| CampusX | CampusX | [9:20–19:00](https://www.youtube.com/watch?v=4zn-gSckVTQ&t=560s) | 9.7 | Hindi: three-level RAG evaluation: retriever and generator in isolation (faithfulness, relevance), the pipeline-level RAG triad, application-level checks | RAG Evaluation |
+
+Coverage (hi): 15 of 16 topics. Missing in Hindi: Reranking.
+
+More videos (Hindi): CampusX "Document Loaders in LangChain" (bL92ALSZ2Cg, deeper; What is RAG 3:50, RAG components 8:30, loaders from 10:56) for document ingestion in depth.
+
+Evidence (Hindi, 2026-12-07): the CampusX RAG lecture X0btK9X0Xnk has no chapters, so its three clips were cut from the Hindi captions: why (3:25), RAG defined (31:25), the four steps (36:40–58:20). The other CampusX videos follow chapter marks (text splitters, retrievers 22:09–47:54, CRAG), spot-checked in the captions. "Document Ingestion and Preprocessing" is taught as loading documents into memory (Drive, S3, PDF and web loaders); text cleaning is not discussed. The text-splitter clip runs 58 minutes and includes LangChain code. No Hindi reranking clip was found. New ids, verified with oEmbed: X0btK9X0Xnk, SEWS9P4ODmc, pJdMxwXBsk0, 41XDn81nR5c, 4zn-gSckVTQ, bL92ALSZ2Cg (CampusX), hva5pRbVnR8 (Loop Kaka).
 
 ### More videos
 
 - [Understanding Precision@K and Recall@K Metrics](https://www.youtube.com/watch?v=A0K3K4fOvY8&t=45s) — TechViz - The Data Science Guy, en, 6:08, alternative. Covers: RAG Evaluation.
 - [Retrieval Augmented Generation (RAG) Explained: Embedding, Sentence BERT, Vector Database (HNSW)](https://www.youtube.com/watch?v=rhZgXNdhWDY&t=615s) — Umar Jamil, en, 49:24, deeper. Covers: RAG Architecture; Embedding Generation and Vector Indexing; Query Processing.
 - [Every Ranking Metric : MRR, MAP, NDCG](https://www.youtube.com/watch?v=2XegvMul_mE&t=255s) — ritvikmath, en, 21:16, deeper. Covers: RAG Evaluation.
+- [Advanced RAG techniques for developers](https://www.youtube.com/watch?v=sGvXO7CVwc0&t=25s) — Google Cloud Tech, en, 8:16, alternative. Covers: Advanced RAG Concepts; Reranking; Query Processing.
+- [Document Loaders in LangChain |  Generative AI using LangChain | Video 10 | CampusX](https://www.youtube.com/watch?v=bL92ALSZ2Cg) — CampusX, hi, 56:44, deeper. Covers: Document Ingestion and Preprocessing; RAG Architecture.
 
 ### Not covered by the English path
 
-- **Document Ingestion and Preprocessing**: Ingestion loads source documents (PDF, HTML, docs), extracts clean text, removes boilerplate such as headers and navigation, and attaches metadata (source, date, section). Good preprocessing matters because the retriever can only find what was extracted cleanly.
-- **RAG Implementation Workflow**: Offline: load documents, chunk, embed each chunk, store vectors in an index. Online: embed the query, retrieve top-k chunks, optionally rerank, build the augmented prompt, generate the answer and return it with citations. The path's clips show each stage separately; this is the order to write them in an answer.
-- **Advanced RAG Concepts**: Advanced RAG improves each stage: query rewriting or expansion (HyDE, multi-query), hybrid retrieval plus reranking, parent-child or hierarchical chunks, iterative or multi-hop retrieval, and agentic RAG that decides when to retrieve. GraphRAG retrieves over a knowledge graph.
-- **RAG Limitations and Failure Analysis**: RAG fails if retrieval misses the relevant chunk (low recall), if bad chunking splits the answer, or if the model ignores or contradicts the context (unfaithful answers). Too many irrelevant chunks add noise ('lost in the middle'). Diagnose by checking retrieval metrics (P@k, R@k, MRR) separately from generation metrics (faithfulness, answer relevance). The IBM clip mentions only one case: a weak retriever makes the model say 'I don't know' to an answerable question.
+Every syllabus topic in this block is taught by a clip in the English path.
 
-Coverage: 12 of 16 topics (EN)
+Coverage: 16 of 16 topics (EN)
 
-Evidence: boundaries from auto-captions. Block 11 reuses the block 10 retrieval and reranking clips and the block 12 RAG-evaluation clip so the block stands alone. The Hugging Face 70-second clip covers embedding and indexing the corpus and embedding the query (no query rewriting). Umar Jamil's RAG video is listed by its YouTube chapters only (captions rate-limited). No Hindi path (Krish Naik Hindi RAG videos not checked).
+Evidence: boundaries from auto-captions or the youtube-transcript-api caption track (LangChain Part 1, Krish Naik, AppliedAI, Umar Jamil). Block 11 reuses the block 10 retrieval and reranking clips and the block 12 RAG-evaluation clip so the block stands alone. Query Processing is taught by the LangChain multi-query clip (query rewriting, decomposition, step-back); the AppliedAI clip also touches question rewriting while walking through failure points. The Stanford CS25 RAG lecture was considered but its English captions are a garbled machine translation, so it was not used.
 
 ## Block 12: LLM evaluation and hallucination
 
-### English path — 8 clips, 30.8 min
+### English path — 12 clips, 43.0 min
 
 | # | Video | Channel | Clip | Min | What you learn | Covers |
 |---|---|---|---|---|---|---|
 | 1 | LLM evaluation methods and metrics | Evidently AI | [0:20–2:55](https://www.youtube.com/watch?v=6eOcgYP5D4Q&t=20s) | 2.6 | Manual vs automated evals, ground-truth vs open-ended methods, predictive metrics, BLEU/ROUGE-style overlap, embedding similarity | Introduction to LLM Evaluation |
 | 2 | What is perplexity? | Hugging Face | [0:20–2:13](https://www.youtube.com/watch?v=NURcDHhYe98&t=20s) | 1.9 | Perplexity = exp(cross-entropy): likelihood of each token given the previous ones; lower is better | Perplexity |
 | 3 | What is the BLEU metric? | Hugging Face | [0:10–4:10](https://www.youtube.com/watch?v=M05L1DhFqcw&t=10s) | 4.0 | BLEU: unigram precision (4/5), clipped (modified) precision, n-gram precisions combined by geometric mean (BLEU-4), and its weaknesses | BLEU Score |
-| 4 | What is the ROUGE metric? | Hugging Face | [0:10–3:10](https://www.youtube.com/watch?v=TMshhnrEXlg&t=10s) | 3.0 | ROUGE-1 recall and precision (6/6, 6/7), F1, ROUGE-2 with bigrams, ROUGE-L with the longest common subsequence | ROUGE Score |
-| 5 | BERTScore: Evaluating Text Generation with BERT (Paper Summary) | TechViz - The Data Science Guy | [0:00–1:50](https://www.youtube.com/watch?v=Nq4VKXhumSY&t=0s) | 1.8 | BERTScore: contextual embeddings, token-to-token similarity matrix, greedy max-match recall/precision/F1, IDF weights | BERTScore |
-| 6 | LLM as a Judge: Scaling AI Evaluation Strategies | IBM Technology | [0:35–5:50](https://www.youtube.com/watch?v=trfUBIDeI1Y&t=35s) | 5.2 | LLM-as-a-judge: direct assessment with a rubric vs pairwise comparison, benefits, and positional, verbosity and self-enhancement bias | LLM-as-a-Judge |
-| 7 | Why Large Language Models Hallucinate | IBM Technology | [1:05–8:55](https://www.youtube.com/watch?v=cfqtFvWOfg0&t=65s) | 7.8 | What a hallucination is, its types (sentence, prompt and factual contradiction, irrelevant), causes (data, generation method, context) and mitigation (clear prompts, temperature, multi-shot) | Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques |
-| 8 | RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly | Logical Lenses | [5:05–9:30](https://www.youtube.com/watch?v=7_LTU0LA374&t=305s) | 4.4 | Evaluating a RAG app: context precision and recall, answer relevance, faithfulness, groundedness (same clip as block 11) | Evaluation of RAG-based LLM Applications |
+| 4 | BLEU Score Explained | DataMListic | [3:10–5:35](https://www.youtube.com/watch?v=25kutmqou6o&t=190s) | 2.4 | BLEU's brevity penalty: why a too-short candidate gets a perfect n-gram precision, BP = e^(1 - r/c) when c <= r, and worked numbers (BP 0.51 and 0.22) | (adds to the previous clip) |
+| 5 | What is the ROUGE metric? | Hugging Face | [0:10–3:10](https://www.youtube.com/watch?v=TMshhnrEXlg&t=10s) | 3.0 | ROUGE-1 recall and precision (6/6, 6/7), F1, ROUGE-2 with bigrams, ROUGE-L with the longest common subsequence | ROUGE Score |
+| 6 | BERTScore: Evaluating Text Generation with BERT (Paper Summary) | TechViz - The Data Science Guy | [0:00–1:50](https://www.youtube.com/watch?v=Nq4VKXhumSY&t=0s) | 1.8 | BERTScore: contextual embeddings, token-to-token similarity matrix, greedy max-match recall/precision/F1, IDF weights | BERTScore |
+| 7 | Evaluating GenAI Performance: Human Evaluation vs. Automated Metrics (ROUGE/BLEU) | Cloud Explainers | [4:05–7:00](https://www.youtube.com/watch?v=l_tk9OAULuA&t=245s) | 2.9 | What overlap metrics miss (facts, safety, logic, helpfulness, tone), then human evaluation: trained raters with a rubric, pairwise comparison, 1-5 Likert scores, and a hybrid human-plus-automatic workflow | Evaluation Dimensions; Human Evaluation |
+| 8 | LLM as a Judge: Scaling AI Evaluation Strategies | IBM Technology | [0:35–5:50](https://www.youtube.com/watch?v=trfUBIDeI1Y&t=35s) | 5.2 | LLM-as-a-judge: direct assessment with a rubric vs pairwise comparison, benefits, and positional, verbosity and self-enhancement bias | LLM-as-a-Judge |
+| 9 | Why Large Language Models Hallucinate | IBM Technology | [1:05–8:55](https://www.youtube.com/watch?v=cfqtFvWOfg0&t=65s) | 7.8 | What a hallucination is, its types (sentence, prompt and factual contradiction, irrelevant), causes (data, generation method, context) and mitigation (clear prompts, temperature, multi-shot) | Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques |
+| 10 | LLM Hallucinations Explained: Why AI Makes Things Up & How to Reduce Them | Code & Intelligence | [1:50–3:15](https://www.youtube.com/watch?v=vdhsy4G5wMk&t=110s) | 1.4 | Intrinsic hallucinations (contradict the source) vs extrinsic (add unsupported details), and factuality errors (wrong about the world) vs faithfulness errors (stray from the prompt or contradict its own reasoning) | Factuality vs Faithfulness |
+| 11 | SelfcheckGPT: Black-Box Hallucination Detection in Large Language Models | AI Focus | [0:20–5:50](https://www.youtube.com/watch?v=A5NleSeJmBw&t=20s) | 5.5 | SelfCheckGPT: sample several answers to the same prompt and score each sentence by how consistent the samples are (token-probability, and NLI contradiction scores); low consistency flags a hallucination | Hallucination Detection and Measurement |
+| 12 | RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly | Logical Lenses | [5:05–9:30](https://www.youtube.com/watch?v=7_LTU0LA374&t=305s) | 4.4 | Evaluating a RAG app: context precision and recall, answer relevance, faithfulness, groundedness (same clip as block 11) | Evaluation of RAG-based LLM Applications |
 
-### Hindi path — 3 clips, 15.1 min
+### Hindi path — 9 clips, 59.1 min
 
 | # | Video | Channel | Clip | Min | What you learn | Covers |
 |---|---|---|---|---|---|---|
-| 1 | LLM Eval Methods / LLM-as-a-Judge / Reference Based Evals Vs Reference Free Evals / CampusX | CampusX | [0:00–2:05](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=0s) | 2.1 | Three ways to run an eval: programmatic (deterministic), human, and model-graded (LLM) | Introduction to LLM Evaluation |
-| 2 | LLM Eval Methods / LLM-as-a-Judge / Reference Based Evals Vs Reference Free Evals / CampusX | CampusX | [28:05–31:00](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=1685s) | 2.9 | Human evaluation: reliable judgement but costly, so it does not scale; why LLM-graded evals sit in between | Human Evaluation |
-| 3 | LLM Eval Methods / LLM-as-a-Judge / Reference Based Evals Vs Reference Free Evals / CampusX | CampusX | [37:20–47:25](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=2240s) | 10.1 | LLM-as-a-judge worked example: rubric per question, judge marks vs human marks, mean absolute error to calibrate the judge | LLM-as-a-Judge |
+| 1 | LLM Eval Methods \| LLM-as-a-Judge \| Reference Based Evals Vs Reference Free Evals \| CampusX | CampusX | [0:00–2:05](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=0s) | 2.1 | Hindi: three ways to run an eval: programmatic (deterministic), human and model-graded (LLM) | Introduction to LLM Evaluation |
+| 2 | Why Your AI Application Needs Multiple Eval Pipelines? \| CampusX | CampusX | [19:20–27:40](https://www.youtube.com/watch?v=DcZ-XCk-O_M&t=1160s) | 8.3 | Hindi: evaluate along separate risk categories: application quality (correctness, relevance), safety (toxicity, leaks, jailbreaks) and operations (latency, cost) | Evaluation Dimensions |
+| 3 | 45. BLEU Score Explained: Evaluating Machine Translation & NLP Models \| In Hindi | AI SayI | [0:20–4:10](https://www.youtube.com/watch?v=VenmMRkLQJ4&t=20s) | 3.8 | Hindi: BLEU: n-gram overlap with human references, the brevity penalty for short outputs, a 0–1 score, uses and limits | BLEU Score |
+| 4 | LLM Eval Methods \| LLM-as-a-Judge \| Reference Based Evals Vs Reference Free Evals \| CampusX | CampusX | [21:15–31:00](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=1275s) | 9.8 | Hindi: human evaluation: graders score answers on a rubric, agreement between graders, red teaming and A/B tests, cost as the main drawback | Human Evaluation |
+| 5 | LLM Eval Methods \| LLM-as-a-Judge \| Reference Based Evals Vs Reference Free Evals \| CampusX | CampusX | [37:20–47:25](https://www.youtube.com/watch?v=uQFLY8rQVYA&t=2240s) | 10.1 | Hindi: LLM-as-a-judge worked example: rubric per question, judge marks vs human marks, mean absolute error to calibrate the judge | LLM-as-a-Judge |
+| 6 | 41. What is LLM Hallucination? Causes & Mitigation Strategies (RAG, RLHF, PEFT) In Hindi | AI SayI | [0:40–4:00](https://www.youtube.com/watch?v=b46DB2b8tqs&t=40s) | 3.3 | Hindi: what hallucination is, four causes (pattern over-reliance, limited context, outdated knowledge, complex reasoning) and mitigation (RAG, prompting, fine-tuning/RLHF, fact-checking, output filtering) | Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques |
+| 7 | Evaluating RAG: Testing the Generator & Full Pipeline with the RAG Triad \| CampusX | CampusX | [8:05–11:35](https://www.youtube.com/watch?v=PATGn2XhmCY&t=485s) | 3.5 | Hindi: an unfaithful RAG answer that ignores its context; faithful means true to the context, not necessarily correct | Factuality vs Faithfulness |
+| 8 | Evaluating RAG: Testing the Generator & Full Pipeline with the RAG Triad \| CampusX | CampusX | [15:20–23:50](https://www.youtube.com/watch?v=PATGn2XhmCY&t=920s) | 8.5 | Hindi: measuring faithfulness: split the answer into atomic claims and check each against the context with an LLM judge | Hallucination Detection and Measurement |
+| 9 | How to Answer "How Do You Evaluate Your RAG App?" in GenAI Interviews \| CampusX | CampusX | [9:20–19:00](https://www.youtube.com/watch?v=4zn-gSckVTQ&t=560s) | 9.7 | Hindi: three-level RAG evaluation: retriever and generator in isolation, the pipeline-level RAG triad, application-level checks | Evaluation of RAG-based LLM Applications |
+
+Coverage (hi): 11 of 14 topics. Missing in Hindi: Perplexity; ROUGE Score; BERTScore.
+
+More videos (Hindi): codebasics Hindi "Hallucination - Simply Explained" (Y3K9F__Q8f4, alternative): hallucination examples, causes (pattern prediction, too little training data, ambiguous prompts) and remedies.
+
+Evidence (Hindi, 2026-12-07): all boundaries come from the Hindi auto-captions, with chapter marks where the video has them (DcZ-XCk-O_M, PATGn2XhmCY). The BLEU clip's captions say "ग्रेविटी पेनाल्टी", a mis-transcription of brevity penalty. The hallucination clip lists causes but not the intrinsic/extrinsic types. The faithfulness clip (PATGn2XhmCY 8:05–11:35) states that a faithful answer need not be correct; this is the factuality vs faithfulness point. No Hindi clip was found for perplexity, ROUGE or BERTScore. New ids, verified with oEmbed: DcZ-XCk-O_M, PATGn2XhmCY, 4zn-gSckVTQ (CampusX), VenmMRkLQJ4 and b46DB2b8tqs (AI SayI), Y3K9F__Q8f4 (codebasics Hindi).
 
 ### More videos
 
 - [What Is LLM HAllucination And How to Reduce It?](https://www.youtube.com/watch?v=r0q1n8BJ0QI) — Krish Naik, en, 12:00, alternative. Covers: Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques.
+- [LM Evaluation (Natural Language Processing at UT Austin)](https://www.youtube.com/watch?v=ImW4vJ5XZQc) — Greg Durrett, en, 3:09, alternative. Covers: Perplexity.
+- [Hallucination - Simply Explained](https://www.youtube.com/watch?v=Y3K9F__Q8f4) — codebasics Hindi, hi, 9:33, alternative. Covers: Hallucination in LLMs; Types and Causes of Hallucination; Hallucination Mitigation Techniques.
 
 ### Not covered by the English path
 
-- **Evaluation Dimensions**: LLM outputs are judged on several separate dimensions rather than one score. Correctness: is it factually right? Relevance: does it answer the question asked? Completeness: does it cover all parts? Faithfulness: is it supported by the given context? Coherence: is it logical and well organised? Safety: does it avoid harmful, biased or toxic content?
-- **Human Evaluation**: People (ideally domain experts) rate outputs with a rubric, on a Likert scale or by pairwise preference. It is the most reliable judge of fluency, helpfulness and subtle errors, and is used to check automatic metrics. It is slow and costly, raters disagree (report inter-annotator agreement such as Cohen's kappa), so it does not scale to every output.
-- **Factuality vs Faithfulness**: Factuality means the output agrees with real-world truth. Faithfulness means it agrees with the provided source or context. An answer can be faithful but not factual (the source was wrong), or factual but unfaithful (true, but not stated in the given documents). RAG evaluation mainly measures faithfulness.
-- **Hallucination Detection and Measurement**: Hallucinations are detected by checking claims against a source: split the answer into atomic claims and verify each against the context or a knowledge base (NLI models, QA-based checks, LLM-as-judge). Self-consistency checks (SelfCheckGPT) sample several answers and flag claims that disagree. Faithfulness score = supported claims / total claims.
+Every syllabus topic in this block is taught by a clip in the English path.
 
-Coverage: 10 of 14 topics (EN)
+Coverage: 14 of 14 topics (EN)
 
-Evidence: boundaries from auto-captions (Hindi captions for the CampusX lecture). The Hindi path is partial: it covers evaluation methods, human evaluation and LLM-as-a-judge only. BLEU's brevity penalty is not explained in the BLEU clip.
+Evidence: boundaries from auto-captions or the youtube-transcript-api caption track. The DataMListic clip has no `covers` of its own: it adds BLEU's brevity penalty to the Hugging Face BLEU clip (which teaches clipped precision and the geometric mean). The Code & Intelligence clip defines faithfulness errors as straying from the prompt or the model's own reasoning; faithfulness to retrieved context is in the final Logical Lenses clip. Stanford CS224N Lecture 11 (human-evaluation section at 67:12) and Stanford CME295 Lecture 8 (factuality scoring at 53:54) teach these topics well but oEmbed returns 401 for both (embedding disabled), so they cannot play in the app and were left out.

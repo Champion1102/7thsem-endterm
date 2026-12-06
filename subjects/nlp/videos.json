@@ -1178,6 +1178,28 @@
             "Applications of BERT"
           ],
           "role": "alternative"
+        },
+        {
+          "youtubeId": "S0wmNcnxQQQ",
+          "title": "What is BERT in Hindi? | Deep Learning Tutorial (Tensorflow, Keras & Python)",
+          "channel": "codebasics Hindi",
+          "lang": "hi",
+          "durationSec": 1524,
+          "start": 39,
+          "chapters": [
+            {
+              "t": 39,
+              "label": "Theory"
+            },
+            {
+              "t": 660,
+              "label": "Coding in tensorflow"
+            }
+          ],
+          "covers": [
+            "Introduction to BERT"
+          ],
+          "role": "alternative"
         }
       ],
       "gaps": [],
@@ -1211,10 +1233,20 @@
               "label": "BERT-base sizes, learned positions capped at 512, WordPiece, BERT vs GPT, left + right context",
               "covers": [
                 "Encoder-only Transformer architecture",
-                "WordPiece Tokenization",
                 "BERT limitations",
                 "BERT vs Transformer vs GPT",
                 "Bidirectional Self-Attention"
+              ]
+            },
+            {
+              "youtubeId": "qpv6ms_t_1A",
+              "title": "WordPiece Tokenization",
+              "channel": "Hugging Face",
+              "start": 5,
+              "end": 215,
+              "label": "How WordPiece builds its vocabulary (## continuation pieces, pair score = freq(pair) / (freq(a) x freq(b))) and splits a new word by longest match",
+              "covers": [
+                "WordPiece Tokenization"
               ]
             },
             {
@@ -1226,6 +1258,36 @@
               "label": "Packing a sentence pair: [CLS] A [SEP] B [SEP], segment embeddings, NSP head on [CLS]",
               "covers": [
                 "Special tokens: [CLS], [SEP], [MASK] and [PAD]"
+              ]
+            },
+            {
+              "youtubeId": "M6adb1j2jPI",
+              "title": "Batching inputs together (PyTorch)",
+              "channel": "Hugging Face",
+              "start": 5,
+              "end": 170,
+              "label": "Why short sentences are padded with the pad token id, and how the attention mask (1 = real token, 0 = [PAD]) makes attention ignore padding",
+              "covers": []
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "6eYpVV7chnc",
+              "title": "BERT Complete Pipeline in NLP Explained | Architecture & Working",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 770,
+              "label": "Hindi: contextual \"bank\" example, bidirectional reading, tokenization, [CLS] and [SEP], token + segment + position embeddings, encoder layers with self-attention, and uses (sentiment, sentence pairs, NER, QA)",
+              "covers": [
+                "Introduction to BERT",
+                "Bidirectional Self-Attention",
+                "BERT input representation",
+                "Special tokens: [CLS], [SEP], [MASK] and [PAD]",
+                "Encoder-only Transformer architecture",
+                "Applications of BERT"
               ]
             }
           ]
@@ -1282,12 +1344,7 @@
           "role": "deeper"
         }
       ],
-      "gaps": [
-        {
-          "item": "Evolution of GPT models",
-          "note": "GPT-1 (2018, 117M parameters) showed generative pretraining plus fine-tuning works. GPT-2 (2019, 1.5B) showed zero-shot task ability from scale. GPT-3 (2020, 175B) introduced few-shot in-context learning. InstructGPT/ChatGPT (2022) added SFT and RLHF to follow instructions, and GPT-4 (2023) added multimodal input and stronger reasoning."
-        }
-      ],
+      "gaps": [],
       "paths": [
         {
           "lang": "en",
@@ -1363,6 +1420,68 @@
               "covers": [
                 "KV Cache and efficient generation"
               ]
+            },
+            {
+              "youtubeId": "OFS90-FX6pg",
+              "title": "The 35 Year History of ChatGPT",
+              "channel": "Art of the Problem",
+              "start": 945,
+              "end": 1230,
+              "label": "GPT-1 (books, next-word prediction, zero-shot hints), GPT-2 (web data, much larger), GPT-3 (175B, in-context learning), then InstructGPT and ChatGPT",
+              "covers": [
+                "Evolution of GPT models"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "QXcUKp96o9M",
+              "title": "Autoregressive Transformer (GPT) Full Architecture Explained in Hindi with Example & Math",
+              "channel": "MindVector",
+              "start": 0,
+              "end": 2060,
+              "label": "Hindi: the decoder-only GPT stack step by step: token ids to embeddings, positional encoding, masked multi-head attention with math, residual + layer norm, feed-forward, softmax over the vocabulary for the next token",
+              "covers": [
+                "Introduction to GPT",
+                "Decoder-only Transformer architecture",
+                "GPT input representation",
+                "Causal Masked Self-Attention",
+                "Next-Token Prediction"
+              ]
+            },
+            {
+              "youtubeId": "30VRxh22twE",
+              "title": "Temperature, Top-p & Top-k explained simply in Hindi | LLM Basics",
+              "channel": "Logic by Tewatia (Hindi)",
+              "start": 0,
+              "end": 805,
+              "label": "Hindi: token-by-token generation and why answers vary; temperature, top-k and top-p with examples and when to use each",
+              "covers": [
+                "Text generation strategies: Greedy Decoding, Temperature Sampling, Top-k Sampling, Top-p (Nucleus) Sampling"
+              ]
+            },
+            {
+              "youtubeId": "8fX3rOjTloc",
+              "title": "The Epic History of Large Language Models (LLMs) | From LSTMs to ChatGPT | CampusX",
+              "channel": "CampusX",
+              "start": 4015,
+              "end": 4245,
+              "label": "Hindi: 2018 BERT (encoder-only) and GPT (decoder-only), then GPT-2 and GPT-3 grow so large they are called LLMs",
+              "covers": [
+                "Evolution of GPT models"
+              ]
+            },
+            {
+              "youtubeId": "8fX3rOjTloc",
+              "title": "The Epic History of Large Language Models (LLMs) | From LSTMs to ChatGPT | CampusX",
+              "channel": "CampusX",
+              "start": 4570,
+              "end": 5170,
+              "label": "Hindi: from GPT-3 to ChatGPT: GPT vs ChatGPT, dialogue-specific fine-tuning, human feedback, GPT-4",
+              "covers": []
             }
           ]
         }
@@ -1636,8 +1755,18 @@
               "end": 6240,
               "label": "Reward hacking (\"thank you thank you\"); penalise the reward by the KL divergence from a frozen reference model",
               "covers": [
-                "Alignment limitations and challenges",
                 "KL Divergence and Reference Policy"
+              ]
+            },
+            {
+              "youtubeId": "2MBJOuVq380",
+              "title": "Reinforcement Learning from Human Feedback: From Zero to chatGPT",
+              "channel": "Hugging Face",
+              "start": 2470,
+              "end": 2575,
+              "label": "Open problems of RLHF: poorly documented RL optimiser choices (is PPO needed?), costly reward-model queries, high labelling cost, annotator disagreement and no single ground truth for human values",
+              "covers": [
+                "Alignment limitations and challenges"
               ]
             },
             {
@@ -1660,6 +1789,41 @@
               "label": "From the objective to the DPO loss on winning vs losing responses with a reference model; RLHF vs DPO summary",
               "covers": [
                 "RLHF vs DPO"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "NDEIoAIbv6A",
+              "title": "ChatGPT Models Kaise Train Hota Hai? Krish Naik Hindi",
+              "channel": "Krish Naik Hindi",
+              "start": 120,
+              "end": 845,
+              "label": "Hindi: ChatGPT training in three stages: generative pretraining, supervised fine-tuning on request-response pairs, then RLHF where humans rank responses",
+              "covers": [
+                "Introduction to LLM Alignment",
+                "Human Preference Data"
+              ]
+            },
+            {
+              "youtubeId": "sC_Od9gCH4c",
+              "title": "Fine-tuning aur RLHF kya hai? SFT, DPO | Hindi | GenAI #9",
+              "channel": "Code Improve",
+              "start": 200,
+              "end": 525,
+              "label": "Hindi: the three RLHF steps; reward model and its loss (worked numbers); PPO loop; reward hacking and the KL penalty; DPO on chosen/rejected pairs; RLHF vs DPO; sycophancy and over-refusal",
+              "covers": [
+                "Reinforcement Learning from Human Feedback (RLHF)",
+                "Reward Modelling",
+                "Proximal Policy Optimization (PPO)",
+                "KL Divergence and Reference Policy",
+                "Direct Preference Optimization (DPO)",
+                "RLHF vs DPO",
+                "Chosen and Rejected Responses",
+                "Alignment limitations and challenges"
               ]
             }
           ]
@@ -1690,50 +1854,13 @@
             }
           ],
           "covers": [
-            "Approximate Nearest Neighbour (ANN) Search",
             "HNSW and IVF"
           ],
           "role": "deeper",
           "start": 100
-        },
-        {
-          "youtubeId": "chz74Mtd1AA",
-          "title": "Vector Search & Approximate Nearest Neighbors (ANN) | FAISS (HNSW & IVF)",
-          "channel": "Mustafa Zaki",
-          "lang": "en",
-          "durationSec": 1116,
-          "start": 300,
-          "chapters": [
-            {
-              "t": 300,
-              "label": "Problem statement"
-            },
-            {
-              "t": 425,
-              "label": "IVF (inverted file index)"
-            },
-            {
-              "t": 542,
-              "label": "HNSW"
-            },
-            {
-              "t": 1022,
-              "label": "Other ANN methods"
-            }
-          ],
-          "covers": [
-            "Approximate Nearest Neighbour (ANN) Search",
-            "HNSW and IVF"
-          ],
-          "role": "deeper"
         }
       ],
-      "gaps": [
-        {
-          "item": "Euclidean Distance and Dot Product",
-          "note": "Euclidean distance d(a,b) = sqrt(sum (a_i - b_i)^2) is straight-line distance: smaller means more similar. The dot product a.b = sum a_i*b_i grows with both direction and vector length. Cosine similarity = a.b / (|a||b|), so for unit-length vectors the dot product equals cosine similarity, and ||a - b||^2 = 2 - 2cos(a,b), which ranks results the same way."
-        }
-      ],
+      "gaps": [],
       "paths": [
         {
           "lang": "en",
@@ -1764,15 +1891,36 @@
               ]
             },
             {
+              "youtubeId": "zhs1IfdWye8",
+              "title": "Cosine vs Dot Product vs Euclidean: Which Distance Metric?",
+              "channel": "Actian for Developers",
+              "start": 40,
+              "end": 435,
+              "label": "Embeddings, magnitude and normalisation; cosine vs dot product (magnitude counts) vs Euclidean (L2) distance, why normalised cosine is a dot product under the hood, with demos of each",
+              "covers": [
+                "Euclidean Distance and Dot Product"
+              ]
+            },
+            {
               "youtubeId": "gl1r1XV0SLw",
               "title": "What is a Vector Database? Powering Semantic Search & AI Applications",
               "channel": "IBM Technology",
               "start": 445,
               "end": 575,
-              "label": "Why exact search is too slow: vector indexing with ANN, HNSW graphs and IVF clusters, and what a vector database does",
+              "label": "Why exact search over millions of vectors is too slow, vector indexing with approximate nearest neighbour (ANN) search, and what a vector database does",
               "covers": [
                 "Vector Databases",
-                "Approximate Nearest Neighbour (ANN) Search",
+                "Approximate Nearest Neighbour (ANN) Search"
+              ]
+            },
+            {
+              "youtubeId": "chz74Mtd1AA",
+              "title": "Vector Search & Approximate Nearest Neighbors (ANN) | FAISS (HNSW & IVF)",
+              "channel": "Mustafa Zaki",
+              "start": 420,
+              "end": 1025,
+              "label": "IVF step by step (cluster the space, search only the nearest centroids) and HNSW step by step (layered small-world graph, greedy search from the top layer, how the graph is built)",
+              "covers": [
                 "HNSW and IVF"
               ]
             },
@@ -1797,6 +1945,61 @@
               "label": "Bi-encoder (separate embeddings, fast) vs cross-encoder (query and passage together, accurate) and why rerank after retrieval",
               "covers": [
                 "Reranking and Cross-Encoders"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "bj_hkrXgtNE",
+              "title": "Semantic Search in NLP | Sentence Embedding & Cosine Similarity with Examples",
+              "channel": "Gate Smashers",
+              "start": 5,
+              "end": 520,
+              "label": "Hindi: why word-for-word matching fails, sentence embeddings, cosine similarity worked on 2-D vectors, top-k semantic search",
+              "covers": [
+                "Introduction to Text Embeddings",
+                "Sentence and Document Embeddings",
+                "Embedding Space and Semantic Similarity",
+                "Cosine Similarity",
+                "Semantic Search"
+              ]
+            },
+            {
+              "youtubeId": "k13WK0bxQP0",
+              "title": "Vector Stores in LangChain | Generative AI using LangChain | Video 12 | CampusX",
+              "channel": "CampusX",
+              "start": 1110,
+              "end": 2020,
+              "label": "Hindi: what a vector store is (storage, similarity search, indexing, CRUD) and vector store vs vector database",
+              "covers": [
+                "Vector Databases"
+              ]
+            },
+            {
+              "youtubeId": "YitjkFRN20Q",
+              "title": "How Vector Databases Actually Work | ANN, HNSW, IVF & Product Quantization | FDE Full Course #10",
+              "channel": "Coder Army",
+              "start": 555,
+              "end": 4095,
+              "label": "Hindi: exact k-NN cost, approximate nearest neighbours and the recall trade-off, IVF clusters and probes, HNSW layered graph search, IVF vs HNSW",
+              "covers": [
+                "Approximate Nearest Neighbour (ANN) Search",
+                "HNSW and IVF"
+              ]
+            },
+            {
+              "youtubeId": "hva5pRbVnR8",
+              "title": "Hybrid Search in RAG 🔥 | Dense Search, BM25 & RRF Explained | Chapter 3 | Episode 4 | Hindi",
+              "channel": "Loop Kaka",
+              "start": 80,
+              "end": 600,
+              "label": "Hindi: dense (vector) search vs sparse BM25 keyword search, and hybrid search combining both",
+              "covers": [
+                "Dense vs Sparse Retrieval",
+                "Hybrid Search"
               ]
             }
           ]
@@ -1887,26 +2090,123 @@
           ],
           "role": "deeper",
           "start": 255
+        },
+        {
+          "youtubeId": "sGvXO7CVwc0",
+          "title": "Advanced RAG techniques for developers",
+          "channel": "Google Cloud Tech",
+          "lang": "en",
+          "durationSec": 496,
+          "start": 25,
+          "chapters": [
+            {
+              "t": 29,
+              "label": "Context matters"
+            },
+            {
+              "t": 63,
+              "label": "Pre-processing & storage"
+            },
+            {
+              "t": 233,
+              "label": "Retrieval"
+            },
+            {
+              "t": 287,
+              "label": "Reranking"
+            },
+            {
+              "t": 398,
+              "label": "Calling the LLM"
+            },
+            {
+              "t": 452,
+              "label": "Conclusion"
+            }
+          ],
+          "covers": [
+            "Advanced RAG Concepts",
+            "Reranking",
+            "Query Processing"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "bL92ALSZ2Cg",
+          "title": "Document Loaders in LangChain |  Generative AI using LangChain | Video 10 | CampusX",
+          "channel": "CampusX",
+          "lang": "hi",
+          "durationSec": 3404,
+          "chapters": [
+            {
+              "t": 0,
+              "label": "Intro"
+            },
+            {
+              "t": 59,
+              "label": "AI auto dubbing feature"
+            },
+            {
+              "t": 142,
+              "label": "Recap"
+            },
+            {
+              "t": 230,
+              "label": "What is RAG?"
+            },
+            {
+              "t": 510,
+              "label": "RAG components"
+            },
+            {
+              "t": 656,
+              "label": "Document Loaders in LangChain"
+            },
+            {
+              "t": 795,
+              "label": "Text Loader"
+            },
+            {
+              "t": 1322,
+              "label": "PyPDFLoader"
+            },
+            {
+              "t": 1610,
+              "label": "Limitations"
+            },
+            {
+              "t": 1783,
+              "label": "Directory Loader"
+            },
+            {
+              "t": 2242,
+              "label": "Load vs Lazy Load"
+            },
+            {
+              "t": 2539,
+              "label": "WebBaseLoader"
+            },
+            {
+              "t": 2977,
+              "label": "CSVLoader"
+            },
+            {
+              "t": 3153,
+              "label": "Other Document Loaders"
+            },
+            {
+              "t": 3275,
+              "label": "Custom Document Loader"
+            }
+          ],
+          "covers": [
+            "Document Ingestion and Preprocessing",
+            "RAG Architecture"
+          ],
+          "role": "deeper"
         }
       ],
-      "gaps": [
-        {
-          "item": "Document Ingestion and Preprocessing",
-          "note": "Ingestion loads source documents (PDF, HTML, docs), extracts clean text, removes boilerplate such as headers and navigation, and attaches metadata (source, date, section). Good preprocessing matters because the retriever can only find what was extracted cleanly."
-        },
-        {
-          "item": "RAG Implementation Workflow",
-          "note": "Offline: load documents, chunk, embed each chunk, store vectors in an index. Online: embed the query, retrieve top-k chunks, optionally rerank, build the augmented prompt, generate the answer and return it with citations. The path's clips show each stage separately; this is the order to write them in an answer."
-        },
-        {
-          "item": "Advanced RAG Concepts",
-          "note": "Advanced RAG improves each stage: query rewriting or expansion (HyDE, multi-query), hybrid retrieval plus reranking, parent-child or hierarchical chunks, iterative or multi-hop retrieval, and agentic RAG that decides when to retrieve. GraphRAG retrieves over a knowledge graph."
-        },
-        {
-          "item": "RAG Limitations and Failure Analysis",
-          "note": "RAG fails if retrieval misses the relevant chunk (low recall), if bad chunking splits the answer, or if the model ignores or contradicts the context (unfaithful answers). Too many irrelevant chunks add noise ('lost in the middle'). Diagnose by checking retrieval metrics (P@k, R@k, MRR) separately from generation metrics (faithfulness, answer relevance). The IBM clip mentions only one case: a weak retriever makes the model say 'I don't know' to an answerable question."
-        }
-      ],
+      "gaps": [],
       "paths": [
         {
           "lang": "en",
@@ -1924,6 +2224,28 @@
                 "RAG Architecture",
                 "Context Construction and Prompt Augmentation",
                 "Grounded Response Generation"
+              ]
+            },
+            {
+              "youtubeId": "wd7TZ4w1mSw",
+              "title": "RAG From Scratch: Part 1 (Overview)",
+              "channel": "LangChain",
+              "start": 80,
+              "end": 270,
+              "label": "The three RAG stages (indexing, retrieval, generation), then a code walk-through: load a document, split into 1,000-character chunks, embed into a vector store, retrieve, fill the prompt, call the LLM",
+              "covers": [
+                "RAG Implementation Workflow"
+              ]
+            },
+            {
+              "youtubeId": "MykcjWPJ6T4",
+              "title": "2-Build RAG Pipeline From Scratch-Data Ingestion to Vector DB Pipeline-Part 1",
+              "channel": "Krish Naik",
+              "start": 140,
+              "end": 250,
+              "label": "The data ingestion pipeline: reading many file types (PDF, HTML, Excel, DB), parsing them into a document structure with content and metadata, and why good parsing makes retrieval more accurate",
+              "covers": [
+                "Document Ingestion and Preprocessing"
               ]
             },
             {
@@ -1946,7 +2268,17 @@
               "end": 210,
               "label": "Embed every document, store them in a FAISS index, embed the question and fetch the nearest passages",
               "covers": [
-                "Embedding Generation and Vector Indexing",
+                "Embedding Generation and Vector Indexing"
+              ]
+            },
+            {
+              "youtubeId": "JChPi0CRnDY",
+              "title": "RAG from scratch: Part 5 (Query Translation -- Multi Query)",
+              "channel": "LangChain",
+              "start": 0,
+              "end": 170,
+              "label": "Query translation as the first stage of advanced RAG: why poorly worded queries retrieve the wrong chunks, rewriting vs decomposing vs step-back, and multi-query fan-out",
+              "covers": [
                 "Query Processing"
               ]
             },
@@ -1973,12 +2305,124 @@
               ]
             },
             {
+              "youtubeId": "yl3eJAoN7C0",
+              "title": "Why Classic RAG Struggles: Issues and Solutions",
+              "channel": "AppliedAI",
+              "start": 40,
+              "end": 330,
+              "label": "Stage-by-stage failure points of classic RAG (segmentation, vectorisation, ambiguous questions, noisy retrieval, long context, hallucinated answers) and the advanced fixes for each: semantic chunking, query rewriting and expansion, sentence-window retrieval, reranking, prompt compression, evaluation",
+              "covers": [
+                "Advanced RAG Concepts",
+                "RAG Limitations and Failure Analysis"
+              ]
+            },
+            {
               "youtubeId": "7_LTU0LA374",
               "title": "RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly",
               "channel": "Logical Lenses",
               "start": 305,
               "end": 570,
               "label": "Why BLEU/ROUGE are not enough for RAG; context precision (2/5), context recall (2/3), answer relevance, faithfulness and groundedness",
+              "covers": [
+                "RAG Evaluation"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "X0btK9X0Xnk",
+              "title": "Retrieval Augmented Generation | What is RAG | How does RAG Work | RAG Explained | CampusX",
+              "channel": "CampusX",
+              "start": 205,
+              "end": 650,
+              "label": "Hindi: LLMs store knowledge in their weights; three failures: private data, recent data (knowledge cut-off) and hallucination",
+              "covers": [
+                "Limitations of LLMs and the need for RAG"
+              ]
+            },
+            {
+              "youtubeId": "X0btK9X0Xnk",
+              "title": "Retrieval Augmented Generation | What is RAG | How does RAG Work | RAG Explained | CampusX",
+              "channel": "CampusX",
+              "start": 1885,
+              "end": 2180,
+              "label": "Hindi: from in-context learning to RAG: send the relevant transcript as context with the question; the RAG definition",
+              "covers": [
+                "Introduction to RAG"
+              ]
+            },
+            {
+              "youtubeId": "X0btK9X0Xnk",
+              "title": "Retrieval Augmented Generation | What is RAG | How does RAG Work | RAG Explained | CampusX",
+              "channel": "CampusX",
+              "start": 2200,
+              "end": 3500,
+              "label": "Hindi: the four RAG steps: indexing (ingest documents, chunk, embed, store), retrieval (embed the query, semantic search, top chunks), augmentation (query plus context prompt), generation; how this grounds answers",
+              "covers": [
+                "RAG Architecture",
+                "Document Ingestion and Preprocessing",
+                "Embedding Generation and Vector Indexing",
+                "Query Processing",
+                "Context Construction and Prompt Augmentation",
+                "Grounded Response Generation",
+                "RAG Implementation Workflow"
+              ]
+            },
+            {
+              "youtubeId": "SEWS9P4ODmc",
+              "title": "Text Splitters in LangChain | Generative AI using LangChain | Video 11 | CampusX",
+              "channel": "CampusX",
+              "start": 35,
+              "end": 3515,
+              "label": "Hindi: why split text; length-based splitting with chunk size and chunk overlap; text-structure (recursive), document-structure and semantic chunking",
+              "covers": [
+                "Document Chunking Strategies",
+                "Chunk Size and Overlap"
+              ]
+            },
+            {
+              "youtubeId": "hva5pRbVnR8",
+              "title": "Hybrid Search in RAG 🔥 | Dense Search, BM25 & RRF Explained | Chapter 3 | Episode 4 | Hindi",
+              "channel": "Loop Kaka",
+              "start": 80,
+              "end": 600,
+              "label": "Hindi: dense (vector) search vs sparse BM25 keyword search, and hybrid search combining both",
+              "covers": [
+                "Dense, Sparse and Hybrid Retrieval"
+              ]
+            },
+            {
+              "youtubeId": "pJdMxwXBsk0",
+              "title": "Retrievers in LangChain | Generative AI using LangChain | Video 13 | CampusX",
+              "channel": "CampusX",
+              "start": 1325,
+              "end": 2875,
+              "label": "Hindi: advanced retrievers: maximal marginal relevance, multi-query (query rewriting) and contextual compression",
+              "covers": [
+                "Advanced RAG Concepts"
+              ]
+            },
+            {
+              "youtubeId": "41XDn81nR5c",
+              "title": "Advanced RAG: How Corrective RAG (CRAG) Solves Traditional RAG Problems | CampusX",
+              "channel": "CampusX",
+              "start": 245,
+              "end": 1180,
+              "label": "Hindi: where traditional RAG fails (blind trust in irrelevant retrieved chunks gives wrong answers), a live failure demo, and how corrective RAG grades retrieval",
+              "covers": [
+                "RAG Limitations and Failure Analysis"
+              ]
+            },
+            {
+              "youtubeId": "4zn-gSckVTQ",
+              "title": "How to Answer \"How Do You Evaluate Your RAG App?\" in GenAI Interviews | CampusX",
+              "channel": "CampusX",
+              "start": 560,
+              "end": 1140,
+              "label": "Hindi: three-level RAG evaluation: retriever and generator in isolation (faithfulness, relevance), the pipeline-level RAG triad, application-level checks",
               "covers": [
                 "RAG Evaluation"
               ]
@@ -2002,26 +2446,33 @@
             "Hallucination Mitigation Techniques"
           ],
           "role": "alternative"
+        },
+        {
+          "youtubeId": "ImW4vJ5XZQc",
+          "title": "LM Evaluation (Natural Language Processing at UT Austin)",
+          "channel": "Greg Durrett",
+          "lang": "en",
+          "durationSec": 189,
+          "covers": [
+            "Perplexity"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "Y3K9F__Q8f4",
+          "title": "Hallucination - Simply Explained",
+          "channel": "codebasics Hindi",
+          "lang": "hi",
+          "durationSec": 573,
+          "covers": [
+            "Hallucination in LLMs",
+            "Types and Causes of Hallucination",
+            "Hallucination Mitigation Techniques"
+          ],
+          "role": "alternative"
         }
       ],
-      "gaps": [
-        {
-          "item": "Evaluation Dimensions",
-          "note": "LLM outputs are judged on several separate dimensions rather than one score. Correctness: is it factually right? Relevance: does it answer the question asked? Completeness: does it cover all parts? Faithfulness: is it supported by the given context? Coherence: is it logical and well organised? Safety: does it avoid harmful, biased or toxic content?"
-        },
-        {
-          "item": "Human Evaluation",
-          "note": "People (ideally domain experts) rate outputs with a rubric, on a Likert scale or by pairwise preference. It is the most reliable judge of fluency, helpfulness and subtle errors, and is used to check automatic metrics. It is slow and costly, raters disagree (report inter-annotator agreement such as Cohen's kappa), so it does not scale to every output."
-        },
-        {
-          "item": "Factuality vs Faithfulness",
-          "note": "Factuality means the output agrees with real-world truth. Faithfulness means it agrees with the provided source or context. An answer can be faithful but not factual (the source was wrong), or factual but unfaithful (true, but not stated in the given documents). RAG evaluation mainly measures faithfulness."
-        },
-        {
-          "item": "Hallucination Detection and Measurement",
-          "note": "Hallucinations are detected by checking claims against a source: split the answer into atomic claims and verify each against the context or a knowledge base (NLI models, QA-based checks, LLM-as-judge). Self-consistency checks (SelfCheckGPT) sample several answers and flag claims that disagree. Faithfulness score = supported claims / total claims."
-        }
-      ],
+      "gaps": [],
       "paths": [
         {
           "lang": "en",
@@ -2060,6 +2511,15 @@
               ]
             },
             {
+              "youtubeId": "25kutmqou6o",
+              "title": "BLEU Score Explained",
+              "channel": "DataMListic",
+              "start": 190,
+              "end": 335,
+              "label": "BLEU's brevity penalty: why a too-short candidate gets a perfect n-gram precision, BP = e^(1 - r/c) when c <= r, and worked numbers (BP 0.51 and 0.22)",
+              "covers": []
+            },
+            {
               "youtubeId": "TMshhnrEXlg",
               "title": "What is the ROUGE metric?",
               "channel": "Hugging Face",
@@ -2079,6 +2539,18 @@
               "label": "BERTScore: contextual embeddings, token-to-token similarity matrix, greedy max-match recall/precision/F1, IDF weights",
               "covers": [
                 "BERTScore"
+              ]
+            },
+            {
+              "youtubeId": "l_tk9OAULuA",
+              "title": "Evaluating GenAI Performance: Human Evaluation vs. Automated Metrics (ROUGE/BLEU)",
+              "channel": "Cloud Explainers",
+              "start": 245,
+              "end": 420,
+              "label": "What overlap metrics miss (facts, safety, logic, helpfulness, tone), then human evaluation: trained raters with a rubric, pairwise comparison, 1-5 Likert scores, and a hybrid human-plus-automatic workflow",
+              "covers": [
+                "Evaluation Dimensions",
+                "Human Evaluation"
               ]
             },
             {
@@ -2106,6 +2578,28 @@
               ]
             },
             {
+              "youtubeId": "vdhsy4G5wMk",
+              "title": "LLM Hallucinations Explained: Why AI Makes Things Up & How to Reduce Them",
+              "channel": "Code & Intelligence",
+              "start": 110,
+              "end": 195,
+              "label": "Intrinsic hallucinations (contradict the source) vs extrinsic (add unsupported details), and factuality errors (wrong about the world) vs faithfulness errors (stray from the prompt or contradict its own reasoning)",
+              "covers": [
+                "Factuality vs Faithfulness"
+              ]
+            },
+            {
+              "youtubeId": "A5NleSeJmBw",
+              "title": "SelfcheckGPT: Black-Box Hallucination Detection in Large Language Models",
+              "channel": "AI Focus",
+              "start": 20,
+              "end": 350,
+              "label": "SelfCheckGPT: sample several answers to the same prompt and score each sentence by how consistent the samples are (token-probability, and NLI contradiction scores); low consistency flags a hallucination",
+              "covers": [
+                "Hallucination Detection and Measurement"
+              ]
+            },
+            {
               "youtubeId": "7_LTU0LA374",
               "title": "RAG Evaluation: Precision, Recall, Faithfulness, RAGAS Explained Clearly",
               "channel": "Logical Lenses",
@@ -2127,18 +2621,40 @@
               "channel": "CampusX",
               "start": 0,
               "end": 125,
-              "label": "Three ways to run an eval: programmatic (deterministic), human, and model-graded (LLM)",
+              "label": "Hindi: three ways to run an eval: programmatic (deterministic), human and model-graded (LLM)",
               "covers": [
                 "Introduction to LLM Evaluation"
+              ]
+            },
+            {
+              "youtubeId": "DcZ-XCk-O_M",
+              "title": "Why Your AI Application Needs Multiple Eval Pipelines? | CampusX",
+              "channel": "CampusX",
+              "start": 1160,
+              "end": 1660,
+              "label": "Hindi: evaluate along separate risk categories: application quality (correctness, relevance), safety (toxicity, leaks, jailbreaks) and operations (latency, cost)",
+              "covers": [
+                "Evaluation Dimensions"
+              ]
+            },
+            {
+              "youtubeId": "VenmMRkLQJ4",
+              "title": "45. BLEU Score Explained: Evaluating Machine Translation & NLP Models | In Hindi",
+              "channel": "AI SayI",
+              "start": 20,
+              "end": 250,
+              "label": "Hindi: BLEU: n-gram overlap with human references, the brevity penalty for short outputs, a 0–1 score, uses and limits",
+              "covers": [
+                "BLEU Score"
               ]
             },
             {
               "youtubeId": "uQFLY8rQVYA",
               "title": "LLM Eval Methods | LLM-as-a-Judge | Reference Based Evals Vs Reference Free Evals | CampusX",
               "channel": "CampusX",
-              "start": 1685,
+              "start": 1275,
               "end": 1860,
-              "label": "Human evaluation: reliable judgement but costly, so it does not scale; why LLM-graded evals sit in between",
+              "label": "Hindi: human evaluation: graders score answers on a rubric, agreement between graders, red teaming and A/B tests, cost as the main drawback",
               "covers": [
                 "Human Evaluation"
               ]
@@ -2149,9 +2665,55 @@
               "channel": "CampusX",
               "start": 2240,
               "end": 2845,
-              "label": "LLM-as-a-judge worked example: rubric per question, judge marks vs human marks, mean absolute error to calibrate the judge",
+              "label": "Hindi: LLM-as-a-judge worked example: rubric per question, judge marks vs human marks, mean absolute error to calibrate the judge",
               "covers": [
                 "LLM-as-a-Judge"
+              ]
+            },
+            {
+              "youtubeId": "b46DB2b8tqs",
+              "title": "41. What is LLM Hallucination? Causes & Mitigation Strategies (RAG, RLHF, PEFT) In Hindi",
+              "channel": "AI SayI",
+              "start": 40,
+              "end": 240,
+              "label": "Hindi: what hallucination is, four causes (pattern over-reliance, limited context, outdated knowledge, complex reasoning) and mitigation (RAG, prompting, fine-tuning/RLHF, fact-checking, output filtering)",
+              "covers": [
+                "Hallucination in LLMs",
+                "Types and Causes of Hallucination",
+                "Hallucination Mitigation Techniques"
+              ]
+            },
+            {
+              "youtubeId": "PATGn2XhmCY",
+              "title": "Evaluating RAG: Testing the Generator & Full Pipeline with the RAG Triad | CampusX",
+              "channel": "CampusX",
+              "start": 485,
+              "end": 695,
+              "label": "Hindi: an unfaithful RAG answer that ignores its context; faithful means true to the context, not necessarily correct",
+              "covers": [
+                "Factuality vs Faithfulness"
+              ]
+            },
+            {
+              "youtubeId": "PATGn2XhmCY",
+              "title": "Evaluating RAG: Testing the Generator & Full Pipeline with the RAG Triad | CampusX",
+              "channel": "CampusX",
+              "start": 920,
+              "end": 1430,
+              "label": "Hindi: measuring faithfulness: split the answer into atomic claims and check each against the context with an LLM judge",
+              "covers": [
+                "Hallucination Detection and Measurement"
+              ]
+            },
+            {
+              "youtubeId": "4zn-gSckVTQ",
+              "title": "How to Answer \"How Do You Evaluate Your RAG App?\" in GenAI Interviews | CampusX",
+              "channel": "CampusX",
+              "start": 560,
+              "end": 1140,
+              "label": "Hindi: three-level RAG evaluation: retriever and generator in isolation, the pipeline-level RAG triad, application-level checks",
+              "covers": [
+                "Evaluation of RAG-based LLM Applications"
               ]
             }
           ]
