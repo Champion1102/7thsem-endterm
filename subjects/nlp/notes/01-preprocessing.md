@@ -369,7 +369,7 @@ Corpus word counts: hug 10, pug 5, pun 12, bun 4, hugs 5. Start from characters;
 | 2 | u n = 12+4 = **16**, h ug = 15, p u = 12 | u + n → `un` | h ug, p ug, p un, b un, h ug s |
 | 3 | h ug = 10+5 = **15**, p un = 12 | h + ug → `hug` | hug, p ug, p un, b un, hug s |
 
-Vocabulary after 3 merges: 7 + 3 = 10 symbols. Applying the merges in order to new words: "bug" → `b ug`, "mug" → `m ug`, "puns" → `p un s` — no `[UNK]` needed. (Merges and counts verified by script; no ties.)
+Vocabulary after 3 merges: 7 + 3 = 10 symbols. Applying the merges in order to new words: "bug" → `b ug`, "puns" → `p un s`, "snug" → `s n ug` — no `[UNK]` needed, because every character is already in the base vocabulary. ("mug" would need `m`, which is not in this toy base; real BPE starts from all 256 bytes, so no character is ever missing.) (Merges and counts verified by script; no ties.)
 
 ### Example 8 — precision, recall, F1 for the rule-based spam filter [Lecture L2 worksheet p. 3]
 
