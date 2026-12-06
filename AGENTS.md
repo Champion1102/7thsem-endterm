@@ -286,3 +286,17 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
   in `research/practice-audit.md` and `research/papers-audit.md`. Formatting
   rules are in `subjects/AUTHORING.md`. Waiting for learner feedback on
   blocks 02–10.
+- **NLP subject added (2026-12-07).** Exam 2026-12-10. `subjects/nlp/` has
+  notes, quizzes, 107 solved past-paper questions and `videos.json` with
+  caption-timed EN and HI watch paths for all 12 blocks. All 12 blocks have
+  a walkthrough v2 in `lessons/nlp-NN-<slug>/walk.json`, auto-discovered by
+  `web/lib/content/load.ts` (no film; Watch is the YouTube path). Each
+  folder's `gap-map.json` links uncovered video topics to walk concepts at
+  load time. Briefs: `research/nlp/brief.md`, `research/nlp/walk-brief.md`.
+  Where the instructor's slides contradict her graded answers, the
+  walkthroughs teach the graded answer with a Watch-out. Learner feedback
+  on the NLP walkthroughs is pending.
+- **Watch paths (2026-12-07).** The user asked for a few videos cut into
+  timestamped clips that cover each block once, with every other verified
+  video kept under "More videos", long ones included. The player has a
+  Clips / Full videos switch; Compiler Design keeps "Our film" too.
