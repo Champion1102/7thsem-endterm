@@ -1,0 +1,67 @@
+.automata-watch .watch-top p { font-variant-numeric: tabular-nums; }
+.automata-lessons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  align-items: center;
+  margin: 11px 0 0;
+  font-size: .93rem;
+}
+.automata-lessons a { color: var(--accent-ink); }
+.automata-lessons [aria-current] { font-weight: 700; }
+.automata-walk .board-header { min-height: 36px; }
+.automata-walk .input-strip .digit { font-size: 1.02rem; min-height: 32px; min-width: 32px; }
+.automata-walk .graph-stage {
+  display: grid;
+  place-items: center;
+  min-height: clamp(165px, calc(100svh - 480px), 610px);
+  margin: 6px 0;
+}
+.automata-walk .graph-stage svg { height: clamp(165px, calc(100svh - 480px), 610px); max-height: none; }
+.automata-walk:fullscreen .graph-stage svg { height: clamp(165px, calc(100svh - 412px), 650px); }
+.automata-fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 15px;
+  margin: 0 0 7px;
+  color: var(--graph-focus);
+  font-size: clamp(.97rem, 1.4vw, 1.18rem);
+  font-weight: 690;
+}
+.automata-caption {
+  width: min(100%, 68rem);
+  justify-self: center;
+  margin: 0;
+  padding: 9px 13px;
+  border-inline-start: 3px solid var(--graph-focus);
+  background: color-mix(in srgb, var(--graph-active) 23%, var(--graph-fill));
+  border-radius: 0 8px 8px 0;
+  font-size: clamp(1.04rem, 1.39vw, 1.24rem);
+  line-height: 1.38;
+}
+.automata-caption strong { color: var(--graph-focus); }
+.automata-caption code, .automata-fact code { font-family: ui-monospace, monospace; }
+.automata-walk .table-wrap { width: min(100%, 68rem); justify-self: center; margin: 0 0 8px; }
+.automata-walk .table-wrap :is(th, td) { border-color: var(--graph-line); color: var(--graph-ink); padding: 4px 7px; }
+.automata-walk .has-table .graph-stage, .automata-walk .has-table .graph-stage svg { height: 112px; min-height: 112px; }
+.automata-walk .step-actions {
+  position: static;
+  margin-top: 9px;
+  padding-top: 8px;
+  background: none;
+  border-color: var(--graph-line);
+}
+.automata-walk .step-actions .secondary {
+  background: var(--graph-fill);
+  color: var(--graph-ink);
+  border-color: var(--graph-line);
+}
+.automata-walk .step-actions .secondary[aria-pressed="true"] {
+  background: var(--graph-active);
+  color: var(--graph-focus);
+  border-color: var(--graph-focus);
+}
+.automata-walk .step-actions .graph-note { color: var(--graph-muted); font-size: .86rem; }
+.automata-walk .step-actions > .board-footer { flex: 1; justify-content: center; }
+.automata-walk .machine-text { margin-top: 5px; }

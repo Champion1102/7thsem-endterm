@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFA and NFA · Compiler Design</title>
+<link rel="stylesheet" href="../../assets/study.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="../../assets/topic.css">
+<link rel="stylesheet" href="../../assets/automata-lesson.css">
+<link rel="stylesheet" href="../../assets/automata-practice.css">
+</head>
+<body>
+<a class="skip-link" href="#topic-main">Skip to topic</a>
+<header class="study-header lesson-top">
+  <div class="study-bar">
+    <a class="study-subject roadmap-link" href="../../study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation">
+      <a class="roadmap-link" href="../../study.html">Roadmap</a>
+      <a href="../00-foundations/topic.html">Writing patterns</a>
+    </nav>
+  </div>
+</header>
+<main class="topic-shell" id="topic-main" tabindex="-1">
+  <nav class="topic-stages" aria-label="DFA and NFA stages">
+    <a href="topic.html" id="watch-stage" aria-current="step">Watch</a>
+    <a href="walkthrough.html#step=1" id="walk-stage">Walk through</a>
+    <a href="topic.html?stage=practice" id="practice-stage">Practice</a>
+  </nav>
+  <section class="automata-watch" id="watch" aria-labelledby="watch-title">
+    <header class="watch-top">
+      <h1 class="topic-title" id="watch-title">Start with one move</h1>
+      <p id="film-part">Part 1 of 3 with Heart · <span id="film-duration">Full lesson</span></p>
+    </header>
+    <figure class="watch-board" aria-label="DFA and NFA video">
+      <video id="topic-video" controls preload="metadata" playsinline>
+        Your browser can open the <a id="film-download" href="video/dfa.mp4">local MP4</a>.
+      </video>
+    </figure>
+    <div class="watch-actions">
+      <p id="watch-note" role="status">Read one digit, then see what changes.</p>
+      <a class="study-button" id="film-next" href="../course-topic.html?topic=automata-basics&amp;stage=walkthrough">Walk through the basic moves</a>
+    </div>
+    <nav class="automata-lessons" aria-label="Tutor films">
+      <a href="topic.html" id="basics-film" aria-current="page">Basic moves</a>
+      <a href="topic.html?film=dfa" id="dfa-film">Read a DFA</a>
+      <a href="topic.html?film=nfa" id="nfa-film">Trace and convert an NFA</a>
+    </nav>
+    <details class="film-chapters" id="film-chapters" hidden>
+      <summary>Chapters</summary>
+      <ol id="chapter-list"></ol>
+    </details>
+  </section>
+  <section id="automata-practice" aria-label="DFA and NFA practice" hidden></section>
+</main>
+<script src="machines.js"></script>
+<script src="automata-practice.js"></script>
+<script src="video/dfa-chapters.js"></script>
+<script src="video/nfa-chapters.js"></script>
+<script src="video/basics-chapters.js"></script>
+<script src="../../assets/topic-video.js"></script>
+<script src="../../assets/study-progress.js"></script>
+<script>
+  const position = new URLSearchParams(location.search);
+  const practising = position.get('stage') === 'practice';
+  const reporting = practising && position.get('report') === '1';
+  const request = Number(position.get('q'));
+  const question = Number.isInteger(request) && request >= 1 && request <= 6 ? request : 1;
+  const choice = position.get('film');
+  const file = choice === 'nfa' ? 'nfa' : choice === 'dfa' || (!choice && position.has('chapter')) ? 'dfa' : 'basics';
+  const returnPosition = new URLSearchParams({ lesson: 'automata', stage: practising ? 'practice' : 'watch' });
+  if (reporting) returnPosition.set('report', '1');
+  else if (practising) returnPosition.set('q', String(question));
+  else returnPosition.set('film', file);
+  document.querySelectorAll('.roadmap-link').forEach(link => {
+    link.href = `../../study.html?${returnPosition}`;
+  });
+
+  if (practising) {
+    document.title = reporting ? 'DFA and NFA results · Compiler Design' : 'DFA and NFA practice · Compiler Design';
+    document.getElementById('watch-stage').removeAttribute('aria-current');
+    document.getElementById('practice-stage').setAttribute('aria-current', 'step');
+    document.getElementById('watch').hidden = true;
+    const practice = document.getElementById('automata-practice');
+    practice.hidden = false;
+    if (reporting) mountAutomataReport(practice);
+    else mountAutomataPractice(practice, question);
+  } else {
+    position.set('film', file);
+    const nfa = file === 'nfa';
+    const basics = file === 'basics';
+    const source = `video/${file}.mp4`;
+    if (!basics) {
+      document.getElementById('basics-film').removeAttribute('aria-current');
+      document.getElementById(`${file}-film`).setAttribute('aria-current', 'page');
+      document.getElementById('watch-title').textContent = nfa ? 'Trace and convert an NFA' : 'Read a DFA';
+      document.getElementById('film-part').firstChild.textContent = `Part ${nfa ? 3 : 2} of 3 with Heart · `;
+      document.getElementById('watch-note').textContent = nfa ? 'Follow possible paths, then build the DFA for Contest 1 Q2.'
+        : 'Turn the rule “ends in 1” into a machine you can trace.';
+      const next = document.getElementById('film-next');
+      next.href = nfa ? 'walkthrough.html#step=1' : 'topic.html?film=nfa';
+      next.textContent = nfa ? 'Start the full walkthrough' : 'Watch NFA and conversion';
+    } else {
+      document.getElementById('walk-stage').href = '../course-topic.html?topic=automata-basics&stage=walkthrough';
+    }
+    document.getElementById('topic-video').poster = `video/${file}.jpg`;
+    document.getElementById('film-download').href = source;
+    const warmupSteps = [1, 4, 7, 9];
+    const chapters = basics
+      ? (typeof automataBasicsChapters === 'undefined' ? [] : automataBasicsChapters.map(chapter => ({ ...chapter, step: warmupSteps[chapter.step - 1] })))
+      : nfa
+      ? (typeof automataNfaChapters === 'undefined' ? [] : automataNfaChapters)
+      : (typeof automataDfaChapters === 'undefined' ? [] : automataDfaChapters);
+    mountTopicVideo({
+      source,
+      chapters,
+      storageKey: `compiler-design:automata:${file}-film-time`,
+      parameters: position,
+      walkthrough: basics ? '../course-topic.html?topic=automata-basics&stage=walkthrough' : 'walkthrough.html',
+      endedText: basics ? 'Next, repeat those moves one at a time.' : nfa ? 'Next, work through the moves at your own pace.'
+        : 'Next, see how a machine can keep several choices open.',
+    });
+  }
+</script>
+</body>
+</html>

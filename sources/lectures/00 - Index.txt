@@ -1,0 +1,69 @@
+Newton School of Technology'23 (RU) - Theory of Automata and Compiler Design
+Lecture notes downloaded from Newton School on 04 Dec 2026
+
+Lecture 01  |  18 Aug 2026  |  Lecture 1
+    File: Lecture 01 - Notes.pdf
+Lecture 02  |  20 Aug 2026  |  Lecture 3
+    File: Lecture 02 - Notes.pdf
+Lecture 03  |  25 Aug 2026  |  Extended Operators and Shorthand, Token Pattern Specification (Keywords, Identif ...
+    File: Lecture 03 - Notes.pdf
+Lecture 04  |  27 Aug 2026  |  NFA, NFA Definition and Epsilon Transitions, NFA Tracing and Acceptance, Thompso ...
+    File: Lecture 04 - Notes.pdf
+    File: Lecture 04 - NFA_to_DFA.pdf
+Lecture 05  |  01 Sept 2026  |  Lexer Implementation & Generators, Lexical Error Handling, Longest-Match Rule, L ...
+    File: Lecture 05 - Notes.pdf
+Lecture 06  |  03 Sept 2026  |  Lexer Implementation & Generators, Token Buffers and Classification Logic, Lexer ...
+    File: Lecture 06 - Notes.zip
+Lecture 07  |  08 Sept 2026  |  PLY Specification Syntax, Transition from Manual to Generated Lexers, Toy Langua ...
+    File: Lecture 07 - L10_Lex_Part2.pdf
+Lecture 08  |  10 Sept 2026  |  Context-Free Grammar, Derivations and Parse Trees, Grammar Ambiguity, Chomsky No ...
+    File: Lecture 08 - Lecture_12.png
+Lecture 09  |  15 Sept 2026  |  Toy Language Grammar Design, Pushdown Automata, PDA Definition and Stack Model,  ...
+    Link: https://drive.google.com/file/d/1oyzLM8bLyzEgK4LUulOnux4iynZk4UC-/view?usp=sharing
+Lecture 10  |  17 Sept 2026  |  Top-Down Parsing, CFG–PDA Equivalence, Grammar for Key Language Constructs, Decl ...
+    File: Lecture 10 - Lecture 15.pptx.pdf
+Lecture 11  |  22 Sept 2026  |  LL(1) Grammar and Parsing Table Construction
+    File: Lecture 11 - Lec16.pptx.pdf
+Lecture 12  |  24 Sept 2026  |  Operator Precedence and Associativity Rules, Dangling-Else Problem, Predictive P ...
+    File: Lecture 12 - Lecture 18.pptx.pdf
+Lecture 13  |  29 Sept 2026  |  LR(0) Items and Closure, Canonical LR(0) Automaton Construction, SLR(1) Parsing  ...
+    File: Lecture 13 - Lecture19.pdf
+Lecture 14  |  01 Oct 2026  |  CLR(1) and LALR(1) Parsing Tables, Parser Conflicts, Shift-Reduce Conflicts, Red ...
+    File: Lecture 14 - Lecture 21.pdf
+Lecture 15  |  06 Oct 2026  |  Conflict Resolution Strategies, Abstract Syntax Trees, Parse Tree vs. Abstract S ...
+    File: Lecture 15 - Lab2-20261007T063754Z-1-001.zip
+    File: Lecture 15 - Lec22_Lex_and_Yacc.pptx.pdf
+    File: Lecture 15 - Lecture22.pdf
+Lecture 16  |  08 Oct 2026  |  Syntax Noise Elimination, AST Node Categories, Expression Nodes, Statement Nodes ...
+    (no notes uploaded)
+Lecture 17  |  20 Oct 2026  |  Syntax Noise Elimination, AST Node Categories, Expression Nodes, Statement Nodes ...
+    (no notes uploaded)
+Lecture 18  |  22 Oct 2026  |  Expression Nodes, AST Node Categories, Statement Nodes, Declaration Nodes, AST N ...
+    File: Lecture 18 - Lec24_Type Checking (1).pdf
+Lecture 19  |  27 Oct 2026  |  Semantic Analysis & Symbol Tables, Intermediate Representation & Control Flow, A ...
+    File: Lecture 19 - Lec25_ Intermediate Code Generation_Part1.pdf
+Lecture 20  |  31 Oct 2026  |  TOC Lecture
+    File: Lecture 20 - L_TuringMachines.png
+    File: Lecture 20 - Lec27_Turing_Machines.pdf
+Lecture 21  |  03 Nov 2026  |  Basic Blocks, Control-Flow Graphs, IR for Conditional Statements
+    File: Lecture 21 - L_TuringMachines_Part2.png
+Lecture 22  |  05 Nov 2026  |  IR for Loop Constructs, IR Design Trade-offs, Turing Machines & Computability, T ...
+    File: Lecture 22 - Run-Time Environments_Part2.pdf
+Lecture 23  |  17 Nov 2026  |  TM Configurations and Computation, Church-Turing Thesis, Decidable and Undecidab ...
+    File: Lecture 23 - Basic block and Flow Graphs.pdf
+    File: Lecture 23 - Undecidability_Part1.pdf
+Lecture 24  |  19 Nov 2026  |  TM Configurations and Computation, Church-Turing Thesis, Decidable and Undecidab ...
+    File: Lecture 24 - Limits of Compiler Optimization_Part1.pdf
+    Link: https://drive.google.com/file/d/1jrXOsx4H2QybYpWpsdg1q3DSyxKYlBHz/view?usp=sharing
+Lecture 25  |  26 Nov 2026  |  Halting Problem, Reductions and Undecidability Proofs, Implications for Program  ...
+    File: Lecture 25 - Undecidability and Limits of Compiler Optimization_Part2.pdf
+Lecture 26  |  30 Nov 2026  |  Halting Problem, Reductions and Undecidability Proofs
+    File: Lecture 26 - Code Generation Back End.pdf
+Lecture 27  |  01 Dec 2026  |  Implications for Program Analysis, Rice's Theorem, Target Code Generation, Runti ...
+    (no notes uploaded)
+Lecture 28  |  03 Dec 2026  |  IR-to-Assembly Mapping, Register Allocation Fundamentals, Register Spilling
+    (no notes uploaded)
+
+Google Drive links (not included as files, open in a browser):
+Lecture 09: Lecture 13 - https://drive.google.com/file/d/1oyzLM8bLyzEgK4LUulOnux4iynZk4UC-/view?usp=sharing
+Lecture 24: https://drive.google.com/file/d/1jrXOsx4H2QybYpWpsdg1q3DSyxKYlBHz/view?usp=sharing

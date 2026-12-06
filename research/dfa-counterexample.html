@@ -1,0 +1,105 @@
+<section id="dfa-counterexample" aria-labelledby="dfa-compare-title">
+  <style>
+    #dfa-counterexample { display: grid; gap: 12px; color: var(--foreground); }
+    #dfa-counterexample h2, #dfa-counterexample p { margin: 0; }
+    #dfa-counterexample .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #dfa-counterexample .controls .step { margin-inline-start: auto; }
+    #dfa-counterexample button {
+      font: inherit; color: var(--foreground); background: var(--secondary);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 12px;
+    }
+    #dfa-counterexample button[aria-pressed="true"], #dfa-counterexample .step {
+      color: var(--primary-foreground); background: var(--primary); border-color: var(--primary);
+    }
+    #dfa-counterexample table { width: 100%; border-collapse: collapse; }
+    #dfa-counterexample th, #dfa-counterexample td {
+      padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border);
+    }
+    #dfa-counterexample th { font-weight: 500; }
+    #dfa-counterexample .sequence { display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+    #dfa-counterexample .state { font-family: var(--font-mono, monospace); padding: 1px 3px; }
+    #dfa-counterexample .current { background: var(--accent); color: var(--accent-foreground); border-radius: 4px; }
+    #dfa-counterexample .separates { color: var(--warning); }
+    @media (max-width: 450px) {
+      #dfa-counterexample .sequence { gap: 1px; }
+      #dfa-counterexample th, #dfa-counterexample td { padding-inline: 4px; }
+    }
+  </style>
+  <h2 id="dfa-compare-title">Can you spot where the machines disagree?</h2>
+  <div class="controls" role="group" aria-label="Test input and step control">
+    <span>Input</span>
+    <button class="btn" type="button" data-word="1" aria-pressed="true">1</button>
+    <button class="btn" type="button" data-word="10" aria-pressed="false">10</button>
+    <button class="btn btn-primary step" type="button">Read next digit</button>
+  </div>
+  <table>
+    <thead><tr><th scope="col">Rule</th><th scope="col">State path</th><th scope="col">Verdict</th></tr></thead>
+    <tbody>
+      <tr data-machine="expected">
+        <th scope="row">Ends in 1</th><td><span class="sequence">q0</span></td><td class="verdict">Reading</td>
+      </tr>
+      <tr data-machine="attempt">
+        <th scope="row">Contains a 1</th><td><span class="sequence">q0</span></td><td class="verdict">Reading</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="status" role="status">Both machines start at q0.</p>
+  <script>
+    (() => {
+      // These traces and the counterexample were produced by AutomataLab 578357c.
+      const examples = {
+        '1': { expected: [['q0', 'q1'], 'Accept'], attempt: [['q0', 'q1'], 'Accept'] },
+        '10': { expected: [['q0', 'q1', 'q0'], 'Reject'], attempt: [['q0', 'q1', 'q1'], 'Accept'] },
+      };
+      const root = document.getElementById('dfa-counterexample');
+      const wordButtons = root.querySelectorAll('[data-word]');
+      const rows = root.querySelectorAll('[data-machine]');
+      const step = root.querySelector('.step');
+      const status = root.querySelector('.status');
+      let word = '1';
+      let read = 0;
+
+      function draw() {
+        const done = read === word.length;
+        for (const row of rows) {
+          const [path, verdict] = examples[word][row.dataset.machine];
+          const sequence = row.querySelector('.sequence');
+          sequence.replaceChildren();
+          for (const [index, state] of path.slice(0, read + 1).entries()) {
+            if (index !== 0) sequence.append('→');
+            const mark = document.createElement('span');
+            mark.className = index === read ? 'state current' : 'state';
+            mark.textContent = state;
+            sequence.append(mark);
+          }
+          row.querySelector('.verdict').textContent = done ? verdict : 'Reading';
+        }
+        step.textContent = done ? 'Read again' : `Read digit ${word[read]}`;
+        status.classList.toggle('separates', done && word === '10');
+        if (done) {
+          status.textContent = word === '10' ? 'The last 0 separates them. One rejects, one accepts.'
+            : 'Both accept 1. Try 10 next.';
+        } else {
+          status.textContent = read === 0 ? 'Both machines start at q0.'
+            : `${read} of ${word.length} digits read. Another digit remains.`;
+        }
+      }
+
+      for (const button of wordButtons) {
+        button.addEventListener('click', () => {
+          word = button.dataset.word;
+          read = 0;
+          for (const candidate of wordButtons) {
+            candidate.setAttribute('aria-pressed', String(candidate === button));
+          }
+          draw();
+        });
+      }
+      step.addEventListener('click', () => {
+        read = read === word.length ? 0 : read + 1;
+        draw();
+      });
+      draw();
+    })();
+  </script>
+</section>

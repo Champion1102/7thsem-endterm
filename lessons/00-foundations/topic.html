@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing patterns · Compiler Design</title>
+<link rel="stylesheet" href="../../assets/study.css">
+<link rel="stylesheet" href="../../assets/topic.css">
+<link rel="stylesheet" href="../../assets/regex-practice.css">
+</head>
+<body>
+<a class="skip-link" href="#topic-main">Skip to topic</a>
+<header class="study-header lesson-top">
+  <div class="study-bar">
+    <a class="study-subject roadmap-link" href="../../study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation">
+      <a class="roadmap-link" href="../../study.html">Roadmap</a>
+      <a href="start-here.html#step=10">Before regex</a>
+    </nav>
+  </div>
+</header>
+<main class="topic-shell" id="topic-main" tabindex="-1">
+  <nav class="topic-stages" aria-label="Writing patterns stages">
+    <a href="topic.html" id="watch-stage" aria-current="step">Watch</a>
+    <a href="start-here.html#step=11">Walk through</a>
+    <a href="topic.html?stage=practice" id="practice-stage">Practice</a>
+  </nav>
+  <section id="watch" aria-labelledby="watch-title">
+    <header class="watch-top">
+      <h1 class="topic-title" id="watch-title">Writing patterns</h1>
+      <p>Animated lesson with Heart · <span id="film-duration">Full lesson</span></p>
+    </header>
+    <figure class="watch-board" aria-label="Writing patterns video">
+      <video id="topic-video" controls preload="metadata" playsinline
+        poster="video/writing-patterns.jpg">
+        Your browser can open the <a href="video/writing-patterns.mp4">local MP4</a>.
+      </video>
+    </figure>
+    <div class="watch-actions">
+      <p id="watch-note" role="status">Work out a pattern for binary strings that end in 1.</p>
+      <a class="study-button" id="start-walkthrough" href="start-here.html#step=11">Start walkthrough</a>
+    </div>
+    <details class="film-chapters" id="film-chapters" hidden>
+      <summary>Chapters</summary>
+      <ol id="chapter-list"></ol>
+    </details>
+  </section>
+  <section id="regex-practice" aria-label="Regex practice" hidden></section>
+  <details class="foundation-review" id="foundation-review" hidden>
+    <summary>Review earlier Foundations questions</summary>
+    <div id="review-questions"></div>
+  </details>
+</main>
+<script src="foundation-steps.js"></script>
+<script src="binary-regex.js"></script>
+<script src="regex-practice.js"></script>
+<script src="video/writing-patterns-chapters.js"></script>
+<script src="../../assets/topic-video.js"></script>
+<script src="../../assets/study-progress.js"></script>
+<script>
+  const position = new URLSearchParams(location.search);
+  const practising = position.get('stage') === 'practice';
+  const reporting = practising && position.get('report') === '1';
+  const request = Number(position.get('q'));
+  const question = Number.isInteger(request) && request >= 1 && request <= 6 ? request : 1;
+  const stage = practising ? 'practice' : 'watch';
+  const returnPosition = new URLSearchParams({ lesson: 'regex', stage });
+  if (reporting) returnPosition.set('report', '1');
+  else if (practising) returnPosition.set('q', String(question));
+  document.querySelectorAll('.roadmap-link').forEach(link => {
+    link.href = `../../study.html?${returnPosition}`;
+  });
+
+  if (practising) {
+    document.title = reporting ? 'Regex results · Compiler Design' : 'Regex practice · Compiler Design';
+    document.getElementById('watch-stage').removeAttribute('aria-current');
+    document.getElementById('practice-stage').setAttribute('aria-current', 'step');
+    document.getElementById('watch').hidden = true;
+    const practice = document.getElementById('regex-practice');
+    practice.hidden = false;
+    if (reporting) mountRegexPracticeReport(practice);
+    else mountRegexPractice(practice, question);
+    if (!reporting && question === 6) {
+      document.getElementById('foundation-review').hidden = false;
+      document.getElementById('review-questions').innerHTML = parts.map(part => `
+        <section><h2>${part.label}</h2><ol start="${part.start + 1}">
+        ${steps.slice(part.start, part.end).map((step, index) => `
+          <li><p>${step.question}</p>
+            <details><summary>Check the answer</summary><p>${step.answer}</p></details>
+            <a href="start-here.html#step=${part.start + index + 1}">Review ${step.short.toLowerCase()}</a>
+          </li>`).join('')}
+        </ol></section>`).join('');
+    }
+  } else {
+    mountTopicVideo({
+      source: 'video/writing-patterns.mp4',
+      chapters: typeof regexFilmChapters === 'undefined' ? [] : regexFilmChapters,
+      storageKey: 'compiler-design:regex:film-v2-time',
+      parameters: position,
+      walkthrough: 'start-here.html',
+      endedText: 'Next, work through the same ideas one move at a time.',
+    });
+  }
+</script>
+</body>
+</html>

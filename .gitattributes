@@ -1,0 +1,4 @@
+*.pdf binary
+*.zip binary
+sources/** -text
+sources/README.md text eol=lf

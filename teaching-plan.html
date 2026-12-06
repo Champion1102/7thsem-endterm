@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the lessons build</title>
+<link rel="stylesheet" href="assets/study.css?v=canvas-2">
+<style>
+  main { width: min(58rem, calc(100% - 40px)); margin: 2rem auto 4rem; }
+  h1 { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.08; margin: 0 0 12px; }
+  h2 { margin: 24px 0 6px; }
+  p, li { max-width: 72ch; }
+  .intro { font-size: 1.13rem; }
+  details { border-top: 1px solid var(--line); padding: 12px 0; }
+  summary { font-size: 1.17rem; font-weight: 700; }
+  details ul { margin-top: 8px; }
+  li { margin-block: 9px; }
+  code { padding: 0 .15em; }
+</style>
+</head>
+<body>
+<header class="study-header">
+  <div class="study-bar">
+    <a class="study-subject" href="study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation"><a href="study.html">Roadmap</a><a href="lessons/00-foundations/start-here.html">Start here</a></nav>
+  </div>
+</header>
+<main>
+  <h1>How the lessons build</h1>
+  <p class="intro">Start with something you can see or do. Give it a simple name, then introduce the exam word. Work one tiny example before going to a full question.</p>
+  <h2>The study order</h2>
+  <p>Follow Foundations first. In <a href="lessons/00-foundations/topic.html">Writing patterns</a>, watch the narrated example, walk through the animation one move at a time, then try fresh questions and review your reasoning. The next lesson uses those words to read a DFA, then introduces choices and free moves in an NFA before the contest question.</p>
+  <details open>
+    <summary>1. Compiler and regex foundations</summary>
+    <ul>
+      <li><strong>Program, source code, compiler.</strong> Read one instruction in ordinary language, point to its written form, then show the compiler as a program that translates that text. Name the input and output.</li>
+      <li><strong>Compiler phases.</strong> Walk one line from text to pieces to structure to a check of its meaning, then through a form used inside the compiler, optimization and output. Draw the pipeline from memory.</li>
+      <li><strong>Lexical analysis and tokens.</strong> Box the pieces in <code>total = 10 + 1</code>. Give them kinds and name the exact text separately. Introduce keywords, identifiers, literals and operators with examples. Classify <code>count</code> and <code>42</code>.</li>
+      <li><strong>Alphabet, string, ε, language.</strong> Start with two allowed tiles, arrange them into strings, then clear the tiles. Group only the strings that follow one rule. Tell the difference between ε and 0 on paper.</li>
+      <li><strong>Regex, union, concatenation, star.</strong> Show one choice, then two patterns side by side, then repeating a pattern zero or more times. Test whole strings against a rule. Add grouping, digit ranges, <code>+</code> and <code>?</code> using the same tiles.</li>
+      <li><strong>Regular languages and hierarchy.</strong> Compare two small patterns by the strings they describe and show a counterexample when patterns differ. Introduce the hierarchy using kinds of rules and show a nesting example that needs a richer description.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>2. Reading DFA and NFA diagrams</summary>
+    <p><a href="lessons/01-automata/topic.html">Study DFA and NFA</a> with Heart. Read one deterministic machine, trace the possible paths of an NFA, then work the Contest 1 conversion and try a changed arrow in practice.</p>
+    <ul>
+      <li><strong>State, start, transition, loop, acceptance.</strong> Put a marker on a circle and a finger on the next input symbol. Follow one matching arrow and move the finger. Check the double ring after the last symbol. Trace a fresh string.</li>
+      <li><strong>DFA and NFA.</strong> Compare one matching way to move with a case that has multiple choices. Trace the possible routes separately, then collect the possible places. Check whether at least one route accepts.</li>
+      <li><strong>ε-transition and ε-closure.</strong> Move the marker on ε and hold the input finger still. Keep the starting places and the places reachable on such arrows. List the result without duplicates.</li>
+      <li><strong>Subset construction and equivalence.</strong> Write a set from the NFA in one cell. Follow one letter, then take closure. Reuse an existing set as its own DFA state and mark accepting sets. Draw the DFA, describe the shared language and give a regex.</li>
+      <li><strong>Thompson construction, minimization, scanner states.</strong> Draw one plug-in fragment for a character or ε, then choice, joining and repetition. Group DFA states that accept the same remaining inputs. Finally label a tiny scanner's states by what part of a token was read.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>3. Lexical analysis and Lex/Flex</summary>
+    <p><a href="lessons/course-topic.html?topic=lexer">Open this lesson</a> for Heart’s film, the self-paced walkthrough and written practice.</p>
+    <ul>
+      <li><strong>Longest match and rule priority.</strong> Draw competing candidate spans on <code>ifx</code> and <code>if</code>. Pick the longest match and break equal-length ties by rule order. Write the returned token.</li>
+      <li><strong>Lookahead, buffer, comments and errors.</strong> Move a cursor through <code>=</code>, <code>==</code>, a space and a comment. Inspect characters ahead without immediately taking them. Mark the source range, classify the token and show one way to recover at an invalid character.</li>
+      <li><strong>Lex/Flex file, actions and generation.</strong> Identify definitions, rules and code in one short file. Point to the pattern and what runs when it matches. Fill one rule, trace a returned token and put generate, compile and run in order.</li>
+      <li><strong>Scanner trade-offs and testing.</strong> Match an example rule in a hand-written machine and in a Lex file. Test normal input, a boundary and a bad character against an expected token stream.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>4. Grammars, ambiguity and PDA</summary>
+    <p><a href="lessons/course-topic.html?topic=cfg">Open this lesson</a> for Heart’s film, the self-paced walkthrough and written practice.</p>
+    <ul>
+      <li><strong>CFG words and derivation.</strong> Put a placeholder on a card, replace it by a written rule and repeat until only source symbols remain. Name the start symbol, terminals, non-terminals and productions. Draw the replacement tree.</li>
+      <li><strong>Leftmost, rightmost, ambiguity.</strong> Choose the next placeholder at each end. Compare two distinct trees for the same string, using a small arithmetic or contest grammar. Write the evidence for ambiguity.</li>
+      <li><strong>CNF and toy grammar.</strong> Recognize the target shapes first, then transform a few rules. Add one rule at a time for assignments, arithmetic, booleans and control flow and derive a short example.</li>
+      <li><strong>Stack, PDA, CFG–PDA.</strong> Use a stack of cards to show push, pop and the top. Add this memory to a machine and trace moves. Distinguish ending in a final state from acceptance by empty stack, then build the course's CFG-to-PDA example.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>5. Predictive parsing</summary>
+    <p><a href="lessons/course-topic.html?topic=predictive">Open this lesson</a> for Heart’s film, the self-paced walkthrough and written practice.</p>
+    <ul>
+      <li><strong>Recursive descent and backtracking.</strong> Give each grammar placeholder a small procedure. Show it checking or consuming a token, then returning and trying a second rule when a choice fails.</li>
+      <li><strong>Left recursion and factoring.</strong> Follow a call that repeats before reading input. Rewrite a direct example, then one indirect cycle. Share the start of two similar rules and choose a suffix afterward.</li>
+      <li><strong>FIRST, FOLLOW and ε.</strong> Ask what can start a string and what can appear right after a placeholder. Show what happens when it can disappear. Fill and justify a few LL(1) cells, detect a conflicting cell, then trace the driver or recover from one bad token.</li>
+      <li><strong>Precedence, associativity, dangling else.</strong> Compare two trees for a short expression or nested <code>if</code>. Change the grammar or a stated rule so it chooses the intended tree.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>6. Bottom-up parsing</summary>
+    <ul>
+      <li><strong>Shift, reduce, stack and input buffer.</strong> Move one card from the unread row to a stack. Replace a finished group with its rule name, then show when to accept or report an error.</li>
+      <li><strong>LR items, closure, GOTO, state construction.</strong> Put a dot where reading stops. Add the expansions that could come next, move the dot over a symbol and group the resulting items in a state.</li>
+      <li><strong>SLR, CLR, LALR.</strong> Start with the supplied diagram in the paper. Use FOLLOW for SLR reductions, the item's own lookahead for CLR, and mark what merges when cores agree for LALR. Fill ACTION and GOTO and trace a short input.</li>
+      <li><strong>Conflicts and parser generators.</strong> Read two proposed actions in one cell. Name shift–reduce or reduce–reduce, then show a course-style precedence resolution. Read a tiny Yacc/Bison or PLY rule, its action and where it fits in the build.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>7. AST, types and intermediate code</summary>
+    <ul>
+      <li><strong>Parse tree to AST.</strong> Cross out punctuation and chains that just pass a node along. Keep the nodes needed to see order and meaning. Draw a small assignment or expression tree.</li>
+      <li><strong>Types and type checking.</strong> Label the kinds of values. Compare static with dynamic checks, shape with declared name, and add a widening or coercion step. Walk a rule for arithmetic, Boolean logic and assignment.</li>
+      <li><strong>Three-address code and temporaries.</strong> Turn one operation at a time into a line with a result name. Do arithmetic and copy first, then relational or logical tests. Count temporary values.</li>
+      <li><strong>Control flow and basic blocks.</strong> Mark entry, jump targets and the following lines as leaders. Split the code. Translate an <code>if</code>, loops and a <code>break</code>/<code>continue</code> using labels and jumps.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>8. Turing machines and undecidability</summary>
+    <ul>
+      <li><strong>Tape, head, state and configuration.</strong> Draw one tape snapshot. Read, write, move and change state once. Distinguish acceptance, rejection, halting and looping.</li>
+      <li><strong>Variants and Church–Turing.</strong> Compare one tape with more tapes and one path with several choices. Then separate the idea of effective computation from a particular machine design.</li>
+      <li><strong>Recognizable, decidable and complement.</strong> Compare three traces: accepts, rejects or never stops. Make a small table of what each definition guarantees for a string inside or outside the language.</li>
+      <li><strong>Halting Problem, reduction, Rice's theorem.</strong> State the problem before any proof. Diagram the direction of a reduction, write one short course proof and connect the result to limitations of program analysis and optimization.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>9. Runtime and code generation</summary>
+    <ul>
+      <li><strong>Text, static data, heap and stack.</strong> Put a global variable, a new object and a local variable in their places. Push one function frame and label return address, saved registers and locals.</li>
+      <li><strong>Instructions, addressing and calling.</strong> Read one opcode and its operands. Compare an immediate value, a register and memory. Follow an argument and return value, then identify which side saves a register.</li>
+      <li><strong>IR to assembly or bytecode.</strong> Translate a tiny arithmetic step, branch and jump. Trace the same action on a bytecode virtual machine with a small stack.</li>
+      <li><strong>Liveness, interference, coloring and spill.</strong> Mark when each value is still needed. Connect values that need registers at the same time, assign colors and show one save to memory when registers run out.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>10. Optimization, limits and tests</summary>
+    <ul>
+      <li><strong>Peephole and dead code.</strong> Scan adjacent instructions, remove a repeated operation, try a cheaper equivalent operation and distinguish unreachable code from an unused result.</li>
+      <li><strong>Folding, propagation and ordering.</strong> Substitute a known value, then evaluate the constant calculation. Compare which step enables the other and explain what output stays the same.</li>
+      <li><strong>P, NP, NP-hardness and heuristics.</strong> Separate finding a solution from checking one. Connect a hard optimization choice to a practical shortcut and state its trade-off.</li>
+      <li><strong>Pipeline testing.</strong> Give one input with an expected output for a single phase. Keep a bug-triggering case as a regression test, then try varied generated inputs for fuzzing.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>11. Mixed exam practice</summary>
+    <p>Read what the question wants on paper. Try a fresh version under time, show the intermediate work and replay or rewrite only the first step where the answer went wrong.</p>
+  </details>
+</main>
+</body>
+</html>

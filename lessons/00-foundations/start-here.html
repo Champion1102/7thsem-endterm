@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here · Compiler and regex foundations</title>
+<link rel="stylesheet" href="../../assets/study.css?v=canvas-2">
+<link rel="stylesheet" href="../../assets/lesson.css?v=canvas-3">
+<link rel="stylesheet" href="../../assets/regex-motion.css">
+<link rel="stylesheet" href="../../assets/topic.css">
+<style>
+  .foundation-stage {
+    display: grid; align-content: center; justify-items: center; gap: clamp(12px, 3vw, 29px);
+    min-height: clamp(200px, 36svh, 440px); padding: clamp(12px, 2.6vw, 35px);
+    border: 1px solid var(--graph-line); border-radius: 10px; text-align: center;
+  }
+  .foundation-stage p { max-width: 52ch; margin: 0; }
+  .example-label { color: var(--graph-muted); font-size: .95rem; }
+  .example-code { font: 650 clamp(1.45rem, 4vw, 3.8rem)/1.25 ui-monospace, monospace; overflow-wrap: anywhere; }
+  .example-strip, .example-flow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+  .example-cell, .example-node {
+    border: 1px solid var(--graph-line); background: var(--graph-fill);
+    padding: 8px 12px; min-height: 43px; border-radius: 7px;
+  }
+  .example-cell { font: 650 clamp(1.08rem, 3vw, 2.5rem)/1.35 ui-monospace, monospace; }
+  .example-cell.current, .example-node.current {
+    background: var(--graph-active); color: var(--graph-focus); border-color: var(--graph-focus);
+  }
+  .example-node span { display: block; color: var(--graph-muted); font-size: .9rem; }
+  .example-arrow { color: var(--graph-signal); font-size: 1.35rem; }
+  .example-outcomes { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 10px; }
+  .example-outcomes .example-node { min-width: 6rem; }
+  .example-outcomes strong { font: 650 1.35rem ui-monospace, monospace; }
+  .example-cell, .example-node {
+    animation: mark-in .38s both; animation-delay: calc(var(--i, 0) * .07s);
+  }
+  @keyframes mark-in {
+    from { opacity: .48; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .example-cell, .example-node { animation: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#study-main">Skip to lesson</a>
+<header class="study-header lesson-top">
+  <div class="study-bar">
+    <a class="study-subject roadmap-link" href="../../study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation">
+      <a class="roadmap-link" href="../../study.html">Roadmap</a>
+      <details class="lesson-outline" id="outline">
+        <summary>Steps</summary>
+        <nav id="outline-links" aria-label="Jump to a foundations step"></nav>
+      </details>
+    </nav>
+  </div>
+</header>
+<div class="lesson-shell">
+  <main class="lesson-main" id="study-main" tabindex="-1">
+    <nav class="topic-stages walk-stages" aria-label="Writing patterns stages" id="walk-stages" hidden>
+      <a href="topic.html">Watch</a>
+      <span aria-current="step">Walk through</span>
+      <a href="topic.html?stage=practice">Practice</a>
+      <a class="return-practice" id="return-practice" hidden>Return to your question</a>
+      <button type="button" class="secondary expand-lesson" id="expand-lesson" hidden>Full screen</button>
+    </nav>
+    <header class="step-header" id="step-header">
+      <div class="step-meta">
+        <p class="step-tag" id="progress"></p>
+        <progress id="step-progress" aria-label="Foundations lesson position"></progress>
+      </div>
+      <h1 id="step-title" tabindex="-1"></h1>
+    </header>
+    <div class="lesson-layout">
+      <div class="board" id="lesson-board" role="region" aria-label="Lesson visual">
+        <div class="foundation-stage graph-stage" id="visual"></div>
+        <div class="board-footer" id="board-footer">
+          <p class="graph-note" id="visual-note"></p>
+          <button id="narration" type="button" aria-pressed="false" hidden>Narrate moves</button>
+          <button id="replay" type="button">Replay visual</button>
+        </div>
+      </div>
+      <p class="visually-hidden" role="status" id="lesson-status"></p>
+      <audio id="lesson-audio" preload="none" hidden></audio>
+      <div class="teaching-panel" id="teaching-panel">
+        <section class="explanation" id="explanation" aria-labelledby="explanation-heading">
+          <h2 id="explanation-heading">What to notice</h2>
+          <div class="lesson-text" id="lesson-text"></div>
+          <p class="concept-definition" id="definition" hidden></p>
+        </section>
+        <nav class="step-actions" id="step-controls" aria-label="Lesson controls">
+          <button id="previous" type="button" class="secondary">Back</button>
+          <button id="next" type="button" class="study-button advance">Next</button>
+        </nav>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="foundation-steps.js"></script>
+<script src="regex-motion.js"></script>
+<script>
+  const byId = id => document.getElementById(id);
+  const next = byId('next');
+  const back = byId('previous');
+  const outline = byId('outline');
+  const replay = byId('replay');
+  const narration = byId('narration');
+  const audio = byId('lesson-audio');
+  const stage = byId('visual');
+  const board = byId('lesson-board');
+  const footer = byId('board-footer');
+  const panel = byId('teaching-panel');
+  const controls = byId('step-controls');
+  const lesson = byId('study-main');
+  const expand = byId('expand-lesson');
+  const writingPatterns = parts.find(part => part.label === 'Writing patterns');
+  const reviewQuestion = Number(new URLSearchParams(location.search).get('practice'));
+  const reviewing = Number.isInteger(reviewQuestion) && reviewQuestion >= 1 && reviewQuestion <= 6;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const progressKey = 'compiler-design:foundations:step';
+  const moveKey = 'compiler-design:foundations:move';
+
+  function readStep(value) {
+    const step = Number(value);
+    return Number.isInteger(step) && step >= 1 && step <= steps.length ? step - 1 : null;
+  }
+
+  function movesFor(step) {
+    return regexScenes[steps[step].motion]?.moves;
+  }
+
+  function readMove(step, value) {
+    const move = Number(value);
+    return Number.isInteger(move) && move >= 1 && move <= (movesFor(step)?.length ?? 1) ? move - 1 : 0;
+  }
+
+  function linkedPosition() {
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const step = readStep(fragment.get('step'));
+    return step === null ? null : [step, readMove(step, fragment.get('move'))];
+  }
+
+  function initialPosition() {
+    const linked = linkedPosition();
+    if (linked) return linked;
+    try {
+      const step = readStep(localStorage.getItem(progressKey)) ?? 0;
+      const saved = new URLSearchParams(localStorage.getItem(moveKey) ?? '');
+      return [step, readStep(saved.get('step')) === step ? readMove(step, saved.get('move')) : 0];
+    } catch {
+      return [0, 0];
+    }
+  }
+
+  let [index, moveIndex] = initialPosition();
+  let narrating = false;
+  byId('outline-links').innerHTML = parts.map(part => `
+    <p class="outline-group">${part.label}</p>
+    ${steps.slice(part.start, part.end).map(({ short }, i) => {
+      const number = part.start + i + 1;
+      return `<a class="outline-step" href="#step=${number}" data-step="${number}">
+        <span class="outline-number">${number}</span><span>${short}</span></a>`;
+    }).join('')}`).join('');
+
+  function drawVisual() {
+    const step = steps[index];
+    const scene = regexScenes[step.motion];
+    if (scene) {
+      const move = scene.moves[moveIndex];
+      drawRegexMove(stage, scene, move, reduceMotion.matches);
+      replay.textContent = 'Replay move';
+      replay.hidden = reduceMotion.matches && !narrating;
+    } else {
+      stage.innerHTML = step.visual;
+      replay.textContent = 'Replay visual';
+      replay.hidden = reduceMotion.matches || !stage.querySelector('.example-cell, .example-node');
+    }
+    if (replay.hidden && document.activeElement === replay) {
+      (narration.hidden ? next : narration).focus({ preventScroll: true });
+    }
+  }
+
+  function stopNarration() {
+    if (!audio.hasAttribute('src')) return;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+
+  function playNarration() {
+    const scene = steps[index].motion;
+    if (!narrating || !scene) return;
+    const clip = `audio/${scene}-${moveIndex + 1}.mp3`;
+    if (audio.getAttribute('src') !== clip) audio.src = clip;
+    audio.play().catch(error => {
+      if (error.name !== 'AbortError' && audio.getAttribute('src') === clip && narrating) {
+        byId('lesson-status').textContent = 'Narration is unavailable. The move caption is on the board.';
+      }
+    });
+  }
+
+  function showStep(position, move = 0, play = false) {
+    stopNarration();
+    index = position;
+    moveIndex = move;
+    const number = index + 1;
+    const params = new URLSearchParams({ step: String(number) });
+    if (moveIndex > 0) params.set('move', String(moveIndex + 1));
+    const fragment = `#${params}`;
+    if (location.hash !== fragment) history.replaceState(null, '', fragment);
+    try {
+      localStorage.setItem(progressKey, String(number));
+      localStorage.setItem(moveKey, params.toString());
+    } catch {
+      // The bookmark still carries the current step.
+    }
+    document.querySelectorAll('.roadmap-link').forEach(link => {
+      const review = reviewing ? `&practice=${reviewQuestion}` : '';
+      link.href = `../../study.html?lesson=foundations&${params}${review}`;
+    });
+    const step = steps[index];
+    const scene = regexScenes[step.motion];
+    const lastMove = !scene || moveIndex === scene.moves.length - 1;
+    const regexTopic = index >= writingPatterns.start;
+    const returnLink = byId('return-practice');
+    byId('walk-stages').hidden = !regexTopic;
+    returnLink.hidden = !reviewing;
+    if (reviewing) returnLink.href = `topic.html?stage=practice&q=${reviewQuestion}`;
+    lesson.classList.toggle('wide-walkthrough', regexTopic);
+    board.classList.toggle('regex-board', Boolean(scene));
+    stage.classList.toggle('regex-stage', Boolean(scene));
+    const controlParent = scene ? board : panel;
+    if (controls.parentElement !== controlParent) {
+      const focused = controls.contains(document.activeElement) ? document.activeElement : null;
+      controlParent.append(controls);
+      if (scene) controls.insertBefore(footer, next);
+      else board.append(footer);
+      focused?.focus({ preventScroll: true });
+    }
+    byId('step-title').textContent = step.title;
+    const stepLabel = `${parts.find(part => index < part.end).label} · Step ${number} of ${steps.length}`;
+    const moveLabel = scene ? `Move ${moveIndex + 1} of ${scene.moves.length}` : '';
+    byId('progress').textContent = stepLabel;
+    byId('step-progress').max = steps.length;
+    byId('step-progress').value = number;
+    byId('explanation').hidden = Boolean(scene);
+    byId('lesson-text').innerHTML = step.text ?? '';
+    byId('definition').textContent = step.definition ?? '';
+    byId('definition').hidden = !step.definition;
+    byId('visual-note').textContent = scene ? moveLabel : step.note;
+    narration.hidden = !scene;
+    panel.hidden = Boolean(scene);
+    document.querySelectorAll('.outline-step').forEach(link => {
+      if (Number(link.dataset.step) === number) link.setAttribute('aria-current', 'step');
+      else link.removeAttribute('aria-current');
+    });
+    back.disabled = index === 0;
+    if (back.disabled && document.activeElement === back) next.focus({ preventScroll: true });
+    if (index + 1 === writingPatterns.start) next.textContent = 'Watch writing patterns';
+    else if (number === steps.length && lastMove) next.textContent = reviewing ? 'Return to practice' : 'Start practice';
+    else next.textContent = 'Next';
+    drawVisual();
+    const caption = stage.querySelector('.regex-callout')?.textContent.trim().replace(/\s+/g, ' ');
+    byId('lesson-status').textContent = scene
+      ? `Step ${number} of ${steps.length}. ${moveLabel}. ${caption}`
+      : `Step ${number} of ${steps.length}. ${step.title}.`;
+    if (play) playNarration();
+    const header = byId('step-header');
+    if (header.getBoundingClientRect().top < 0) header.scrollIntoView({ block: 'start' });
+  }
+
+  next.addEventListener('click', () => {
+    if (moveIndex + 1 < (movesFor(index)?.length ?? 1)) showStep(index, moveIndex + 1, true);
+    else if (index + 1 === writingPatterns.start) location.href = 'topic.html';
+    else if (index + 1 < steps.length) showStep(index + 1, 0, true);
+    else {
+      stopNarration();
+      location.href = reviewing ? byId('return-practice').href : 'topic.html?stage=practice';
+    }
+  });
+  back.addEventListener('click', () => {
+    if (moveIndex > 0) showStep(index, moveIndex - 1, true);
+    else if (index === writingPatterns.start) location.href = 'topic.html';
+    else if (index > 0) showStep(index - 1, (movesFor(index - 1)?.length ?? 1) - 1, true);
+  });
+  expand.hidden = !document.fullscreenEnabled;
+  expand.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await lesson.requestFullscreen();
+    } catch {
+      byId('lesson-status').textContent = 'Full screen is unavailable in this window.';
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    expand.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  });
+  narration.addEventListener('click', () => {
+    narrating = !narrating;
+    narration.setAttribute('aria-pressed', String(narrating));
+    if (narrating) playNarration();
+    else stopNarration();
+    replay.hidden = reduceMotion.matches && !narrating;
+  });
+  replay.addEventListener('click', () => {
+    stopNarration();
+    drawVisual();
+    playNarration();
+  });
+  reduceMotion.addEventListener('change', drawVisual);
+  byId('outline-links').addEventListener('click', event => {
+    const link = event.target.closest('[data-step]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    outline.open = false;
+    const target = Number(link.dataset.step) - 1;
+    showStep(target, target === index ? moveIndex : 0);
+    byId('step-title').focus({ preventScroll: true });
+  });
+  outline.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !outline.open) return;
+    outline.open = false;
+    outline.querySelector('summary').focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (outline.open && !outline.contains(event.target)) outline.open = false;
+  });
+  window.addEventListener('hashchange', () => {
+    const position = linkedPosition();
+    if (position) showStep(...position);
+  });
+  window.addEventListener('pagehide', () => {
+    stopNarration();
+    narrating = false;
+    narration.setAttribute('aria-pressed', 'false');
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) drawVisual(); });
+  showStep(index, moveIndex);
+</script>
+</body>
+</html>

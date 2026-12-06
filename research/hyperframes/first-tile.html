@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Read one input symbol</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #101c2c; color: #f4f7fb }
+  #main { position: relative; width: 960px; height: 540px; overflow: hidden; padding: 48px 64px }
+  h1 { margin: 0 0 32px; font-size: 42px; letter-spacing: -.025em }
+  .row { display: flex; align-items: center; gap: 20px }
+  .label { width: 82px; font-size: 22px; color: #aabbd0 }
+  .cell { width: 84px; height: 64px; display: grid; place-items: center; font-size: 36px; border-radius: 12px }
+  #slot { outline: 1px dashed #647890; outline-offset: -1px; background: #162538 }
+  #first { background: #f5ca70; color: #172232; }
+  #waiting { background: #243b56; color: #f4f7fb }
+  .diagram { margin: 56px 0 0 102px; display: flex; align-items: center }
+  .state { width: 108px; height: 108px; border-radius: 50%; border: 3px solid #9eb0c6; display: grid; place-items: center; font: 36px ui-monospace, monospace; background: #192c40 }
+  .state.active { background: #176d64; border-color: #8fe2ca }
+  #edge { position: relative; width: 198px; height: 4px; background: currentColor; color: #9eb0c6 }
+  #edge::after { content: ''; position: absolute; right: 1px; top: -8px; width: 16px; height: 16px; border-top: 4px solid currentColor; border-right: 4px solid currentColor; transform: rotate(45deg) }
+  #edge.follow { color: #f5ca70 }
+  #symbol { position: absolute; left: 91px; bottom: 14px; font: 27px ui-monospace, monospace }
+  #dot { position: absolute; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: #f5ca70; outline: 2px solid #101c2c }
+  #caption { margin: 55px 0 0; padding-top: 19px; border-top: 1px solid #394c64; color: #f4f7fb; font-size: 27px }
+</style>
+<main id="main" data-composition-id="main" data-start="0" data-width="960" data-height="540" data-duration="6" data-fps="24">
+  <h1>Read one input symbol</h1>
+  <div class="row" aria-label="Input tiles">
+    <span class="label">Input</span>
+    <div id="slot" class="cell"><div id="first" class="cell">1</div></div>
+    <div id="waiting" class="cell">0</div>
+  </div>
+  <div class="diagram" aria-label="On symbol 1, move from q0 to q1">
+    <div id="from" class="state">q₀</div>
+    <div id="edge"><span id="symbol">1</span><span id="dot"></span></div>
+    <div id="to" class="state">q₁</div>
+  </div>
+  <p id="caption"></p>
+</main>
+<script>
+  const get = (id) => document.getElementById(id);
+  const firstTile = get("first");
+  const fromState = get("from");
+  const toState = get("to");
+  const edge = get("edge");
+  const dot = get("dot");
+  const caption = get("caption");
+  const fraction = (time, start, end) => Math.max(0, Math.min(1, (time - start) / (end - start)));
+
+  function draw(time) {
+    const consumed = fraction(time, 1.4, 2.2);
+    const traveling = time >= 2.2 && time < 3.35;
+    const arrived = time >= 3.35;
+    firstTile.style.transform = `translateY(${28 * consumed}px) scale(${1 - 0.3 * consumed})`;
+    firstTile.style.opacity = String(1 - consumed);
+    fromState.classList.toggle("active", !arrived);
+    toState.classList.toggle("active", arrived);
+    edge.classList.toggle("follow", traveling);
+    dot.style.visibility = traveling ? "visible" : "hidden";
+    dot.style.left = `${184 * fraction(time, 2.2, 3.35)}px`;
+    caption.textContent = arrived ? "Now at q₁. The 0 tile is still waiting."
+      : traveling ? "Follow the arrow marked 1."
+      : time >= 1.4 ? "Read the 1 tile and use it up."
+      : "Start at q₀. The first input tile is 1.";
+  }
+
+  const timeline = {
+    duration: () => 6,
+    totalDuration: () => 6,
+    pause() { return this; },
+    seek(time) { draw(time); return this; },
+    time(time) { return this.seek(time); },
+    totalTime(time) { return this.seek(time); }
+  };
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = timeline;
+  draw(0);
+</script>
+</html>

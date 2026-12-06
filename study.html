@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compiler Design Study</title>
+<link rel="stylesheet" href="assets/study.css?v=canvas-2">
+<link rel="stylesheet" href="assets/roadmap-progress.css">
+<style>
+  main { width: min(73rem, calc(100% - 40px)); margin: clamp(20px, 4.5vw, 49px) auto 55px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2.45rem, 5vw, 4rem); line-height: .99; letter-spacing: -.05em; }
+  h2 { font-size: clamp(1.35rem, 2.4vw, 1.9rem); line-height: 1.17; letter-spacing: -.022em; }
+  h3 { font-size: 1rem; }
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 18px;
+    padding: clamp(18px, 4vw, 38px); background: #122536; color: #f0f6ff;
+    border: 1px solid #324858; border-radius: 17px; align-items: center;
+  }
+  .hero-kicker { color: #a9bdcf; margin-bottom: 9px; font-weight: 620; font-size: .94rem; }
+  .hero-intro { margin-top: 12px; max-width: 52ch; color: #c4d4df; font-size: 1.05rem; }
+  .current-lesson {
+    display: grid; justify-items: start; gap: 7px; padding-top: 16px; margin-top: 17px;
+    border-top: 1px solid #445864;
+  }
+  .current-lesson h2 { font-size: clamp(1.15rem, 2.2vw, 1.62rem); }
+  .current-lesson p { color: #c4d4df; font-size: .96rem; }
+  .current-lesson .study-button { margin-top: 3px; background: #adebd5; color: #0c3129; border-color: #adebd5; }
+  .teaching-link { display: inline-block; margin: 6px 0 11px; }
+  .map-layout {
+    display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1.38fr);
+    gap: clamp(18px, 4vw, 45px); margin-top: clamp(23px, 5vw, 45px);
+  }
+  .priority-card {
+    align-self: start; border-block-start: 3px solid var(--signal-control); padding: 13px 0 0;
+  }
+  .priority-card h2 { font-size: 1.35rem; }
+  .priority-card ul { list-style: none; padding: 0; margin: 9px 0 0; }
+  .priority-card li { border-bottom: 1px solid var(--line); padding: 9px 0; font-size: .98rem; }
+  .priority-note { color: var(--muted-ink); margin-top: 12px; font-size: .9rem; }
+  .roadmap-intro { max-width: 66ch; margin: 5px 0 11px; color: var(--muted-ink); font-size: .96rem; }
+  .topics { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .topics li, .extra { border-bottom: 1px solid var(--line); }
+  .topics summary {
+    display: grid; grid-template-columns: 1.65rem minmax(0, 1fr) auto; align-items: baseline;
+    gap: 8px; min-height: 44px; padding: 10px 6px; font-size: 1.05rem; font-weight: 660;
+    list-style: none; overflow-wrap: anywhere;
+  }
+  .topics summary::-webkit-details-marker { display: none; }
+  .topics summary:hover, .extra summary:hover { color: var(--accent-ink); }
+  .topics summary::after { content: "+" / ""; color: var(--muted-ink); }
+  .topics details[open] summary::after { content: "−" / ""; }
+  .topic-number { color: var(--muted-ink); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .current-topic { background: var(--paper); }
+  .topic-marker {
+    display: inline-block; font-size: .76rem; padding: 1px 6px;
+    margin-inline-start: 5px; border-radius: 5px;
+    background: var(--accent-fill); color: var(--accent-ink);
+  }
+  .topic-body {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px; padding: 3px 17px 14px 38px; font-size: 1rem;
+  }
+  .topic-body h3 { color: var(--accent-ink); margin-bottom: 2px; }
+  .topic-body p { max-width: 62ch; overflow-wrap: anywhere; }
+  .extra { margin-top: 13px; padding-bottom: 2px; }
+  .extra summary { font-size: 1.01rem; font-weight: 650; min-height: 44px; padding: 8px 0; }
+  .extra li { margin-block: 7px; }
+  @media (max-width: 710px) {
+    main { width: calc(100% - 28px); }
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .map-layout { grid-template-columns: minmax(0, 1fr); }
+    .topic-body { grid-template-columns: minmax(0, 1fr); padding-inline: 9px; }
+    .topics summary { grid-template-columns: 1.3rem minmax(0, 1fr) auto; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#roadmap">Skip to topics</a>
+<header class="study-header">
+  <div class="study-bar">
+    <a class="study-subject" href="study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation">
+      <a href="study.html" aria-current="page">Roadmap</a>
+      <a class="foundation-link" href="lessons/00-foundations/start-here.html">Start here</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="study-heading">
+    <div>
+      <p class="hero-kicker">End-semester preparation</p>
+      <h1 id="study-heading">Exam study plan</h1>
+      <p class="hero-intro">Begin with the words and ideas the diagrams use. Work one small example at a time, then try a fresh question on paper.</p>
+      <div class="current-lesson">
+        <h2 id="lesson-title">1. Compiler and regex foundations</h2>
+        <p id="resume-text">Start with one line of code. Learn what a compiler does, then see how it finds pieces and reads patterns.</p>
+        <a class="study-button foundation-link" id="resume-lesson" href="lessons/00-foundations/start-here.html">Start from the beginning</a>
+      </div>
+    </div>
+    <section class="coverage" aria-labelledby="coverage-heading">
+      <h2 id="coverage-heading">Coverage and progress</h2>
+      <p class="coverage-line">Roadmap blocks ready for a first pass <strong>5 / 11</strong></p>
+      <p class="coverage-line">You marked finished <strong id="coverage-finished">0 / 5</strong></p>
+      <progress id="coverage-meter" value="0" max="5" aria-label="Ready blocks you marked finished"></progress>
+      <p class="coverage-line">Blocks with scored work <strong id="coverage-assessed">0 / 5</strong></p>
+      <p class="coverage-note">Counts describe roadmap blocks. Syllabus depth and exam weights vary by block.</p>
+      <p class="coverage-note" id="coverage-storage" hidden>Browser storage is off. Marks you record here may be lost when you leave.</p>
+      <a href="#marks-panel">Estimate marks under different assumptions</a>
+    </section>
+  </section>
+  <details class="marks-panel" id="marks-panel">
+    <summary>Written papers and marks scenarios</summary>
+    <div class="marks-layout">
+      <section aria-labelledby="paper-evidence-heading">
+        <h3 id="paper-evidence-heading">Questions in the supplied papers</h3>
+        <table class="marks-evidence">
+          <thead><tr><th scope="col">Paper</th><th scope="col">Direct marks within blocks 1–5</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Contest 1</th><td>15/15 · automata 6, ambiguity and PDA 9</td></tr>
+            <tr><th scope="row">Mid-Sem Set A</th><td>Mixed Lex/Yacc question worth 5/15 overall</td></tr>
+            <tr><th scope="row">Re-Mid Set B</th><td>5/15 · Lex</td></tr>
+            <tr><th scope="row">Contest 2, either form</th><td>0/25 · questions were on later blocks</td></tr>
+          </tbody>
+        </table>
+        <p class="marks-caption">Contest 1, one Mid-Sem form and one Contest 2 form make a 55-mark practice mix. Set B puts 20 marks directly in the first five blocks. Set A puts 15 there plus one mixed 5-mark question. LL(1) is taught in the notes. The supplied written papers ask for LR tables.</p>
+        <p class="marks-caption"><a href="research/first-five.md">Source map and calculation notes</a></p>
+      </section>
+      <section aria-labelledby="scenario-heading">
+        <h3 id="scenario-heading">If the paper weights change</h3>
+        <p class="marks-caption">Enter the accuracy you think you can sustain on fresh questions. These are what-if scores. Final topic weights and your expected raw marks are unknown.</p>
+        <form class="marks-fields" id="marks-assumptions">
+          <label>Paper total <input name="total" type="number" min="1" max="1000" step="1" value="100" required></label>
+          <label>First five accuracy (%) <input name="prepared" type="number" min="0" max="100" value="70" required></label>
+          <label>Later blocks accuracy (%) <input name="other" type="number" min="0" max="100" value="20" required></label>
+        </form>
+        <p class="marks-caption">Assumed share of exam marks in the first five. The line marks your 40% planning target.</p>
+        <div class="marks-scenarios" aria-label="Simulated paper scores" aria-live="polite">
+          <div class="marks-scenario" data-share="30"><span>30% share</span><span aria-hidden="true" class="marks-track"><span class="marks-bar"></span></span><strong class="marks-value"></strong></div>
+          <div class="marks-scenario" data-share="50"><span>50% share</span><span aria-hidden="true" class="marks-track"><span class="marks-bar"></span></span><strong class="marks-value"></strong></div>
+          <div class="marks-scenario" data-share="70"><span>70% share</span><span aria-hidden="true" class="marks-track"><span class="marks-bar"></span></span><strong class="marks-value"></strong></div>
+        </div>
+      </section>
+    </div>
+  </details>
+  <div class="map-layout">
+    <aside class="priority-card" aria-labelledby="priority-heading">
+      <h2 id="priority-heading">Exam practice after the basics</h2>
+      <ul>
+        <li>Convert an NFA to a DFA and write its regex.</li>
+        <li>Show two parse trees for the same string.</li>
+        <li>Compute FIRST and FOLLOW. Fill a parsing table.</li>
+        <li>Write three-address code and split it into basic blocks.</li>
+      </ul>
+      <p class="priority-note">Then practise the shorter definitions and traces across the rest of the syllabus.</p>
+    </aside>
+    <section id="roadmap" aria-labelledby="roadmap-heading">
+      <h2 id="roadmap-heading">Full roadmap</h2>
+      <p class="roadmap-intro">Start with Foundations, then build up from automata and token recognition to grammars and predictive parsing.</p>
+      <a class="teaching-link" href="teaching-plan.html">See how each topic will be taught</a>
+      <ol class="topics" role="list">
+      <li id="foundations" class="current-topic">
+        <details open>
+          <summary><span class="topic-number">1</span><span>Compiler and regex foundations <small class="topic-marker">Start here</small></span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Draw the compiler pipeline and locate the lexer. Define alphabet, string, language and ε. Use union, concatenation and star to write a small token regex. Identify keywords, identifiers, literals and operators. <a class="foundation-link" href="lessons/00-foundations/start-here.html">Open Foundations</a>.</p><p><a href="lessons/00-foundations/topic.html">Writing patterns</a> · Watch, walk through, then practise.</p></div>
+            <div><h3>Further practice</h3><p>Formal language hierarchy, extended regex shorthand, equivalences and properties.</p></div>
+          </div>
+          <div class="topic-tracking" data-tracking="regex"><label><input type="checkbox"> I finished this first pass</label><span data-result></span></div>
+        </details>
+      </li>
+      <li id="automata">
+        <details>
+          <summary><span class="topic-number">2</span><span>DFA and NFA <small class="topic-marker">After Foundations</small></span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Trace both machines. Follow ε arrows, convert an NFA using subset construction, mark the accepting sets and state the language and regex. <a class="lesson-link" href="lessons/01-automata/topic.html">Open DFA and NFA</a> for the basic moves, two worked films, and scored practice based on Contest 1.</p></div>
+            <div><h3>Further practice</h3><p>Thompson construction (base, union, concatenation and star), DFA minimization, manual scanner state layout.</p></div>
+          </div>
+          <div class="topic-tracking" data-tracking="automata"><label><input type="checkbox"> I finished this first pass</label><span data-result></span></div>
+        </details>
+      </li>
+      <li id="lexer">
+        <details>
+          <summary><span class="topic-number">3</span><span>Lexical analysis and Lex/Flex</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Apply longest match and priority to a short input. Read a Lex rule, predict its action and fill blanks in a small lexer. Know the build steps in the instructor's examples. <a href="lessons/course-topic.html?topic=lexer">Open Lexical analysis and Lex/Flex</a>.</p></div>
+            <div><h3>Further practice</h3><p>Lookahead, whitespace and comment rules, lexical errors and recovery, buffering, token stream formatting, scanner trade-offs, specification and testing.</p></div>
+          </div>
+          <div class="topic-tracking" data-tracking="lexer"><label><input type="checkbox"> I finished this first pass</label><span data-result></span></div>
+        </details>
+      </li>
+      <li id="cfg">
+        <details>
+          <summary><span class="topic-number">4</span><span>CFG, ambiguity and PDA</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Identify grammar symbols and productions. Write leftmost and rightmost derivations, draw a parse tree, and demonstrate ambiguity with two trees for one string. Trace a simple stack move and practise the course's CFG-to-PDA pattern. <a href="lessons/course-topic.html?topic=cfg">Open CFG, ambiguity and PDA</a>.</p></div>
+            <div><h3>Further practice</h3><p>CNF, acceptance by final state or empty stack, CFG–PDA equivalence, grammar for expressions, assignments, booleans and control flow.</p></div>
+          </div>
+          <div class="topic-tracking" data-tracking="cfg"><label><input type="checkbox"> I finished this first pass</label><span data-result></span></div>
+        </details>
+      </li>
+      <li id="predictive">
+        <details>
+          <summary><span class="topic-number">5</span><span>Predictive parsing</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Remove direct left recursion, left-factor, compute FIRST and FOLLOW including ε, fill an LL(1) table and explain a conflict or trace a short input. <a href="lessons/course-topic.html?topic=predictive">Open Predictive parsing</a>.</p></div>
+            <div><h3>Further practice</h3><p>Indirect recursion, recursive descent and backtracking, predictive driver and recovery, precedence, associativity and dangling-else.</p></div>
+          </div>
+          <div class="topic-tracking" data-tracking="predictive"><label><input type="checkbox"> I finished this first pass</label><span data-result></span></div>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><span class="topic-number">6</span><span>Bottom-up parsing</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Read a dotted item. Given an automaton, fill shift, reduce, accept and error entries in SLR(1) and CLR(1). Explain the conflict result and do one short stack trace. Start with the supplied mid-sem formats.</p></div>
+            <div><h3>Further practice</h3><p>Build LR(0) closure and GOTO sets, compute LR(1) lookaheads, construct CLR and LALR state sets, diagnose both conflict types, read small Yacc/Bison or PLY specs and precedence declarations.</p></div>
+          </div>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><span class="topic-number">7</span><span>AST, types and intermediate code</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Turn a parse tree into a small AST. Apply an arithmetic or assignment type rule with widening. Write three-address code, count temporaries, identify leaders and split basic blocks. Write labels and jumps for one <code>if</code> or loop.</p></div>
+            <div><h3>Further practice</h3><p>Type constructors, nominal vs. structural equivalence, static vs. dynamic types, boolean and relational TAC including short-circuiting, remaining control-flow forms, break/continue targets.</p></div>
+          </div>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><span class="topic-number">8</span><span>Turing machines and decidability</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Trace state, tape, head, and one or two moves. Distinguish halt, loop, accept and reject. Compare recognizable and decidable languages, including complement facts. State the Halting Problem, reduction direction, Rice's theorem, and give a small example.</p></div>
+            <div><h3>Further practice</h3><p>TM variants, Church–Turing thesis, a worked reduction proof, and the consequences for analysis and optimization.</p></div>
+          </div>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><span class="topic-number">9</span><span>Runtime and code generation</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Label stack, heap, static and code areas. Trace a small call frame and parameter example. Map short arithmetic or branch IR to assembly and identify opcode, operand and addressing mode.</p></div>
+            <div><h3>Further practice</h3><p>Calling conventions and saved registers, heap allocation, liveness, interference graphs, coloring and spilling, virtual machine and IR-to-bytecode mapping.</p></div>
+          </div>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><span class="topic-number">10</span><span>Optimization, complexity and testing</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Transform a short example using constant folding and propagation, dead-code elimination or one peephole rule. Explain in a sentence what changed and why it is valid. Define P, NP and NP-hardness at the course level, and give examples of unit and regression tests.</p></div>
+            <div><h3>Further practice</h3><p>Strength reduction, unreachable vs. useless assignments, interactions and phase ordering, heuristics and optimization limits, pipeline integration and fuzzing.</p></div>
+          </div>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><span class="topic-number">11</span><span>Mixed exam practice</span></summary>
+          <div class="topic-body">
+            <div><h3>First pass</h3><p>Write a timed mixed set. Mark it and rework the first step where each error occurred.</p></div>
+            <div><h3>Further practice</h3><p>Repeat the question types that cost the most time or marks.</p></div>
+          </div>
+        </details>
+      </li>
+      </ol>
+      <details class="extra">
+      <summary>Why this order</summary>
+      <p>The syllabus sets the scope. Past papers show the question formats. The end-semester topic weights are unknown.</p>
+<ul>
+<li><strong>Contest 1</strong> asks for a grammar ambiguity proof (5 marks), NFA conversion
+  with a language and regex (6), and a CFG-to-PDA construction (4).</li>
+<li><strong>Mid-sem Set A and Re-Mid Set B</strong> each devote 10 of 15 marks to filling a
+  parsing table from supplied information (CLR and SLR respectively), followed
+  by a 5-mark Lex/Yacc or Lex task.</li>
+<li><strong>Contest 2</strong> uses short objective, matching and numerical questions. Its
+  sets sample TAC, types, runtime storage and computability, including questions
+  on the number of expression temporaries and stack frames.</li>
+<li>For backend topics absent from those examples, use the syllabus and the
+  worked instructor notes. Start with one representative problem per type.</li>
+</ul>
+    </details>
+    </section>
+  </div>
+</main>
+<script>
+  const position = new URLSearchParams(location.search);
+  const foundations = position.get('lesson') === 'foundations';
+  const step = Number(position.get('step'));
+  const limit = foundations ? 16 : 8;
+  const link = document.getElementById('resume-lesson');
+  const stage = position.get('stage');
+  const newTopics = { lexer: '3. Lexical analysis and Lex/Flex', cfg: '4. CFG, ambiguity and PDA', predictive: '5. Predictive parsing', 'automata-basics': '2. DFA and NFA basic moves' };
+  const selectedTopic = position.get('lesson');
+  if (Object.hasOwn(newTopics, selectedTopic)) {
+    const reporting = stage === 'practice' && position.get('report') === '1';
+    const resume = new URLSearchParams({ topic: selectedTopic });
+    if (stage === 'walkthrough' || stage === 'practice') resume.set('stage', stage);
+    for (const key of ['step', 'q', 'report']) {
+      const number = Number(position.get(key));
+      if (Number.isInteger(number) && number > 0 && number < 200) resume.set(key, String(number));
+    }
+    link.href = `lessons/course-topic.html?${resume}`;
+    link.textContent = reporting ? 'Return to results' : stage === 'practice' ? 'Continue practice' : stage === 'walkthrough' ? 'Continue the walkthrough' : 'Return to the film';
+    document.getElementById('lesson-title').textContent = newTopics[selectedTopic];
+    document.getElementById('resume-text').textContent = reporting ? 'Review your score and the moves to revisit.' : stage === 'walkthrough'
+      ? `You left at step ${resume.get('step') || 1}.` : stage === 'practice' ? `You left at question ${resume.get('q') || 1}.` : 'Animated lesson with Heart.';
+    document.querySelector(`#${selectedTopic === 'automata-basics' ? 'automata' : selectedTopic} details`).open = true;
+  } else if (position.get('lesson') === 'automata' && ['watch', 'walkthrough', 'practice'].includes(stage)) {
+    const base = 'lessons/01-automata/';
+    const validQuestion = value => Number.isInteger(value) && value >= 1 && value <= 6;
+    let description;
+    document.getElementById('lesson-title').textContent = '2. DFA and NFA';
+    if (stage === 'walkthrough') {
+      const currentStep = Number.isInteger(step) && step >= 1 && step <= 9 ? step : 1;
+      const move = Number(position.get('move'));
+      const resume = new URLSearchParams({ step: String(currentStep) });
+      const moveLimit = [2, 2, 4, 4, 4, 4, 3, 3, 3][currentStep - 1];
+      if (Number.isInteger(move) && move > 1 && move <= moveLimit) resume.set('move', String(move));
+      const review = Number(position.get('practice'));
+      const query = validQuestion(review) ? `?practice=${review}` : '';
+      link.href = `${base}walkthrough.html${query}#${resume}`;
+      link.textContent = 'Continue the walkthrough';
+      description = `You left at step ${currentStep} of 9${resume.has('move') ? `, move ${move}` : ''}.`;
+    } else if (stage === 'practice') {
+      const reporting = position.get('report') === '1';
+      const request = Number(position.get('q'));
+      const question = validQuestion(request) ? request : 1;
+      link.href = `${base}topic.html?stage=practice&${reporting ? 'report=1' : `q=${question}`}`;
+      link.textContent = reporting ? 'Return to automata results' : 'Continue automata practice';
+      description = reporting ? 'Review your score and the steps to revisit.' : `You left at question ${question} of 6.`;
+    } else {
+      const film = position.get('film') === 'nfa' ? 'nfa' : position.get('film') === 'basics' ? 'basics' : 'dfa';
+      link.href = `${base}topic.html?film=${film}`;
+      link.textContent = film === 'nfa' ? 'Return to the NFA film' : film === 'dfa' ? 'Return to the DFA film' : 'Return to the basic moves';
+      description = `Part ${({ basics: 1, dfa: 2, nfa: 3 })[film]} of 3 with Heart.`;
+    }
+    document.getElementById('resume-text').textContent = description;
+    document.querySelector('#automata details').open = true;
+  } else if (position.get('lesson') === 'regex') {
+    const practising = position.get('stage') === 'practice';
+    const reporting = practising && position.get('report') === '1';
+    const request = Number(position.get('q'));
+    const question = Number.isInteger(request) && request >= 1 && request <= 6 ? request : 1;
+    const resume = reporting ? '?stage=practice&report=1' : practising ? `?stage=practice&q=${question}` : '';
+    link.href = `lessons/00-foundations/topic.html${resume}`;
+    link.textContent = reporting ? 'Return to regex results' : practising ? 'Continue regex practice' : 'Return to the video';
+    document.getElementById('lesson-title').textContent = 'Writing patterns';
+    document.getElementById('resume-text').textContent = reporting ? 'Review your score and the skills to revisit.'
+      : practising ? `You left at question ${question} of 6.` : 'Animated lesson with Heart.';
+  } else if (Number.isInteger(step) && step >= 1 && step <= limit) {
+    const resume = new URLSearchParams({ step: String(step) });
+    const move = Number(position.get('move'));
+    const moveLimit = foundations ? ([3, 2, 3, 4, 5][step - 12] ?? 1) : 4;
+    if (Number.isInteger(move) && move > 1 && move <= moveLimit) resume.set('move', String(move));
+    const course = foundations ? 'Foundations' : 'DFA and NFA';
+    const path = foundations ? 'lessons/00-foundations/start-here.html' : 'lessons/01-automata/contest-dfa.html';
+    const review = Number(position.get('practice'));
+    const query = foundations && Number.isInteger(review) && review >= 1 && review <= 6 ? `?practice=${review}` : '';
+    link.href = `${path}${query}#${resume}`;
+    link.textContent = !foundations && step === 8 ? 'Return to paper practice' : `Continue ${course}`;
+    document.getElementById('lesson-title').textContent = foundations ? '1. Compiler and regex foundations' : '2. DFA and NFA';
+    const moveLabel = resume.has('move') ? `, move ${move}` : '';
+    document.getElementById('resume-text').textContent = `You left at step ${step} of ${limit}${moveLabel}.`;
+    const group = document.getElementById(foundations ? 'foundations' : 'automata');
+    group.querySelector('details').open = true;
+  }
+</script>
+<script src="assets/study-progress.js"></script>
+<script src="assets/roadmap-progress.js"></script>
+</body>
+</html>

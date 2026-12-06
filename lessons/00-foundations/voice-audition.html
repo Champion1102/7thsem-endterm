@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a tutor voice · Compiler Design</title>
+<link rel="stylesheet" href="../../assets/study.css">
+<style>
+  main { width: min(54rem, calc(100% - 40px)); margin: 46px auto; }
+  h1 { font-size: clamp(2rem, 4vw, 3.3rem); line-height: 1.04; margin: 0 0 14px; letter-spacing: -.04em; }
+  .intro, .credits { color: var(--muted-ink); }
+  .voices { list-style: none; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); margin: 22px 0; }
+  .voices button {
+    display: grid; gap: 1px; width: 100%; height: 100%; text-align: left; padding: 13px;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+    border-radius: 9px; font: inherit;
+  }
+  .voices button:hover { border-color: var(--signal-control); }
+  .voices button[aria-current="true"] { color: var(--accent-ink); background: var(--accent-fill); border-color: var(--signal-control); }
+  .voices strong { font-size: 1.15rem; }
+  .voices span { font-size: .92rem; color: var(--muted-ink); }
+  .voices [aria-current="true"] span { color: inherit; }
+  .player { background: var(--paper); border: 1px solid var(--line); border-radius: 9px; padding: 15px 18px; }
+  .player p { margin: 0 0 9px; }
+  audio { display: block; width: min(100%, 24rem); }
+  blockquote { margin: 18px 0 0; padding-inline-start: 14px; border-inline-start: 3px solid var(--signal-control); }
+  .credits { font-size: .85rem; }
+</style>
+</head>
+<body>
+<header class="study-header">
+  <div class="study-bar">
+    <a class="study-subject" href="../../study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation"><a href="start-here.html#step=15">Repeat a choice</a></nav>
+  </div>
+</header>
+<main>
+  <h1>Choose a tutor voice</h1>
+  <p class="intro">Play the same explanation in five voices. Heart is the voice in the lesson now.</p>
+  <ul class="voices" aria-label="Voice samples">
+    <li><button type="button" data-voice="af_heart"><strong>Heart</strong><span>US English · woman</span><span>Kokoro</span></button></li>
+    <li><button type="button" data-voice="am_michael"><strong>Michael</strong><span>US English · man</span><span>Kokoro</span></button></li>
+    <li><button type="button" data-voice="bf_emma"><strong>Emma</strong><span>UK English · woman</span><span>Kokoro</span></button></li>
+    <li><button type="button" data-voice="bm_george"><strong>George</strong><span>UK English · man</span><span>Kokoro</span></button></li>
+    <li><button type="button" data-voice="alba"><strong>Alba</strong><span>English · woman</span><span>Pocket TTS</span></button></li>
+  </ul>
+  <div class="player">
+    <p id="sample-status" role="status">Choose a voice to play its sample.</p>
+    <audio id="sample" controls preload="none" aria-label="Selected tutor voice"></audio>
+    <blockquote>Zero repeats leaves the row empty. We call that empty string epsilon. Choose zero once, and now the row has one digit. Add the required one at the end. The whole row reads zero, then one.</blockquote>
+  </div>
+  <p class="credits">Samples generated locally. Alba was generated with Pocket TTS from the built-in voice based on recordings by Alba MacKenna, licensed under CC BY 4.0. <a href="https://huggingface.co/kyutai/tts-voices#alba-mackenna">Voice source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">License</a></p>
+</main>
+<script>
+  const player = document.getElementById('sample');
+  const status = document.getElementById('sample-status');
+  const buttons = document.querySelectorAll('[data-voice]');
+
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      buttons.forEach(option => option.removeAttribute('aria-current'));
+      button.setAttribute('aria-current', 'true');
+      const name = button.querySelector('strong').textContent;
+      const clip = `audio/sample-${button.dataset.voice}.mp3`;
+      player.src = clip;
+      status.textContent = `Selected voice · ${name}`;
+      player.play().catch(error => {
+        if (error.name !== 'AbortError' && player.getAttribute('src') === clip) {
+          status.textContent = `Sample unavailable · ${name}`;
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

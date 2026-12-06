@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFA and NFA walkthrough · Compiler Design</title>
+<link rel="stylesheet" href="../../assets/study.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="../../assets/topic.css">
+<link rel="stylesheet" href="../../assets/automata-lesson.css">
+</head>
+<body>
+<a class="skip-link" href="#study-main">Skip to lesson</a>
+<header class="study-header lesson-top">
+  <div class="study-bar">
+    <a class="study-subject roadmap-link" href="../../study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation">
+      <a class="roadmap-link" href="../../study.html">Roadmap</a>
+      <details class="lesson-outline" id="outline">
+        <summary>Steps</summary>
+        <nav id="outline-links" aria-label="Jump to a DFA or NFA step"></nav>
+      </details>
+    </nav>
+  </div>
+</header>
+<div class="lesson-shell">
+  <main class="lesson-main wide-walkthrough automata-walk" id="study-main" tabindex="-1">
+    <nav class="topic-stages walk-stages" aria-label="DFA and NFA stages">
+      <a href="topic.html" id="watch-link">Watch</a>
+      <a href="../course-topic.html?topic=automata-basics&amp;stage=walkthrough">Basic moves</a>
+      <span aria-current="step">Walk through</span>
+      <a href="topic.html?stage=practice" id="practice-link">Practice</a>
+      <a class="return-practice" id="return-practice" hidden>Return to your question</a>
+      <button type="button" class="secondary expand-lesson" id="expand-lesson" hidden>Full screen</button>
+    </nav>
+    <header class="step-header" id="step-header">
+      <div class="step-meta"><p class="step-tag" id="progress"></p><progress id="step-progress" aria-label="Walkthrough position"></progress></div>
+      <h1 id="step-title" tabindex="-1"></h1>
+    </header>
+    <section class="board" id="lesson-board" aria-label="Automaton and current move">
+      <div class="board-header"><p id="machine-kind"></p><div id="input-strip" class="input-strip" hidden></div></div>
+      <div class="graph-stage"><svg id="machine"></svg></div>
+      <p class="automata-fact" id="move-result"></p>
+      <div class="table-wrap" id="move-table" hidden></div>
+      <p class="automata-caption" id="move-caption"></p>
+      <nav class="step-actions" aria-label="Walkthrough controls">
+        <button id="previous" class="secondary" type="button">Back</button>
+        <div class="board-footer">
+          <p class="graph-note" id="move-number"></p>
+          <button id="narration" class="secondary" aria-pressed="false" type="button">Narrate moves</button>
+          <button id="replay" class="secondary" type="button">Replay move</button>
+        </div>
+        <button id="next" class="study-button advance" type="button">Next</button>
+      </nav>
+      <details class="machine-text"><summary>Read the arrows as text</summary><p id="graph-text"></p></details>
+    </section>
+    <p class="visually-hidden" id="step-status" role="status"></p>
+    <audio id="move-audio" preload="none" hidden></audio>
+  </main>
+</div>
+<script src="machines.js"></script>
+<script src="walkthrough-steps.js"></script>
+<script src="walkthrough.js"></script>
+</body>
+</html>

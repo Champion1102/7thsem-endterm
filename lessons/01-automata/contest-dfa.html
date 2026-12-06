@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFA tracing and conversion</title>
+<link rel="stylesheet" href="../../assets/study.css?v=canvas-2">
+<link rel="stylesheet" href="../../assets/lesson.css?v=canvas-3">
+</head>
+<body>
+<a class="skip-link" href="#study-main">Skip to lesson</a>
+<header class="study-header lesson-top">
+  <div class="study-bar">
+    <a class="study-subject roadmap-link" href="../../study.html"><span class="course-mark" aria-hidden="true">&gt;_</span>Compiler Design</a>
+    <nav class="study-links" aria-label="Study navigation">
+      <a href="../00-foundations/start-here.html">Foundations</a>
+      <a class="roadmap-link" href="../../study.html">Roadmap</a>
+      <details class="lesson-outline" id="outline">
+        <summary>Steps</summary>
+        <nav id="outline-links" aria-label="Jump to a lesson step"></nav>
+      </details>
+    </nav>
+  </div>
+</header>
+<div class="lesson-shell">
+  <main class="lesson-main" id="study-main" tabindex="-1">
+    <header class="step-header" id="step-header">
+      <div class="step-meta">
+        <p class="step-tag" id="progress"></p>
+        <progress id="step-progress" aria-label="Lesson position"></progress>
+      </div>
+      <h1 id="step-title" tabindex="-1"></h1>
+    </header>
+    <div class="lesson-layout">
+      <figure class="board">
+        <div class="board-header">
+          <p id="machine-kind"></p>
+          <div id="input-strip" class="input-strip" hidden></div>
+        </div>
+        <div class="graph-stage">
+          <svg id="machine" role="img" aria-describedby="machine-description"></svg>
+        </div>
+        <figcaption class="board-footer">
+          <p id="active" class="graph-note"></p>
+          <button id="replay" type="button" hidden>Replay motion</button>
+        </figcaption>
+        <p class="visually-hidden" id="machine-description"></p>
+        <details class="machine-text" id="graph-text" hidden>
+          <summary>Read the arrows as text</summary>
+          <p id="visible-machine-description"></p>
+        </details>
+      </figure>
+      <div class="teaching-panel">
+        <section class="explanation" aria-labelledby="explanation-heading">
+          <h2 id="explanation-heading">What to notice</h2>
+          <div class="lesson-text" id="lesson-text"></div>
+        </section>
+        <section class="working" id="working" aria-label="Working"></section>
+        <nav class="step-actions" aria-label="Lesson controls">
+          <button id="previous" type="button" class="secondary">Back</button>
+          <button id="restart" type="button" class="text-action" hidden>Start over</button>
+          <button id="next" type="button" class="study-button advance">Next</button>
+          <p id="action-helper" class="action-helper" hidden></p>
+        </nav>
+      </div>
+    </div>
+    <p class="source">Worked example from Contest 1, Question 2 (6 marks on that paper).</p>
+    <p id="step-status" class="visually-hidden" role="status"></p>
+  </main>
+</div>
+<script>
+  function edge(id, from, to, symbol, path, x, y) {
+    return { id, from, to, symbol, path, x, y };
+  }
+
+  const dfa = {
+    entry: 'M 219 25 L 219 86', startLabel: [232, 45], view: '115 14 448 214', label: 'DFA',
+    states: [['q0', 219, 120, false], ['q1', 418, 120, true]],
+    edges: [
+      edge('stay0', 'q0', 'q0', '0', 'M 199 91 C 145 26 115 142 185 130', 139, 67),
+      edge('cross1', 'q0', 'q1', '1', 'M 251 101 Q 320 43 383 102', 319, 62),
+      edge('cross0', 'q1', 'q0', '0', 'M 384 144 Q 320 206 250 138', 319, 201),
+      edge('stay1', 'q1', 'q1', '1', 'M 449 95 C 515 32 543 147 456 131', 515, 68),
+    ],
+  };
+  const nfa = {
+    entry: 'M 15 124 L 66 124', startLabel: [10, 101], view: '0 0 564 247', label: 'ε-NFA',
+    states: [['q1', 102, 124, false], ['q2', 288, 42, false],
+             ['q3', 288, 195, false], ['q4', 517, 124, true]],
+    edges: [
+      edge('start-up', 'q1', 'q2', 'ε', 'M 133 110 L 257 56', 193, 72),
+      edge('start-down', 'q1', 'q3', 'ε', 'M 133 137 L 256 183', 192, 184),
+      edge('read-down', 'q2', 'q3', 'a', 'M 273 72 L 273 164', 251, 129),
+      edge('free-up', 'q3', 'q2', 'ε', 'M 302 165 L 302 73', 325, 129),
+      edge('finish-up', 'q2', 'q4', 'ε', 'M 319 54 L 479 110', 404, 71),
+      edge('finish-down', 'q3', 'q4', 'a', 'M 320 184 L 479 136', 403, 190),
+    ],
+  };
+  const convertedDfa = {
+    entry: 'M 94 120 L 179 120', startLabel: [97, 103], view: '76 40 482 158',
+    label: 'Equivalent DFA',
+    states: [['A', 219, 120, true], ['B', 418, 120, true]],
+    edges: [
+      edge('to-b', 'A', 'B', 'a', 'M 257 120 L 379 120', 319, 103),
+      edge('loop-b', 'B', 'B', 'a', 'M 449 95 C 515 32 543 147 456 131', 515, 68),
+    ],
+  };
+
+  function transitionTable(start, startAccepts) {
+    return `<div class="table-wrap"><table aria-label="DFA transition table">
+      <thead><tr><th scope="col">State</th><th scope="col">NFA state set</th><th scope="col">On a</th><th scope="col">Accepts?</th></tr></thead>
+      <tbody><tr><th scope="row">→ A</th><td>${start}</td><td>B</td><td>${startAccepts ? 'Yes' : 'No'}</td></tr>
+      <tr><th scope="row">B</th><td>{q2, q3, q4}</td><td>B</td><td>Yes</td></tr></tbody>
+    </table></div>`;
+  }
+
+  const answer = `<dl class="answer-parts">
+    <div><dt>DFA</dt><dd>A → B on a. B loops on a.</dd></div>
+    <div><dt>Language</dt><dd>Zero or more copies of a.</dd></div>
+    <div><dt>Regex</dt><dd><code>a*</code></dd></div>
+  </dl>${transitionTable('{q1, q2, q3, q4}', true)}`;
+
+  const practice = `<div class="practice-list">
+    <ol><li>Find the starting set.</li><li>Fill the <code>a</code> column and mark accepting states.</li>
+    <li>Write the language and regex.</li></ol>
+  </div>
+  <details class="practice-hint"><summary>Show a hint</summary>
+    <p>Recompute which states you can reach from q1 before reading a symbol.</p>
+  </details>
+  <div class="solution" id="practice-solution" hidden>
+    <details><summary>1. Check the starting set</summary>
+      <p>A = {q1, q2, q3}. It excludes q4, so A rejects the empty string.</p>
+    </details>
+    <details><summary>2. Check the transitions and accepting states</summary>
+      ${transitionTable('{q1, q2, q3}', false)}
+    </details>
+    <details><summary>3. Check the language and regex</summary>
+      <p>One or more copies of <code>a</code>. The regex is <code>aa*</code>.</p>
+    </details>
+  </div>`;
+
+  const steps = [
+    {
+      title: 'Start with the circle named q0', short: 'Find the start', diagram: dfa, states: ['q0'], read: 0,
+      text: '<p>We want to check whether the string 10 <strong>ends in 1</strong>. The row of digits we are checking is the <strong>input</strong>.</p><p>Each circle is a <strong>state</strong>, a place the machine can be while it reads. The arrow from outside points to <strong>q0</strong>, where we begin.</p>',
+      calc: 'Start at q0. Both digits are still waiting.', next: 'Read the 1',
+      work: '<details class="practice-hint"><summary>What does DFA mean?</summary><p>It stands for deterministic finite automaton. The machine has a fixed number of states. From each state, each allowed digit gives exactly one way to move.</p></details>',
+    },
+    {
+      title: 'Read the first digit', short: 'Read 1', diagram: dfa, states: ['q1'], edges: ['cross1'], read: 1,
+      text: '<p>Look at the first digit, 1. From q0, find the <strong>arrow labelled 1</strong> and follow it to q1. That move is called a <strong>transition</strong>.</p><p>We have used the 1. The 0 is still waiting.</p>',
+      calc: 'q0 → q1. One digit remains.', next: 'Read the 0',
+    },
+    {
+      title: 'Decide at the end', short: 'Check acceptance', diagram: dfa, states: ['q0'], edges: ['cross0'], read: 2,
+      text: '<p>Read the 0 and follow its arrow from q1 to q0. Now every digit has been used.</p><p>A <strong>double ring</strong> marks a place where a finished string passes the check. We finished at q0, a single ring, so 10 fails the check. We say the machine <strong>rejects</strong> it.</p>',
+      calc: 'q0 → q1 → q0. Reject.', next: 'See how an NFA differs',
+      work: '<details class="practice-hint"><summary>Try the loop on 01</summary><p>Start at q0. The 0 arrow goes back to q0. An arrow back to the same circle is called a loop, and following it still uses up the digit. Follow the 1 arrow to q1 and finish at its double ring. This machine accepts 01.</p></details>',
+    },
+    {
+      title: 'Find the circles we can reach before reading', short: 'Find the starting set', diagram: nfa,
+      text: '<p>This is an <strong>NFA</strong>, a machine where several paths may be possible. A dashed <strong>ε arrow</strong> lets you move while the first input symbol is still waiting.</p><p>Start at q1 and collect the circles you can reach using only those dashed arrows. Keep q1 in your collection too.</p>',
+      work: '<details class="practice-hint"><summary>What does NFA mean?</summary><p>It stands for nondeterministic finite automaton. Imagine two arrows marked 1 leaving the same circle. After reading that 1, both destinations are possible. If all input is used up and either destination has a double ring, the machine accepts. The machine shown here also has ε arrows that read nothing.</p></details>',
+      moves: [
+        { states: ['q1'], line: 'Begin at q1. Include it in the set.', calc: 'Collected {q1}', next: 'Follow ε arrows' },
+        { states: ['q1', 'q2', 'q3'], edges: ['start-up', 'start-down'], line: 'The two ε arrows from q1 add q2 and q3.', calc: 'Collected {q1, q2, q3}', next: 'Check q3’s ε arrow' },
+        { states: ['q1', 'q2', 'q3'], edges: ['free-up'], line: 'q3 leads back to q2. q2 is already in the set.', calc: 'Still {q1, q2, q3}', next: 'Follow q2’s ε arrow' },
+        { states: ['q1', 'q2', 'q3', 'q4'], edges: ['finish-up'], line: 'q2 leads to q4. This complete collection is called the ε-closure. Give it the short name A.', calc: 'A = {q1, q2, q3, q4}', next: 'Read one a' },
+      ],
+    },
+    {
+      title: 'Read one a from A', short: 'Read one a', diagram: nfa,
+      text: '<p>A is our <strong>collection</strong> of possible starting circles. Imagine trying <strong>one letter a</strong> from each circle separately.</p><p>Follow just its a arrow if it has one. Write down every circle you land on.</p>',
+      moves: [
+        { states: ['q3'], edges: ['read-down'], line: 'Start at q2. Its a arrow takes you to q3.', calc: 'Destinations so far {q3}', next: 'Try the other start' },
+        { states: ['q3', 'q4'], edges: ['finish-down'], line: 'Try the same letter a from another starting circle in A, q3. Its arrow goes to q4.', calc: 'After reading one a: {q3, q4}', next: 'Follow ε again' },
+      ],
+    },
+    {
+      title: 'Follow ε again to form B', short: 'Find the next set', diagram: nfa,
+      states: ['q2', 'q3', 'q4'], edges: ['free-up'],
+      text: '<p>We landed at q3 or q4 after reading a. From q3, a <strong>dashed arrow</strong> also reaches q2. From q2, a dashed arrow reaches q4, which we already have.</p><p>Name this new <strong>collection B</strong>. In the new DFA, the whole collection B becomes one circle.</p>',
+      calc: 'B = {q2, q3, q4}.', next: 'Write the exam answer',
+      work: '<details class="practice-hint"><summary>Why does B loop on a?</summary><p>From B, q2 reads a and reaches q3. From B, q3 reads a and reaches q4. Collect those two places, then follow the dashed arrows again. That adds q2, so the result is the same collection B.</p></details>',
+    },
+    {
+      title: 'Write the exam answer', short: 'Write the answer', diagram: convertedDfa, states: ['A', 'B'],
+      text: '<p>A and B are the two circles in our new DFA. Each contains <strong>q4</strong>, so each represents a way to finish at the NFA’s double ring. Both accept.</p><p>The start accepts ε, and any number of a’s also works. We write that as <strong>a*</strong>. The machines are <strong>equivalent</strong> because they accept the same strings.</p>',
+      work: answer, next: 'Try on paper',
+    },
+    {
+      title: 'Try the changed arrow', short: 'Try on paper', diagram: nfa,
+      states: [], edges: ['finish-up'], modified: true,
+      text: '<p>The highlighted <strong>q2 → q4</strong> arrow now <strong>reads a</strong>. Use the changed diagram to find the new DFA, then check your working.</p>',
+      work: practice,
+    },
+  ];
+  const parts = [
+    { label: 'Trace a DFA', start: 0, end: 3 },
+    { label: 'Convert an NFA', start: 3, end: 7 },
+    { label: 'Paper practice', start: 7, end: 8 },
+  ];
+  const byId = id => document.getElementById(id);
+  const graph = byId('machine');
+  const next = byId('next');
+  const back = byId('previous');
+  const replay = byId('replay');
+  const working = byId('working');
+  const outline = byId('outline');
+  const inputStrip = byId('input-strip');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const progressKey = 'compiler-design:contest-dfa:step';
+  const moveKey = 'compiler-design:contest-dfa:move';
+  const finalIndex = steps.length - 1;
+
+  function readNumber(value, max) {
+    const number = Number(value);
+    return Number.isInteger(number) && number >= 1 && number <= max ? number - 1 : null;
+  }
+
+  function readPosition() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const linked = readNumber(params.get('step'), steps.length);
+    if (linked !== null) {
+      return [linked, readNumber(params.get('move'), steps[linked].moves?.length ?? 1) ?? 0];
+    }
+    try {
+      const stored = readNumber(localStorage.getItem(progressKey), steps.length) ?? 0;
+      return [stored, readNumber(localStorage.getItem(moveKey), steps[stored].moves?.length ?? 1) ?? 0];
+    } catch {
+      return [0, 0];
+    }
+  }
+
+  let [index, moveIndex] = readPosition();
+  let roadmapUrl = '../../study.html';
+  byId('outline-links').innerHTML = parts.map(part => `
+    <p class="outline-group">${part.label}</p>
+    ${steps.slice(part.start, part.end).map((step, i) => {
+      const number = part.start + i + 1;
+      return `<a class="outline-step" href="#step=${number}" data-step="${number}">
+        <span class="outline-number">${number}</span><span>${step.short}</span>
+      </a>`;
+    }).join('')}`).join('');
+
+  function activeStep() {
+    const step = steps[index];
+    const move = step.moves?.[moveIndex];
+    return move ? { ...step, ...move } : step;
+  }
+
+  function savePosition() {
+    const params = new URLSearchParams({ step: String(index + 1) });
+    if (moveIndex > 0) params.set('move', String(moveIndex + 1));
+    const fragment = `#${params}`;
+    if (location.hash !== fragment) history.replaceState(null, '', fragment);
+    params.set('lesson', 'automata');
+    roadmapUrl = `../../study.html?${params}`;
+    document.querySelectorAll('.roadmap-link').forEach(link => { link.href = roadmapUrl; });
+    try {
+      localStorage.setItem(progressKey, String(index + 1));
+      localStorage.setItem(moveKey, String(moveIndex + 1));
+    } catch {
+      // The fragment preserves the current position independently of browser storage.
+    }
+  }
+
+  function showPosition(step, move = 0, revealTop = false) {
+    index = step;
+    moveIndex = move;
+    savePosition();
+    draw();
+    if (revealTop && byId('step-header').getBoundingClientRect().top < 0) {
+      byId('step-header').scrollIntoView({ block: 'start' });
+    }
+    if (back.disabled && document.activeElement === back) next.focus({ preventScroll: true });
+  }
+
+  function drawGraph({ diagram, states, edges = [], modified, read }) {
+    const [start] = diagram.states[0];
+    const accepting = diagram.states.filter(state => state[3]).map(state => state[0]);
+    const transitions = diagram.edges.map(arrow => ({
+      ...arrow,
+      symbol: modified && arrow.id === 'finish-up' ? 'a' : arrow.symbol,
+    }));
+    const description = `Starts at ${start}. Accepting states: ${accepting.join(', ')}. ${transitions.map(
+      ({ from, to, symbol }) => `${from} goes to ${to} on ${symbol === 'ε' ? 'ε (no input)' : symbol}.`,
+    ).join(' ')}`;
+    byId('machine-description').textContent = description;
+    byId('visible-machine-description').textContent = description;
+    byId('graph-text').hidden = !modified;
+    graph.setAttribute('viewBox', diagram.view);
+    graph.setAttribute('aria-label', diagram.label);
+    graph.innerHTML = `
+      <defs>
+        <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--graph-muted)"/>
+        </marker>
+        <marker id="focus-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--graph-signal)"/>
+        </marker>
+      </defs>
+      <path class="shaft" d="${diagram.entry}"/>
+      <text class="start-label" x="${diagram.startLabel[0]}" y="${diagram.startLabel[1]}">Start</text>
+      ${transitions.map(({ id, path, symbol, x, y }) => {
+        const focus = edges.includes(id);
+        const delay = focus && symbol === 'ε' ? edges.indexOf(id) * .20 : 0;
+        return `<g class="edge ${symbol === 'ε' ? 'epsilon' : ''} ${focus ? 'focus' : ''}">
+          <path class="shaft" d="${path}"/>
+          <text x="${x}" y="${y}" text-anchor="middle">${symbol}</text>
+          ${focus && !reduceMotion.matches ? `<circle class="pulse" r="5.5" opacity="0">
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.8;1" dur=".72s" begin="${delay}s"/>
+            <animateMotion path="${path}" dur=".72s" begin="${delay}s"/>
+          </circle>` : ''}
+        </g>`;
+      }).join('')}
+      ${diagram.states.map(([name, x, y, isAccepting]) => `<g class="state ${states.includes(name) ? 'focus' : ''}">
+        <circle cx="${x}" cy="${y}" r="32"/>
+        ${isAccepting ? `<circle cx="${x}" cy="${y}" r="38" class="accepting-ring"/>` : ''}
+        <text class="graph-name" x="${x}" y="${y + 8}" text-anchor="middle">${name}</text>
+      </g>`).join('')}`;
+    graph.setCurrentTime(0);
+    byId('machine-kind').textContent = diagram.label;
+    byId('active').textContent = modified ? 'Changed arrow: q2 to q4'
+      : read !== undefined ? `Current state: ${states[0]}`
+      : diagram === convertedDfa ? 'Double rings mark accepting states'
+      : 'Dashed ε arrows read no input';
+    inputStrip.hidden = read === undefined;
+    inputStrip.innerHTML = read === undefined ? '' : `<span class="graph-note">Input</span>${['1', '0'].map(
+      (digit, i) => `<span class="digit" data-state="${i < read ? 'read' : i === read ? 'next' : 'waiting'}">${digit}</span>`,
+    ).join('')}`;
+    inputStrip.setAttribute('aria-label', read === undefined ? '' : `Input 10. ${read} of 2 digits read.`);
+    inputStrip.setAttribute('role', 'group');
+    replay.hidden = reduceMotion.matches || edges.length === 0;
+  }
+
+  function draw() {
+    const step = activeStep();
+    const part = parts.find(group => index < group.end);
+    drawGraph(step);
+    byId('step-title').textContent = step.title;
+    byId('lesson-text').innerHTML = step.text;
+    const heading = index === finalIndex ? 'Write this on paper' : step.moves ? 'Follow the moves' : 'Working';
+    working.innerHTML = `<h2>${heading}</h2>${step.moves
+      ? `<ol class="beat-log">${step.moves.slice(0, moveIndex + 1).map(({ line }) => `<li><span>${line}</span></li>`).join('')}</ol>`
+      : ''}${step.calc ? `<p class="calculation">${step.calc}</p>` : ''}${step.work ?? ''}`;
+    const moveLabel = step.moves ? ` · Move ${moveIndex + 1} of ${step.moves.length}` : '';
+    byId('progress').textContent = `${part.label} · Step ${index + 1} of ${steps.length}${moveLabel}`;
+    const stepProgress = byId('step-progress');
+    stepProgress.max = steps.length;
+    stepProgress.value = index + 1;
+    document.querySelectorAll('.outline-step').forEach(link => {
+      if (Number(link.dataset.step) === index + 1) link.setAttribute('aria-current', 'step');
+      else link.removeAttribute('aria-current');
+    });
+    back.disabled = index === 0;
+    byId('restart').hidden = index !== finalIndex;
+    const helper = byId('action-helper');
+    helper.hidden = index !== finalIndex;
+    helper.textContent = 'Bring your working to chat if you want it checked.';
+    next.textContent = step.next ?? 'Check my answer';
+    byId('step-status').textContent = `Step ${index + 1} of ${steps.length}: ${step.title}.${step.line ? ` ${step.line}` : ''}`;
+  }
+
+  next.addEventListener('click', () => {
+    if (index === finalIndex) {
+      const solution = byId('practice-solution');
+      if (!solution.hidden) {
+        location.href = roadmapUrl;
+        return;
+      }
+      solution.hidden = false;
+      next.textContent = 'Back to roadmap';
+      solution.querySelector('summary').focus();
+    } else if (moveIndex + 1 < (steps[index].moves?.length ?? 1)) {
+      showPosition(index, moveIndex + 1, true);
+    } else {
+      showPosition(index + 1, 0, true);
+    }
+  });
+  back.addEventListener('click', () => {
+    if (moveIndex > 0) showPosition(index, moveIndex - 1, true);
+    else if (index > 0) showPosition(index - 1, Math.max(0, (steps[index - 1].moves?.length ?? 1) - 1), true);
+  });
+  byId('restart').addEventListener('click', () => {
+    showPosition(0, 0, true);
+    next.focus({ preventScroll: true });
+  });
+  replay.addEventListener('click', () => drawGraph(activeStep()));
+  reduceMotion.addEventListener('change', () => drawGraph(activeStep()));
+  byId('outline-links').addEventListener('click', event => {
+    const link = event.target.closest('[data-step]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const selected = Number(link.dataset.step) - 1;
+    outline.open = false;
+    showPosition(selected, selected === index ? moveIndex : 0, true);
+    byId('step-title').focus({ preventScroll: true });
+  });
+  outline.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !outline.open) return;
+    outline.open = false;
+    outline.querySelector('summary').focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (outline.open && !outline.contains(event.target)) outline.open = false;
+  });
+  window.addEventListener('hashchange', () => {
+    if (!location.hash.startsWith('#step=')) return;
+    const [step, move] = readPosition();
+    showPosition(step, move);
+  });
+  showPosition(index, moveIndex);
+</script>
+</body>
+</html>

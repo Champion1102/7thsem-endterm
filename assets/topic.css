@@ -1,0 +1,97 @@
+.topic-shell {
+  width: min(148rem, calc(100% - clamp(24px, 3.4vw, 72px)));
+  margin: clamp(12px, 2vh, 23px) auto 28px;
+}
+.topic-stages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  margin: 0 0 14px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.topic-stages > :is(a, span) {
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: .91rem;
+  font-weight: 670;
+  text-decoration: none;
+}
+.topic-stages a:hover { text-decoration: underline; }
+.topic-stages [aria-current] { background: var(--accent-fill); color: var(--accent-ink); }
+.topic-stages .return-practice { color: var(--accent-ink); text-decoration: underline; }
+.expand-lesson { margin-inline-start: auto; padding-block: 3px; font-size: .87rem; }
+.topic-title { margin: 0; font-size: clamp(1.6rem, 3vw, 2.55rem); line-height: 1.12; letter-spacing: -.035em; }
+.watch-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 9px; }
+.watch-top p { margin: 0; color: var(--muted-ink); font-size: .94rem; }
+.watch-board {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  background: #0f1c29;
+  border: 1px solid #324858;
+  border-radius: 12px;
+}
+.watch-board video {
+  display: block;
+  width: min(100%, max(24rem, calc((100svh - clamp(246px, 24vh, 260px)) * 16 / 9)));
+  aspect-ratio: 16 / 9;
+  background: #0f1c29;
+}
+.watch-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.watch-actions p { color: var(--muted-ink); margin: 0; }
+.watch-actions .study-button { margin-inline-start: auto; }
+.film-chapters { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 9px; }
+.film-chapters summary { width: fit-content; font-weight: 675; }
+.film-chapters ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 6px 14px;
+  list-style: none;
+  padding: 0;
+  margin-bottom: 0;
+}
+.film-chapters li { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
+.film-chapters button { text-align: left; }
+.film-chapters button span { padding-inline-end: .25em; color: var(--muted-ink); font-variant-numeric: tabular-nums; }
+.film-chapters a { color: var(--accent-ink); font-size: .89rem; }
+.foundation-review { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+.foundation-review h2 { font-size: 1rem; }
+.foundation-review li { margin-block: 10px; }
+.foundation-review p { margin-block: 4px; }
+.foundation-review a { color: var(--accent-ink); }
+
+.lesson-shell:has(.wide-walkthrough) {
+  width: min(148rem, calc(100% - clamp(24px, 3.4vw, 72px)));
+}
+.lesson-main.wide-walkthrough .step-header,
+.wide-walkthrough .regex-board { width: 100%; }
+.wide-walkthrough .topic-stages { margin-bottom: 8px; }
+.wide-walkthrough .regex-stage {
+  min-height: clamp(20rem, calc(100svh - 310px), 56rem);
+  align-content: center;
+  gap: clamp(13px, 2.35vh, 32px);
+}
+.wide-walkthrough .regex-playfield { width: min(100%, clamp(35rem, 44vw, 55rem)); }
+.wide-walkthrough .regex-token {
+  min-width: clamp(45px, 4vw, 78px);
+  min-height: clamp(45px, 6vh, 85px);
+  font-size: clamp(1.45rem, min(3.4vw, 5.9vh), 4.3rem);
+}
+.wide-walkthrough .regex-sample .regex-token { min-width: 34px; min-height: 34px; font-size: 1.2rem; }
+.wide-walkthrough .regex-callout { width: min(100%, 47rem); font-size: clamp(1.02rem, 1.48vw, 1.34rem); }
+.wide-walkthrough:fullscreen {
+  width: 100%;
+  overflow: auto;
+  background: var(--canvas);
+  padding: clamp(12px, 2vw, 36px);
+}
+.wide-walkthrough:fullscreen .regex-stage { min-height: clamp(20rem, calc(100svh - 245px), 60rem); }
