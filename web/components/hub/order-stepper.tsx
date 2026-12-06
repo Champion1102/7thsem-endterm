@@ -29,7 +29,7 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
   });
   const firstOpen = hydrated ? state.findIndex((x) => !x.done) : -1;
   const doneCount = state.filter((x) => x.done).length;
-  const hasLessons = subject.blocks.some((b) => b.lesson);
+  const hasFilms = subject.blocks.some((b) => b.lesson?.hasVideo);
 
   return (
     <div className="mx-auto w-full max-w-[52rem] pb-24">
@@ -42,11 +42,11 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
           </span>
         </div>
         <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-muted-foreground">
-          {hasLessons
+          {hasFilms
             ? <>Start at 1 with no background. Each block only needs the blocks listed under it, and each film opens with a
               one-minute recap of them. Do the film or walkthrough, then the block&rsquo;s practice, before moving on.</>
-            : <>Start at 1 with no background. Each block only needs the blocks listed under it. Read the notes, watch the
-              videos if you like, then do the block&rsquo;s practice before moving on.</>}
+            : <>Start at 1 with no background. Each block only needs the blocks listed under it. Read the notes or do the
+              walkthrough where there is one, watch the videos if you like, then do the block&rsquo;s practice before moving on.</>}
         </p>
       </header>
 
@@ -109,7 +109,7 @@ export function OrderStepper({ subject }: { subject: HubSubject }) {
               <div className="flex w-[8.5rem] flex-col items-stretch gap-1 pt-1">
                 {b.lesson && (
                   <Button asChild variant={isNext ? "default" : "outline"} size={isNext ? "lg" : "sm"} className={isNext ? "h-9 px-4" : ""}>
-                    <Link href={`${href.learn(s, b.slug)}?stage=watch`}>Film + lesson</Link>
+                    <Link href={`${href.learn(s, b.slug)}?stage=watch`}>{b.lesson.hasVideo ? "Film + lesson" : "Videos + lesson"}</Link>
                   </Button>
                 )}
                 {!b.lesson && b.videosOnly > 0 && (

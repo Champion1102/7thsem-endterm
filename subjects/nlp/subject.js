@@ -17,6 +17,10 @@ window.registerSubject({
   pastPapers: 'past-papers',
   // Pen-and-paper end-semester exam, 10:00–13:00 (research/nlp/brief.md).
   examDate: '2026-12-10',
+  // Blocks whose lessons/nlp-NN-<slug>/walk.json is finished: an invalid one fails the
+  // build. Other blocks' walkthroughs are picked up as they arrive and skipped (with a
+  // check warning) while invalid. See subjects/AUTHORING.md, "Walkthroughs".
+  finalWalks: ['04'],
   // Best order for marks when starting from zero. The sample paper spreads its
   // 42 MCQs and 18 long questions almost evenly over the 12 units, so the order
   // follows the instructor's "pay attention to" list first, then dependencies.

@@ -20,7 +20,7 @@ export function getNavSubjects(): NavSubject[] {
     const subject = full.get(shell.id)!;
     const lessons: NavSubject["lessons"] = {};
     for (const block of subject.blocks) {
-      const lesson = lessonForBlock(block);
+      const lesson = lessonForBlock(block, subject.id);
       if (lesson) lessons[block.id] = { topic: lesson.topic, steps: lesson.steps.length };
     }
     return {

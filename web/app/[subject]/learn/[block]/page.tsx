@@ -5,8 +5,10 @@ import { Suspense } from "react";
 import { LessonPlayer, LessonPlayerFallback } from "@/components/lesson/lesson-player";
 import { VideoOnlyStage } from "@/components/lesson/video-only-stage";
 import { href } from "@/components/shell/routes";
-import { getBlock, getBlockLesson, getBlockVideosOnly, getSubject, getSubjects } from "@/lib/content";
+import { subjectQuestions } from "@/lib/analytics";
+import { getBlock, getBlockLesson, getBlockVideosOnly, getSubject, getSubjects, loadQuestions } from "@/lib/content";
 import { nextBlockInOrder } from "@/lib/lesson/order";
+import { getProgressCatalog } from "@/lib/progress/server";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -46,9 +48,18 @@ export default async function LearnPage({ params }: PageProps<"/[subject]/learn/
     blockPractice: href.practice(subjectId, `block-${block.id}`),
     next: next && getBlockLesson(subjectId, next.slug) ? { href: href.learn(subjectId, next.slug), title: `${next.id} ${next.title}` } : null,
   };
+  // A walkthrough-only lesson practises with the block's quiz bank (as /practice/block-NN does).
+  const bank = lesson.practice === "bank"
+    ? {
+      catalog: getProgressCatalog(subjectId),
+      scope: `block-${block.id}`,
+      title: `Block ${block.id} · ${block.title}`,
+      pool: subjectQuestions(subject, loadQuestions(subjectId)).filter((q) => q.block === block.id),
+    }
+    : null;
   return (
     <Suspense fallback={<LessonPlayerFallback title={lesson.title} />}>
-      <LessonPlayer lesson={lesson} base={href.learn(subjectId, block.slug)} links={links} />
+      <LessonPlayer lesson={lesson} base={href.learn(subjectId, block.slug)} links={links} bank={bank} />
     </Suspense>
   );
 }

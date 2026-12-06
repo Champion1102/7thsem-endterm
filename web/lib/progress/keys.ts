@@ -19,8 +19,16 @@ export const walkStepKey = (topic: string) => `compiler-design:${topic}:walk-ste
 export const predictKey = (topic: string, step: number) => `${walkStepKey(topic)}:predict:${step}`;
 export const checkKey = (topic: string, n: number) => `compiler-design:${topic}:check:${n}`;
 export const filmTimeKey = (topic: string) => `compiler-design:${topic}:film-time`;
-/** Walkthrough v2 position `{ concept, scene, reveal }` (research/walkthrough-v2/spec.md §7). */
-export const walk2Key = (topic: string) => `compiler-design:${topic}:walk2`;
+/** `<subject>-<NN>`: a walkthrough-only lesson of a later subject (lib/content/subject-walks.ts), e.g. `nlp-04`. */
+const SUBJECT_LESSON_TOPIC = /^([a-z][a-z0-9-]*)-\d\d$/;
+export const isSubjectLessonTopic = (topic: string) => SUBJECT_LESSON_TOPIC.test(topic);
+/** Key prefix for a lesson's own keys: `nlp` for `nlp-04`, `compiler-design` for every legacy topic. */
+export const lessonKeyPrefix = (topic: string) => SUBJECT_LESSON_TOPIC.exec(topic)?.[1] ?? "compiler-design";
+/**
+ * Walkthrough v2 position `{ concept, scene, reveal }` (research/walkthrough-v2/spec.md §7):
+ * `compiler-design:b01:walk2`, or `nlp:nlp-04:walk2` for a walkthrough-only lesson.
+ */
+export const walk2Key = (topic: string) => `${lessonKeyPrefix(topic)}:${topic}:walk2`;
 /** Walkthrough v2 check result, in the predict record shape `{ first, tries, skipped }`. */
 export const walk2CheckKey = (topic: string, sceneId: string) => `${walk2Key(topic)}-check:${sceneId}`;
 
@@ -36,7 +44,8 @@ export function isProgressKey(key: string): boolean {
     || /^study-hub:[^:]+:v1$/.test(key)
     || /^study-hub:[^:]+:review:v1$/.test(key)
     || CLIPS_WATCHED.test(key)
-    || /^compiler-design:[^:]+:(walk-step(:predict:\d+)?|check:\d+|film-time|walk2|walk2-check:.+)$/.test(key);
+    || /^compiler-design:[^:]+:(walk-step(:predict:\d+)?|check:\d+|film-time|walk2|walk2-check:.+)$/.test(key)
+    || /^([a-z][a-z0-9-]*):\1-\d\d:(walk2|walk2-check:.+)$/.test(key);
 }
 
 // ------------------------------------------------------------------ shapes

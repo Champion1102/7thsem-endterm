@@ -38,7 +38,8 @@ export function getHubSubject(id: string): HubSubject {
         topics: b.topics.map((t) => ({ title: t, slug: slugify(t) })),
         hasNotes: Boolean(note),
         readMinutes: note ? Math.max(5, Math.round(words(note.html) / 200)) : 0,
-        legacy: b.lessons.flatMap((l) => (l.legacy ? [l.legacy] : [])),
+        // A walkthrough-only lesson (`nlp-04`) counts as walked when its walkthrough is completed.
+        legacy: [...b.lessons.flatMap((l) => (l.legacy ? [l.legacy] : [])), ...(lesson?.practice === "bank" ? [lesson.topic] : [])],
         lesson: lesson
           ? { topic: lesson.topic, title: lesson.title, steps: lesson.steps.length, hasVideo: Boolean(lesson.video), walkMinutes: lesson.walkTime.minutes }
           : null,

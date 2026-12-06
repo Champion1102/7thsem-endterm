@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { optionOrder, typedMatches, type PredictRecordLike } from "@/lib/lesson/logic";
 import type { PredictRecord } from "@/lib/progress/keys";
+import { typedAnswerMatches } from "@/lib/walk/answer";
 import type { Check } from "@/lib/walk/types";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +51,6 @@ export function CheckCard({
   const done = solved !== null || Boolean(before && (saved?.first || saved?.skipped || (saved?.tries ?? 0) > 0));
   const attempted = tries > 0 || solved !== null || Boolean(saved);
   const typedAnswer = typeof check.answer === "string" ? check.answer : null;
-  const accepted = typedAnswer !== null ? [typedAnswer] : [];
 
   function record(next: { correct: boolean; count: number; skipped: boolean }) {
     onRecord({ first: next.correct && next.count === 1, tries: next.count, skipped: next.skipped });
@@ -76,7 +76,7 @@ export function CheckCard({
     if (!value.trim()) { input.current?.focus(); return; }
     const count = tries + 1;
     setTries(count);
-    if (typedMatches({}, value, accepted)) {
+    if (typedAnswerMatches(value, typedAnswer)) {
       setSolved("correct");
       setLastWrong(null);
       record({ correct: true, count, skipped: false });

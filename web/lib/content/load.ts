@@ -16,6 +16,7 @@ import { classicWalkTime, walkTime } from "./walk-time.ts";
 import { parseWalk, type WalkLint } from "../walk/schema.ts";
 import { hasWatchable } from "../lesson/watch-source.ts";
 import { attachVideos, parseVideos, type VideosFile } from "./videos.ts";
+import { findWalkFolders, mergeGapMap, parseGapMap, subjectLessonTopic } from "./subject-walks.ts";
 import type { Walk } from "../walk/types.ts";
 import type {
   Block, Lesson, LessonLink, Note, Paper, PaperQuestion, Question, Subject, TocEntry,
@@ -115,6 +116,7 @@ export function loadSubject(id: string): Subject {
     need(isStr(s.title) && isStr(s.quizPrefix), `${id}: title/quizPrefix`);
     need(Array.isArray(s.blocks) && s.blocks.length > 0, `${id}: blocks`);
     const blocks = s.blocks.map((b) => checkBlock(b, id));
+    need(s.finalWalks === undefined || isStrArr(s.finalWalks), `${id}: finalWalks must be a list of block ids`);
     return { ...s, recommendedOrder: s.recommendedOrder ?? [], blocks };
   });
 }
@@ -350,14 +352,76 @@ export function loadLesson(topic: string): Lesson | undefined {
   return loadLessons().find((l) => l.topic === topic);
 }
 
-/** The block's primary lesson: its first `?topic=` link that has a loaded lesson. */
-export function lessonForBlock(block: Block): Lesson | undefined {
+// ---------------------------------------------------------------- walkthrough-only lessons
+
+/** lessons/<subject>-<NN>-<slug>/ folders that hold a walk.json, by block id (lib/content/subject-walks.ts). */
+export function subjectWalkFolders(subjectId: string): Map<string, string> {
+  return memo(`walk-folders:${subjectId}`, () => {
+    const dir = fromRoot("lessons");
+    const names = fs.existsSync(dir)
+      ? fs.readdirSync(dir, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && fs.existsSync(path.join(dir, e.name, "walk.json")))
+        .map((e) => e.name)
+      : [];
+    const { folders, duplicates } = findWalkFolders(subjectId, names, loadSubject(subjectId).blocks.map((b) => b.id));
+    for (const d of duplicates) skippedWalks(subjectId).push({ file: `lessons/${d.folder}`, message: `block ${d.block} already uses lessons/${d.kept}; ignored` });
+    return folders;
+  });
+}
+
+export interface SkippedWalk { file: string; message: string }
+
+/** Walkthrough files skipped instead of failing the build (blocks not in subject.js `finalWalks`). */
+export function skippedWalks(subjectId: string): SkippedWalk[] {
+  return memo(`walk-skips:${subjectId}`, () => [] as SkippedWalk[]);
+}
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/**
+ * A walkthrough-only lesson (Watch = the block's YouTube path, Walk through = walk.json,
+ * Practice = the block's quiz bank), for a block whose lessons/<subject>-<NN>-<slug>/walk.json
+ * exists. An invalid walk.json fails the build when the block is in subject.js
+ * `finalWalks`; otherwise it is skipped with a check warning (a walk still being written).
+ */
+export function subjectLesson(subjectId: string, block: Block): Lesson | undefined {
+  return memo(`subject-lesson:${subjectId}:${block.id}`, () => {
+    const folder = subjectWalkFolders(subjectId).get(block.id);
+    if (!folder) return undefined;
+    const topic = subjectLessonTopic(subjectId, block.id);
+    let loaded: LoadedWalk | undefined;
+    try {
+      loaded = loadWalk(topic, folder);
+    } catch (error) {
+      if (loadSubject(subjectId).finalWalks?.includes(block.id)) throw error;
+      skippedWalks(subjectId).push({ file: `lessons/${folder}/walk.json`, message: `skipped (not in finalWalks): ${errorText(error)}` });
+      return undefined;
+    }
+    if (!loaded) return undefined;
+    const { walk } = loaded;
+    return {
+      topic, folder,
+      title: walk.title || block.title,
+      intro: "Watch the videos, walk through the ideas one concept at a time, then practice with this block's questions.",
+      sources: [], chapters: [], steps: [], checks: [],
+      walk,
+      walkTime: walkTime(walk),
+      practice: "bank",
+    } satisfies Lesson;
+  });
+}
+
+/**
+ * The block's primary lesson: its first `?topic=` link that has a loaded lesson, else its
+ * walkthrough-only lesson (subjectLesson).
+ */
+export function lessonForBlock(block: Block, subjectId: string): Lesson | undefined {
   for (const link of block.lessons) {
     if (!link.topic) continue;
     const lesson = loadLesson(link.topic);
     if (lesson) return lesson;
   }
-  return undefined;
+  return subjectLesson(subjectId, block);
 }
 
 // ---------------------------------------------------------------- curated YouTube videos
@@ -381,8 +445,41 @@ export function loadVideos(subjectId: string): VideosFile | undefined {
     }
     if (fixture && raw && typeof raw === "object") raw = { ...raw, subject: subjectId };
     const subject = loadSubject(subjectId);
-    return parseVideos(raw, rel, subjectId, subject.blocks.map((b) => b.id));
+    const parsed = parseVideos(raw, rel, subjectId, subject.blocks.map((b) => b.id));
+    return { ...parsed, blocks: parsed.blocks.map((entry) => withGapMap(subjectId, entry)) };
   });
+}
+
+export interface GapMapNote { file: string; message: string }
+
+/** Problems found while merging gap-map.json files (check warnings). */
+export function gapMapNotes(subjectId: string): GapMapNote[] {
+  return memo(`gap-map-notes:${subjectId}`, () => [] as GapMapNote[]);
+}
+
+/**
+ * Apply lessons/<subject>-<NN>-<slug>/gap-map.json to one videos.json block entry, only
+ * when that block's walkthrough loaded (its concept ids are then known).
+ */
+function withGapMap(subjectId: string, entry: VideosFile["blocks"][number]): VideosFile["blocks"][number] {
+  const folder = subjectWalkFolders(subjectId).get(entry.block);
+  if (!folder) return entry;
+  const file = fromRoot("lessons", folder, "gap-map.json");
+  if (!fs.existsSync(file)) return entry;
+  const rel = path.relative(repoRoot(), file);
+  const block = loadSubject(subjectId).blocks.find((b) => b.id === entry.block);
+  if (!block || !lessonForBlock(block, subjectId)?.walk) return entry;
+  let map: Record<string, string>;
+  try {
+    map = parseGapMap(JSON.parse(fs.readFileSync(file, "utf8")), rel);
+  } catch (error) {
+    if (loadSubject(subjectId).finalWalks?.includes(entry.block)) throw new ContentError(`${rel}: ${errorText(error)}`);
+    gapMapNotes(subjectId).push({ file: rel, message: `skipped: ${errorText(error)}` });
+    return entry;
+  }
+  const merged = mergeGapMap(entry, map);
+  for (const item of merged.unknownItems) gapMapNotes(subjectId).push({ file: rel, message: `"${item}" is not a gap of block ${entry.block} in videos.json` });
+  return merged.entry;
 }
 
 /** The block's entry in videos.json, if any. */
@@ -392,7 +489,7 @@ export function videosForBlock(subjectId: string, blockId: string) {
 
 /** lessonForBlock() plus the block's curated YouTube videos (`lesson.youtube`). */
 export function blockLesson(subjectId: string, block: Block): Lesson | undefined {
-  const lesson = lessonForBlock(block);
+  const lesson = lessonForBlock(block, subjectId);
   if (!lesson) return undefined;
   const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), lesson.walk, loadVideos(subjectId)?.blocks);
   return youtube ? { ...lesson, youtube } : lesson;
@@ -400,7 +497,7 @@ export function blockLesson(subjectId: string, block: Block): Lesson | undefined
 
 /** A block with curated videos but no lesson (e.g. a new subject): the videos alone, for a YouTube-only Watch page. */
 export function blockVideosOnly(subjectId: string, block: Block) {
-  if (lessonForBlock(block)) return undefined;
+  if (lessonForBlock(block, subjectId)) return undefined;
   const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), undefined, loadVideos(subjectId)?.blocks);
   return hasWatchable(youtube) ? youtube : undefined;
 }

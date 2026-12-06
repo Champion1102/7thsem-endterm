@@ -8,11 +8,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
-  findStaleNotes, lessonForBlock, loadLessons, loadVideos, loadWalk, loadNotes, loadPapers, loadQuestions, loadSubjects, repoRoot,
+  findStaleNotes, gapMapNotes, lessonForBlock, loadLessons, skippedWalks, subjectLesson, loadVideos, loadWalk, loadNotes, loadPapers, loadQuestions, loadSubjects, repoRoot,
 } from "../lib/content/load.ts";
 import { unknownWalkConcepts } from "../lib/content/videos.ts";
 import { LEGACY_TOPICS, isLegacyTopic, lessonFile } from "../lib/legacy-topics.ts";
 import { slugify } from "../lib/slugify.ts";
+import type { Lesson } from "../lib/content/types.ts";
 
 const errors: string[] = [];
 const warnings: string[] = [];
@@ -21,6 +22,8 @@ const root = repoRoot();
 function contentChecks(): void {
   // Every ?topic= link resolves to a lesson folder with a lesson file.
   const lessons = loadLessons();
+  /** Walkthrough-only lessons (lessons/<subject>-<NN>-<slug>/walk.json), validated with the real schema. */
+  const subjectWalks: Lesson[] = [];
   for (const subject of loadSubjects()) {
     const notes = loadNotes(subject.id);
     const questions = loadQuestions(subject.id);
@@ -52,7 +55,7 @@ function contentChecks(): void {
       }
       const qs = questions.filter((q) => q.block === block.id);
       for (const q of qs) if (!block.topics.includes(q.topic)) warnings.push(`${q.id}: topic "${q.topic}" is not a block ${block.id} syllabus topic`);
-      const lesson = lessonForBlock(block);
+      const lesson = lessonForBlock(block, subject.id);
       if (!lesson) { if (!notesOnly) errors.push(`${subject.id} ${block.id}: no primary lesson`); }
       else blockLessons.push(`    ${block.id} ${lesson.topic.padEnd(13)} ${String(lesson.steps.length).padStart(3)} steps ${String(lesson.checks.length).padStart(3)} checks ${String(lesson.steps.filter((s) => s.predict).length).padStart(3)} predicts${lesson.video ? "  video" : ""}  ${lesson.title}`);
     }
@@ -70,7 +73,7 @@ function contentChecks(): void {
       console.log(`  youtube    ${count} videos, ${paths.length} watch paths (${clips} clips), ${gaps} gaps in ${videos.blocks.length} blocks${process.env.VIDEOS_FIXTURE === subject.id ? " (VIDEOS_FIXTURE)" : ""}`);
       for (const entry of videos.blocks) {
         const block = subject.blocks.find((b) => b.id === entry.block);
-        const lesson = block ? lessonForBlock(block) : undefined;
+        const lesson = block ? lessonForBlock(block, subject.id) : undefined;
         for (const id of unknownWalkConcepts(entry, lesson?.walk)) {
           errors.push(`${subject.id} videos.json block ${entry.block}: walkConcept "${id}" is not a concept of ${lesson?.walk ? `lessons/${lesson.folder}/walk.json` : lesson ? `lesson ${lesson.topic} (it has no walk.json)` : "any walkthrough (the block has no lesson)"}`);
         }
@@ -80,10 +83,16 @@ function contentChecks(): void {
       }
     }
     for (const stale of findStaleNotes(subject.id)) errors.push(`stale notes: ${stale.md} is newer than ${stale.js}`);
+    for (const block of subject.blocks) {
+      const own = subjectLesson(subject.id, block);
+      if (own) subjectWalks.push(own);
+    }
+    for (const skip of skippedWalks(subject.id)) warnings.push(`${skip.file}: ${skip.message}`);
+    for (const note of gapMapNotes(subject.id)) warnings.push(`${note.file}: ${note.message}`);
   }
 
   // Walkthrough v2: every walk.json was validated by loadLessons(); list them and their lint.
-  const walks = lessons.flatMap((l) => {
+  const walks = [...lessons, ...subjectWalks].flatMap((l) => {
     const loaded = loadWalk(l.topic, l.folder);
     return loaded ? [{ lesson: l, ...loaded }] : [];
   });

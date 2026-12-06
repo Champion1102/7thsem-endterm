@@ -47,6 +47,31 @@ A lesson switches to the v2 walkthrough when `lessons/<folder>/walk.json` exists
 the renderer against the fixture, build with `WALK_FIXTURE=<topic>` (for example
 `WALK_FIXTURE=b02 npm run build`); never set it for a real build.
 
+### Walkthrough-only lessons (NLP and later subjects)
+
+A subject without `lesson.js` files gets a full lesson for a block by **folder discovery**, with
+no code or `subject.js` change: `lib/content/load.ts` (`subjectLesson`, helpers in
+`lib/content/subject-walks.ts`) looks for `lessons/<subject>-<NN>-<slug>/walk.json`, where `NN`
+is the block id (e.g. `lessons/nlp-04-attention/walk.json`). Rebuild and the block shows Watch
+(the block's YouTube path; no "Our film"), Walk through (the walk2 player) and Practice (the
+block's quiz bank, the same set as `/practice/block-NN`). It is listed on the Walkthroughs page
+and its walkthrough time shows in Best order. The topic id is `<subject>-<NN>` (`nlp-04`), so its
+progress keys are `nlp:nlp-04:walk2` and `nlp:nlp-04:walk2-check:<sceneId>`; finishing it sets
+`completed["nlp-04"]` in `compiler-design:progress:v1`.
+
+- `npm run check` validates these files with the real schema. An invalid one fails the build
+  only when its block is in the subject's `finalWalks` (in `subject.js`); otherwise it is skipped
+  with a check warning, so a walkthrough still being written never breaks the build.
+- An optional `gap-map.json` beside it, `{ "<videos.json gap item>": "<concept id>" }`, sets those
+  gaps' `walkConcept` when `videos.json` is loaded (the map wins), so "Covered in Walk through →"
+  links work without editing `videos.json`. It applies only while the walk loads; an item that
+  is not a gap of the block is a check warning, and an unknown concept id fails the check.
+
+Typed checks (`check.answer` as a string) are forgiving (`lib/walk/answer.ts`): trim, ignore
+case and spaces, ignore thousands commas, and, when the answer is a number, accept a typed number
+or simple fraction (`4/9`) that rounds to it at the answer's number of decimals (`0.496`
+accepts `0.4958`). Write the answer with the precision you expect.
+
 ### Features (for walk.json writers)
 
 Everything below is optional and additive; a file written only against spec §7 still renders
@@ -207,6 +232,7 @@ scripts/                sync-media.mjs, check-content.ts, serve.mjs
 | `compiler-design:<topic>:film-time` | seconds as a raw string |
 | `compiler-design:<topic>:walk2` | v2 walkthrough position `{ concept, scene, reveal }` (ids, 0-based reveal) |
 | `compiler-design:<topic>:walk2-check:<sceneId>` | `{ first, tries, skipped }` |
+| `<subject>:<subject>-<NN>:walk2`, `…:walk2-check:<sceneId>` | the same, for a walkthrough-only lesson (`nlp:nlp-04:walk2`) |
 | `compiler-design:marks-scenario:v1` | `{ total, prepared, other }` |
 | `grammar-lab:v1` | `{ g, input }` |
 | `study:theme` | `system` \| `light` \| `dark` (raw string; next-themes uses the same key) |

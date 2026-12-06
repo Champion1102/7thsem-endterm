@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 
 import {
-  LEGACY_PROGRESS_KEY, checkKey, emptyHub, emptyLegacy, filmTimeKey, hubKey, predictKey, reviewKey, walkStepKey,
+  LEGACY_PROGRESS_KEY, checkKey, emptyHub, emptyLegacy, filmTimeKey, hubKey, isSubjectLessonTopic, predictKey, reviewKey, walkStepKey,
   type CheckAttempt, type Confidence, type HubAnswer, type HubState, type LegacyProgress, type PredictRecord,
   type ReviewState,
 } from "./keys";
@@ -205,7 +205,8 @@ export const useProgress = create<ProgressState>()((set, get) => ({
   },
 
   setCompleted: (topic, done) => {
-    if (!(PROGRESS_TOPICS as readonly string[]).includes(topic)) return false;
+    // Walkthrough-only lessons (`nlp-04`) share the completed map; v1 ignores unknown topics.
+    if (!(PROGRESS_TOPICS as readonly string[]).includes(topic) && !isSubjectLessonTopic(topic)) return false;
     const legacy = get().legacy;
     const next = { ...legacy, completed: { ...legacy.completed, [topic]: Boolean(done) } };
     set({ legacy: next });

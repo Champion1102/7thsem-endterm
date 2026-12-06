@@ -2,7 +2,8 @@
 // shape of its walkthrough (v2 concepts and scene ids, or the classic step count).
 import "server-only";
 
-import { getBlockLesson, getSubject } from "@/lib/content";
+import { href } from "@/components/shell/routes";
+import { getBlockLesson, getBlockVideosOnly, getSubject, loadNote } from "@/lib/content";
 
 import type { WalkthroughBlock, WalkthroughSubject } from "./types";
 
@@ -10,8 +11,14 @@ export function getWalkthroughSubject(id: string): WalkthroughSubject {
   const s = getSubject(id);
   const blocks: WalkthroughBlock[] = s.blocks.map((b) => {
     const lesson = getBlockLesson(id, b.slug);
-    const base = { id: b.id, slug: b.slug, title: b.title, priority: b.priority };
-    if (!lesson) return { ...base, walk: null };
+    const base = { id: b.id, slug: b.slug, title: b.title, priority: b.priority, without: null };
+    if (!lesson) {
+      const videos = getBlockVideosOnly(id, b.slug);
+      const without: WalkthroughBlock["without"] = videos
+        ? { kind: "videos", href: href.learn(id, b.slug) }
+        : loadNote(id, b.slug) ? { kind: "videos", href: href.notes(id, b.slug) } : { kind: "soon" };
+      return { ...base, walk: null, without };
+    }
     if (lesson.walk) {
       return {
         ...base,

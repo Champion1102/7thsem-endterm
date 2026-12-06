@@ -83,6 +83,22 @@ Only what is most likely to earn marks: key definitions, recipes, top traps.
 5–10 bullet lines a student could read in the exam hall queue.
 ```
 
+## Walkthroughs for a subject without lesson.js files
+
+Put a block's walkthrough in `lessons/<subject>-<NN>-<slug>/walk.json` (for NLP,
+`lessons/nlp-04-attention/walk.json`; `NN` is the block id). After a rebuild the
+block becomes a full lesson in the v2 app: Watch shows its YouTube path, Walk
+through plays the walk, and Practice runs the block's quiz bank. Nothing in
+`subject.js` or the code needs to change, and the block's `lessons` list stays
+empty. Format and checks: `web/README.md`, "Walkthrough-only lessons".
+
+- Add the block id to `finalWalks` in `subject.js` once the walk is finished.
+  Until then an invalid `walk.json` is skipped with a `npm run check` warning;
+  after that it fails the build.
+- To link a `videos.json` gap to the concept that covers it, write
+  `gap-map.json` beside the walk: `{ "<gap item, exactly as in videos.json>": "<concept id>" }`.
+  Do not edit `walkConcept` in `videos.json` for these blocks.
+
 ## Quiz file format: `quiz/NN-slug.js`
 
 ```js

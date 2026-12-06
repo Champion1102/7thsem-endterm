@@ -31,6 +31,15 @@ function sizeLine(block: WalkthroughBlock): string {
   return `about ${w.minutes} min · ${size}`;
 }
 
+/** "All 10 take about 7.5 hours." / "2 of 12 blocks so far, about 1 hour 30 min in all." */
+function totalLine(count: number, blocks: number, minutes: number): string {
+  if (count === 0) return "None is published yet.";
+  const time = minutes < 90 ? `${minutes} min`
+    : minutes % 60 === 0 || minutes >= 300 ? `${Math.round(minutes / 60 * 2) / 2} hours`
+    : `${Math.floor(minutes / 60)} hour${minutes >= 120 ? "s" : ""} ${minutes % 60} min`;
+  return count === blocks ? `All ${count} take about ${time}.` : `${count} of ${blocks} blocks so far, about ${time} in all.`;
+}
+
 function ProgressLine({ progress, hydrated }: { progress: WalkProgress | null; hydrated: boolean }) {
   const p = hydrated ? progress : null;
   const started = p && p.state !== "none";
@@ -74,13 +83,19 @@ function WalkCard({ subject, block, step, progress, hydrated }: {
       </div>
       <h2 className="mt-1 text-[17px] leading-snug font-semibold tracking-tight">{block.title}</h2>
       <p className="mt-1 text-[13px] text-muted-foreground tabular-nums" data-testid="walk-size">
-        {w ? <>{w.kind === "new" ? "Walkthrough" : "Classic walkthrough"} · {sizeLine(block)}</> : "No walkthrough yet"}
+        {w ? <>{w.kind === "new" ? "Walkthrough" : "Classic walkthrough"} · {sizeLine(block)}</>
+          : block.without?.kind === "videos" ? "Videos + notes · walkthrough coming soon" : "Coming soon"}
       </p>
       <div className="mt-auto flex items-end gap-4">
         <div className="min-w-0 flex-1"><ProgressLine progress={progress} hydrated={hydrated} /></div>
         {w && (
           <Button asChild variant="outline" size="sm" className={cn("shrink-0", !hydrated && "invisible")}>
             <Link href={to} aria-label={`${action} walkthrough ${block.id} ${block.title}`} data-testid="walk-action">{action}</Link>
+          </Button>
+        )}
+        {!w && block.without?.kind === "videos" && (
+          <Button asChild variant="ghost" size="sm" className="shrink-0">
+            <Link href={block.without.href} aria-label={`Videos and notes for ${block.id} ${block.title}`} data-testid="walk-videos">Open</Link>
           </Button>
         )}
       </div>
@@ -168,7 +183,7 @@ export function WalkthroughsPage({ subject }: { subject: WalkthroughSubject }) {
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <p className="max-w-[60ch] text-[15px] leading-relaxed text-muted-foreground">
             The textbook you can touch: each block explained step by step with an animated board. Open any block;
-            it picks up where you stopped. All {withWalk.length} take about {Math.round(total / 60 * 2) / 2} hours.
+            it picks up where you stopped. {totalLine(withWalk.length, subject.blocks.length, total)}
           </p>
           <ToggleGroup
             type="single" variant="outline" size="sm" value={sort}

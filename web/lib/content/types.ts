@@ -47,6 +47,11 @@ export interface Subject {
   /** ISO date of the end-semester exam; the default until the learner sets their own. */
   examDate?: string;
   legacyProgressKey?: string;
+  /**
+   * Block ids whose lessons/<subject>-<NN>-<slug>/walk.json is finished: an invalid one fails
+   * the build. Any other block's invalid walk.json is skipped with a check warning.
+   */
+  finalWalks?: string[];
   recommendedOrder: RecommendedStep[];
   blocks: Block[];
 }
@@ -133,7 +138,10 @@ export interface Chapter {
 }
 
 export interface Lesson {
-  /** Legacy topic id (`b01`, `bottomup`, ...), the key of LEGACY_TOPICS. */
+  /**
+   * Legacy topic id (`b01`, `bottomup`, ...), the key of LEGACY_TOPICS, or `<subject>-<NN>`
+   * (`nlp-04`) for a walkthrough-only lesson (lib/content/subject-walks.ts).
+   */
   topic: string;
   /** Folder under lessons/. */
   folder: string;
@@ -152,6 +160,8 @@ export interface Lesson {
   walkTime: WalkTime;
   /** Curated YouTube picks and gaps for the lesson's block (subjects/<subject>/videos.json). */
   youtube?: LessonVideos;
+  /** "bank": Practice runs the block's quiz bank (walkthrough-only lessons have no checks). */
+  practice?: "bank";
 }
 
 export interface PaperQuestion {

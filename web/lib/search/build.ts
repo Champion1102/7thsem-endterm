@@ -122,7 +122,7 @@ export function buildSubjectIndex(subjectId: string): SearchIndexFile {
   // ---- lesson steps (the block's primary lesson, reachable at /learn/[block])
   const blockMeta: SearchIndexFile["blocks"] = [];
   for (const block of subject.blocks) {
-    const lesson = lessonForBlock(block);
+    const lesson = lessonForBlock(block, subjectId);
     blockMeta.push({ id: block.id, slug: block.slug, title: block.title, ...(lesson ? { lesson: lesson.topic, steps: lesson.steps.length } : {}) });
     if (!lesson) continue;
     const chapters = [...lesson.chapters].sort((a, b) => a.step - b.step);

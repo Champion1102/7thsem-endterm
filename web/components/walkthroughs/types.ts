@@ -17,6 +17,11 @@ export interface WalkthroughBlock {
   title: string;
   priority: Priority;
   walk: BlockWalk | null;
+  /**
+   * For a block without a walkthrough: "videos" when it has a YouTube Watch page or notes
+   * ("Videos + notes"), else "soon" ("Coming soon"). Null when the block has a walkthrough.
+   */
+  without: { kind: "videos"; href: string } | { kind: "soon" } | null;
 }
 
 export interface WalkthroughSubject {

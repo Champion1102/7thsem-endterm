@@ -36,7 +36,7 @@ export default async function TopicLessonPage({ params }: PageProps<"/[subject]/
   const subject = getSubjects().find((s) => s.id === subjectId)!;
   // Link back to the block whose lessons include this topic, when there is one.
   const block = subject.blocks.find((b) => b.lessons.some((l) => l.topic === topic))
-    ?? subject.blocks.find((b) => lessonForBlock(b)?.topic === topic);
+    ?? subject.blocks.find((b) => lessonForBlock(b, subjectId)?.topic === topic);
   const links = block
     ? { notes: href.notes(subjectId, block.slug), blockPractice: href.practice(subjectId, `block-${block.id}`), next: null }
     : { notes: null, blockPractice: null, next: null };

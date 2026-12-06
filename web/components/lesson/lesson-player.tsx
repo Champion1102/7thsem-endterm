@@ -6,14 +6,16 @@ import { BookOpenText } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { PracticeSession } from "@/components/quiz/practice-session";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import { Walk2Stage } from "@/components/walk/walk2-stage";
 import { Walk2Summary } from "@/components/walk/walk2-summary";
-import type { Lesson } from "@/lib/content/types";
+import type { Lesson, Question } from "@/lib/content/types";
 import { chapterIndexFor, hasFixedDarkBoard, stepOrNull } from "@/lib/lesson/logic";
 import { ignoreKey, lessonHref, parseStage, type Stage } from "@/lib/lesson/urls";
 import { useHydrated, useProgress } from "@/lib/progress";
+import type { ProgressCatalog } from "@/lib/progress/catalog";
 import { cn } from "@/lib/utils";
 import type { Walk } from "@/lib/walk/types";
 
@@ -28,6 +30,18 @@ export interface LessonPlayerProps {
   /** The player's own path, e.g. /compiler-design/learn/06-bottom-up/ */
   base: string;
   links: PracticeLinks;
+  /**
+   * Practice from the block's quiz bank instead of the lesson's checks (lessons with
+   * `practice: "bank"`, i.e. walkthrough-only lessons): the same set as /practice/block-NN.
+   */
+  bank?: PracticeBank | null;
+}
+
+export interface PracticeBank {
+  catalog: ProgressCatalog;
+  scope: string;
+  title: string;
+  pool: Question[];
 }
 
 // ---------------------------------------------------------------- small hooks
@@ -60,7 +74,7 @@ function useAutoCollapseSidebar() {
  * useSearchParams follows, so Back and Forward work without page loads. Progress uses
  * the v1 localStorage keys through lib/progress.
  */
-export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
+export function LessonPlayer({ lesson, base, links, bank = null }: LessonPlayerProps) {
   const params = useSearchParams();
   const stage = parseStage(params.get("stage"));
   const topic = lesson.topic;
@@ -204,6 +218,12 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
         navigate={navigate}
         onPredict={(n, record) => setPredict(topic, n, record)}
       />
+    );
+  } else if (bank) {
+    body = (
+      <div className="mx-auto w-full max-w-[44rem] pb-10" data-testid="bank-practice">
+        <PracticeSession catalog={bank.catalog} scope={bank.scope} title={bank.title} pool={bank.pool} />
+      </div>
     );
   } else {
     body = (
