@@ -16,3 +16,4 @@ web/node_modules
 web/.next
 web/out
 web/public/media
+/.claude/worktrees/
