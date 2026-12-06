@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 import { AppShell } from "@/components/shell/app-shell";
+import { getNavSubjects } from "@/components/shell/shell-data";
 import { ThemeProvider } from "@/components/shell/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getShellSubjects } from "@/lib/content/shell";
 import { ProgressHydrator } from "@/lib/progress/store";
 
 import { inter, jetbrains } from "./fonts";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const subjects = getShellSubjects();
+  const subjects = getNavSubjects();
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrains.variable} antialiased`}>
       <body className="min-h-svh">
