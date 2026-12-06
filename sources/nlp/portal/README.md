@@ -1,0 +1,25 @@
+# NLP portal quiz and contest reviews
+
+Captured on 2026-12-07 from the learner's own Newton School review pages (course `v1os9nph20u7`) by reading the rendered page text. Nothing was attempted or submitted.
+
+Each file lists every question with options A–D, the correct option marked `[correct]`, and the portal's explanation. The portal shows the correct option without its letter, so the letter was inferred from its position. Where the learner answered wrongly, the portal also hides the letter of the chosen option. Those options are marked `[learner's answer, incorrect]`. None of the captured questions contained an image or figure. Code, matrices and formulas are kept in fenced blocks.
+
+Dates come from the portal's quiz and contest lists. The review pages of the ten quizzes all show "Test Date Nov 30, 2026", and Contest 2 shows Dec 7, 2026; those dates look like when the review was opened, not when the quiz ran. The marks in brackets after each question are the per-question maximum shown on the portal.
+
+| File | Title | Date | Questions | Topics |
+|---|---|---|---|---|
+| [01-evaluation-metrics.md](01-evaluation-metrics.md) | Evaluation, Accuracy Limits, Classification Metrics, Confusion Matrix, Precision ... - Revision | 24 Aug 2026 | 8 | Perturbation testing, GLUE averages vs per-task scores (CoLA, WNLI), A/D/E failure types, negation and twist-ending sentences, code-mixed data, bag-of-words order blindness |
+| [02-robustness-tokenization.md](02-robustness-tokenization.md) | Robustness, Fairness, Calibration, Tokenization, OOV Problem, Subwords - Revision | 26 Aug 2026 | 4 | Tokenisation, smooth IDF calculation, BPE merge rounds and over-merging, A×D interaction failures in TF-IDF |
+| [03-bpe-word2vec.md](03-bpe-word2vec.md) | BPE, Vocabulary Size, Word2Vec, Representations, One-Hot, Bag-of-Words, Embeddin ... - Revision | 31 Aug 2026 | 3 | Word order, Gensim Word2Vec `sg=1` (skip-gram vs CBOW), analogy arithmetic (king − man + woman) |
+| [04-embeddings-elmo.md](04-embeddings-elmo.md) | CBOW, Skip-gram, Training, t-SNE, GloVe, Averaging, ELMo, OOV, Contextual Embedd ... - Revision | 2 Sep 2026 | 5 | Static vs contextual embeddings and polysemy, ELMo character encoder and OOV, macro-F1 noise on small test sets, GloVe/BERT hybrid trade-offs, code-mixed A/D classification |
+| [05-negation-coreference-ade.md](05-negation-coreference-ade.md) | Negation, Coreference, Sarcasm, A/D/E - Revision | 14 Sep 2026 | 5 | Accuracy vs recall (evaluation failure), coreference, word order, ELMo vs Word2Vec, architectural vs data-driven failures |
+| [06-rnn-sequence-modeling.md](06-rnn-sequence-modeling.md) | RNNs, Negation, Coreference, Sarcasm, A/D/E, Sequence Modeling, Hidden State, Ch ... - Revision | 16 Sep 2026 | 9 | Sequential reading vs averaging, A/D/E diagnosis, RNN weight shapes, self-attention vs RNN cost, scaling by √d, final hidden state, vanishing memory |
+| [07-transformer-self-attention.md](07-transformer-self-attention.md) | Transformer, Self-Attention, QKV, Multi-Head Attention - Revision | 21 Sep 2026 | 5 | Self-attention, parallelism vs RNN, multi-head attention, Query vector, positional encoding |
+| [08-positional-encoding-limits.md](08-positional-encoding-limits.md) | Positional Encoding, Transformer Limits, Quadratic Wall, Compositionality - Revision | 23 Sep 2026 | 4 | Quadratic growth of attention entries, context cap (A/D), compositionality gap, mapping fixes to A/D/E |
+| [09-bert-masked-lm.md](09-bert-masked-lm.md) | Fundamental Limits, BERT, Masked LM - Revision | 28 Sep 2026 | 1 | BERT (bidirectional MLM) vs GPT (causal) for generation |
+| [10-finetuning-nli-ner.md](10-finetuning-nli-ner.md) | Transformers Finetuning, NLI/NER, Layer Probing - Revision | 5 Oct 2026 | 3 | BERT bidirectional context, [CLS] token, per-entity F1 for legal NER |
+| [c1-contest1.md](c1-contest1.md) | NLP Contest 1 | 4 Sep 2026 | 0 (not available) | Not captured: the page shows 0 questions and a restricted notice, and `/review` returns 404 |
+| [c2-contest2.md](c2-contest2.md) | Natural Language Processing Contest 2 | 9 Oct 2026 | 10 | Permutation equivariance without positional encoding, LSTM cell-state gradient, probing selectivity, TC⁰ limits (S₅ composition), soft attention alignment, masked attention calculation, scaled dot-product calculation, LSTM step calculation, √d_k scaling, attention as explanation |
+| [mid-term.md](mid-term.md) | NLP Mid Term Examination Quiz | 14 Oct 2026 | 25 | A/D/E framework, calibration/robustness/fairness, Word2Vec limits and t-SNE, one-hot vs embeddings, skip-gram vs CBOW, build-break evaluation, rule-based systems, ELMo layers and shallow bidirectionality, Naive Bayes vs BERT, BPE and vocabulary size, BERT MLM counts and head parameters, attention variance, sinusoidal PE, attention memory, softmax shift-invariance, char-RNN, RNN state bottleneck, gradient clipping, truncated BPTT, seq2seq source reversal, perturbation tests, accuracy vs recall |
+
+Total captured: 82 questions (37 from the ten revision quizzes, 10 from Contest 2, 25 from the mid-term).
