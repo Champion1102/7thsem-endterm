@@ -261,5 +261,11 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
   explain every concept in the easiest way, animate the board, highlight the
   important text, and add Brilliant-style interactivity driven by learner
   input. The council writes to `research/walkthrough-v2/` (explanation,
-  interactivity, visuals, authoring). Pilot on block 01 in the v2 player, then
-  roll out by marks.
+  interactivity, visuals, authoring, learning-science). Pilot on block 01 in
+  the v2 player, then roll out by marks.
+  - Confirmed feedback (2026-12-07): **explain first, ask after.** The
+    walkthrough is the textbook you can touch. Assume the learner never saw
+    the film, define every term before using it, and only check what was
+    just explained (at most one check per concept). Practice is the separate
+    question stage. `research/walkthrough-v2/spec.md` is the binding decision
+    spec: concept units, the scene order, `walk.json`, motion and text rules.
