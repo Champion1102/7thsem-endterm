@@ -1,0 +1,81 @@
+{
+  "subject": "fixture",
+  "blocks": [
+    {
+      "block": "01",
+      "videos": [
+        {
+          "youtubeId": "fixture0002",
+          "title": "Fixture: regular expressions in Hindi",
+          "channel": "Fixture Channel B",
+          "lang": "hi",
+          "durationSec": 1265,
+          "covers": ["Regular expressions", "Regular definitions"],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "fixture0001",
+          "title": "Fixture: phases of a compiler, one line at a time",
+          "channel": "Fixture Channel A",
+          "lang": "en",
+          "durationSec": 754,
+          "start": 12,
+          "chapters": [
+            { "t": 12, "label": "What a compiler does" },
+            { "t": 140, "label": "Lexical analysis" },
+            { "t": 305, "label": "Syntax and semantic analysis" },
+            { "t": 520, "label": "Code generation and the symbol table" }
+          ],
+          "covers": ["Phases of a compiler", "Tokens and lexemes"],
+          "role": "primary"
+        },
+        {
+          "youtubeId": "fixture0003",
+          "title": "Fixture: a longer lecture on formal languages",
+          "channel": "Fixture Channel C",
+          "lang": "en",
+          "durationSec": null,
+          "covers": ["Alphabet, string and language"],
+          "role": "deeper"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Which phase catches the error",
+          "note": "None of these videos sorts errors by phase. `int 9x;` is a ==lexical== error; a missing `;` is a ++syntax++ error.",
+          "walkConcept": "c06"
+        },
+        {
+          "item": "Precedence in regular expressions",
+          "note": "The star binds tighter than concatenation, so `ab*` means `a(b*)`, not `(ab)*`.",
+          "walkConcept": "c09"
+        },
+        {
+          "item": "The instructor's unsigned-number definition",
+          "note": "Her version uses `digits (. digits)? (E (+|-)? digits)?`; the videos only show integers."
+        }
+      ]
+    },
+    {
+      "block": "02",
+      "videos": [
+        {
+          "youtubeId": "fixture0004",
+          "title": "Fixture: DFA and NFA basics",
+          "channel": "Fixture Channel A",
+          "lang": "en",
+          "durationSec": 900,
+          "covers": ["DFA", "NFA"],
+          "role": "primary"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Minimization",
+          "note": "Not shown in the video. Merge two states when no string tells them apart.",
+          "walkConcept": "c10"
+        }
+      ]
+    }
+  ]
+}

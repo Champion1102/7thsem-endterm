@@ -14,6 +14,7 @@ import { LEGACY_TOPICS, isLegacyTopic, lessonFile, topicFromHref } from "../lega
 import { mediaUrl } from "../media.ts";
 import { classicWalkTime, walkTime } from "./walk-time.ts";
 import { parseWalk, type WalkLint } from "../walk/schema.ts";
+import { attachVideos, parseVideos, type VideosFile } from "./videos.ts";
 import type { Walk } from "../walk/types.ts";
 import type {
   Block, Lesson, LessonLink, Note, Paper, PaperQuestion, Question, Subject, TocEntry,
@@ -244,8 +245,11 @@ export function loadPapers(subjectId: string): Paper[] {
       const title = decode(inner).trim();
       if (level === "2") {
         const meta = /\((\d+(?:\.\d+)?) marks?(?:,\s*(\d+) min)?\)/.exec(title);
-        if (!meta) continue; // "Summary" and other non-assessment sections
-        papers.push({ id, title, marks: Number(meta[1]), minutes: meta[2] ? Number(meta[2]) : null, questions: [] });
+        // A paper printed without marks (e.g. a practice paper) is headed "(60 questions)".
+        const unmarked = /\(\d+ (?:questions|problems)(?:,\s*(\d+) min)?\)/.exec(title);
+        if (!meta && !unmarked) continue; // "Summary" and other non-assessment sections
+        const minutes = meta?.[2] ?? unmarked?.[1];
+        papers.push({ id, title, marks: meta ? Number(meta[1]) : null, minutes: minutes ? Number(minutes) : null, questions: [] });
       } else {
         const paper = papers.at(-1);
         if (!paper) continue;
@@ -353,6 +357,51 @@ export function lessonForBlock(block: Block): Lesson | undefined {
     if (lesson) return lesson;
   }
   return undefined;
+}
+
+// ---------------------------------------------------------------- curated YouTube videos
+
+/**
+ * subjects/<subject>/videos.json, validated, or undefined when the subject has none.
+ * For development, VIDEOS_FIXTURE=<subject> reads web/lib/content/videos.fixture.json
+ * instead (its `subject` is rewritten to match; never set it for a real build).
+ */
+export function loadVideos(subjectId: string): VideosFile | undefined {
+  return memo(`videos:${subjectId}`, () => {
+    const fixture = process.env.VIDEOS_FIXTURE === subjectId;
+    const file = fixture ? fromRoot("web", "lib", "content", "videos.fixture.json") : fromRoot("subjects", subjectId, "videos.json");
+    if (!fs.existsSync(file)) return undefined;
+    const rel = path.relative(repoRoot(), file);
+    let raw: unknown;
+    try {
+      raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    } catch (error) {
+      throw new ContentError(`${rel}: not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+    }
+    if (fixture && raw && typeof raw === "object") raw = { ...raw, subject: subjectId };
+    const subject = loadSubject(subjectId);
+    return parseVideos(raw, rel, subjectId, subject.blocks.map((b) => b.id));
+  });
+}
+
+/** The block's entry in videos.json, if any. */
+export function videosForBlock(subjectId: string, blockId: string) {
+  return loadVideos(subjectId)?.blocks.find((b) => b.block === blockId);
+}
+
+/** lessonForBlock() plus the block's curated YouTube videos (`lesson.youtube`). */
+export function blockLesson(subjectId: string, block: Block): Lesson | undefined {
+  const lesson = lessonForBlock(block);
+  if (!lesson) return undefined;
+  const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), lesson.walk);
+  return youtube ? { ...lesson, youtube } : lesson;
+}
+
+/** A block with curated videos but no lesson (e.g. a new subject): the videos alone, for a YouTube-only Watch page. */
+export function blockVideosOnly(subjectId: string, block: Block) {
+  if (lessonForBlock(block)) return undefined;
+  const youtube = attachVideos(subjectId, videosForBlock(subjectId, block.id), undefined);
+  return youtube && youtube.videos.length > 0 ? youtube : undefined;
 }
 
 export { ContentError };

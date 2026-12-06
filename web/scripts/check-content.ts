@@ -8,8 +8,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
-  findStaleNotes, lessonForBlock, loadLessons, loadWalk, loadNotes, loadPapers, loadQuestions, loadSubjects, repoRoot,
+  findStaleNotes, lessonForBlock, loadLessons, loadVideos, loadWalk, loadNotes, loadPapers, loadQuestions, loadSubjects, repoRoot,
 } from "../lib/content/load.ts";
+import { unknownWalkConcepts } from "../lib/content/videos.ts";
 import { LEGACY_TOPICS, isLegacyTopic, lessonFile } from "../lib/legacy-topics.ts";
 import { slugify } from "../lib/slugify.ts";
 
@@ -56,6 +57,23 @@ function contentChecks(): void {
     console.log(`  block lessons ${blockLessons.length} (primary lesson per block, used by /learn/[block])`);
     for (const line of blockLessons) console.log(line);
     for (const q of questions) if (!subject.blocks.some((b) => b.id === q.block)) errors.push(`${q.id}: unknown block ${q.block}`);
+
+    // Curated YouTube videos (optional subjects/<id>/videos.json), validated by loadVideos().
+    const videos = loadVideos(subject.id);
+    if (videos) {
+      const count = videos.blocks.reduce((n, b) => n + b.videos.length, 0);
+      const gaps = videos.blocks.reduce((n, b) => n + b.gaps.length, 0);
+      console.log(`  youtube    ${count} videos, ${gaps} gaps in ${videos.blocks.length} blocks${process.env.VIDEOS_FIXTURE === subject.id ? " (VIDEOS_FIXTURE)" : ""}`);
+      for (const entry of videos.blocks) {
+        const block = subject.blocks.find((b) => b.id === entry.block);
+        const lesson = block ? lessonForBlock(block) : undefined;
+        for (const id of unknownWalkConcepts(entry, lesson?.walk)) {
+          errors.push(`${subject.id} videos.json block ${entry.block}: walkConcept "${id}" is not a concept of ${lesson?.walk ? `lessons/${lesson.folder}/walk.json` : lesson ? `lesson ${lesson.topic} (it has no walk.json)` : "any walkthrough (the block has no lesson)"}`);
+        }
+        if (!lesson && entry.videos.length) console.log(`    ${entry.block} YouTube-only Watch page (${entry.videos.length} videos, no lesson)`);
+        if (!entry.videos.some((v) => v.role === "primary") && entry.videos.length) warnings.push(`${subject.id} videos.json block ${entry.block}: no primary video`);
+      }
+    }
     for (const stale of findStaleNotes(subject.id)) errors.push(`stale notes: ${stale.md} is newer than ${stale.js}`);
   }
 

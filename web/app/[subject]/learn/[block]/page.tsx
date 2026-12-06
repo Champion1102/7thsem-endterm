@@ -3,18 +3,21 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { LessonPlayer, LessonPlayerFallback } from "@/components/lesson/lesson-player";
+import { VideoOnlyStage } from "@/components/lesson/video-only-stage";
 import { href } from "@/components/shell/routes";
-import { getBlock, getBlockLesson, getSubject, getSubjects } from "@/lib/content";
+import { getBlock, getBlockLesson, getBlockVideosOnly, getSubject, getSubjects } from "@/lib/content";
 import { nextBlockInOrder } from "@/lib/lesson/order";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return getSubjects().flatMap((s) => s.blocks.filter((b) => getBlockLesson(s.id, b.slug)).map((b) => ({ subject: s.id, block: b.slug })));
+  return getSubjects().flatMap((s) => s.blocks
+    .filter((b) => getBlockLesson(s.id, b.slug) || getBlockVideosOnly(s.id, b.slug))
+    .map((b) => ({ subject: s.id, block: b.slug })));
 }
 
 export async function generateMetadata({ params }: PageProps<"/[subject]/learn/[block]">): Promise<Metadata> {
   const { subject, block } = await params;
-  return { title: getBlockLesson(subject, block)?.title ?? block };
+  return { title: getBlockLesson(subject, block)?.title ?? getBlock(subject, block)?.title ?? block };
 }
 
 // Lesson player (?stage=watch|walk|practice&step=N&q=N, read client-side in Suspense). Owner: P4.
@@ -23,7 +26,20 @@ export default async function LearnPage({ params }: PageProps<"/[subject]/learn/
   const subject = getSubject(subjectId);
   const block = getBlock(subjectId, slug);
   const lesson = getBlockLesson(subjectId, slug);
-  if (!block || !lesson) notFound();
+  if (!block) notFound();
+  if (!lesson) {
+    // A block with curated YouTube videos but no lesson of ours: the videos alone.
+    const youtube = getBlockVideosOnly(subjectId, slug);
+    if (!youtube) notFound();
+    return (
+      <VideoOnlyStage
+        title={`${block.id} ${block.title}`}
+        youtube={youtube}
+        base={href.learn(subjectId, block.slug)}
+        links={{ notes: href.notes(subjectId, block.slug), practice: href.practice(subjectId, `block-${block.id}`) }}
+      />
+    );
+  }
   const next = nextBlockInOrder(subject, block);
   const links = {
     notes: href.notes(subjectId, block.slug),

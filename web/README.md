@@ -102,6 +102,19 @@ Stack | Input | Action, with the stack top on the right. `parser` is
 rows come from `ll1Trace` / `lrTrace` in `assets/grammar-engine.js`, and LR traces list the
 numbered rules r1…rn.
 
+## Curated YouTube videos
+
+An optional `subjects/<subject>/videos.json` adds YouTube picks to each block's Watch stage
+(shape and checks in `lib/content/videos.ts`; zod-validated by `npm run check` and the build).
+Entries attach to the block's lesson by block number (`"01"`). With both our film and picks,
+an Our film / YouTube switch appears (stored in `study:<subject>:watch-source`); a lesson with
+no film shows YouTube directly, and a block with picks but no lesson gets a YouTube-only page.
+Videos play through Vidstack's YouTube provider (youtube-nocookie.com) behind a click-to-load
+poster, so nothing loads from YouTube before play. `gaps` render under the videos; a gap's
+`walkConcept` links to `?stage=walk&concept=<id>`, and an unknown concept fails the check.
+To develop against `lib/content/videos.fixture.json`, build with `VIDEOS_FIXTURE=<subject>`
+(never for a real build).
+
 ## Deploy (Vercel)
 
 - Use a **Git-connected** project. Set Root Directory to `web` and keep "Include

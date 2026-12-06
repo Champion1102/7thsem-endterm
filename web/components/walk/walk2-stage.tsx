@@ -29,6 +29,8 @@ export interface Walk2StageProps {
   retryQ: number | null;
   /** `?scene=<id>` (summary links), `?reveal=<n>` and `?step=<n>` (old-walkthrough links). */
   sceneParam: string | null;
+  /** `?concept=<id>`: open at the first scene of that concept (links from the Watch stage's gaps panel). */
+  conceptParam?: string | null;
   revealParam: number | null;
   stepParam: number | null;
   stepsOpen: boolean;
@@ -38,8 +40,16 @@ export interface Walk2StageProps {
   navigate: (href: string) => void;
 }
 
-/** Where to open: ?scene, then ?step (legacyStep), then the stored position, then the start. */
-function initialPos(walk: Walk, topic: string, sceneParam: string | null, revealParam: number | null, stepParam: number | null): FlatPos {
+/** The first scene of concept `id`, or null. */
+function conceptStart(walk: Walk, id: string | null | undefined): number | null {
+  if (!id) return null;
+  const ci = walk.concepts.findIndex((c) => c.id === id);
+  if (ci < 0) return null;
+  return flatScenes(walk.concepts).find((s) => s.concept === ci)?.flat ?? null;
+}
+
+/** Where to open: ?scene, then ?concept, then ?step (legacyStep), then the stored position, then the start. */
+function initialPos(walk: Walk, topic: string, sceneParam: string | null, revealParam: number | null, stepParam: number | null, conceptParam?: string | null): FlatPos {
   const scenes = flatScenes(walk.concepts);
   if (sceneParam) {
     const p = scenes.find((s) => walk.concepts[s.concept]!.scenes[s.scene]!.id === sceneParam);
@@ -48,6 +58,8 @@ function initialPos(walk: Walk, topic: string, sceneParam: string | null, reveal
       return { flat: p.flat, reveal: revealParam === null ? last : Math.max(0, Math.min(revealParam, last)) };
     }
   }
+  const fromConcept = conceptStart(walk, conceptParam);
+  if (fromConcept !== null) return { flat: fromConcept, reveal: 0 };
   if (stepParam !== null) {
     const f = sceneForLegacyStep(walk, stepParam);
     if (f !== null) return { flat: f, reveal: 0 };
@@ -65,7 +77,7 @@ const TITLE = "text-[clamp(25px,calc(0.8333vw+16px),32px)] leading-[1.18] font-[
  * are stored per topic; reaching the last screen marks the lesson complete.
  */
 export function Walk2Stage({
-  lesson, base, retryQ, sceneParam, revealParam, stepParam,
+  lesson, base, retryQ, sceneParam, conceptParam, revealParam, stepParam,
   stepsOpen, onStepsOpenChange, glossaryOpen, onGlossaryOpenChange, navigate,
 }: Walk2StageProps) {
   const walk = lesson.walk;
@@ -73,7 +85,7 @@ export function Walk2Stage({
   const scenes = useMemo(() => flatScenes(walk.concepts), [walk]);
   const reduced = Boolean(useReducedMotion());
 
-  const [pos, setPos] = useState<FlatPos>(() => initialPos(walk, topic, sceneParam, revealParam, stepParam));
+  const [pos, setPos] = useState<FlatPos>(() => initialPos(walk, topic, sceneParam, revealParam, stepParam, conceptParam));
   const at = scenes[pos.flat]!;
   const concept = walk.concepts[at.concept]!;
   const scene = concept.scenes[at.scene]!;
@@ -108,10 +120,13 @@ export function Walk2Stage({
   // Play the opening reveal's moves on first view of a fresh walkthrough (not on resume).
   const goToRef = useRef(goTo);
   useLayoutEffect(() => { goToRef.current = goTo; });
-  const [freshStart] = useState(() => pos.flat === 0 && pos.reveal === 0 && !sceneParam);
+  // A ?concept= link also opens fresh: play that concept's first reveal.
+  const [freshStart] = useState(() => !sceneParam && pos.reveal === 0
+    && (pos.flat === 0 || pos.flat === conceptStart(walk, conceptParam)));
+  const startFlat = useRef(pos.flat);
   useEffect(() => {
     if (!freshStart) return;
-    const t = window.setTimeout(() => goToRef.current(0, 0, true), 80);
+    const t = window.setTimeout(() => goToRef.current(startFlat.current, 0, true), 80);
     return () => window.clearTimeout(t);
   }, [freshStart]);
 

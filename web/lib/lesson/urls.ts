@@ -1,6 +1,7 @@
 // Lesson player URLs: /[subject]/learn/[block]/?stage=watch|walk|practice&step=N&q=N
 // Extra parameters: chapter=N (Watch: seek to film chapter N), report=1 (Practice:
-// results), end=1 (Walk through: the end-of-lesson summary). `q` on a walkthrough URL
+// results), end=1 (Walk through: the end-of-lesson summary), concept=<id> (Walk through
+// v2: open at that concept). `q` on a walkthrough URL
 // is the practice question the learner came from (v1's retry), so links keep it.
 
 export type Stage = "watch" | "walk" | "practice";
@@ -12,6 +13,8 @@ export interface LessonQuery {
   chapter?: number | null;
   report?: boolean;
   end?: boolean;
+  /** Walk through v2: open at the first scene of this concept id. */
+  concept?: string | null;
 }
 
 /** v1 used stage=walkthrough; both spellings open the walkthrough. */
@@ -29,6 +32,7 @@ export function lessonHref(base: string, query: LessonQuery = {}): string {
   if (query.chapter) params.set("chapter", String(query.chapter));
   if (query.report) params.set("report", "1");
   if (query.end) params.set("end", "1");
+  if (query.concept) params.set("concept", query.concept);
   const search = params.toString();
   return search ? `${base}?${search}` : base;
 }

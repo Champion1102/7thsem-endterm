@@ -3,6 +3,7 @@
 // Owned by P1. Later packages import these; extend rather than rename.
 
 import type { Walk } from "../walk/types.ts";
+import type { LessonVideos } from "./videos.ts";
 import type { WalkTime } from "./walk-time.ts";
 
 export type Priority = "top" | "high" | "core";
@@ -147,6 +148,8 @@ export interface Lesson {
   walk?: Walk;
   /** Expected walkthrough time (lib/content/walk-time.ts): of `walk` when present, else of the classic steps. */
   walkTime: WalkTime;
+  /** Curated YouTube picks and gaps for the lesson's block (subjects/<subject>/videos.json). */
+  youtube?: LessonVideos;
 }
 
 export interface PaperQuestion {
@@ -166,3 +169,5 @@ export interface Paper {
   minutes: number | null;
   questions: PaperQuestion[];
 }
+
+export type { LessonGap, LessonVideos, VideoChapter, YouTubeVideo } from "./videos.ts";

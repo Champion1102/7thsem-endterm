@@ -5,7 +5,7 @@ import "server-only";
 export * from "./load.ts";
 export type * from "./types.ts";
 
-import { lessonForBlock, loadSubject, loadSubjects } from "./load.ts";
+import { blockLesson, blockVideosOnly, loadSubject, loadSubjects } from "./load.ts";
 
 export const getSubjects = loadSubjects;
 
@@ -21,5 +21,11 @@ export function getBlock(subjectId: string, blockSlugOrId: string) {
 
 export function getBlockLesson(subjectId: string, blockSlugOrId: string) {
   const block = getBlock(subjectId, blockSlugOrId);
-  return block ? lessonForBlock(block) : undefined;
+  return block ? blockLesson(subjectId, block) : undefined;
+}
+
+/** Curated videos for a block that has no lesson (YouTube-only Watch page), else undefined. */
+export function getBlockVideosOnly(subjectId: string, blockSlugOrId: string) {
+  const block = getBlock(subjectId, blockSlugOrId);
+  return block ? blockVideosOnly(subjectId, block) : undefined;
 }

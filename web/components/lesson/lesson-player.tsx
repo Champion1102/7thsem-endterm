@@ -179,6 +179,7 @@ export function LessonPlayer({ lesson, base, links }: LessonPlayerProps) {
         base={base}
         retryQ={retryQ}
         sceneParam={params.get("scene")}
+        conceptParam={params.get("concept")}
         revealParam={params.get("reveal") !== null && /^\d+$/.test(params.get("reveal")!) ? Number(params.get("reveal")) : null}
         stepParam={stepParam}
         stepsOpen={stepsOpen}
