@@ -111,7 +111,7 @@
     ];
     nav.innerHTML = items.map(([path, label, current]) =>
       `<a href="#/${subject.id}${path ? '/' + path : ''}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('')
-      + '<a href="grammar-lab.html">Grammar lab ↗</a><a href="study.html" title="Lesson roadmap with the narrated films">Lesson films ↗</a>';
+      + '<a href="grammar-lab.html">Grammar lab ↗</a><a href="study.html" title="The earlier roadmap page, kept for its marks estimates">Old roadmap ↗</a>';
   }
 
   // ---------- theme (shared key with the lesson player) ----------
