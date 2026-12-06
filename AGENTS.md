@@ -246,3 +246,8 @@ uv venv --python 3.12 /tmp/cd-manim-env
 uv pip install --python /tmp/cd-manim-env/bin/python av 'manimgl @ git+https://github.com/3b1b/manim.git@fafa083a4fb274bba9cabde0b6e2f50ba6da0622'
 PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_tracing.py DFATracing -w -q --hd --fps 30 --video_dir lessons/dfa-tracing --file_name dfa-tracing
 ```
+- **v2 controls (2026-12-06).** The user asked for custom UI everywhere in v2:
+  no native `<select>`, date, range, checkbox or file widgets and no browser
+  video controls. Use shadcn/Radix components, or a small custom component,
+  styled to `research/ux-v2/visual-design.md`. The lesson film uses a custom
+  player with chapter markers, speed, keys and auto-hiding controls.
