@@ -1972,7 +1972,7 @@
           },
           "reveals": [
             {
-              "text": "The parse tree of `5 + 3 * 4`, then `n`, the newline token. Each dashed box waits for the value of that part.",
+              "text": "The parse tree of `5 + 3 * 4`. On top, `L → E n`: an expression, then `n`, the newline token. Each dashed box waits for a value.",
               "moves": [
                 {
                   "do": "arrow",
@@ -3440,7 +3440,7 @@
           },
           "reveals": [
             {
-              "text": "The parse tree of `real id1 , id2 , id3`. `T → real` gives T its type from the keyword: the same upward climb as before.",
+              "text": "The tree of `real id1 , id2 , id3`, from `D → T L`, `T → real`, `L → L₁ , id | id`. T takes its type from the keyword.",
               "moves": [
                 {
                   "do": "arrow",
@@ -4615,7 +4615,7 @@
               ]
             },
             {
-              "text": "A sound type system makes run-time type checks unnecessary. A strongly typed language runs every accepted program without type errors."
+              "text": "Exam phrases: a sound type system needs no run-time type checks. A strongly typed language runs every program it accepts without type errors."
             }
           ],
           "legacyStep": 12,
@@ -5260,7 +5260,7 @@
               ]
             },
             {
-              "text": "The `*` has int on the left and real on the right. The rule gives real, and ==the int value is first turned into a real==.",
+              "text": "The `*` has int on the left and real on the right. The same rule, used for `*`, gives real, and ==the int value is first turned into a real==.",
               "moves": [
                 {
                   "do": "appear",
@@ -9015,7 +9015,7 @@
               ]
             },
             {
-              "text": "Row (4) adds the results of rows (1) and (3). Row (5) puts the result of row (4) into a. ++Every reference is a row position.++",
+              "text": "Row (4) adds the results of rows (1) and (3). Row (5) is the copy: ==a goes in arg1 and `(4)` in arg2==, because there is no result field to hold a. ++Every reference to a result is a row position.++",
               "moves": [
                 {
                   "do": "unmark",
@@ -9357,7 +9357,7 @@
           },
           "reveals": [
             {
-              "text": "Keep the rows exactly as they are, and add a separate list of numbered pointers: 35 points at row (0), 36 at row (1), and so on. ==The list, not the rows, says what runs first.==",
+              "text": "Keep the rows exactly as they are, and add a separate numbered list of pointers. The lecture happens to start it at 35: 35 points at row (0), 36 at row (1), and so on. ==The list, not the rows, says what runs first.==",
               "moves": [
                 {
                   "do": "mark",
@@ -9663,7 +9663,7 @@
               "text": "[[Contest 2: three fields with positions is triples; when moving TAC lines breaks references to line numbers, use indirect triples.]]"
             },
             {
-              "text": "If asked to draw the tables, use the lecture's `a = b * -c + b * -c`: six rows, numbered from (0), with arg2 empty for minus and for the copy."
+              "text": "For a fresh expression, write the TAC first and number it from (0). Quadruples copy each line into op, arg1, arg2 and result. Triples drop result and write `(k)` wherever row k's temporary was used; the copy `a = t5` becomes `= a (4)`. Indirect triples add the pointer list."
             }
           ],
           "legacyStep": 32,
@@ -10669,7 +10669,7 @@
               {
                 "id": "ck9-h",
                 "type": "text",
-                "text": "operators + unique leaf operands",
+                "text": "count each shared node once",
                 "x": 500,
                 "y": 290,
                 "w": 400,
@@ -11390,18 +11390,18 @@
               {
                 "id": "n15-1",
                 "type": "code",
-                "text": "A[i] = base + (i − low) × width",
+                "text": "A[i] is at base + (i − low) × width",
                 "x": 500,
                 "y": 150,
-                "w": 620
+                "w": 680
               },
               {
                 "id": "n15-2",
                 "type": "code",
-                "text": "B[i][j] = base + (i × ncols + j) × width",
+                "text": "B[i][j] is at base + (i × ncols + j) × width",
                 "x": 500,
                 "y": 280,
-                "w": 760,
+                "w": 820,
                 "hidden": true
               },
               {
@@ -11418,7 +11418,7 @@
           },
           "reveals": [
             {
-              "text": "The address of the first element is the **base address**. The number of bytes one element takes is its **width**. For a one-row array whose first index is low, the address of A[i] is base + (i − low) × width.",
+              "text": "The address of the first element is the **base address**. The number of bytes one element takes is its **width**. For a one-dimensional (1-D) array whose first index is low, the address of A[i] is base + (i − low) × width.",
               "moves": [
                 {
                   "do": "mark",
@@ -11600,7 +11600,7 @@
               "text": "[[Both Contest 2 sets had an address puzzle for 2.5 marks: write the formula with the numbers in it, then the answer, like 1000 + (6 − 1) × 4 = 1020.]]"
             },
             {
-              "text": "For a two-dimensional array, check whether it is indexed from 0 and stored row-major, as in Set B's 2000 + (2 × 5 + 3) × 4 = 2052."
+              "text": "For a two-dimensional array, check that it is stored row-major, as in Set B's 2000 + (2 × 5 + 3) × 4 = 2052. If its indexes start at 1, subtract 1 from i and from j first."
             }
           ],
           "legacyStep": 34,
@@ -12059,7 +12059,7 @@
               ]
             },
             {
-              "text": "Run it with a = 1, b = 5. The test 1 >= 5 is false, so lines 2 to 4 run and line 4 goes to L2. ++m = 4, and the else part never ran.++",
+              "text": "Run it with a = 1, b = 5. The test 1 >= 5 is false, so control falls into the then part: t1 = 4, m = 4. Then `goto L2` skips the else part. ++m = 4, and the else part never ran.++",
               "moves": [
                 {
                   "do": "unmark",
@@ -13953,7 +13953,7 @@
           },
           "reveals": [
             {
-              "text": "This is the instructor's 17-line listing. It fills a 10 by 10 grid with zeros, then puts ones on the diagonal. Three lines can send control elsewhere: 9, 11 and 17.",
+              "text": "This is the instructor's 17-line listing. It fills a 10 by 10 grid with zeros, then puts ones on the diagonal. Three lines can send control elsewhere: 9, 11 and 17. Here `goto (3)` means go to line 3.",
               "moves": [
                 {
                   "do": "mark",
@@ -14192,7 +14192,7 @@
               ]
             },
             {
-              "text": "Rule 3: every line right after a jump starts a run, because the jump may have gone elsewhere. After 9 comes 10, after 11 comes 12. Line 17 is the last line.",
+              "text": "Rule 3: every line right after a jump starts a run, because the jump may have gone elsewhere. After 9 comes 10, after 11 comes 12. Nothing comes after 17, the last line.",
               "moves": [
                 {
                   "do": "tone",
@@ -14947,7 +14947,7 @@
           },
           "reveals": [
             {
-              "text": "The AST drops syntax noise: delimiters and chain productions. An SDD gives each production a semantic rule for its attributes. Synthesized attributes climb from the children, in post-order; inherited ones come from the parent or a left sibling. Types are written as type expressions and checked bottom-up, with int widened to real in mixed arithmetic and type_error on a misfit."
+              "text": "The AST drops syntax noise: delimiters and chain productions. An SDD gives each production a semantic rule for its attributes. Synthesized attributes climb from the children, in post-order; inherited ones come from the parent or a sibling (only a left sibling in an L-attributed SDD). Types are written as type expressions and checked bottom-up, with int widened to real in mixed arithmetic and type_error on a misfit."
             }
           ],
           "legacyStep": 51
@@ -15034,10 +15034,10 @@
               {
                 "id": "e2",
                 "type": "text",
-                "text": "temporaries = operators · DAG nodes = unique leaves + operators",
+                "text": "temporaries = operators · DAG nodes = unique leaves + unique operators",
                 "x": 500,
                 "y": 140,
-                "w": 762,
+                "w": 846,
                 "hidden": true
               },
               {
