@@ -182,8 +182,8 @@ export function WalkthroughsPage({ subject }: { subject: WalkthroughSubject }) {
         </div>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <p className="max-w-[60ch] text-[15px] leading-relaxed text-muted-foreground">
-            The textbook you can touch: each block explained step by step with an animated board. Open any block;
-            it picks up where you stopped. {totalLine(withWalk.length, subject.blocks.length, total)}
+            Start here. Each block is explained step by step on an animated board, and it covers everything the exam
+            needs. Open any block; it picks up where you stopped. {totalLine(withWalk.length, subject.blocks.length, total)}
           </p>
           <ToggleGroup
             type="single" variant="outline" size="sm" value={sort}

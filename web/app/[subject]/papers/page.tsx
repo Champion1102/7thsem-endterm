@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { chapterOptions, papersReaderDoc } from "@/components/hub/data";
 import { NotesReader } from "@/components/hub/notes-reader";
-import { getSubject, getSubjects, loadPapers } from "@/lib/content";
+import { getSubject, getSubjects, loadNote, loadPapers } from "@/lib/content";
+import { joinList, paperKinds } from "@/lib/content/paper-summary";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -26,8 +27,17 @@ export default async function PapersPage({ params }: PageProps<"/[subject]/paper
     );
   }
   const papers = loadPapers(id);
+  const questions = papers.reduce((n, p) => n + p.questions.length, 0);
+  // Every answer sits in a "Model answer" fold; say "every" only when the counts agree.
+  const solved = (loadNote(id, subject.pastPapers)?.html.match(/<summary>Model answer/g) ?? []).length;
   const intro = (
-    <ul className="mb-12 divide-y rounded-lg border bg-card" aria-label="Assessments">
+    <>
+    <p className="-mt-6 mb-6 max-w-[60ch] text-[15px] leading-relaxed text-muted-foreground" data-testid="papers-lead">
+      Inside: {joinList(paperKinds(papers.map((p) => p.title)))}, {questions} questions in all.{" "}
+      {solved >= questions ? "Every question is solved with full working." : `${solved} of them have a full solution.`}{" "}
+      Try each one on paper first, then open the model answer to check. Use this as your final check after the walkthroughs.
+    </p>
+    <ul className="mb-12 divide-y rounded-lg border bg-card" aria-label="Assessments" data-tour="papers-list">
       {papers.map((p) => (
         <li key={p.id}>
           <a href={`#${p.id}`} className="flex items-baseline gap-4 px-4 py-3 text-sm transition-colors duration-100 hover:bg-accent/50">
@@ -41,6 +51,7 @@ export default async function PapersPage({ params }: PageProps<"/[subject]/paper
         </li>
       ))}
     </ul>
+    </>
   );
   return <NotesReader subject={id} doc={doc} block={null} chapters={chapterOptions(id)} current={subject.pastPapers} intro={intro} />;
 }

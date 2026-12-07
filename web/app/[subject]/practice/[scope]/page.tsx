@@ -63,6 +63,10 @@ export default async function PracticePage({ params }: PageProps<"/[subject]/pra
   return (
     <div className="mx-auto w-full max-w-[44rem] space-y-6 pb-10">
       <ScopeNav catalog={catalog} scope={scope} />
+      <p className="-mt-2 text-sm leading-relaxed text-muted-foreground" data-testid="practice-lead">
+        Exam-style questions, checked as you answer: each one shows why it is right or wrong. Questions you miss come back in
+        Review, and topics under 70% show up in Weak topics.
+      </p>
       <PracticeSession catalog={catalog} scope={scope} title={resolved.title} pool={resolved.pool} />
       <ProgressTransfer compact className="border-t pt-4" />
     </div>

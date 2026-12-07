@@ -6,6 +6,7 @@
 // never show options or answers.
 
 import {
+  CircleHelp, MonitorPlay,
   ArrowRight, BookOpen, CircleDot, Clock, DatabaseBackup, FlaskConical, Footprints, GraduationCap, Hash, House,
   ListChecks, Monitor, Moon, NotebookText, Play, Repeat, ScrollText, Search, Sun, TriangleAlert,
 } from "lucide-react";
@@ -29,7 +30,7 @@ import type { SearchDoc, SearchKind } from "@/lib/search/types";
 
 import { goTo } from "./navigate";
 import { href, parsePath } from "./routes";
-import { openBackupDialog, pushRecent, readRecent, SEARCH_USED_KEY, setItem, useStoredValue, type RecentItem } from "./shell-store";
+import { openBackupDialog, openGuide, pushRecent, readRecent, SEARCH_USED_KEY, setItem, useStoredValue, type RecentItem } from "./shell-store";
 import type { NavSubject } from "./shell-data";
 import { continueLesson, nextInOrder, weakTopics } from "./study-state";
 
@@ -201,6 +202,8 @@ export function SearchCommand({ subjects }: { subjects: NavSubject[] }) {
       { id: "action:mixed", kind: "action", icon: ListChecks, title: "Mixed practice", href: href.practice(s, "mixed"), keywords: ["practice", "quiz", "mixed", "practice"] },
       { id: "action:today", kind: "action", icon: House, title: "Today", href: href.subject(s), keywords: ["dashboard", "home", "today"] },
       { id: "action:walkthroughs", kind: "action", icon: Footprints, title: "Walkthroughs", href: href.walkthroughs(s), keywords: ["walkthrough", "walk", "lesson", "blocks", "resume"] },
+      { id: "action:videos", kind: "action", icon: MonitorPlay, title: "Videos", snippet: "Every block's watch path, EN and HI", href: href.videos(s), keywords: ["videos", "youtube", "watch", "clips", "hindi", "film"] },
+      { id: "action:guide", kind: "action", icon: CircleHelp, title: "How to use this", snippet: "A 1-minute tour of the app", run: openGuide, keywords: ["help", "guide", "tour", "how", "start", "use"] },
       { id: "action:order", kind: "action", icon: GraduationCap, title: "Best order", href: href.order(s), keywords: ["learn", "order", "plan", "roadmap"] },
       { id: "action:papers", kind: "action", icon: ScrollText, title: "Past papers", href: href.papers(s), keywords: ["papers", "exam", "mid", "contest"] },
       { id: "action:rev-min", kind: "action", icon: BookOpen, title: "Revise: 30-minute sheet", href: href.revise(s, "minutes"), keywords: ["revise", "revision", "sheet", "minutes", "cheat"] },

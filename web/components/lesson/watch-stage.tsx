@@ -13,6 +13,7 @@ import { readRaw, storeRaw } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
 import { FilmPlayer, type FilmHandle } from "./film-player";
+import { WatchIntro } from "./watch-intro";
 import { YouTubeView } from "./youtube-view";
 
 const TOGGLE_ITEM = "px-3 text-muted-foreground data-[state=on]:border-ring data-[state=on]:bg-accent data-[state=on]:text-foreground";
@@ -97,6 +98,7 @@ export function WatchStage({
             )}
           </div>
         </header>
+        <WatchIntro source={source} hasPath={Boolean(youtube?.paths.length)} switchable={sources.switchable} />
         {source === "film" && lesson.video ? (
           <FilmPlayer
             ref={film}

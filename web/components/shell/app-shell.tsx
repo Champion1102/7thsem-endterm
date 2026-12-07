@@ -12,6 +12,7 @@ import { parsePath } from "./routes";
 import { recordWalkOpen } from "./shell-store";
 import type { NavSubject } from "./shell-data";
 import { SiteHeader } from "./site-header";
+import { Tour } from "./tour";
 
 /** The lesson player wants the full width: collapse on entering /learn, restore on leaving. */
 function CollapseForLessons() {
@@ -56,6 +57,7 @@ export function AppShell({ subjects, children }: { subjects: NavSubject[]; child
       </SidebarInset>
       <ProgressBackupDialog open={backupOpen} onOpenChange={setBackupOpen} />
       <Onboarding subjects={subjects} />
+      <Tour subjects={subjects} />
     </SidebarProvider>
   );
 }

@@ -15,7 +15,7 @@
     "serve": "node scripts/serve.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/lesson/logic.test.ts lib/analytics.test.ts lib/walk/walk.test.ts lib/content/walk-time.test.ts lib/content/videos.test.ts lib/content/subject-walks.test.ts lib/walk/answer.test.ts"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/lesson/logic.test.ts lib/analytics.test.ts lib/walk/walk.test.ts lib/content/walk-time.test.ts lib/content/videos.test.ts lib/content/subject-walks.test.ts lib/walk/answer.test.ts lib/content/video-summary.test.ts"
   },
   "dependencies": {
     "@vidstack/react": "^1.15.7",

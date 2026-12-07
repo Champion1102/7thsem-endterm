@@ -95,19 +95,26 @@ export function NotesReader({
         <div className="mb-10 flex flex-wrap items-center justify-between gap-3">
           <ChapterSwitcher options={chapters} value={current} />
           {block && (
-            <Segmented
-              label="Depth"
-              items={[
-                { label: "Full", href: href.notes(subject, block.slug), active: true },
-                { label: "1-day", href: `${href.revise(subject, "day")}#${block.slug}` },
-                { label: "2-hour", href: `${href.revise(subject, "hours")}#${block.slug}` },
-                { label: "30-min", href: `${href.revise(subject, "minutes")}#${block.slug}` },
-              ]}
-            />
+            <div data-tour="notes-depth">
+              <Segmented
+                label="Depth"
+                items={[
+                  { label: "Full", href: href.notes(subject, block.slug), active: true },
+                  { label: "1-day", href: `${href.revise(subject, "day")}#${block.slug}` },
+                  { label: "2-hour", href: `${href.revise(subject, "hours")}#${block.slug}` },
+                  { label: "30-min", href: `${href.revise(subject, "minutes")}#${block.slug}` },
+                ]}
+              />
+            </div>
           )}
         </div>
         <header className="mb-10">
           <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.02em] text-balance">{doc.title}</h1>
+          {block && (
+            <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground" data-testid="notes-lead">
+              The full written notes for this block, for revision after the walkthrough. Short on time? Switch to 1-day, 2-hour or 30-min above.
+            </p>
+          )}
           {block?.evidence && (
             <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">
               <span className="font-medium text-foreground">Asked before:</span> {block.evidence}

@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  BookOpen, Check, ChevronsUpDown, DatabaseBackup, FileText, FlaskConical, Footprints, GraduationCap, House, ListChecks, ListOrdered,
-  NotebookText,
-} from "lucide-react";
+import { Check, ChevronsUpDown, CircleHelp, DatabaseBackup } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -22,7 +19,8 @@ import { cn } from "@/lib/utils";
 
 import { href, parsePath } from "./routes";
 import type { NavSubject } from "./shell-data";
-import { openBackupDialog } from "./shell-store";
+import { NAV_META, navOrder, type NavId } from "./nav-meta";
+import { openBackupDialog, openGuide } from "./shell-store";
 import { continueLesson, nextInOrder } from "./study-state";
 
 export type BlockStatus = "none" | "read" | "ok" | "weak";
@@ -82,17 +80,19 @@ export function AppSidebar({ subjects }: { subjects: NavSubject[] }) {
   const activeBlock = parsed.section === "notes" || parsed.section === "learn" ? parsed.arg
     : practiceBlock ? subject.blocks.find((b) => b.id === practiceBlock)?.slug ?? null : null;
 
-  const nav = [
-    { label: "Today", icon: House, to: href.subject(subject.id), active: parsed.section === "today" },
-    { label: "Learn", icon: GraduationCap, to: learnBlock ? href.learn(subject.id, learnBlock.slug) : href.order(subject.id), active: parsed.section === "learn" },
-    { label: "Walkthroughs", icon: Footprints, to: href.walkthroughs(subject.id), active: parsed.section === "walkthroughs" },
-    { label: "Notes", icon: NotebookText, to: href.notes(subject.id, notesBlock), active: parsed.section === "notes" },
-    { label: "Practice", icon: ListChecks, to: href.practice(subject.id, "mixed"), active: parsed.section === "practice" },
-    { label: "Revise", icon: BookOpen, to: href.revise(subject.id, "day"), active: parsed.section === "revise" },
-    { label: "Papers", icon: FileText, to: href.papers(subject.id), active: parsed.section === "papers" },
-    { label: "Best order", icon: ListOrdered, to: href.order(subject.id), active: parsed.section === "order" },
-    ...(subject.hasLab ? [{ label: "Lab", icon: FlaskConical, to: href.lab(subject.id), active: parsed.section === "lab" }] : []),
-  ];
+  const target: Record<NavId, string> = {
+    today: href.subject(subject.id),
+    learn: learnBlock ? href.learn(subject.id, learnBlock.slug) : href.order(subject.id),
+    walkthroughs: href.walkthroughs(subject.id),
+    videos: href.videos(subject.id),
+    notes: href.notes(subject.id, notesBlock),
+    practice: href.practice(subject.id, "mixed"),
+    revise: href.revise(subject.id, "day"),
+    papers: href.papers(subject.id),
+    order: href.order(subject.id),
+    lab: href.lab(subject.id),
+  };
+  const nav = navOrder(subject.hasLab).map((id) => ({ ...NAV_META[id], id, to: target[id], active: parsed.section === id }));
 
   return (
     <Sidebar variant="inset" collapsible="icon">
@@ -137,7 +137,7 @@ export function AppSidebar({ subjects }: { subjects: NavSubject[] }) {
               {nav.map((item) => (
                 <SidebarMenuItem key={item.label}>
                   <SidebarMenuButton asChild isActive={item.active} tooltip={item.label}>
-                    <Link href={item.to} aria-current={item.active ? "page" : undefined}>
+                    <Link href={item.to} aria-current={item.active ? "page" : undefined} data-tour={`nav-${item.id}`}>
                       <item.icon aria-hidden />
                       <span>{item.label}</span>
                     </Link>
@@ -192,6 +192,12 @@ export function AppSidebar({ subjects }: { subjects: NavSubject[] }) {
 
       <SidebarFooter>
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={openGuide} tooltip="How to use this" className="text-muted-foreground" data-testid="open-guide">
+              <CircleHelp aria-hidden />
+              <span>How to use this</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={openBackupDialog} tooltip="Progress backup" className="text-muted-foreground">
               <DatabaseBackup aria-hidden />

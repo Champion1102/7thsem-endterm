@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { GuideHint } from "@/components/shell/guide-hint";
 import { href, type ReviseTier } from "@/components/shell/routes";
 import { Button } from "@/components/ui/button";
 import { daysLeft } from "@/lib/days";
@@ -115,6 +116,7 @@ export function Today({ subject }: { subject: HubSubject }) {
 
   return (
     <div className="mx-auto w-full max-w-[72rem] space-y-10 pb-16">
+      <GuideHint subject={subject.id} />
       <DoNow subject={subject} list={list} topics={topics} ready={hydrated} examDate={hub.examDate} />
 
       <div className="grid grid-cols-12 gap-6">

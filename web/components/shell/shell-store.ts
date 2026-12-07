@@ -6,9 +6,13 @@
 //   study:search-used:v1    "1" once the palette has been opened
 //   study:onboarding:v1     { at, subject, level } after onboarding (or skip)
 //   study:walk-recent:v1    { [subject]: { block, at } }: the last walkthrough opened
+// study:guide:v1 (the "How to use this" guide) lives in lib/progress/keys.ts, as it is
+// exported with progress: a restored browser does not show the guide again.
 // Each is read through useSyncExternalStore so server and first client render agree.
 
 import { useSyncExternalStore } from "react";
+
+import { GUIDE_KEY } from "@/lib/progress/keys";
 
 export const RECENT_KEY = "study:search-recent:v1";
 export const SEARCH_USED_KEY = "study:search-used:v1";
@@ -114,4 +118,36 @@ export function recordWalkOpen(subject: string, block: string): void {
     if (v && typeof v === "object") all = v;
   } catch { /* start fresh */ }
   setItem(WALK_RECENT_KEY, JSON.stringify({ ...all, [subject]: { block, at: Date.now() } }));
+}
+
+// ------------------------------------------------------------------ "How to use this" guide
+
+/** `study:guide:v1`: when the guide was first closed, and when the Today hint was dismissed. */
+export interface GuideRecord { seen?: number; hint?: number }
+
+/** Parse the raw `study:guide:v1` value (from useStoredValue); anything malformed reads as {}. */
+export function parseGuide(raw: string | null): GuideRecord {
+  try {
+    const v = JSON.parse(raw ?? "null") as GuideRecord | null;
+    if (!v || typeof v !== "object") return {};
+    return {
+      ...(Number.isFinite(v.seen) ? { seen: v.seen } : {}),
+      ...(Number.isFinite(v.hint) ? { hint: v.hint } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** Record that the guide was seen (`seen`) or the Today hint dismissed (`hint`); keeps the first time. */
+export function markGuide(field: keyof GuideRecord): void {
+  const current = parseGuide(rawGet(GUIDE_KEY));
+  if (current[field]) return;
+  setItem(GUIDE_KEY, JSON.stringify({ ...current, [field]: Date.now() }));
+}
+
+/** Ask the shell to open the "How to use this" guide (sidebar footer, palette, Today hint). */
+export const OPEN_GUIDE_EVENT = "study:open-guide";
+export function openGuide(): void {
+  window.dispatchEvent(new Event(OPEN_GUIDE_EVENT));
 }

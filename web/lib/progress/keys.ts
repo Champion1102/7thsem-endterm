@@ -11,6 +11,8 @@ export type ThemeMode = (typeof THEMES)[number];
 export const LEGACY_PROGRESS_KEY = "compiler-design:progress:v1";
 export const MARKS_SCENARIO_KEY = "compiler-design:marks-scenario:v1";
 export const GRAMMAR_LAB_KEY = "grammar-lab:v1";
+/** v2 only: the first-run "How to use this" guide `{ seen?, hint? }` (ms timestamps; components/shell/shell-store.ts). */
+export const GUIDE_KEY = "study:guide:v1";
 
 export const hubKey = (subject: string) => `study-hub:${subject}:v1`;
 /** v2 only: the spaced-review ladder for one subject (see review.ts). */
@@ -38,6 +40,7 @@ const CLIPS_WATCHED = /^study:[^:]+:clips-watched:\d\d$/;
 /** Every key this app (and v1) owns: used by export/import. */
 export function isProgressKey(key: string): boolean {
   return key === THEME_KEY
+    || key === GUIDE_KEY
     || key === LEGACY_PROGRESS_KEY
     || key === MARKS_SCENARIO_KEY
     || key === GRAMMAR_LAB_KEY

@@ -59,6 +59,7 @@ export function StageHeader({
             key={s.id}
             href={stageHrefs[s.id]}
             aria-current={stage === s.id ? "page" : undefined}
+            data-tour={`stage-${s.id}`}
             onClick={(event) => { if (plainClick(event)) { event.preventDefault(); navigate(stageHrefs[s.id]); } }}
             className={cn(
               "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-120 ease-out hover:text-foreground",
