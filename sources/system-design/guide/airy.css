@@ -1,0 +1,27 @@
+/* Exam Pack overrides: load AFTER style.css. Spacious, calm, readable. */
+@page { size: A4; margin: 16mm 17mm 17mm 17mm; }
+body { font-size: 11pt; line-height: 1.55; max-width: none; }
+h1 { font-size: 20pt; margin-bottom: 5mm; }
+h2 { font-size: 14pt; margin: 7mm 0 2.5mm; }
+.box { margin: 4mm 0; padding: 3.5mm 4.5mm; break-inside: auto; }
+.sol { padding: 3mm 4.5mm; margin: 1.5mm 0 5mm; break-inside: auto; }
+pre { font-size: 9.6pt; line-height: 1.5; padding: 3mm 4mm; break-inside: avoid; }
+.calc { background: #f0f7ff; border: 1px dashed #5b8fd1; border-radius: 4px; padding: 2.5mm 4mm; margin: 2mm 0 3mm; break-inside: avoid; }
+.calc > .bt { color: #1f4e8c; font-weight: 700; font-size: 9.5pt; text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 1mm; }
+.write { background: #eafaf0; border-left: 4px solid #2b7a2b; padding: 2mm 4mm; margin: 2mm 0 4mm; font-weight: 600; break-inside: avoid; }
+.write::before { content: "✍ Write in the exam: "; color: #2b7a2b; }
+.prio { display: inline-block; font-size: 8.5pt; font-weight: 700; color: #fff; background: #c0392b; padding: 0.3mm 2mm; border-radius: 3px; vertical-align: 2px; }
+/* SESD additions */
+.write { font-weight: 500; }
+.uml { display:block; margin: 2mm auto; }
+td code, li code, p code { background:#f3f3f3; padding:0 1mm; border-radius:2px; }
+.two { display:flex; gap:4mm; } .two > div { flex:1; }
+.cover { text-align:center; padding-top:40mm; }
+.cover h1 { border:none; font-size:28pt; }
+pre { white-space: pre-wrap; word-break: break-word; overflow: visible; }
+table { page-break-inside: auto; break-inside: auto; } tr { break-inside: avoid; }
+
+.box.mcq{break-inside:avoid;page-break-inside:avoid}
+h2,h3{break-after:avoid;page-break-after:avoid}
+/* Smaller chapters continue on the same page after a clear gap, instead of leaving the previous page mostly empty. */
+h1.flow { page-break-before: auto; break-before: auto; margin-top: 14mm; break-after: avoid; page-break-after: avoid; }

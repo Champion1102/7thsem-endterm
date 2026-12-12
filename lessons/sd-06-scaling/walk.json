@@ -5185,7 +5185,7 @@
               "text": "Two of the ten demo written questions come from this block: vertical vs horizontal with one limitation each, and why servers should be stateless. Write both in the four-step shape. [[Expect MCQs on sticky sessions and crashes, the lone database as a SPOF, and the shared session store.]]"
             },
             {
-              "text": "For more practice, open the three PDFs linked on the finish screen. In the Practice Bank, this block is pattern A.23, with its solved question. The High-Scoring Guide has the full theory, and the Coding Guide the coding round."
+              "text": "For more practice, open the three PDFs linked on the finish screen. In the Practice Bank, this block is pattern A.23, with its solved question. The Syllabus & Exam Guide has the full theory, and the Coding Guide the coding round."
             }
           ]
         }
@@ -5244,8 +5244,8 @@
       "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
     },
     {
-      "label": "High-Scoring Guide PDF",
-      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/SESD_Syllabus_Exam_Guide.pdf",
       "note": "The full theory in one book, with all six design problems and the last-hour sheet"
     }
   ]

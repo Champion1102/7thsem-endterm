@@ -406,7 +406,7 @@ const share = interactive / scenes.length;
 if (share > 0.22) err("walk", `checks + try-its are ${(share * 100).toFixed(1)}%; max 22%`);
 
 // links and the closing scenes (walk brief)
-const LINKS = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_High_Scoring_Guide.pdf"];
+const LINKS = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_Syllabus_Exam_Guide.pdf"];
 fact("links", eq((walk.links ?? []).map((l) => l.href), LINKS), "links field must list the three PDFs");
 const last = walk.concepts.at(-1);
 fact(last.id, last.scenes.some((s) => s.kind === "recap") && last.scenes.at(-1).kind === "exam", "walk ends with recap + exam card");

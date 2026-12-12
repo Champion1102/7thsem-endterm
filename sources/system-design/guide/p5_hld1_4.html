@@ -54,7 +54,7 @@ Storage per day             = items per day × size of one item</pre></div>
 <p><b>200</b> OK · <b>201</b> created (new reservation) · <b>204</b> no content (cancel) · <b>301</b> moved permanently · <b>401</b> not logged in · <b>403</b> logged in but not allowed · <b>404</b> not found · <b>429</b> too many requests (rate limit, client's fault) · <b>500</b> server bug · <b>502</b> bad gateway (a gateway/proxy got an invalid response from the upstream service) · <b>503</b> overloaded / temporarily unavailable. 4xx = client's fault, 5xx = server failed on a valid request. GET reads; POST creates (not cached, not safe to repeat). HTTPS = <b>encryption + authentication</b> of data in transit only.</p></div>
 <div class="take">Takeaway: workers = rate × time per request; round up; every NFR carries a number; every choice names its cost.</div>
 
-<h1>HLD 2 · Scaling</h1>
+<h1 class="flow">HLD 2 · Scaling</h1>
 <h2>2.1 Vertical vs horizontal scaling</h2>
 <div class="box idea"><span class="bt">Analogy: one stronger delivery bike vs more delivery bikes</span>
 <table><tr><th></th><th>Vertical (scale up)</th><th>Horizontal (scale out)</th></tr>
@@ -81,7 +81,7 @@ Storage per day             = items per day × size of one item</pre></div>
 <ul><li><b>Requires stateless servers</b>, a load balancer with health checks, and a fast-booting image.</li>
 <li><b>Limits:</b> new servers take minutes to boot, so a sudden spike hits before they arrive → <b>pre-scale</b> before known events (sale at 12:00) and put a <b>queue</b> in front of slow work. Scaling app servers does not scale the <b>database</b>, which becomes the next bottleneck → cache, read replicas, sharding.</li></ul></div>
 
-<h1>HLD 3 · Load balancing</h1>
+<h1 class="flow">HLD 3 · Load balancing</h1>
 <div class="box idea"><span class="bt">Analogy: the host at a restaurant door who seats guests at free tables</span>
 <p>A load balancer (LB) spreads requests across servers, runs <b>health checks</b> (every few seconds) and stops sending traffic to dead servers. It is also the single public entry point. The LB itself is a <b>single point of failure</b> → run an <b>active-standby pair</b>.</p></div>
 <table><tr><th>Algorithm</th><th>How</th><th>Best when</th></tr>
@@ -105,7 +105,7 @@ Storage per day             = items per day × size of one item</pre></div>
 <p><b>L4 vs L7</b> (layer 4 = transport layer, TCP/UDP; layer 7 = application layer, HTTP): L4 sees only IP and port (fast; raw TCP to databases, UDP). L7 reads HTTP (path, headers, host) → needed to route /payments vs /events. Order: gateway decides <b>whether</b> and <b>to which service</b>; the LB picks <b>which instance</b>.</p>
 <div class="take">Takeaway: stateless servers + shared session store + LB with health checks + autoscaling = the standard horizontal tier.</div>
 
-<h1>HLD 4 · Caching</h1>
+<h1 class="flow">HLD 4 · Caching</h1>
 <div class="box idea"><span class="bt">Analogy: keeping today's notes on your desk instead of walking to the library each time</span>
 <p>A cache (Redis, Memcached: popular in-memory key-value stores) is a small, fast, in-memory store in front of a slow store (database). It helps <b>read-heavy</b> data that is read many times and changes rarely. <b>Hit</b> = found in cache; <b>miss</b> = go to the DB. Hit ratio = hits ÷ total. At 10,000 req/s with 90% hits, 1,000 req/s reach the DB; at 99%, only 100.</p></div>
 

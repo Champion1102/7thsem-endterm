@@ -964,7 +964,7 @@ const glossary = {
 const links = [
   { label: "Practice Bank PDF", href: "/pdf/SESD_Practice_Bank.pdf", note: "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers" },
   { label: "Coding Guide PDF", href: "/pdf/SESD_Coding_Guide.pdf", note: "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list" },
-  { label: "High-Scoring Guide PDF", href: "/pdf/SESD_High_Scoring_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
+  { label: "Syllabus & Exam Guide PDF", href: "/pdf/SESD_Syllabus_Exam_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
   ...[
     ["Discount Processing System: SDSE Mid-Semester Re-examination for Practice | Coding, Q3", "wuut1fjna8ht", 3],
     ["Payment Processing System & Gateway: SDSE Mid-Semester Examination | Coding, Q3", "lp8pgp5vn4i5", 3],

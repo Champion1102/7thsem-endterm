@@ -1,6 +1,6 @@
 # 06 · HLD 2 · Scaling
 
-> Sources: High-Scoring Guide HLD 2 (2.1 vertical vs horizontal, 2.2 stateful vs stateless and the Riya worksheet trace, 2.3 autoscaling), Practice Bank pattern A.23 and Part B (model answers: vertical vs horizontal, stateless servers, sticky sessions, autoscaling), demo contest Section 3 written Q1 and Q5, Portal: Contest Placement Q5, Portal: Post-class HLD intro Q2 and Q3.
+> Sources: Syllabus & Exam Guide HLD 2 (2.1 vertical vs horizontal, 2.2 stateful vs stateless and the Riya worksheet trace, 2.3 autoscaling), Practice Bank pattern A.23 and Part B (model answers: vertical vs horizontal, stateless servers, sticky sessions, autoscaling), demo contest Section 3 written Q1 and Q5, Portal: Contest Placement Q5, Portal: Post-class HLD intro Q2 and Q3.
 > Exam weight evidence: two of the ten demo written questions (Q1 "difference between vertical and horizontal scaling, one limitation of each"; Q5 "why should application servers be stateless, where does session data go?"), part of the 30 HLD marks. MCQs: Placement Q5 (sticky sessions + crash → cart lost, instructor key A), Post-class Q2 (four app servers, one database → SPOF), Post-class Q3 (any server next → shared session store). Scaling choices also feed the design question (every design needs a stateless app tier behind a load balancer).
 
 ## Big picture

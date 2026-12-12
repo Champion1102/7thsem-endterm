@@ -623,7 +623,7 @@ C("c09", "Recap and the exam card",
         code("e5", "MCQ: any server next → shared store", 500, 440), code("e6", "Practice Bank pattern A.23", 500, 530, { tone: "look" })),
       [
         R("Two of the ten demo written questions come from this block: vertical vs horizontal with one limitation each, and why servers should be stateless. Write both in the four-step shape. [[Expect MCQs on sticky sessions and crashes, the lone database as a SPOF, and the shared session store.]]"),
-        R("For more practice, open the three PDFs linked on the finish screen. In the Practice Bank, this block is pattern A.23, with its solved question. The High-Scoring Guide has the full theory, and the Coding Guide the coding round."),
+        R("For more practice, open the three PDFs linked on the finish screen. In the Practice Bank, this block is pattern A.23, with its solved question. The Syllabus & Exam Guide has the full theory, and the Coding Guide the coding round."),
       ]),
   ]);
 
@@ -665,7 +665,7 @@ const glossary = {
 const links = [
   { label: "Practice Bank PDF", href: "/pdf/SESD_Practice_Bank.pdf", note: "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers" },
   { label: "Coding Guide PDF", href: "/pdf/SESD_Coding_Guide.pdf", note: "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list" },
-  { label: "High-Scoring Guide PDF", href: "/pdf/SESD_High_Scoring_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
+  { label: "Syllabus & Exam Guide PDF", href: "/pdf/SESD_Syllabus_Exam_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
 ];
 
 const walk = { version: 2, title: "HLD 2 · Scaling", glossary, concepts, data: { tables }, links };

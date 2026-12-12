@@ -1,0 +1,156 @@
+{
+ "block": "15",
+ "paths": [
+  {
+   "lang": "en",
+   "clips": [
+    {
+     "youtubeId": "FkLAEAcQXcc",
+     "title": "How to Answer Any System Design Interview (The Delivery Framework)",
+     "channel": "Hello Interview",
+     "start": 52,
+     "end": 782,
+     "label": "A time plan for any design question, shown on Twitter: a short list of functional requirements, non-functional requirements with numbers (feed under 200 ms), core entities, one REST endpoint per requirement, a high-level design traced endpoint by endpoint, then deep dives driven by the non-functional requirements. Careful: the video says to skip the estimation maths; in this exam, put numbers in the non-functional requirements (requests per second = daily actions ÷ 86,400).",
+     "covers": [
+      "How to answer a design question"
+     ]
+    },
+    {
+     "youtubeId": "Qj4-GruzyDU",
+     "title": "Design FB News Feed System Design Interview w/ ex: Meta Senior Manager",
+     "channel": "Hello Interview",
+     "start": 177,
+     "end": 1477,
+     "label": "A full news-feed design: create post, follow, view feed; eventual consistency and 500 ms latency targets; posts in a wide-column store, follows with a secondary index; fan-out on write into a precomputed feed through a queue and workers; accounts with huge followings merged at read time (hybrid fan-out); a cache for hot posts",
+     "covers": [
+      "Photo-sharing app (Instagram-style)"
+     ]
+    },
+    {
+     "youtubeId": "wntq2asDBeE",
+     "title": "System Design: Online Bookstore (Databricks interview)",
+     "channel": "scale.them.brains",
+     "start": 0,
+     "end": 665,
+     "label": "An online bookstore worked end to end: page views per second at peak, reads served from Redis, read replicas and Elasticsearch away from checkout, the last-copy race fixed with one conditional UPDATE, an outbox for order events, idempotency keys and payment reconciliation",
+     "covers": [
+      "Online bookstore catalog under peak load"
+     ]
+    },
+    {
+     "youtubeId": "9q3YZv0hRtg",
+     "title": "Design a Flash Sale System | System Design Interview",
+     "channel": "Sarthak Vinayaka",
+     "start": 0,
+     "end": 890,
+     "label": "A midnight flash sale of 10,000 phones: no overselling as the one hard rule, the page from a CDN, the 500k taps per second estimate, reservations with a 10-minute expiry, idempotency keys, an atomic check-and-decrement (a Redis script, backed by Kafka), a virtual waiting room and bot limits",
+     "covers": [
+      "E-commerce sale traffic"
+     ]
+    },
+    {
+     "youtubeId": "zmUkMQLutHE",
+     "title": "Design Live Cricket Scores: Full Interview Answer | System Design",
+     "channel": "Hash & Heap",
+     "start": 0,
+     "end": 681,
+     "label": "Live cricket scores to 50 million phones: freshness under 2 seconds, sequence numbers for ordering and corrections, why polling every second fails, WebSocket push through a publish-subscribe tree of gateways, scorecards as files on a CDN, alerts through a queue, polling the CDN as the fallback",
+     "covers": [
+      "Live sports score updates"
+     ]
+    },
+    {
+     "youtubeId": "LSmPOeS5ue0",
+     "title": "Design a News Aggregator Like Google News",
+     "channel": "ArnabBir",
+     "start": 0,
+     "end": 530,
+     "label": "A global news aggregator: requirements, ingestion by RSS polling, text in a database and images in object storage, cursor pagination, a precomputed feed per region kept in cache, regional deployments and read replicas for traffic spikes",
+     "covers": [
+      "News app serving a global audience"
+     ]
+    },
+    {
+     "youtubeId": "Klw5A71gav0",
+     "title": "Design Ticketmaster: System Design Interview (Seat Holds + Redis)",
+     "channel": "Hello HLD",
+     "start": 60,
+     "end": 1380,
+     "label": "Ticketmaster worked end to end: booking strongly consistent and browsing available, estimates, entities and API, the architecture, seat holds (row lock, conditional update or Redis SET NX with expiry), idempotent payment, a waiting room, SSE seat-map updates, caching layers, scaling and failure cases",
+     "covers": [
+      "Movie ticket booking (concurrency and double-booking)"
+     ]
+    }
+   ]
+  }
+ ],
+ "videos": [
+  {
+   "youtubeId": "QmX2NPkJTKg",
+   "title": "Designing INSTAGRAM: System Design of News Feed",
+   "channel": "Gaurav Sen",
+   "lang": "en",
+   "durationSec": 1469,
+   "covers": [
+    "Photo-sharing app (Instagram-style)"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "U2Acfwcah80",
+   "title": "Flash Sale System: System Design Interview (Stripe & Amazon Offers)",
+   "channel": "TechPrep",
+   "lang": "en",
+   "durationSec": 1220,
+   "covers": [
+    "E-commerce sale traffic"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "exSwQtMxGd4",
+   "title": "SPORTS score update system design | CRICBUZZ System design",
+   "channel": "Tech Dummies - Narendra Lakshmana Gowda",
+   "lang": "en",
+   "durationSec": 2019,
+   "covers": [
+    "Live sports score updates"
+   ],
+   "role": "deeper"
+  },
+  {
+   "youtubeId": "xUVlzTWaRyw",
+   "title": "FAANG System Design Interview:  How BookMyShow Prevents Double Seat Booking 🚀",
+   "channel": "StackInstance",
+   "lang": "en",
+   "durationSec": 1231,
+   "covers": [
+    "Movie ticket booking (concurrency and double-booking)"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "fhdPyoO6aXI",
+   "title": "System Design Interview: Design Ticketmaster w/ a Ex-Meta Staff Engineer",
+   "channel": "Hello Interview",
+   "lang": "en",
+   "durationSec": 3519,
+   "covers": [
+    "Movie ticket booking (concurrency and double-booking)"
+   ],
+   "role": "deeper"
+  },
+  {
+   "youtubeId": "uamf0wRMx5o",
+   "title": "✅ System Design 2: Design Ticket Booking System like BookMyShow, District / HLD / LLD",
+   "channel": "InterviewWithBunny",
+   "lang": "en",
+   "durationSec": 2789,
+   "covers": [
+    "Movie ticket booking (concurrency and double-booking)"
+   ],
+   "role": "alternative"
+  }
+ ],
+ "gaps": []
+}

@@ -1,6 +1,6 @@
 # 14 · HLD 10 · API protection
 
-> Sources: High-Scoring Guide HLD 10 (10.1 rate limiting, 10.2 idempotency and retries, 10.3 seat locking and payment failure), Practice Bank Part B written variants ("Why rate limiting? How?", "What is idempotency? Why does it matter for retries?", "How do you prevent double-booking of a seat?"), last-hour sheet lines "Gateway: auth, rate limit (429), routing" and "Idempotency key for retries; seat hold atomic + expiry".
+> Sources: Syllabus & Exam Guide HLD 10 (10.1 rate limiting, 10.2 idempotency and retries, 10.3 seat locking and payment failure), Practice Bank Part B written variants ("Why rate limiting? How?", "What is idempotency? Why does it matter for retries?", "How do you prevent double-booking of a seat?"), last-hour sheet lines "Gateway: auth, rate limit (429), routing" and "Idempotency key for retries; seat hold atomic + expiry".
 > Exam weight evidence: no demo, mid-sem or portal MCQ targets HLD 10 directly, and the Practice Bank has no A.n pattern for it. It matters in three ways: as likely written variants (the three above), as MCQ stories about 429, idempotent methods and retries, and inside the design question (block 15: the flash sale and movie-ticket booking need rate limiting, idempotency keys and seat holds). Related: Demo Q19 (never oversell during a partition) is block 11's CP question.
 
 ## Big picture

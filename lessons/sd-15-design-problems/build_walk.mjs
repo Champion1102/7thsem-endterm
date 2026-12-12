@@ -317,7 +317,7 @@ T("fddb", ["store", "why"], [
 const concepts = [];
 const C = (id, title, examLine, scenes) => concepts.push({ id, title, examLine, scenes });
 const S = (id, kind, title, stage, reveals, extra = {}) => ({ id, kind, title, stage, reveals, ...extra });
-const G = "High-Scoring Guide HLD 11";
+const G = "Syllabus & Exam Guide HLD 11";
 /** Text lines of a question, top-down. */
 const lines = (prefix, list, y0 = 50, dy = 42, o = {}) => list.map((t, i) => text(`${prefix}${i + 1}`, t, 500, y0 + i * dy, o));
 const codeLines = (prefix, list, y0, dy, o = {}) => list.map((t, i) => code(`${prefix}${i + 1}`, t, 500, y0 + i * dy, o));
@@ -1421,8 +1421,8 @@ C("c12", "Recap and the exam card",
       [R("Instagram: a celebrity post means 100M feed writes, so push for most and pull for celebrities. Bookstore: shield reads with the CDN, Redis and replicas, and stop stampedes with a lock and jitter. Flash sale: a queue for the spike, an atomic decrement for stock, an idempotency key for payment. Live scores: publish once, push servers fan out. News: CDN edges and purges. Movie tickets: an atomic hold and a unique constraint.")]),
     S("c12-recap3", "recap", "Recap: where to practise next",
       st(code("l1", "Practice Bank PDF: A.22 · A.27 · A.28 · A.29", 500, 150), code("l2", "A.32 · A.34 · A.35 + Part B answers", 500, 260),
-        code("l3", "High-Scoring Guide: HLD 11, all six systems", 500, 370)),
-      [R("This block has no MCQ pattern of its own, but its systems use the Practice Bank's A.22 (capacity maths), A.27 (stampede), A.28 (CDN), A.29 (choosing a database), A.32 (CP or AP), A.34 (fault isolation) and A.35 (real-time updates). The Practice Bank, Coding Guide and High-Scoring Guide PDFs (Portable Document Format files) are linked on the finish screen. The High-Scoring Guide holds all six answers written out in full.")]),
+        code("l3", "Syllabus & Exam Guide: HLD 11, all six systems", 500, 370)),
+      [R("This block has no MCQ pattern of its own, but its systems use the Practice Bank's A.22 (capacity maths), A.27 (stampede), A.28 (CDN), A.29 (choosing a database), A.32 (CP or AP), A.34 (fault isolation) and A.35 (real-time updates). The Practice Bank, Coding Guide and Syllabus & Exam Guide PDFs (Portable Document Format files) are linked on the finish screen. The Syllabus & Exam Guide holds all six answers written out in full.")]),
     S("c12-exam", "exam", "Exam card: the numbers to know",
       st(code("a", "500M DAU → ~60k reads/s · ~150k peak", 500, 90), code("b", "100M/day ≈ 1,200 writes/s · 200 TB/day", 500, 190, H),
         code("c", "99.99% ≈ 52 min/yr · p99 < 200 ms · 5 s", 500, 290, H), code("d", "20k/s × 95% · 50× · 10M × 1/s", 500, 400, H),
@@ -1516,7 +1516,7 @@ const glossary = {
 const links_ = [
   { label: "Practice Bank PDF", href: "/pdf/SESD_Practice_Bank.pdf", note: "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers" },
   { label: "Coding Guide PDF", href: "/pdf/SESD_Coding_Guide.pdf", note: "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list" },
-  { label: "High-Scoring Guide PDF", href: "/pdf/SESD_High_Scoring_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
+  { label: "Syllabus & Exam Guide PDF", href: "/pdf/SESD_Syllabus_Exam_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
 ];
 
 const walk = { version: 2, title: "End-to-end design problems", glossary, concepts, data: { tables }, links: links_ };

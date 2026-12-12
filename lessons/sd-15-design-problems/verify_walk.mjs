@@ -504,7 +504,7 @@ if (share > 0.22) err("walk", `checks + try-its are ${(share * 100).toFixed(1)}%
 
 // links and the final recap (walk-brief.md "End of every walk")
 const L = walk.links ?? [];
-fact("links", L.map((l) => l.href).join() === "/pdf/SESD_Practice_Bank.pdf,/pdf/SESD_Coding_Guide.pdf,/pdf/SESD_High_Scoring_Guide.pdf", "links field");
+fact("links", L.map((l) => l.href).join() === "/pdf/SESD_Practice_Bank.pdf,/pdf/SESD_Coding_Guide.pdf,/pdf/SESD_Syllabus_Exam_Guide.pdf", "links field");
 const lastRecap = scenes.filter((s) => s.kind === "recap").at(-1);
 fact(lastRecap.id, /finish screen/.test(lastRecap.reveals.map((r) => r.text).join(" ")) && /A\.\d+/.test(lastRecap.reveals.map((r) => r.text).join(" ")), "final recap must mention the finish-screen PDFs and the A.n patterns");
 fact("walk", scenes.at(-1).kind === "exam", "the walk ends on the exam card");

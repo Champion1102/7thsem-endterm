@@ -1,0 +1,177 @@
+{
+  "block": "02",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "6XrL5jXmTwM",
+          "title": "UML class diagrams",
+          "channel": "Lucid Software",
+          "start": 16,
+          "end": 266,
+          "label": "The class box: name, attributes and methods, the name : type format, and visibility (+ public, - private, # protected, ~ package)",
+          "covers": [
+            "UML class diagrams: relationships, visibility, multiplicity"
+          ]
+        },
+        {
+          "youtubeId": "6XrL5jXmTwM",
+          "title": "UML class diagrams",
+          "channel": "Lucid Software",
+          "start": 289,
+          "end": 725,
+          "label": "Class relationships: inheritance (hollow triangle to the parent), abstract class in italics, association, aggregation (hollow diamond) vs composition (filled diamond), multiplicity (1, 0..1, 1..*, *), and a shopping-cart example",
+          "covers": [
+            "UML class diagrams: relationships, visibility, multiplicity"
+          ]
+        },
+        {
+          "youtubeId": "pCK6prSq8aw",
+          "title": "How to Make a UML Sequence Diagram",
+          "channel": "Lucid Software",
+          "start": 4,
+          "end": 40,
+          "label": "What a sequence diagram shows: how objects interact, in the order the messages happen",
+          "covers": [
+            "Sequence diagrams"
+          ]
+        },
+        {
+          "youtubeId": "pCK6prSq8aw",
+          "title": "How to Make a UML Sequence Diagram",
+          "channel": "Lucid Software",
+          "start": 63,
+          "end": 485,
+          "label": "ATM example: actor and objects, dashed lifelines (time runs down), messages, dashed return messages, alt frames for valid/invalid card and PIN, activation boxes",
+          "covers": [
+            "Sequence diagrams"
+          ]
+        },
+        {
+          "youtubeId": "4emxjxonNRI",
+          "title": "UML use case diagrams: Everything you need to know",
+          "channel": "Lucid Software",
+          "start": 85,
+          "end": 728,
+          "label": "Use case diagrams: system boundary, primary and secondary actors, use cases, associations, include (always, arrow to the included case) vs extend (sometimes, arrow to the base case), generalization and extension points",
+          "covers": [
+            "Use case diagrams"
+          ]
+        },
+        {
+          "youtubeId": "rorft23glC0",
+          "title": "Entity-Relationship (ER) Diagram",
+          "channel": "Neso Academy",
+          "start": 149,
+          "end": 754,
+          "label": "Chen ER notation: rectangle = entity, double rectangle = weak entity, diamond = relationship (double diamond for an identifying one), oval attribute types (multivalued, derived), relationship attributes, strong vs weak entities (no own primary key) and total participation",
+          "covers": [
+            "ER diagrams: entities, attributes, relationships, cardinality, weak entities"
+          ]
+        },
+        {
+          "youtubeId": "n3mHfQft5P8",
+          "title": "Concept of Relationships in ER Diagram",
+          "channel": "Neso Academy",
+          "start": 143,
+          "end": 393,
+          "label": "Cardinality ratios (1:1, 1:N, M:N) and participation constraints (total vs partial). Boundary from chapter marks",
+          "covers": [
+            "ER diagrams: entities, attributes, relationships, cardinality, weak entities"
+          ]
+        },
+        {
+          "youtubeId": "xQRRf5fOAt8",
+          "title": "Converting ER Diagrams to Schemas | SQL | Tutorial 23",
+          "channel": "Giraffe Academy",
+          "start": 38,
+          "end": 470,
+          "label": "ER to tables in five steps: each entity becomes a table (composite attributes split), weak entity key = partial key + owner key, 1:1 adds a foreign key (prefer the total-participation side), 1:N puts the foreign key on the N side, M:N becomes a junction table with both keys and the relationship's attributes",
+          "covers": [
+            "Mapping an ER diagram to tables"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "nPJyyO9pb5s",
+          "title": "What is UML Diagrams | Class & Sequence Diagrams with Real Examples",
+          "channel": "Coder Army",
+          "start": 346,
+          "end": 2688,
+          "label": "Hindi: class diagrams. The class box and visibility, then association, inheritance, simple association, aggregation and composition with examples, and an exercise. Boundaries from chapter marks",
+          "covers": [
+            "UML class diagrams: relationships, visibility, multiplicity"
+          ]
+        },
+        {
+          "youtubeId": "nPJyyO9pb5s",
+          "title": "What is UML Diagrams | Class & Sequence Diagrams with Real Examples",
+          "channel": "Coder Army",
+          "start": 2803,
+          "end": 4329,
+          "label": "Hindi: sequence diagrams and how to draw one step by step. Boundaries from chapter marks",
+          "covers": [
+            "Sequence diagrams"
+          ]
+        },
+        {
+          "youtubeId": "onR_sLhbZ4w",
+          "title": "Lec-20: Many to Many Relationship in DBMS | M-N Relationship",
+          "channel": "Gate Smashers",
+          "start": 70,
+          "end": 647,
+          "label": "Hindi: turning an M:N relationship into tables: a relationship table with both keys as its primary key, then reducing the number of tables. Boundaries from chapter marks",
+          "covers": [
+            "Mapping an ER diagram to tables"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "sN2_CoB_kbw",
+      "title": "UML Class and Object Diagrams | Association vs. Aggregation vs. Composition | Geekific",
+      "channel": "Geekific",
+      "lang": "en",
+      "durationSec": 580,
+      "start": 68,
+      "chapters": [
+        {
+          "t": 68,
+          "label": "Class Diagrams"
+        },
+        {
+          "t": 135,
+          "label": "Class Diagrams and Inheritance"
+        },
+        {
+          "t": 182,
+          "label": "Class Diagrams and Association"
+        },
+        {
+          "t": 284,
+          "label": "Class Diagrams and Aggregation"
+        },
+        {
+          "t": 334,
+          "label": "Class Diagrams and Composition"
+        },
+        {
+          "t": 491,
+          "label": "Object Diagrams"
+        }
+      ],
+      "covers": [
+        "UML class diagrams: relationships, visibility, multiplicity"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

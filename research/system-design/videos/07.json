@@ -1,0 +1,152 @@
+{
+  "block": "07",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "dBmxNsS3BGE",
+          "title": "Top 6 Load Balancing Algorithms Every Developer Should Know",
+          "channel": "ByteByteGo",
+          "start": 57,
+          "end": 219,
+          "label": "Static algorithms: round robin, sticky round robin, weighted round robin (weights for bigger servers), hash of client IP or URL; dynamic: least connections (fewest active connections)",
+          "covers": [
+            "Load balancing algorithms: round robin, weighted, least connections, IP hash"
+          ]
+        },
+        {
+          "youtubeId": "fBAr-g8SNEk",
+          "title": "Health Checks and Failover Explained Simply | System Design for Beginners",
+          "channel": "FastPrep",
+          "start": 1,
+          "end": 141,
+          "label": "Health checks: every few seconds the load balancer asks each server if it is ready, marks it unhealthy after several misses, routes around it (failover) and adds it back once it passes again",
+          "covers": [
+            "Health checks"
+          ]
+        },
+        {
+          "youtubeId": "glQsSJRCTRM",
+          "title": "Sticky sessions & session affinity — Explained in Detail",
+          "channel": "software-engineer-blog",
+          "start": 0,
+          "end": 407,
+          "label": "Sticky sessions (session affinity) by cookie or client IP: a restart logs out every user on that server, a new server stays nearly empty; fix with a shared session store",
+          "covers": [
+            "Sticky sessions and state loss"
+          ]
+        },
+        {
+          "youtubeId": "u76RiLEU0yA",
+          "title": "Load Balancer Explained in 10 Minutes | L4 vs L7, Health Checks, Sticky Sessions & System Design",
+          "channel": "ScaleKraft",
+          "start": 307,
+          "end": 433,
+          "label": "Layer 4 sees only IP and port (fast); layer 7 reads the HTTP request and routes /api/orders vs /api/users or by host, which is why API gateways use it",
+          "covers": [
+            "L4 vs L7, reverse proxy and API gateway as a single entry point"
+          ]
+        },
+        {
+          "youtubeId": "RqfaTIWc3LQ",
+          "title": "Reverse Proxy vs API Gateway vs Load Balancer",
+          "channel": "ByteByteGo",
+          "start": 0,
+          "end": 129,
+          "label": "Reverse proxy (one public face: hides servers, TLS termination, caching, compression), API gateway (single entry point: routing, auth, rate limiting) and load balancer (spread load, healthy servers only), and how they are used together",
+          "covers": [
+            "L4 vs L7, reverse proxy and API gateway as a single entry point"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "mN3pHE8CZfI",
+          "title": "Stateful vs Stateless Servers: Sticky Sessions, JWT, Redis and Horizontal Scaling | Hindi #11",
+          "channel": "Gautam Kumar",
+          "start": 286,
+          "end": 422,
+          "label": "Hindi: a second server behind the load balancer does not have the session; sticky sessions (session affinity) pin the user, but a crash loses the session and load becomes uneven",
+          "covers": [
+            "Sticky sessions and state loss"
+          ]
+        },
+        {
+          "youtubeId": "TavIqNcnwSA",
+          "title": "Lec-3: Load Balancer in System Design",
+          "channel": "Gate Smashers",
+          "start": 320,
+          "end": 430,
+          "label": "Hindi: layer 4 load balancer checks only IP address and port (TCP/UDP); layer 7 reads URL, headers, cookies and routes, smarter but costlier",
+          "covers": [
+            "L4 vs L7, reverse proxy and API gateway as a single entry point"
+          ]
+        },
+        {
+          "youtubeId": "fe3TP8Momzw",
+          "title": "Lec-5: Forward proxy vs Reverse proxy | System Design",
+          "channel": "Gate Smashers",
+          "start": 241,
+          "end": 450,
+          "label": "Hindi: reverse proxy between the internet and the company's servers (Nginx, HAProxy): load spreading, SSL termination, caching, hiding server IPs, blocking attacks, compression",
+          "covers": [
+            "L4 vs L7, reverse proxy and API gateway as a single entry point"
+          ]
+        },
+        {
+          "youtubeId": "GIsjGGU_f5M",
+          "title": "Lec-9: What are APIs(Application Programming Interface) | System Design",
+          "channel": "Gate Smashers",
+          "start": 333,
+          "end": 419,
+          "label": "Hindi: API gateway as the restaurant manager at the door — checks the request first (authentication), then routes it to the right service and can cache",
+          "covers": [
+            "L4 vs L7, reverse proxy and API gateway as a single entry point"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "LQuuoHTyYz8",
+      "title": "What is a LOAD BALANCER really about?",
+      "channel": "ByteByteGo",
+      "lang": "en",
+      "durationSec": 404,
+      "covers": [
+        "Load balancing algorithms: round robin, weighted, least connections, IP hash",
+        "Health checks",
+        "L4 vs L7, reverse proxy and API gateway as a single entry point"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "dkgxvnk8cWw",
+      "title": "API GATEWAY and Microservices Architecture | How API Gateway act as a Single Entry Point?",
+      "channel": "Concept && Coding - by Shrayansh",
+      "lang": "en",
+      "durationSec": 1398,
+      "covers": [
+        "L4 vs L7, reverse proxy and API gateway as a single entry point"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "TuVNBh04MAw",
+      "title": "Layer 4 Vs Layer 7 Load Balancers in System Design Explained in Hindi with Real Life Example",
+      "channel": "5 Minutes Engineering",
+      "lang": "hi",
+      "durationSec": 354,
+      "covers": [
+        "L4 vs L7, reverse proxy and API gateway as a single entry point"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

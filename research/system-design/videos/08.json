@@ -1,0 +1,176 @@
+{
+  "block": "08",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "2zIFUqTx_TU",
+          "title": "5 Caching Strategies | System Design Interview | Cache Aside, Read through, Write through | Patterns",
+          "channel": "SoftwareDude",
+          "start": 17,
+          "end": 138,
+          "label": "Cache-aside: the app checks the cache, on a miss reads the database and fills the cache (lazy loading); survives cache failure, suits read-heavy data, can serve stale data",
+          "covers": [
+            "Cache-aside (lazy loading)"
+          ]
+        },
+        {
+          "youtubeId": "2zIFUqTx_TU",
+          "title": "5 Caching Strategies | System Design Interview | Cache Aside, Read through, Write through | Patterns",
+          "channel": "SoftwareDude",
+          "start": 264,
+          "end": 486,
+          "label": "Write-through (cache and DB on every write: always consistent, slower writes), write-back (cache now, DB later in batches: fast, but data lost if the cache dies) and write-around (DB only: recent writes miss)",
+          "covers": [
+            "Write-through vs write-back"
+          ]
+        },
+        {
+          "youtubeId": "5qk4p1jnSgg",
+          "title": "Cache Invalidation Explained: Strategies & Consistency Challenges for Beginners",
+          "channel": "CodeLucky",
+          "start": 16,
+          "end": 165,
+          "label": "Cache invalidation: TTL expiry (SET with 3,600 s), write-through update, write-behind via a queue, and event-driven invalidation; the freshness vs performance trade-off and stale reads",
+          "covers": [
+            "TTL and stale data",
+            "Cache invalidation"
+          ]
+        },
+        {
+          "youtubeId": "wh98s0XhMmQ",
+          "title": "Caching Pitfalls Every Developer Should Know",
+          "channel": "ByteByteGo",
+          "start": 46,
+          "end": 172,
+          "label": "Cache stampede: a hot key expires and every request rebuilds it from the database at once; fixes are a lock (others wait or get the stale value), background refresh and probabilistic early expiry",
+          "covers": [
+            "Cache stampede"
+          ]
+        },
+        {
+          "youtubeId": "ZqI7i3v4baQ",
+          "title": "Cache Eviction Policies | System Design Interview | LRU LFU FIFO TTL",
+          "channel": "Lazy Programmer",
+          "start": 0,
+          "end": 283,
+          "label": "Cache full, who leaves? TTL expiry, LRU (doubly linked list, evict the tail), LFU (fewest uses, ties broken by FIFO or LRU) and FIFO (oldest goes, even if popular)",
+          "covers": [
+            "TTL and stale data",
+            "Eviction policies: LRU, LFU, FIFO"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "m7zFzgG1bKE",
+          "title": "Caching Techniques: Cache-Aside, Write-Through & Write-Back Explained (Hindi) with Real Life Example",
+          "channel": "5 Minutes Engineering",
+          "start": 41,
+          "end": 527,
+          "label": "Hindi: cache-aside (student's notebook: check, miss, read the book, write it down), write-through (passbook and bank ledger updated together: consistent but slow) and write-back (diary first, ledger at night: fast but data loss if the diary is lost)",
+          "covers": [
+            "Cache-aside (lazy loading)",
+            "Write-through vs write-back"
+          ]
+        },
+        {
+          "youtubeId": "f5zPSp9wOhU",
+          "title": "Cache Stampede in Hindi | 5 Ways to Prevent It | System Design Interview",
+          "channel": "CodingHunger",
+          "start": 0,
+          "end": 330,
+          "label": "Hindi: midnight-sale stampede when a hot key expires; fixes: lock/request coalescing (with a lock expiry), TTL jitter, early refresh, stale-while-revalidate and pre-warming hot keys",
+          "covers": [
+            "Cache stampede"
+          ]
+        },
+        {
+          "youtubeId": "IaDU8_KjrpY",
+          "title": "Cache Eviction Techniques in Hindi ( LRU, LFU, MRU, LIFO, FIFO & RR )",
+          "channel": "Engineering Digest",
+          "start": 2,
+          "end": 224,
+          "label": "Hindi: why caches evict (limited size, TTL expiry), then LRU, MRU, LFU, FIFO, LIFO and random replacement with small examples",
+          "covers": [
+            "Eviction policies: LRU, LFU, FIFO"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "U3RkDLtS7uY",
+      "title": "What are Distributed CACHES and how do they manage DATA CONSISTENCY?",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 809,
+      "covers": [
+        "Write-through vs write-back",
+        "Cache invalidation"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "zw7VwIlkPPc",
+      "title": "Caching in distributed systems: A friendly introduction",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 685,
+      "covers": [
+        "Eviction policies: LRU, LFU, FIFO"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "8ZGk93yzCfA",
+      "title": "Cache Stampede: The 'Thundering Herd' Problem (and How to Protect Your Database!)",
+      "channel": "Software Interviews Prep",
+      "lang": "en",
+      "durationSec": 657,
+      "covers": [
+        "Cache stampede"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "9ZpOqnX6oI0",
+      "title": "Lec-7: What is Caching in System Design | All Types of Caching with Real life examples",
+      "channel": "Gate Smashers",
+      "lang": "hi",
+      "durationSec": 481,
+      "covers": [
+        "Cache-aside (lazy loading)"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "EIAbTpz-vnw",
+      "title": "Thundering Herd Problem Explained! - System Design",
+      "channel": "Piyush Garg",
+      "lang": "hi",
+      "durationSec": 844,
+      "covers": [
+        "Cache stampede"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "LlEBA4J7wuM",
+      "title": "Lec-16: Write Through vs Write Back | System Design",
+      "channel": "Gate Smashers",
+      "lang": "hi",
+      "durationSec": 335,
+      "covers": [
+        "Write-through vs write-back"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

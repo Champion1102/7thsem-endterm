@@ -241,7 +241,7 @@ fact("c08-build", conn("c08-build", "inc").endsWith(">") && conn("c08-build", "e
 
 // --- the links field is exactly the brief's ---
 const LINKS = [
-  ["Practice Bank PDF", "/pdf/SESD_Practice_Bank.pdf"], ["Coding Guide PDF", "/pdf/SESD_Coding_Guide.pdf"], ["High-Scoring Guide PDF", "/pdf/SESD_High_Scoring_Guide.pdf"],
+  ["Practice Bank PDF", "/pdf/SESD_Practice_Bank.pdf"], ["Coding Guide PDF", "/pdf/SESD_Coding_Guide.pdf"], ["Syllabus & Exam Guide PDF", "/pdf/SESD_Syllabus_Exam_Guide.pdf"],
 ];
 fact("links", JSON.stringify((walk.links ?? []).map((l) => [l.label, l.href])) === JSON.stringify(LINKS) && walk.links.every((l) => l.note), "links field");
 const lastRecap = scenes.filter((s) => s.kind === "recap").at(-1);

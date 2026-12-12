@@ -52,7 +52,7 @@ for (const s of scenes) if (s.legacyStep !== undefined) err(s.id, "SD walks have
 const LINKS = [
   ["Practice Bank PDF", "/pdf/SESD_Practice_Bank.pdf"],
   ["Coding Guide PDF", "/pdf/SESD_Coding_Guide.pdf"],
-  ["High-Scoring Guide PDF", "/pdf/SESD_High_Scoring_Guide.pdf"],
+  ["Syllabus & Exam Guide PDF", "/pdf/SESD_Syllabus_Exam_Guide.pdf"],
 ];
 fact("links", JSON.stringify((walk.links ?? []).map((l) => [l.label, l.href])) === JSON.stringify(LINKS) && walk.links.every((l) => l.note), "links field differs from walk-brief.md");
 

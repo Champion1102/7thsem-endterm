@@ -1,6 +1,6 @@
 # 05 · HLD 1 · Fundamentals
 
-> Sources: High-Scoring Guide HLD 1 (1.1 latency vs throughput, 1.2 capacity estimation, 1.3 FR vs NFR, 1.4 trade-offs, "How a request reaches a server", "Web basics"); Practice Bank A.21–A.22; Classroom Quiz and Post-Class Quiz - HLD Introduction; SDSE Quiz Contest Q6–Q7; Contest Placement Q1; Milestone Q4; demo Q20; demo Section 4 (Instagram diagram question).
+> Sources: Syllabus & Exam Guide HLD 1 (1.1 latency vs throughput, 1.2 capacity estimation, 1.3 FR vs NFR, 1.4 trade-offs, "How a request reaches a server", "Web basics"); Practice Bank A.21–A.22; Classroom Quiz and Post-Class Quiz - HLD Introduction; SDSE Quiz Contest Q6–Q7; Contest Placement Q1; Milestone Q4; demo Q20; demo Section 4 (Instagram diagram question).
 > Exam weight evidence: 1–2 MCQs per paper, one usually a capacity calculation (demo Q20: 7,200 requests/hour × 5 s → 10 workers); the diagram question's parts 1–2 ask for 5 functional requirements and 4 non-functional requirements with numbers.
 
 ## Big picture
@@ -110,7 +110,7 @@ Not `POST /fetchBook815` (verb in the URL).
 
 If each took 30 s → 2 × 30 = 60 workers.
 
-### Servers for a load [High-Scoring Guide 1.2]
+### Servers for a load [Syllabus & Exam Guide 1.2]
 
     one worker  : 50 ms → 1 ÷ 0.05 = 20 req/s
     one server  : 8 workers × 20 = 160 req/s
@@ -118,14 +118,14 @@ If each took 30 s → 2 × 30 = 60 workers.
 
 Volunteers: orders take 2 minutes → one volunteer does 30 per hour; 600 orders/hr ÷ 30 = 20 volunteers.
 
-### Instagram numbers [High-Scoring Guide 1.2; demo Section 4]
+### Instagram numbers [Syllabus & Exam Guide 1.2; demo Section 4]
 
     feed reads : 500M DAU × 10 opens = 5 × 10^9 / day ÷ 86,400 ≈ 58,000 reads/s; peak (× 2.5) ≈ 150,000/s
     uploads    : 100M photos/day ÷ 86,400 ≈ 1,200 writes/s
     storage    : 100M × 2 MB = 200 TB new media per day
     read:write ≈ 50 : 1  → read-heavy → cache and CDN (content delivery network)
 
-### Diagram question parts 1–2 (Instagram model answer) [High-Scoring Guide 11.1]
+### Diagram question parts 1–2 (Instagram model answer) [Syllabus & Exam Guide 11.1]
 
 1. FRs: (1) sign up / log in; (2) upload a photo or short video with a caption; (3) follow / unfollow; (4) view a home feed of recent posts from people I follow; (5) like and comment. V1 = upload + home feed (with follow, which the feed needs): without upload there is no content; without the feed nobody consumes it.
 2. NFRs: availability 99.99% for feed reads (~52 min downtime/year); latency: home feed p99 < 200 ms, first image < 500 ms, upload acknowledged < 2 s; scale: 500M DAU → ~60k feed reads/s average, ~150k/s peak, ~1,200 writes/s; durability: media never lost (99.999999999%), ~200 TB/day; consistency: a new post appears in followers' feeds within ~5 s (eventual).

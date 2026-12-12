@@ -1,0 +1,192 @@
+{
+  "block": "03",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "5999cgzA95A",
+          "title": "SOLID principles explained | Java |  System Design Interview",
+          "channel": "ByteMonk",
+          "start": 85,
+          "end": 368,
+          "label": "Java Employee examples: SRP splits Employee into PayCalculator, EmployeeRepository and ReportGenerator; OCP replaces an if-chain on employee type with an Employee interface; LSP: ContractEmployee throwing in payBonus() breaks substitution, fixed by separating the interfaces",
+          "covers": [
+            "Single Responsibility Principle (SRP)",
+            "Open/Closed Principle (OCP)",
+            "Liskov Substitution Principle (LSP)"
+          ]
+        },
+        {
+          "youtubeId": "5999cgzA95A",
+          "title": "SOLID principles explained | Java |  System Design Interview",
+          "channel": "ByteMonk",
+          "start": 383,
+          "end": 650,
+          "label": "LSP fix by moving bonus logic out; ISP splits a fat EmployeeActions interface into Worker, MeetingAttendee and TimesheetSubmitter; DIP makes Employee depend on a Notifier interface instead of EmailSender",
+          "covers": [
+            "Interface Segregation Principle (ISP)",
+            "Dependency Inversion Principle (DIP)"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "yxf2spbpTSw",
+      "title": "Software Design - Introduction to SOLID Principles in 8 Minutes",
+      "channel": "in28minutes",
+      "lang": "en",
+      "durationSec": 496,
+      "start": 24,
+      "chapters": [
+        {
+          "t": 24,
+          "label": "Single responsibility"
+        },
+        {
+          "t": 99,
+          "label": "Open-closed principle"
+        },
+        {
+          "t": 196,
+          "label": "Liskov substitution"
+        },
+        {
+          "t": 307,
+          "label": "Interface segregation"
+        },
+        {
+          "t": 403,
+          "label": "Dependency inversion"
+        }
+      ],
+      "covers": [
+        "Single Responsibility Principle (SRP)",
+        "Open/Closed Principle (OCP)",
+        "Liskov Substitution Principle (LSP)",
+        "Interface Segregation Principle (ISP)",
+        "Dependency Inversion Principle (DIP)"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "g2-hC8P_BKI",
+      "title": "SOLID Principles Full Course in Java | SRP, OCP, LSP, ISP, DIP Explained",
+      "channel": "The Curious Coder",
+      "lang": "en",
+      "durationSec": 2484,
+      "start": 102,
+      "chapters": [
+        {
+          "t": 102,
+          "label": "Single Responsibility Principle"
+        },
+        {
+          "t": 476,
+          "label": "Open/Closed Principle"
+        },
+        {
+          "t": 820,
+          "label": "Liskov Substitution Principle"
+        },
+        {
+          "t": 1458,
+          "label": "Interface Segregation Principle"
+        },
+        {
+          "t": 1751,
+          "label": "LSP vs ISP"
+        },
+        {
+          "t": 2118,
+          "label": "Dependency Inversion Principle"
+        }
+      ],
+      "covers": [
+        "Single Responsibility Principle (SRP)",
+        "Open/Closed Principle (OCP)",
+        "Liskov Substitution Principle (LSP)",
+        "Interface Segregation Principle (ISP)",
+        "Dependency Inversion Principle (DIP)"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "-UjjfzJ574w",
+      "title": "1. Live LLD session | SOLID principles and Approach to solve Low Level Design Interview questions",
+      "channel": "Concept && Coding - by Shrayansh",
+      "lang": "en",
+      "durationSec": 3821,
+      "start": 1021,
+      "chapters": [
+        {
+          "t": 1021,
+          "label": "Single responsibility"
+        },
+        {
+          "t": 1455,
+          "label": "Open/closed principle"
+        },
+        {
+          "t": 1774,
+          "label": "Liskov substitution"
+        },
+        {
+          "t": 2220,
+          "label": "Interface segregation"
+        },
+        {
+          "t": 3360,
+          "label": "Dependency inversion"
+        }
+      ],
+      "covers": [
+        "Single Responsibility Principle (SRP)",
+        "Open/Closed Principle (OCP)",
+        "Liskov Substitution Principle (LSP)",
+        "Interface Segregation Principle (ISP)",
+        "Dependency Inversion Principle (DIP)"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "UsNl8kcU4UA",
+      "title": "SOLID Design Principles | Complete Guide with Code Examples",
+      "channel": "Coder Army",
+      "lang": "hi",
+      "durationSec": 4052,
+      "start": 152,
+      "chapters": [
+        {
+          "t": 152,
+          "label": "Problems without Design principles"
+        },
+        {
+          "t": 413,
+          "label": "Single Responsibility Principle (SRP)"
+        },
+        {
+          "t": 1298,
+          "label": "Open Close Principle (OCP)"
+        },
+        {
+          "t": 2367,
+          "label": "Liskov Substitution Principle (LSP)"
+        },
+        {
+          "t": 3659,
+          "label": "Code for Liskov Substitution Principle"
+        }
+      ],
+      "covers": [
+        "Single Responsibility Principle (SRP)",
+        "Open/Closed Principle (OCP)",
+        "Liskov Substitution Principle (LSP)"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

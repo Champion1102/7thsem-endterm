@@ -6708,7 +6708,7 @@
           },
           "reveals": [
             {
-              "text": "TTL sets expiry; at t + TTL it is gone. Stale data needs delete-on-write with TTL as a net. A hot key expiring causes a stampede; fix it with a lock, jitter and early refresh. LRU is the default eviction; FIFO can throw out the favourite. The finish screen links the Practice Bank PDF (patterns A.26 and A.27), the Coding Guide and the High-Scoring Guide."
+              "text": "TTL sets expiry; at t + TTL it is gone. Stale data needs delete-on-write with TTL as a net. A hot key expiring causes a stampede; fix it with a lock, jitter and early refresh. LRU is the default eviction; FIFO can throw out the favourite. The finish screen links the Practice Bank PDF (patterns A.26 and A.27), the Coding Guide and the Syllabus & Exam Guide."
             }
           ]
         },
@@ -6913,8 +6913,8 @@
       "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
     },
     {
-      "label": "High-Scoring Guide PDF",
-      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/SESD_Syllabus_Exam_Guide.pdf",
       "note": "The full theory in one book, with all six design problems and the last-hour sheet"
     }
   ]

@@ -1,6 +1,6 @@
 # 07 · HLD 3 · Load balancing
 
-> Sources: High-Scoring Guide HLD 3 (3.1 sticky sessions, 3.2 reverse proxy / API gateway), Practice Bank A.24 (load balancers and API gateways) and A.25 (consistent hashing, routing part), written answer bank (least connections vs round robin; sticky sessions; API gateway).
+> Sources: Syllabus & Exam Guide HLD 3 (3.1 sticky sessions, 3.2 reverse proxy / API gateway), Practice Bank A.24 (load balancers and API gateways) and A.25 (consistent hashing, routing part), written answer bank (least connections vs round robin; sticky sessions; API gateway).
 > Exam weight evidence: Demo written Q2 "When would you prefer least-connections over round-robin?" (AI-evaluated short answer); Demo MCQ Q17 (game-room sessions → consistent hashing); Portal: LB revision Q1, Q3, Q4; Contest Placement Q2; Quiz Contest Q8; Milestone Q15, Q17, Q19. Every MCQ is 2 marks.
 
 ## Big picture

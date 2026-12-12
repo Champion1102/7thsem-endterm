@@ -98,7 +98,7 @@ T("trade2", ["you gain", "you pay"], [
 const concepts = [];
 const C = (id, title, examLine, scenes) => concepts.push({ id, title, examLine, scenes });
 const S = (id, kind, title, stage, reveals, extra = {}) => ({ id, kind, title, stage, reveals, ...extra });
-const G = "High-Scoring Guide HLD 1";
+const G = "Syllabus & Exam Guide HLD 1";
 const PB = "Practice Bank";
 const CQ = "Portal: Classroom Quiz - HLD Introduction";
 const PQ = "Portal: Post-Class Quiz - HLD Introduction";
@@ -711,14 +711,14 @@ C("c11", "Functional vs non-functional requirements",
         R("[[Part 1 model answer: five lines starting \"The user can\", then the two for a first version, with one line why.]]"),
         R("Take the verbs from the story: sign up, upload, follow, view the feed, like and comment.", [appear("f2", "f3", "f4", "f5")]),
         R("Version 1 = upload a post + view the home feed, with follow because the feed needs it. Why: without upload there is no content, and without the feed nobody sees it. Likes and comments can come later.", [appear("v1")]),
-      ], { source: "High-Scoring Guide 11.1 (Instagram model answer)" }),
+      ], { source: "Syllabus & Exam Guide 11.1 (Instagram model answer)" }),
     S("c11-exam2", "exam", "Diagram question, part 2: the NFRs",
       tb("nfr", { hidden: ["latency:target", "scale:target", "durability:target", "consistency:target"] }),
       [
         R("[[Part 2 model answer: four or five qualities, each with a target number and unit taken from the story's numbers.]]"),
         R("Availability 99.99% for feed reads. Latency: home feed p99 under 200 ms. Scale: 500M DAU, about 58,000 feed reads per second on average and 150,000 at peak.", [appear("latency:target", "scale:target")]),
         R("Durability: an uploaded photo is never lost. Consistency: a new post appears in followers' feeds within about 5 seconds. That is eventual consistency, which block 11 explains.", [appear("durability:target", "consistency:target")]),
-      ], { source: "High-Scoring Guide 11.1 (Instagram model answer)" }),
+      ], { source: "Syllabus & Exam Guide 11.1 (Instagram model answer)" }),
     S("c11-exam", "exam", "Exam line: FR vs NFR",
   st(code("l1", "FR: user can … · NFR: quality + number", 500, 230)),
   [
@@ -800,7 +800,7 @@ C("c13", "Recap and exam card",
         text("e3", "PDFs: on the finish screen", 500, 380, { tone: "exam" })),
       [
         R("[[Expect one or two MCQs, one usually a capacity calculation like demo Q20, plus the FR and NFR parts of the diagram question.]]"),
-        R("The Practice Bank PDF (Portable Document Format) has patterns A.21 and A.22 with solved real questions. It and the High-Scoring Guide, which has the Instagram model answer, are linked on the finish screen."),
+        R("The Practice Bank PDF (Portable Document Format) has patterns A.21 and A.22 with solved real questions. It and the Syllabus & Exam Guide, which has the Instagram model answer, are linked on the finish screen."),
       ], { source: `${PB} A.21–A.22` }),
   ]);
 
@@ -833,7 +833,7 @@ const glossary = {
 const links = [
   { label: "Practice Bank PDF", href: "/pdf/SESD_Practice_Bank.pdf", note: "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers" },
   { label: "Coding Guide PDF", href: "/pdf/SESD_Coding_Guide.pdf", note: "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list" },
-  { label: "High-Scoring Guide PDF", href: "/pdf/SESD_High_Scoring_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
+  { label: "Syllabus & Exam Guide PDF", href: "/pdf/SESD_Syllabus_Exam_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
 ];
 
 const walk = { version: 2, title: "HLD 1 · Fundamentals", glossary, concepts, data: { tables }, links };

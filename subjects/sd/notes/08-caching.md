@@ -1,6 +1,6 @@
 # 08 · HLD 4 · Caching
 
-> Sources: High-Scoring Guide HLD 4 (4.1 read and write strategies with the worksheet counter trace, 4.2 TTL and stale data, 4.3 cache invalidation, 4.4 cache stampede, 4.5 eviction policies with the capacity-3 simulation, "Where to cache"), Practice Bank patterns A.26 and A.27 and Part B (cache-aside, write-through vs write-back, stampede model answers), demo contest Section 3 written Q4 and Q6, Portal: Contest Placement Q8 and Q9, Caching and CDN Revision Q2, Q3 and Q5, System Design Milestone Q20 and Q23, Post-class HLD introduction Q4.
+> Sources: Syllabus & Exam Guide HLD 4 (4.1 read and write strategies with the worksheet counter trace, 4.2 TTL and stale data, 4.3 cache invalidation, 4.4 cache stampede, 4.5 eviction policies with the capacity-3 simulation, "Where to cache"), Practice Bank patterns A.26 and A.27 and Part B (cache-aside, write-through vs write-back, stampede model answers), demo contest Section 3 written Q4 and Q6, Portal: Contest Placement Q8 and Q9, Caching and CDN Revision Q2, Q3 and Q5, System Design Milestone Q20 and Q23, Post-class HLD introduction Q4.
 > Exam weight evidence: two of the ten demo written questions (Q4 cache-aside, Q6 write-through vs write-back, part of the 30 HLD marks); MCQ patterns A.26 (hit, miss, stale, LRU/LFU traces) and A.27 (stampede), which appear in the placement, revision and milestone quizzes; caching choices (what, where, which TTL, what never to cache) are graded in the diagram question.
 
 ## Big picture

@@ -1,6 +1,6 @@
 # 09 · HLD 5 · CDN
 
-> Sources: High-Scoring Guide HLD 5 (CDN and edge delivery, 5.1 purge and invalidation), Practice Bank pattern A.28 and Part B (CDN model answer), demo contest Section 1 Q16, demo contest Section 3 written Q3, Portal: Caching and CDN Revision Q1 and Q4.
+> Sources: Syllabus & Exam Guide HLD 5 (CDN and edge delivery, 5.1 purge and invalidation), Practice Bank pattern A.28 and Part B (CDN model answer), demo contest Section 1 Q16, demo contest Section 3 written Q3, Portal: Caching and CDN Revision Q1 and Q4.
 > Exam weight evidence: one demo MCQ (Q16, stale CDN video → invalidate, 2 marks), one demo written question (Q3, "What is a CDN? Which kinds of content benefit most?", part of the 30 HLD marks), two portal revision MCQs (Q1 Delhi origin / Chennai users, Q4 pull CDN miss). CDN also appears in the design question (photos and videos for Instagram, a news app for a global audience).
 
 ## Big picture

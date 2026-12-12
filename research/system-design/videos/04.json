@@ -1,0 +1,233 @@
+{
+  "block": "04",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "tSZn4wkBIu8",
+          "title": "The Singleton Pattern Explained and Implemented in Java | Creational Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 15,
+          "end": 468,
+          "label": "Singleton: one instance plus a global access point. Private constructor, static instance, getInstance(), then thread safety with synchronized, double-checked locking and volatile",
+          "covers": [
+            "Singleton"
+          ]
+        },
+        {
+          "youtubeId": "EdFq_JIThqM",
+          "title": "The Factory Method Pattern Explained and Implemented in Java | Creational Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 0,
+          "end": 410,
+          "label": "Burger shop: the simple factory (one class creates the object from a type, so the client never writes new for a concrete class), then the Factory Method pattern (subclasses decide which class to create)",
+          "covers": [
+            "Factory"
+          ]
+        },
+        {
+          "youtubeId": "oo9AsGqnisk",
+          "title": "The Composite Pattern Explained and Implemented in Java | Structural Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 7,
+          "end": 294,
+          "label": "Composite: boxes that hold products or other boxes; leaf and composite share one interface, so the client gets the total price of a whole tree with one call",
+          "covers": [
+            "Composite"
+          ]
+        },
+        {
+          "youtubeId": "v6tpISNjHf8",
+          "title": "The Decorator Pattern Explained and Implemented in Java | Structural Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 7,
+          "end": 351,
+          "label": "Decorator: instead of a subclass for every notifier mix, wrap the base Notifier in Facebook and WhatsApp decorators that share its interface and add behaviour before or after calling it",
+          "covers": [
+            "Decorator"
+          ]
+        },
+        {
+          "youtubeId": "wA3keqCeKtM",
+          "title": "The Adapter Pattern Explained and Implemented in Java | Structural Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 5,
+          "end": 253,
+          "label": "Adapter: a third-party UI library wants JSON, the app has XML; an adapter implements the client interface, wraps the service and translates the calls",
+          "covers": [
+            "Adapter"
+          ]
+        },
+        {
+          "youtubeId": "-oLDJ2dbadA",
+          "title": "The Observer Pattern Explained and Implemented in Java | Behavioral Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 7,
+          "end": 368,
+          "label": "Observer: a store notifies subscribed customers instead of everyone polling; publisher keeps a subscriber list with subscribe, unsubscribe and notify, and each listener implements update()",
+          "covers": [
+            "Observer"
+          ]
+        },
+        {
+          "youtubeId": "Nrwj3gZiuJU",
+          "title": "The Strategy Pattern Explained and Implemented in Java | Behavioral Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 0,
+          "end": 317,
+          "label": "Strategy: payment methods in an if-chain break OCP and SRP; move each into a class behind a PaymentStrategy interface and let the context hold one and swap it at run time",
+          "covers": [
+            "Strategy"
+          ]
+        },
+        {
+          "youtubeId": "cGoVDzHvD4A",
+          "title": "The Template Method Pattern Explained Implemented in Java | Behavioral Design Patterns | Geekific",
+          "channel": "Geekific",
+          "start": 7,
+          "end": 323,
+          "label": "Template Method: game loaders share the same steps; the base class fixes the order in a template method, and subclasses override only the steps that differ",
+          "covers": [
+            "Template Method"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "CD3meit-WDc",
+          "title": "Singleton Design Pattern | Thread-Safe, Lazy & Eager Initialization + Real Use Cases",
+          "channel": "Coder Army",
+          "start": 99,
+          "end": 1604,
+          "label": "Hindi: Singleton from scratch, private constructor and getInstance, thread safety, double-checked locking and eager initialization. Boundaries from chapter marks",
+          "covers": [
+            "Singleton"
+          ]
+        },
+        {
+          "youtubeId": "dMK4TbG29fk",
+          "title": "Factory Design Pattern | Simple, Factory Method & Abstract Factory with Real-Life Examples",
+          "channel": "Coder Army",
+          "start": 40,
+          "end": 1316,
+          "label": "Hindi: Factory pattern, simple factory with code and UML, then Factory Method. Boundaries from chapter marks",
+          "covers": [
+            "Factory"
+          ]
+        },
+        {
+          "youtubeId": "xaaiMGmyDJk",
+          "title": "Composite Design Pattern | Build File System (UML & Code) | System Design",
+          "channel": "Coder Army",
+          "start": 74,
+          "end": 2177,
+          "label": "Hindi: Composite as a tree, a file system without and with the pattern, UML, code and the standard definition. Boundaries from chapter marks",
+          "covers": [
+            "Composite"
+          ]
+        },
+        {
+          "youtubeId": "Z9rFlZClYNI",
+          "title": "Decorator Pattern Explained | Real-world use case + Code | Design patterns in LLD",
+          "channel": "Coder Army",
+          "start": 235,
+          "end": 1624,
+          "label": "Hindi: Decorator with a Mario game example: why inheritance explodes, wrapping with decorators, UML, the standard definition and code. Boundaries from chapter marks",
+          "covers": [
+            "Decorator"
+          ]
+        },
+        {
+          "youtubeId": "FV3x69rpwm0",
+          "title": "Adapter Design Pattern | Real-world use case + Code | Design patterns in LLD",
+          "channel": "Coder Army",
+          "start": 24,
+          "end": 1193,
+          "label": "Hindi: Adapter, the travel-plug analogy, why it is needed, an example with code and the standard UML. Boundaries from chapter marks",
+          "covers": [
+            "Adapter"
+          ]
+        },
+        {
+          "youtubeId": "Jpmp4GY8r3Q",
+          "title": "Observer Design Pattern Explained | Real-Life Use Case + Code Example",
+          "channel": "Coder Army",
+          "start": 165,
+          "end": 1461,
+          "label": "Hindi: Observer, polling vs push, UML, the standard definition and a YouTube-channel example with code. Boundaries from chapter marks",
+          "covers": [
+            "Observer"
+          ]
+        },
+        {
+          "youtubeId": "PpKvPrl_gRg",
+          "title": "Strategy Design Pattern Explained with Real-World Example | Design Patterns in LLD",
+          "channel": "Coder Army",
+          "start": 181,
+          "end": 1766,
+          "label": "Hindi: Strategy with a robot example: why inheritance fails, defining the pattern, code and standard UML. Boundaries from chapter marks",
+          "covers": [
+            "Strategy"
+          ]
+        },
+        {
+          "youtubeId": "8-vE_bmEt18",
+          "title": "Template Method Pattern | Step-by-Step Example (UML + Code)",
+          "channel": "Coder Army",
+          "start": 73,
+          "end": 1053,
+          "label": "Hindi: Template Method with a model-training example: UML, code and the standard definition. Boundaries from chapter marks",
+          "covers": [
+            "Template Method"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "OuNOyFg942M",
+      "title": "27. All Creational Design Patterns | Prototype, Singleton, Factory, AbstractFactory, Builder Pattern",
+      "channel": "Concept && Coding - by Shrayansh",
+      "lang": "en",
+      "durationSec": 1729,
+      "start": 545,
+      "chapters": [
+        {
+          "t": 545,
+          "label": "Singleton Design Pattern"
+        },
+        {
+          "t": 922,
+          "label": "Factory Design Pattern"
+        },
+        {
+          "t": 1119,
+          "label": "Abstract Factory Design Pattern"
+        }
+      ],
+      "covers": [
+        "Singleton",
+        "Factory"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "MNjz8gve40M",
+      "title": "3. Live LLD, Observer Design Pattern & 10 Real World Use-cases | Low Level Design Interview Question",
+      "channel": "Concept && Coding - by Shrayansh",
+      "lang": "en",
+      "durationSec": 1864,
+      "start": 29,
+      "covers": [
+        "Observer"
+      ],
+      "role": "deeper"
+    }
+  ],
+  "gaps": []
+}

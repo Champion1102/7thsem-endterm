@@ -1,0 +1,179 @@
+{
+  "block": "14",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "YXkOdWBwqaA",
+          "title": "Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling",
+          "channel": "ByteByteGo",
+          "start": 0,
+          "end": 87,
+          "label": "What a rate limiter does (100 requests per minute per user), rejecting with HTTP 429 and rate-limit headers, and the fixed-window counter",
+          "covers": [
+            "Rate limiting"
+          ]
+        },
+        {
+          "youtubeId": "YXkOdWBwqaA",
+          "title": "Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling",
+          "channel": "ByteByteGo",
+          "start": 125,
+          "end": 422,
+          "label": "Counters in Redis shared by all servers, the 2x burst at a fixed-window edge, the token bucket (capacity = burst, refill rate = steady rate), where to put the limiter (client, server or middleware such as the API gateway) and atomic Redis scripts against race conditions",
+          "covers": []
+        },
+        {
+          "youtubeId": "XAccGbtl3Z8",
+          "title": "Idempotency - What it is and How to Implement it",
+          "channel": "Alex Hyett",
+          "start": 0,
+          "end": 440,
+          "label": "Retries after a lost response cause double charges; which HTTP methods are idempotent (GET, PUT, DELETE yes, POST no); an idempotency key in a header, combined with the user ID, stored with the saved response in Redis with a TTL",
+          "covers": [
+            "Idempotency and safe retries"
+          ]
+        },
+        {
+          "youtubeId": "NByH-cau97A",
+          "title": "Retry Strategies: Exponential Backoff & Jitter Explained",
+          "channel": "CodeLucky",
+          "start": 0,
+          "end": 243,
+          "label": "Safe retries: retry only transient failures (timeouts, 500, 503, never 401 or 404), the thundering herd, exponential backoff (1, 2, 4, 8 s), jitter so clients do not retry in step, a maximum retry count and backoff cap, and idempotent endpoints so retries are safe",
+          "covers": [
+            "Idempotency and safe retries"
+          ]
+        },
+        {
+          "youtubeId": "Klw5A71gav0",
+          "title": "Design Ticketmaster: System Design Interview (Seat Holds + Redis)",
+          "channel": "Hello HLD",
+          "start": 488,
+          "end": 725,
+          "label": "Two fans tap the same seat in the same millisecond and check-then-act fails; four fixes (SELECT FOR UPDATE held through checkout, a status plus expiry swept by a cron job, one conditional UPDATE that only one request wins, Redis SET NX with a 10-minute expiry) and the pick: a Redis hold plus the Postgres conditional write as the final guard; the hold expires if nobody pays, the booking ID is the payment idempotency key, the payment webhook (not the browser) confirms, and a payment that lands after the hold expired is refunded",
+          "covers": [
+            "Seat locking and payment failure"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "oO1E9JoC4AA",
+          "title": "Lec-27: Rate Limiting in System Design | Various Algorithms & Implementation",
+          "channel": "Gate Smashers",
+          "start": 0,
+          "end": 512,
+          "label": "Why rate limiting (abuse, brute force, fairness, cost), where it sits (CDN, firewall, load balancer, API gateway), then fixed window, sliding window log and counter, token bucket and leaky bucket",
+          "covers": [
+            "Rate limiting"
+          ]
+        },
+        {
+          "youtubeId": "go5pZFAy-5c",
+          "title": "Reliability in System Design | Rate Limiting, Circuit Breaker, Retry, Idempotency | Module 7",
+          "channel": "CodingHunger",
+          "start": 1679,
+          "end": 1963,
+          "label": "Pay Now clicked three times and charged three times; idempotency (the lift button), which HTTP methods are idempotent, and the idempotency key with a unique constraint or lock in the database",
+          "covers": [
+            "Idempotency and safe retries"
+          ]
+        },
+        {
+          "youtubeId": "go5pZFAy-5c",
+          "title": "Reliability in System Design | Rate Limiting, Circuit Breaker, Retry, Idempotency | Module 7",
+          "channel": "CodingHunger",
+          "start": 1060,
+          "end": 1629,
+          "label": "The retry pattern: retry only transient failures, fixed delay vs exponential backoff with a cap, the retry storm (thundering herd) and adding jitter, and respecting Retry-After",
+          "covers": [
+            "Idempotency and safe retries"
+          ]
+        },
+        {
+          "youtubeId": "D3XhDu--uoI",
+          "title": "System Design: Concurrency Control in Distributed System | Optimistic & Pessimistic Concurrency Lock",
+          "channel": "Concept && Coding - by Shrayansh",
+          "start": 40,
+          "end": 390,
+          "label": "Three users book the same movie seat at once and all succeed; synchronized works in one process but not across servers, so a distributed concurrency control is needed",
+          "covers": [
+            "Seat locking and payment failure"
+          ]
+        },
+        {
+          "youtubeId": "D3XhDu--uoI",
+          "title": "System Design: Concurrency Control in Distributed System | Optimistic & Pessimistic Concurrency Lock",
+          "channel": "Concept && Coding - by Shrayansh",
+          "start": 2650,
+          "end": 3780,
+          "label": "Optimistic (version column, validate then update, retry on conflict) vs pessimistic (shared and exclusive locks held to the end of the transaction) concurrency control, and when to use each",
+          "covers": []
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "m6DtqSb1BDM",
+      "title": "Build a robust Payments service using Idempotency Keys",
+      "channel": "Arpit Bhayani",
+      "lang": "en",
+      "durationSec": 996,
+      "covers": [
+        "Idempotency and safe retries"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "xUVlzTWaRyw",
+      "title": "FAANG System Design Interview:  How BookMyShow Prevents Double Seat Booking 🚀",
+      "channel": "StackInstance",
+      "lang": "en",
+      "durationSec": 1231,
+      "covers": [
+        "Seat locking and payment failure"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "HTn8ea5a2AI",
+      "title": "Idempotency in Hindi | Stop Duplicate Payments with Idempotency Keys | System Design Interview",
+      "channel": "CodingHunger",
+      "lang": "hi",
+      "durationSec": 315,
+      "covers": [
+        "Idempotency and safe retries"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "Ex0aLwpiREw",
+      "title": "Rate Limiter System Design in Hindi | Token Bucket, Redis, 429 Explained",
+      "channel": "Gautam Kumar",
+      "lang": "hi",
+      "durationSec": 979,
+      "covers": [
+        "Rate limiting"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "U790LoFmgSI",
+      "title": "Rate Limiting in Hindi: Token Bucket, Sliding Window | #18 | System Design",
+      "channel": "Code Improve",
+      "lang": "hi",
+      "durationSec": 434,
+      "covers": [
+        "Rate limiting"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

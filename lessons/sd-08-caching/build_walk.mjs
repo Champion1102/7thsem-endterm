@@ -756,7 +756,7 @@ C("c11", "Recap and the exam card",
     S("c11-recap2", "recap", "Recap: expiry, eviction, and your PDFs",
       st(code("r1", "TTL: expiry = t + TTL, hits don't extend", 500, 90), code("r2", "stale → delete on write + TTL net", 500, 180),
         code("r3", "stampede → lock + jitter + early refresh", 500, 270), code("r4", "LRU 2 hits · LFU 2 · FIFO 1", 500, 360), code("r5", "Practice Bank A.26, A.27", 500, 450, { tone: "exam" })),
-      [R("TTL sets expiry; at t + TTL it is gone. Stale data needs delete-on-write with TTL as a net. A hot key expiring causes a stampede; fix it with a lock, jitter and early refresh. LRU is the default eviction; FIFO can throw out the favourite. The finish screen links the Practice Bank PDF (patterns A.26 and A.27), the Coding Guide and the High-Scoring Guide.")]),
+      [R("TTL sets expiry; at t + TTL it is gone. Stale data needs delete-on-write with TTL as a net. A hot key expiring causes a stampede; fix it with a lock, jitter and early refresh. LRU is the default eviction; FIFO can throw out the favourite. The finish screen links the Practice Bank PDF (patterns A.26 and A.27), the Coding Guide and the Syllabus & Exam Guide.")]),
     S("c11-exam", "exam", "Exam card: what the paper asks from caching",
       st(code("x1", "written: cache-aside (demo Q4)", 500, 90), code("x2", "written: write-through vs back (demo Q6)", 500, 190, H),
         code("x3", "MCQ: miss / stale / LFU definitions", 500, 290, H), code("x4", "MCQ: LRU trace (Chai … Poha)", 500, 390, H), code("x5", "MCQ: stampede fix = lock", 500, 490, H)),
@@ -809,7 +809,7 @@ const glossary = {
 const links = [
   { label: "Practice Bank PDF", href: "/pdf/SESD_Practice_Bank.pdf", note: "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers" },
   { label: "Coding Guide PDF", href: "/pdf/SESD_Coding_Guide.pdf", note: "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list" },
-  { label: "High-Scoring Guide PDF", href: "/pdf/SESD_High_Scoring_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
+  { label: "Syllabus & Exam Guide PDF", href: "/pdf/SESD_Syllabus_Exam_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
 ];
 
 const walk = { version: 2, title: "HLD 4 · Caching", glossary, concepts, data: { tables }, links };

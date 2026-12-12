@@ -671,7 +671,7 @@ C("c09", "Recap and the exam card",
         code("r3", "OK → BOOKED · fail → release/refund", 500, 300),
         code("r4", "unknown → PENDING", 500, 400),
         label("pdf", "PDFs: on the finish screen", 500, 500)),
-      [R("A seat needs an atomic temporary hold with an expiry: pessimistic, optimistic or Redis, plus a unique constraint. Success books in one transaction; failure releases or refunds; unknown stays pending. This block has no Practice Bank pattern of its own, but the Practice Bank, Coding Guide and High-Scoring Guide PDFs are linked on the finish screen.")]),
+      [R("A seat needs an atomic temporary hold with an expiry: pessimistic, optimistic or Redis, plus a unique constraint. Success books in one transaction; failure releases or refunds; unknown stays pending. This block has no Practice Bank pattern of its own, but the Practice Bank, Coding Guide and Syllabus & Exam Guide PDFs are linked on the finish screen.")]),
     S("c09-exam", "exam", "Exam card: what the paper asks",
       st(code("e1", "MCQ: 429 · token bucket · POST", 500, 120), code("e2", "MCQ: same key retry · 0 rows", 500, 220),
         code("e3", "written: 3 variants, 4 steps each", 500, 320), code("e4", "design: flash sale, movie tickets", 500, 420)),
@@ -729,7 +729,7 @@ const glossary = {
 const links = [
   { label: "Practice Bank PDF", href: "/pdf/SESD_Practice_Bank.pdf", note: "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers" },
   { label: "Coding Guide PDF", href: "/pdf/SESD_Coding_Guide.pdf", note: "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list" },
-  { label: "High-Scoring Guide PDF", href: "/pdf/SESD_High_Scoring_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
+  { label: "Syllabus & Exam Guide PDF", href: "/pdf/SESD_Syllabus_Exam_Guide.pdf", note: "The full theory in one book, with all six design problems and the last-hour sheet" },
 ];
 
 const walk = { version: 2, title: "HLD 10 · API protection", glossary, concepts, data: { tables }, links };

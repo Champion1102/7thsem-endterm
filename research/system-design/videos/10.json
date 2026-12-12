@@ -1,0 +1,282 @@
+{
+  "block": "10",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "_Ss42Vb1SU4",
+          "title": "SQL vs. NoSQL Explained (in 4 Minutes)",
+          "channel": "Aced (formerly Exponent)",
+          "start": 0,
+          "end": 224,
+          "label": "SQL (tables, fixed schema, joins, ACID, mostly vertical scaling plus read replicas) vs NoSQL (document, key-value, graph, wide-column; flexible schema, horizontal scaling, eventual consistency) and when to pick each",
+          "covers": [
+            "SQL vs NoSQL and choosing a database"
+          ]
+        },
+        {
+          "youtubeId": "BHCSL_ZifI0",
+          "title": "DB Indexing in System Design Interviews - B-tree, Geospatial, Inverted Index, and more!",
+          "channel": "Hello Interview",
+          "start": 27,
+          "end": 241,
+          "label": "Why a query without an index scans every page (100 million rows, about 100 s), how an index maps values to pages, and a B-tree lookup for an exact match and a range query",
+          "covers": [
+            "Indexing: faster reads, slower writes"
+          ]
+        },
+        {
+          "youtubeId": "ktL3OyGigrM",
+          "title": "Database Replication Explained Visually | Leader-Follower, Sync vs Async, Replication Lag",
+          "channel": "TheCuriousCoderDev",
+          "start": 0,
+          "end": 161,
+          "label": "Replicas for availability and read scaling, leader-follower replication, synchronous vs asynchronous, replication lag (the profile picture that comes back), read-your-writes from the leader, failover and split brain",
+          "covers": [
+            "Replication, replication lag and read-your-writes"
+          ]
+        },
+        {
+          "youtubeId": "be6PLMKKSto",
+          "title": "The Basics of Database Sharding and Partitioning in System Design",
+          "channel": "Aced (formerly Exponent)",
+          "start": 31,
+          "end": 267,
+          "label": "What sharding is (horizontal partitions on separate servers), geo-based, range-based and hash-based sharding, and why uneven splits create hotspots and force rebalancing",
+          "covers": [
+            "Sharding: range vs hash, hotspots, rebalancing"
+          ]
+        },
+        {
+          "youtubeId": "gkHbkjbUgSk",
+          "title": "Database Sharding Explained: Hash vs Range, Hot Keys & Resharding",
+          "channel": "Compile Theory",
+          "start": 171,
+          "end": 241,
+          "label": "Hash vs range sharding: hash spreads evenly but scatters range queries; range keeps ranges local but a timestamp key sends every new write to the last shard; with hash mod N, going from 8 to 9 shards moves 88.89% of the data",
+          "covers": [
+            "Sharding: range vs hash, hotspots, rebalancing"
+          ]
+        },
+        {
+          "youtubeId": "gkHbkjbUgSk",
+          "title": "Database Sharding Explained: Hash vs Range, Hot Keys & Resharding",
+          "channel": "Compile Theory",
+          "start": 488,
+          "end": 541,
+          "label": "Sharding is a one-way door: try indexes, a bigger machine, read replicas and caching, and functional partitioning first",
+          "covers": []
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "srCmC9DL3NM",
+          "title": "SQL Vs NoSQL Databases in System Design Explained in Hindi | System Design Series",
+          "channel": "5 Minutes Engineering",
+          "start": 101,
+          "end": 605,
+          "label": "SQL (fixed schema, joins, ACID, strong consistency, banking and orders, vertical scaling) vs NoSQL (flexible documents, denormalised, eventual consistency, availability, social feeds, horizontal scaling) with examples",
+          "covers": [
+            "SQL vs NoSQL and choosing a database"
+          ]
+        },
+        {
+          "youtubeId": "xXtig5uLQS4",
+          "title": "How does indexing work in Databases in Hindi ( How to optimize SQL Queries in Hindi )",
+          "channel": "Engineering Digest",
+          "start": 60,
+          "end": 438,
+          "label": "Full scan O(n) vs an index (a sorted copy of the column with row pointers, O(log n)); index read-heavy tables only, because every insert and update must also update the index",
+          "covers": [
+            "Indexing: faster reads, slower writes"
+          ]
+        },
+        {
+          "youtubeId": "1gHaC-vqaek",
+          "title": "Database Replication Explained in Hindi 🗄️ | Leader, Followers & Split Brain",
+          "channel": "The Codrammers",
+          "start": 0,
+          "end": 296,
+          "label": "Leader-follower replication, synchronous vs asynchronous, replication lag (old password still works), read-your-own-writes, sticky reads for the likes counter, failover and split brain",
+          "covers": [
+            "Replication, replication lag and read-your-writes"
+          ]
+        },
+        {
+          "youtubeId": "4B1KjOP-A58",
+          "title": "Lec10: Database Partitioning | How it is Done in System Design",
+          "channel": "Gate Smashers",
+          "start": 298,
+          "end": 481,
+          "label": "Range, list and hash (mod N) partitioning with SQL examples; the video splits tables inside one server, but shards use the same range and hash rules across machines",
+          "covers": [
+            "Sharding: range vs hash, hotspots, rebalancing"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "3G293is403I",
+      "title": "How do indexes make databases read faster?",
+      "channel": "Arpit Bhayani",
+      "lang": "en",
+      "durationSec": 1405,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "How databases store data"
+        },
+        {
+          "t": 200,
+          "label": "Understanding disk I/O"
+        },
+        {
+          "t": 353,
+          "label": "Sequential data access"
+        },
+        {
+          "t": 511,
+          "label": "Querying without indexes"
+        },
+        {
+          "t": 599,
+          "label": "What is a database index"
+        },
+        {
+          "t": 798,
+          "label": "Querying with an index"
+        },
+        {
+          "t": 1026,
+          "label": "Performance comparison"
+        },
+        {
+          "t": 1167,
+          "label": "Index optimization techniques"
+        },
+        {
+          "t": 1332,
+          "label": "Conclusion and best practices"
+        }
+      ],
+      "covers": [
+        "Indexing: faster reads, slower writes"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "QzLhb1WBFjQ",
+      "title": "SQL vs NoSQL - Tradeoffs",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 275,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "Pros and Cons of NoSQL"
+        },
+        {
+          "t": 132,
+          "label": "Tradeoffs"
+        },
+        {
+          "t": 222,
+          "label": "Design Considerations"
+        }
+      ],
+      "covers": [
+        "SQL vs NoSQL and choosing a database"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "bI8Ry6GhMSE",
+      "title": "Database Replication Explained (in 5 Minutes)",
+      "channel": "Aced (formerly Exponent)",
+      "lang": "en",
+      "durationSec": 301,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "Database replication strategies for distributed systems"
+        },
+        {
+          "t": 179,
+          "label": "Multileader strategy mitigates leader failure"
+        },
+        {
+          "t": 223,
+          "label": "Leaderless replication Clever methods for managing chaos"
+        },
+        {
+          "t": 281,
+          "label": "Choosing the right exponent strategy"
+        }
+      ],
+      "covers": [
+        "Replication, replication lag and read-your-writes"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "5faMjKuB9bc",
+      "title": "What is DATABASE SHARDING?",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 535,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "Introduction"
+        },
+        {
+          "t": 52,
+          "label": "Sharding - The problem"
+        },
+        {
+          "t": 119,
+          "label": "Horizontal Partitioning"
+        },
+        {
+          "t": 200,
+          "label": "Considerations"
+        },
+        {
+          "t": 270,
+          "label": "Potential Drawbacks"
+        },
+        {
+          "t": 526,
+          "label": "A challenge!"
+        }
+      ],
+      "covers": [
+        "Sharding: range vs hash, hotspots, rebalancing"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "qnDgDebDEQ0",
+      "title": "Database Sharding in System Design Explained in Hindi with Real Life Example | System Design Series",
+      "channel": "5 Minutes Engineering",
+      "lang": "hi",
+      "durationSec": 456,
+      "covers": [
+        "Sharding: range vs hash, hotspots, rebalancing"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": [
+    {
+      "item": "Why indexes slow down writes",
+      "note": "Every INSERT, UPDATE and DELETE must also update every index on the table, so each extra index makes writes slower and uses more disk. Index the columns used in WHERE, JOIN and ORDER BY of frequent queries, and skip rarely searched or constantly updated columns. The English index clip explains only the faster reads; the Hindi clip (Engineering Digest) covers the write cost."
+    }
+  ]
+}

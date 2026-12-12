@@ -1,0 +1,205 @@
+{
+  "block": "05",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "AlkDbnbv7dk",
+          "title": "What happens when you type a URL into your browser?",
+          "channel": "ByteByteGo",
+          "start": 18,
+          "end": 303,
+          "label": "Typing a URL: its parts (scheme, domain, path), the DNS lookup cached by the browser, the OS and the resolver, the TCP (plus TLS for HTTPS) handshake, then the HTTP request and response",
+          "covers": [
+            "How a request travels: DNS, IP, HTTP, REST and status codes"
+          ]
+        },
+        {
+          "youtubeId": "-mN3VyJuCjM",
+          "title": "What Is REST API? Examples And How To Use It: Crash Course System Design #3",
+          "channel": "ByteByteGo",
+          "start": 7,
+          "end": 236,
+          "label": "REST: resources as nouns (/products, not /getAllProducts), HTTP verbs POST/GET/PUT/DELETE as CRUD, the 2xx/4xx/5xx classes, safe retries (idempotency) and why REST is stateless",
+          "covers": [
+            "How a request travels: DNS, IP, HTTP, REST and status codes"
+          ]
+        },
+        {
+          "youtubeId": "qmpUfWN7hh4",
+          "title": "HTTP Status Codes Explained In 5 Minutes",
+          "channel": "ByteByteGo",
+          "start": 8,
+          "end": 248,
+          "label": "Status codes one by one: 200, 201, 204; 400, 401 vs 403, 404, 429; 500, 502 vs 503; 301, 302, 304",
+          "covers": [
+            "How a request travels: DNS, IP, HTTP, REST and status codes"
+          ]
+        },
+        {
+          "youtubeId": "ryzF1vO7N4w",
+          "title": "Throughput vs Latency | System Design",
+          "channel": "System Design School",
+          "start": 0,
+          "end": 162,
+          "label": "Throughput = how many requests per second (volume); latency = how long one request takes (ms); how to raise each and when each matters more",
+          "covers": [
+            "Latency vs throughput"
+          ]
+        },
+        {
+          "youtubeId": "84ZLMbHefJI",
+          "title": "Latency vs Throughput | System Design Essentials",
+          "channel": "Be A Better Dev",
+          "start": 504,
+          "end": 662,
+          "label": "Why the average hides slow requests: p90 and p99 latency read off a latency histogram, and using them as alarm thresholds",
+          "covers": [
+            "Latency vs throughput"
+          ]
+        },
+        {
+          "youtubeId": "UC5xf8FbdJc",
+          "title": "Back-Of-The-Envelope Estimation / Capacity Planning",
+          "channel": "ByteByteGo",
+          "start": 7,
+          "end": 486,
+          "label": "Back-of-the-envelope maths: 1M req/s ÷ 10k per server = 100 servers; QPS = DAU × actions per user ÷ 86,400 (≈10^5) × peak factor; worked tweets per second and 5-year media storage with powers of ten",
+          "covers": [
+            "Capacity estimation"
+          ]
+        },
+        {
+          "youtubeId": "xRdjEd-VQTU",
+          "title": "Foundation of System Design Interview starting with Functional vs Non Functional Requirements",
+          "channel": "sudoCODE",
+          "start": 47,
+          "end": 183,
+          "label": "Functional = what the system does (post, delete, favourite a tweet); non-functional = how well, as targets (tweet published in under 1 s, 100M daily active users, available)",
+          "covers": [
+            "Functional vs non-functional requirements"
+          ]
+        },
+        {
+          "youtubeId": "1nENigGr-a0",
+          "title": "System Design Was HARD - Until You Knew the Trade-Offs",
+          "channel": "ByteByteGo",
+          "start": 0,
+          "end": 227,
+          "label": "Every choice has a cost: SQL vs NoSQL, normalised vs denormalised (fast reads, costlier writes), CAP and strong vs eventual consistency (stale reads)",
+          "covers": [
+            "Design trade-offs"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "9Mb8TFHsyW4",
+          "title": "Lec-2: What happens when you open a website/Mobile App? | System Design",
+          "channel": "Gate Smashers",
+          "start": 31,
+          "end": 313,
+          "label": "Hindi: opening Hotstar — the app sends an API request, DNS (recursive resolver, root, TLD and authoritative servers, cached answers) turns the name into an IP address, then the client connects to the server",
+          "covers": [
+            "How a request travels: DNS, IP, HTTP, REST and status codes"
+          ]
+        },
+        {
+          "youtubeId": "R5UoMaPkZlc",
+          "title": "HTTP Status Codes Explained with Real Life Examples | Hindi English",
+          "channel": "Coding Yogendra Bire",
+          "start": 0,
+          "end": 181,
+          "label": "Hindi-English: status code classes 1xx–5xx, then 200, 301, 400, 401, 403, 404 and 500 with pizza-delivery examples",
+          "covers": [
+            "How a request travels: DNS, IP, HTTP, REST and status codes"
+          ]
+        },
+        {
+          "youtubeId": "HivZX9C9d8c",
+          "title": "Throughput in 10 Minutes | System Design Interview Q3/50 | In Hindi | Throughput Vs Latency 🔥",
+          "channel": "No Stack To Full Stack",
+          "start": 23,
+          "end": 441,
+          "label": "Hindi: throughput as RPS/TPS/QPS with toll-booth maths (5 booths = 300 cars/min), latency as the time for one request, and why latency climbs when load passes capacity",
+          "covers": [
+            "Latency vs throughput"
+          ]
+        },
+        {
+          "youtubeId": "Dc8uJTrGK9w",
+          "title": "What is Back of Envelope calculation with examples",
+          "channel": "Chai aur Code",
+          "start": 1052,
+          "end": 1430,
+          "label": "Hindi: chat-app estimate — 200M daily users × 50 messages = 10 billion messages/day, ÷ 86,400 s ≈ 115k messages/s, then how many 1,000-req/s machines that needs",
+          "covers": [
+            "Capacity estimation"
+          ]
+        },
+        {
+          "youtubeId": "XHYghnIcyZs",
+          "title": "Functional Vs Non-Functional Requirements Explained in Hindi with Real Life Example | System Design",
+          "channel": "5 Minutes Engineering",
+          "start": 21,
+          "end": 496,
+          "label": "Hindi: functional vs non-functional with a restaurant analogy — the menu (features: login, search, checkout, booking) vs hygiene, speed and availability (qualities)",
+          "covers": [
+            "Functional vs non-functional requirements"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "X0bnN8oBxeI",
+      "title": "Latency versus Throughput | System Design Interview Basics",
+      "channel": "ByteMonk",
+      "lang": "en",
+      "durationSec": 210,
+      "covers": [
+        "Latency vs throughput"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "2g1G8Jr88xU",
+      "title": "System Design Was HARD - Until You Knew the Trade-Offs, Part 2",
+      "channel": "ByteByteGo",
+      "lang": "en",
+      "durationSec": 372,
+      "covers": [
+        "Design trade-offs"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "GIsjGGU_f5M",
+      "title": "Lec-9: What are APIs(Application Programming Interface) | System Design",
+      "channel": "Gate Smashers",
+      "lang": "hi",
+      "durationSec": 419,
+      "covers": [
+        "How a request travels: DNS, IP, HTTP, REST and status codes"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "EyzbgZdibNw",
+      "title": "01 Why System Design is All About Trade-offs: A Deep Dive",
+      "channel": "Chai aur Code",
+      "lang": "hi",
+      "durationSec": 674,
+      "covers": [
+        "Design trade-offs"
+      ],
+      "role": "deeper"
+    }
+  ],
+  "gaps": []
+}

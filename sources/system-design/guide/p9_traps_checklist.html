@@ -1,4 +1,4 @@
-<h1>MCQ technique — option-elimination rules</h1>
+<h1 class="flow">MCQ technique — option-elimination rules</h1>
 <ul><li>Options with <b>"always", "guarantees", "prevents all", "never"</b> are almost always wrong ("guarantees faster processing", "prevents all runtime errors").</li>
 <li>For "most directly solves" questions, pick the fix aimed at the stated cause (stale CDN → invalidate CDN, not "more servers").</li>
 <li>In a design-pattern question, underline the verb: <b>create</b> → Factory; <b>convert / incompatible</b> → Adapter; <b>add on top</b> → Decorator; <b>swap algorithm</b> → Strategy; <b>notify</b> → Observer; <b>tree / group</b> → Composite; <b>fixed steps</b> → Template; <b>only one</b> → Singleton.</li>
@@ -6,43 +6,28 @@
 <li>For Java output: do Step 1 (compile-time: reference type, overload) before Step 2 (runtime: object type, override). Fields and statics stop at Step 1.</li>
 <li>Consistency questions with money, stock or seats → C. With likes, views or feeds → A.</li></ul>
 
-<h1>Syllabus coverage checklist</h1>
-<div class="map">Every bullet of the official syllabus with the section that covers it. Tick each when you can explain it aloud in 30 seconds.</div>
-<table><tr><th>Syllabus bullet</th><th>Section</th><th>✓</th></tr>
-<tr><td colspan="3"><b>LLD 1. OOP</b></td></tr>
-<tr><td>Classes and objects</td><td>1.1</td><td></td></tr><tr><td>Encapsulation</td><td>1.2</td><td></td></tr><tr><td>Abstraction</td><td>1.3</td><td></td></tr><tr><td>Inheritance</td><td>1.4</td><td></td></tr>
-<tr><td>Polymorphism (compile-time and run-time)</td><td>1.5 + traps</td><td></td></tr><tr><td>Interfaces and abstract classes</td><td>1.6</td><td></td></tr><tr><td>Composition vs inheritance</td><td>1.7</td><td></td></tr>
-<tr><td>UML and class diagrams, ER diagrams</td><td>1.8–1.12</td><td></td></tr>
-<tr><td colspan="3"><b>LLD 2. SOLID</b> — SRP, OCP, LSP, ISP, DIP</td></tr>
-<tr><td>All five + DIP injection + look-alike traps</td><td>LLD 2</td><td></td></tr>
-<tr><td colspan="3"><b>LLD 3. Design patterns</b></td></tr>
-<tr><td>Singleton, Factory, Composite, Decorator, Adapter, Observer, Strategy, Template Method</td><td>3.1–3.8 + look-alike table + Coding Guide C.2–C.8</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 1. Fundamentals</b></td></tr>
-<tr><td>Latency vs throughput</td><td>1.1</td><td></td></tr><tr><td>Capacity estimation (workers for N requests/hour)</td><td>1.2</td><td></td></tr><tr><td>Functional vs non-functional</td><td>1.3</td><td></td></tr><tr><td>Design trade-offs</td><td>1.4</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 2. Scaling</b></td></tr>
-<tr><td>Vertical vs horizontal and their limits</td><td>2.1</td><td></td></tr><tr><td>Stateful vs stateless; session storage outside the app server</td><td>2.2</td><td></td></tr><tr><td>Autoscaling under spikes</td><td>2.3</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 3. Load balancing</b></td></tr>
-<tr><td>Round-robin vs least-connections</td><td>HLD 3 table + written Q9</td><td></td></tr><tr><td>Sticky sessions and state loss</td><td>3.1</td><td></td></tr><tr><td>Reverse proxy and a single entry point</td><td>3.2</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 4. Caching</b></td></tr>
-<tr><td>Cache-aside</td><td>4.1 + written Q7</td><td></td></tr><tr><td>Write-through vs write-back</td><td>4.1 + written Q5</td><td></td></tr><tr><td>TTL and stale data after a DB update</td><td>4.2</td><td></td></tr><tr><td>Cache invalidation</td><td>4.3</td><td></td></tr><tr><td>Cache stampede</td><td>4.4</td><td></td></tr><tr><td>Eviction policies</td><td>4.5</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 5. CDN</b></td></tr>
-<tr><td>What a CDN is, which content suits it; geographic latency</td><td>HLD 5 + written Q8</td><td></td></tr><tr><td>Edge cache purge and invalidation</td><td>5.1</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 6. Databases</b></td></tr>
-<tr><td>SQL vs NoSQL</td><td>6.1</td><td></td></tr><tr><td>Indexing: faster reads, slower writes, too many indexes</td><td>6.2</td><td></td></tr><tr><td>Replication, lag, read-after-write bugs</td><td>6.3 + written Q4</td><td></td></tr><tr><td>Sharding: range-based, hotspots, rebalancing</td><td>6.4</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 7. Distributed theory</b></td></tr>
-<tr><td>CAP</td><td>7.1 + written Q3</td><td></td></tr><tr><td>Strong vs eventual</td><td>7.2</td><td></td></tr><tr><td>ACID vs BASE</td><td>7.3</td><td></td></tr><tr><td>Partitions, double-booking, overselling</td><td>7.4</td><td></td></tr><tr><td>Consistent hashing, virtual nodes, server removal</td><td>7.5 + written Q2</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 8. Messaging</b></td></tr>
-<tr><td>Why a queue; decoupling and spikes; duplicates and ordering</td><td>8.1 + written Q1</td><td></td></tr><tr><td>Queue vs pub/sub</td><td>8.2</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 9. Architecture and communication</b></td></tr>
-<tr><td>Monolith vs modular monolith vs microservices</td><td>9.1</td><td></td></tr><tr><td>API gateway responsibilities</td><td>9.2</td><td></td></tr><tr><td>Fault isolation</td><td>9.3</td><td></td></tr><tr><td>Polling, long polling, WebSockets, SSE</td><td>9.4</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 10. API protection</b></td></tr>
-<tr><td>Rate limiting</td><td>10.1</td><td></td></tr><tr><td>Idempotency and retries</td><td>10.2</td><td></td></tr><tr><td>Seat locking, payment failure</td><td>10.3</td><td></td></tr>
-<tr><td colspan="3"><b>HLD 11. Design problems</b></td></tr>
-<tr><td>Instagram</td><td>11.1 (full answer)</td><td></td></tr><tr><td>Bookstore, e-commerce sale, live scores, news app, movie tickets</td><td>11.2</td><td></td></tr></table>
+<h1 class="flow">Syllabus coverage checklist</h1>
+<div class="map">Every bullet of the official syllabus and the section that teaches it. Tick a block when you can explain each item aloud in 30 seconds.</div>
+<table><tr><th>Syllabus block</th><th>Topics and where they are taught</th><th>✓</th></tr>
+<tr><td><b>LLD 1 · OOP</b></td><td>classes and objects 1.1 · encapsulation 1.2 · abstraction 1.3 · inheritance 1.4 · polymorphism, compile-time and run-time 1.5 · interfaces vs abstract classes 1.6 · composition vs inheritance 1.7 · UML class, sequence, use case and ER diagrams 1.8–1.12</td><td></td></tr>
+<tr><td><b>LLD 2 · SOLID</b></td><td>SRP, OCP, LSP, ISP, DIP, DIP injection and the look-alike traps</td><td></td></tr>
+<tr><td><b>LLD 3 · Design patterns</b></td><td>Singleton, Factory, Composite, Decorator, Adapter, Observer, Strategy, Template Method 3.1–3.8 · look-alike table · Coding Guide C.2–C.8</td><td></td></tr>
+<tr><td><b>HLD 1 · Fundamentals</b></td><td>latency vs throughput 1.1 · capacity estimation 1.2 · functional vs non-functional 1.3 · trade-offs 1.4</td><td></td></tr>
+<tr><td><b>HLD 2 · Scaling</b></td><td>vertical vs horizontal 2.1 (written Q1) · stateful vs stateless, sessions outside the server 2.2 (written Q5) · autoscaling 2.3</td><td></td></tr>
+<tr><td><b>HLD 3 · Load balancing</b></td><td>round robin vs least connections (written Q2) · sticky sessions 3.1 · reverse proxy and single entry point 3.2</td><td></td></tr>
+<tr><td><b>HLD 4 · Caching</b></td><td>cache-aside 4.1 (written Q4) · write-through vs write-back 4.1 (written Q6) · TTL and stale data 4.2 · invalidation 4.3 · stampede 4.4 · eviction 4.5</td><td></td></tr>
+<tr><td><b>HLD 5 · CDN</b></td><td>what a CDN is, which content, geographic latency (written Q3) · edge purge and invalidation 5.1</td><td></td></tr>
+<tr><td><b>HLD 6 · Databases</b></td><td>SQL vs NoSQL 6.1 · indexing 6.2 · replication and lag 6.3 (written Q7) · sharding, hotspots, rebalancing 6.4</td><td></td></tr>
+<tr><td><b>HLD 7 · Distributed theory</b></td><td>CAP 7.1 (written Q8) · strong vs eventual 7.2 · ACID vs BASE 7.3 · partitions, double-booking, overselling 7.4 · consistent hashing and virtual nodes 7.5 (written Q9)</td><td></td></tr>
+<tr><td><b>HLD 8 · Messaging</b></td><td>why a queue, decoupling, spikes, duplicates, ordering 8.1 (written Q10) · queue vs pub/sub 8.2</td><td></td></tr>
+<tr><td><b>HLD 9 · Architecture</b></td><td>monolith, modular monolith, microservices 9.1 · API gateway 9.2 · fault isolation 9.3 · polling, long polling, WebSockets, SSE 9.4</td><td></td></tr>
+<tr><td><b>HLD 10 · API protection</b></td><td>rate limiting 10.1 · idempotency and retries 10.2 · seat locking, payment failure 10.3</td><td></td></tr>
+<tr><td><b>HLD 11 · Design problems</b></td><td>Instagram 11.1 (full answer) · bookstore, flash sale, live scores, news app, movie tickets 11.2</td><td></td></tr>
+</table>
 
 <h1>Last-hour revision sheet</h1>
 <div class="two"><div>
-<div class="box formula"><span class="bt">LLD in 20 lines</span>
+<div class="box formula" style="margin-bottom:0"><span class="bt">LLD in 20 lines</span>
 <ul>
 <li>Compile time checks the <b>reference</b> type; runtime runs the <b>object</b>'s override. Fields and statics: reference type.</li>
 <li>Overloading = compile time; overriding = runtime.</li>
@@ -59,7 +44,7 @@
 <li>Patterns by verb: create, one, tree, wrap-add, convert, notify, swap, fixed steps.</li>
 <li>Coding: names from driver; exact message; <code>(int) Math.round</code>; Python <code>int(x+0.5)</code>; <code>/3.0</code>; <code>%.2f</code>.</li></ul></div>
 </div><div>
-<div class="box formula"><span class="bt">HLD in 20 lines</span>
+<div class="box formula" style="margin-bottom:0"><span class="bt">HLD in 20 lines</span>
 <ul>
 <li>Workers = rate × time per request; round up.</li>
 <li>Vertical: ceiling + SPOF. Horizontal: needs stateless + LB.</li>
@@ -74,11 +59,8 @@
 <li>Range shards → hotspots; hash/consistent hashing spreads.</li>
 <li>CAP: partition → choose C (money, stock, seats, login) or A (feed, likes).</li>
 <li>Consistent hashing moves ~1/N; vnodes balance.</li>
-<li>Queue: decouple + absorb spikes; brings duplicates, ordering.</li>
-<li>Queue = one consumer; pub/sub = all subscribers.</li>
-<li>Gateway: auth, rate limit (429), routing. Circuit breaker for fault isolation.</li>
-<li>SSE one-way live; WebSocket two-way.</li>
+<li>Queue: decouple + absorb spikes; brings duplicates, ordering. Queue = one consumer; pub/sub = all subscribers.</li>
+<li>Gateway: auth, rate limit (429), routing. Circuit breaker for fault isolation. SSE one-way live; WebSocket two-way.</li>
 <li>Idempotency key for retries; seat hold atomic + expiry.</li>
 <li>Instagram: hybrid fan-out for celebrities.</li></ul></div>
 </div></div>
-<div class="take">Answer every part, show the reason, name the trade-off. Good luck.</div>

@@ -1,6 +1,6 @@
 # 12 · HLD 8 · Messaging
 
-> Sources: High-Scoring Guide HLD 8 (§8.1 why a message queue, §8.2 queue vs publish/subscribe) [guide p7_hld8_10], Practice Bank Part B demo Q10 and the variant "Queue vs pub/sub?" [pr_written], checklist and last-hour sheet [p9_traps_checklist].
+> Sources: Syllabus & Exam Guide HLD 8 (§8.1 why a message queue, §8.2 queue vs publish/subscribe) [guide p7_hld8_10], Practice Bank Part B demo Q10 and the variant "Queue vs pub/sub?" [pr_written], checklist and last-hour sheet [p9_traps_checklist].
 > Exam weight evidence: Demo contest Section 3, written Q10 (the same number in the Practice Bank): "Why put a message queue (Kafka, RabbitMQ, SQS) between two services? Give two benefits and one new problem it introduces." AI-evaluated short answer, part of the 30-mark HLD section. No MCQ pattern of its own (A.1–A.35 has none for HLD 8). Pub/sub fan-out returns in the design problems (block 15: live scores, Instagram feed).
 
 ## Big picture

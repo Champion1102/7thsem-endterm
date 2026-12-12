@@ -1,0 +1,107 @@
+{
+ "block": "12",
+ "paths": [
+  {
+   "lang": "en",
+   "clips": [
+    {
+     "youtubeId": "1ISRd0bS714",
+     "title": "Message Queues in System Design Interviews w/ Meta Staff Engineer",
+     "channel": "Hello Interview",
+     "start": 45,
+     "end": 1129,
+     "label": "Photo-upload example: a queue gives fast responses, isolated failures and a buffer for traffic spikes; producer, consumer and decoupling; acknowledgements and redelivery; at-least-once delivery so consumers must be idempotent; partitions, consumer groups and the partition key for ordering and even spread",
+     "covers": [
+      "Why a message queue: decoupling and absorbing spikes",
+      "Duplicates, ordering and idempotent consumers"
+     ]
+    },
+    {
+     "youtubeId": "XvnppkWqJbs",
+     "title": "Message Queues vs Pub/Sub | System Design",
+     "channel": "System Design School",
+     "start": 172,
+     "end": 315,
+     "label": "Publish/subscribe: one event goes to every subscriber of a topic (live feeds, notifications), its strengths and its costs",
+     "covers": [
+      "Queue vs pub/sub"
+     ]
+    },
+    {
+     "youtubeId": "XvnppkWqJbs",
+     "title": "Message Queues vs Pub/Sub | System Design",
+     "channel": "System Design School",
+     "start": 348,
+     "end": 393,
+     "label": "Queue vs pub/sub: one worker per message for job processing, broadcast to many consumers for events. Careful: the video says a queue processes each message \"exactly once\"; the course says at-least-once, so consumers must be idempotent.",
+     "covers": [
+      "Queue vs pub/sub"
+     ]
+    }
+   ]
+  },
+  {
+   "lang": "hi",
+   "clips": [
+    {
+     "youtubeId": "sKXCTtGdxWo",
+     "title": "Lec-13: Message Queue System | System Design",
+     "channel": "Gate Smashers",
+     "start": 8,
+     "end": 397,
+     "label": "Why an order system uses a message queue: instant confirmation, email or inventory service down without losing orders, sale-day bursts; asynchronous communication, producer, queue and consumer; messages are durable and deleted only after processing",
+     "covers": [
+      "Why a message queue: decoupling and absorbing spikes"
+     ]
+    },
+    {
+     "youtubeId": "oVZtzZVe9Dg",
+     "title": "16. System Design - Distributed Messaging Queue | Design Messaging Queue like Kafka, RabbitMQ",
+     "channel": "Concept && Coding - by Shrayansh",
+     "start": 466,
+     "end": 640,
+     "label": "Point-to-point (each message processed by one consumer) vs publish/subscribe (the same message broadcast to every subscribed queue)",
+     "covers": [
+      "Queue vs pub/sub"
+     ]
+    }
+   ]
+  }
+ ],
+ "videos": [
+  {
+   "youtubeId": "oUJbuFMyBDk",
+   "title": "What is a MESSAGE QUEUE and Where is it used?",
+   "channel": "Gaurav Sen",
+   "lang": "en",
+   "durationSec": 599,
+   "covers": [
+    "Why a message queue: decoupling and absorbing spikes"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "xeBY8fCWfvU",
+   "title": "Handling Duplicate Messages (Idempotent Consumers)",
+   "channel": "CodeOpinion",
+   "lang": "en",
+   "durationSec": 728,
+   "covers": [
+    "Duplicates, ordering and idempotent consumers"
+   ],
+   "role": "deeper"
+  },
+  {
+   "youtubeId": "GsZ_ZtlRCBg",
+   "title": "Fix Duplicate Messages with the Idempotent Consumer Pattern",
+   "channel": "Milan Jovanović",
+   "lang": "en",
+   "durationSec": 858,
+   "covers": [
+    "Duplicates, ordering and idempotent consumers"
+   ],
+   "role": "deeper"
+  }
+ ],
+ "gaps": []
+}

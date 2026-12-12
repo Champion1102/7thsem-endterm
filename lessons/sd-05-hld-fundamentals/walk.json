@@ -348,7 +348,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1, \"How a request reaches a server\""
+          "source": "Syllabus & Exam Guide HLD 1, \"How a request reaches a server\""
         },
         {
           "id": "c01-watch",
@@ -430,7 +430,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1"
+          "source": "Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c01-check",
@@ -1356,7 +1356,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1, \"How a request reaches a server\""
+          "source": "Syllabus & Exam Guide HLD 1, \"How a request reaches a server\""
         },
         {
           "id": "c03-watch",
@@ -1620,7 +1620,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1, \"REST conventions\""
+          "source": "Syllabus & Exam Guide HLD 1, \"REST conventions\""
         },
         {
           "id": "c04-name",
@@ -1756,7 +1756,7 @@
               ]
             }
           ],
-          "source": "Portal: Post-Class Quiz - HLD Introduction Q6; High-Scoring Guide HLD 1"
+          "source": "Portal: Post-Class Quiz - HLD Introduction Q6; Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c04-check",
@@ -1889,7 +1889,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1"
+          "source": "Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c05-build1",
@@ -1938,7 +1938,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1"
+          "source": "Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c05-build2",
@@ -1983,7 +1983,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1, \"Web basics\"; Portal: Classroom Quiz - HLD Introduction Q3"
+          "source": "Syllabus & Exam Guide HLD 1, \"Web basics\"; Portal: Classroom Quiz - HLD Introduction Q3"
         },
         {
           "id": "c05-build3",
@@ -2020,7 +2020,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1, \"Web basics\"; Portal: Post-Class Quiz - HLD Introduction Q7"
+          "source": "Syllabus & Exam Guide HLD 1, \"Web basics\"; Portal: Post-Class Quiz - HLD Introduction Q7"
         },
         {
           "id": "c05-name",
@@ -2072,7 +2072,7 @@
               "hinglish": "Yaad rakho: 4 = client ki galti, 5 = server ki galti."
             }
           ],
-          "source": "High-Scoring Guide HLD 1"
+          "source": "Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c05-watch",
@@ -2140,7 +2140,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1"
+          "source": "Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c05-check",
@@ -2269,7 +2269,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.1"
+          "source": "Syllabus & Exam Guide HLD 1 1.1"
         },
         {
           "id": "c06-picture",
@@ -2372,7 +2372,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.1 (highway analogy)"
+          "source": "Syllabus & Exam Guide HLD 1 1.1 (highway analogy)"
         },
         {
           "id": "c06-build",
@@ -2532,7 +2532,7 @@
               ]
             }
           ],
-          "source": "Portal: System Design Milestone Q4; High-Scoring Guide HLD 1 1.1"
+          "source": "Portal: System Design Milestone Q4; Syllabus & Exam Guide HLD 1 1.1"
         },
         {
           "id": "c06-watch",
@@ -2627,7 +2627,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.1"
+          "source": "Syllabus & Exam Guide HLD 1 1.1"
         },
         {
           "id": "c06-check",
@@ -2759,7 +2759,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.1; new example"
+          "source": "Syllabus & Exam Guide HLD 1 1.1; new example"
         },
         {
           "id": "c07-build",
@@ -2839,7 +2839,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.1"
+          "source": "Syllabus & Exam Guide HLD 1 1.1"
         },
         {
           "id": "c07-name",
@@ -2900,7 +2900,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.1"
+          "source": "Syllabus & Exam Guide HLD 1 1.1"
         },
         {
           "id": "c07-check",
@@ -2939,7 +2939,7 @@
               "3": "It is an upper mark for 99% of searches, not a minimum time."
             }
           },
-          "source": "High-Scoring Guide HLD 1 1.1; new question"
+          "source": "Syllabus & Exam Guide HLD 1 1.1; new question"
         },
         {
           "id": "c07-exam",
@@ -2965,7 +2965,7 @@
               "text": "If an MCQ asks why averages mislead, the answer is that a few very slow requests barely move the average, while the 99th percentile shows them."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.1, 1.3"
+          "source": "Syllabus & Exam Guide HLD 1 1.1, 1.3"
         }
       ]
     },
@@ -3020,7 +3020,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2"
+          "source": "Syllabus & Exam Guide HLD 1 1.2"
         },
         {
           "id": "c08-build1",
@@ -3086,7 +3086,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2"
+          "source": "Syllabus & Exam Guide HLD 1 1.2"
         },
         {
           "id": "c08-build2",
@@ -3158,7 +3158,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2"
+          "source": "Syllabus & Exam Guide HLD 1 1.2"
         },
         {
           "id": "c08-name",
@@ -3213,7 +3213,7 @@
               "hinglish": "Yaad rakho: hamesha upar round karo."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2"
+          "source": "Syllabus & Exam Guide HLD 1 1.2"
         },
         {
           "id": "c08-check",
@@ -3252,7 +3252,7 @@
               "3": "16 works but is not the minimum."
             }
           },
-          "source": "High-Scoring Guide HLD 1 1.2 worked example"
+          "source": "Syllabus & Exam Guide HLD 1 1.2 worked example"
         },
         {
           "id": "c08-exam",
@@ -3278,7 +3278,7 @@
               "text": "Watch the units: convert milliseconds to seconds and per hour to per second before you divide. Most wrong options come from a missed conversion."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2"
+          "source": "Syllabus & Exam Guide HLD 1 1.2"
         }
       ]
     },
@@ -3581,7 +3581,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2 worked examples"
+          "source": "Syllabus & Exam Guide HLD 1 1.2 worked examples"
         },
         {
           "id": "c09-name",
@@ -3692,7 +3692,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2"
+          "source": "Syllabus & Exam Guide HLD 1 1.2"
         },
         {
           "id": "c09-check",
@@ -3916,7 +3916,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2 (Instagram)"
+          "source": "Syllabus & Exam Guide HLD 1 1.2 (Instagram)"
         },
         {
           "id": "c10-name",
@@ -3977,7 +3977,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2"
+          "source": "Syllabus & Exam Guide HLD 1 1.2"
         },
         {
           "id": "c10-check",
@@ -4016,7 +4016,7 @@
               "3": "That divides by 1,000 instead of by the 86,400 seconds in a day."
             }
           },
-          "source": "High-Scoring Guide HLD 1 1.2 formula; new question"
+          "source": "Syllabus & Exam Guide HLD 1 1.2 formula; new question"
         },
         {
           "id": "c10-exam",
@@ -4042,7 +4042,7 @@
               "text": "Write the arithmetic in one line each, as in the build: the marker looks for numbers with units and an assumption you named, not perfect precision."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.2; p8 11.0"
+          "source": "Syllabus & Exam Guide HLD 1 1.2; p8 11.0"
         }
       ]
     },
@@ -4256,7 +4256,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.3"
+          "source": "Syllabus & Exam Guide HLD 1 1.3"
         },
         {
           "id": "c11-name",
@@ -4304,7 +4304,7 @@
               "hinglish": "Yaad rakho: FR = kya karta hai, NFR = kitna achha, number ke saath."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.3"
+          "source": "Syllabus & Exam Guide HLD 1 1.3"
         },
         {
           "id": "c11-watch",
@@ -4375,7 +4375,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.3 (trap box)"
+          "source": "Syllabus & Exam Guide HLD 1 1.3 (trap box)"
         },
         {
           "id": "c11-check",
@@ -4414,7 +4414,7 @@
               "3": "Cancelling is a feature: a functional requirement."
             }
           },
-          "source": "High-Scoring Guide HLD 1 1.3; new question"
+          "source": "Syllabus & Exam Guide HLD 1 1.3; new question"
         },
         {
           "id": "c11-exam1",
@@ -4503,7 +4503,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide 11.1 (Instagram model answer)"
+          "source": "Syllabus & Exam Guide 11.1 (Instagram model answer)"
         },
         {
           "id": "c11-exam2",
@@ -4548,7 +4548,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide 11.1 (Instagram model answer)"
+          "source": "Syllabus & Exam Guide 11.1 (Instagram model answer)"
         },
         {
           "id": "c11-exam",
@@ -4574,7 +4574,7 @@
               "text": "In the diagram question, keep the two lists separate and numbered. Every NFR line should contain a digit; if it does not, rewrite it before moving on."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.3"
+          "source": "Syllabus & Exam Guide HLD 1 1.3"
         }
       ]
     },
@@ -4634,7 +4634,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.4"
+          "source": "Syllabus & Exam Guide HLD 1 1.4"
         },
         {
           "id": "c12-build1",
@@ -4686,7 +4686,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.4"
+          "source": "Syllabus & Exam Guide HLD 1 1.4"
         },
         {
           "id": "c12-build2",
@@ -4728,7 +4728,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.4"
+          "source": "Syllabus & Exam Guide HLD 1 1.4"
         },
         {
           "id": "c12-name",
@@ -4762,7 +4762,7 @@
               "hinglish": "Yaad rakho: har choice ki keemat likho."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.4"
+          "source": "Syllabus & Exam Guide HLD 1 1.4"
         },
         {
           "id": "c12-check",
@@ -4801,7 +4801,7 @@
               "3": "Cross-machine joins are the cost of splitting data (sharding), not of read copies."
             }
           },
-          "source": "High-Scoring Guide HLD 1 1.4"
+          "source": "Syllabus & Exam Guide HLD 1 1.4"
         },
         {
           "id": "c12-exam",
@@ -4827,7 +4827,7 @@
               "text": "Later blocks teach each of these choices in depth. In each, finish the same sentence: \"we gain … because …, and we pay …\"."
             }
           ],
-          "source": "High-Scoring Guide HLD 1 1.4"
+          "source": "Syllabus & Exam Guide HLD 1 1.4"
         }
       ]
     },
@@ -4892,7 +4892,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1"
+          "source": "Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c13-recap2",
@@ -4966,7 +4966,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide HLD 1"
+          "source": "Syllabus & Exam Guide HLD 1"
         },
         {
           "id": "c13-exam",
@@ -5004,7 +5004,7 @@
               "text": "[[Expect one or two MCQs, one usually a capacity calculation like demo Q20, plus the FR and NFR parts of the diagram question.]]"
             },
             {
-              "text": "The Practice Bank PDF (Portable Document Format) has patterns A.21 and A.22 with solved real questions. It and the High-Scoring Guide, which has the Instagram model answer, are linked on the finish screen."
+              "text": "The Practice Bank PDF (Portable Document Format) has patterns A.21 and A.22 with solved real questions. It and the Syllabus & Exam Guide, which has the Instagram model answer, are linked on the finish screen."
             }
           ],
           "source": "Practice Bank A.21–A.22"
@@ -5303,8 +5303,8 @@
       "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
     },
     {
-      "label": "High-Scoring Guide PDF",
-      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/SESD_Syllabus_Exam_Guide.pdf",
       "note": "The full theory in one book, with all six design problems and the last-hour sheet"
     }
   ]

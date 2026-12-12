@@ -1,6 +1,6 @@
 # 01 · LLD 1 · Object-Oriented Programming
 
-> Sources: High-Scoring Guide "LLD 1 · OOP" sections 1.1–1.7 (with the two golden rules and the output drills); Practice Bank patterns A.1–A.9; Mid-sem Q1, Q4, Q6, Q9, Q11, Q14, Q15, Q19, Q20; Demo contest Q1–Q3; Mid-sem re-exam Q1, Q5, Q8, Q9, Q12, Q15, Q17, Q19, Q20; SDSE Contest 1 Q1, Q5, Q6, Q9–Q15; System Design Milestone Q5, Q7, Q9, Q10; SDSE quiz contest Q2; portal revision quizzes (OOP classes and objects, encapsulation and polymorphism, inheritance, abstraction and interface, lecture 0).
+> Sources: Syllabus & Exam Guide "LLD 1 · OOP" sections 1.1–1.7 (with the two golden rules and the output drills); Practice Bank patterns A.1–A.9; Mid-sem Q1, Q4, Q6, Q9, Q11, Q14, Q15, Q19, Q20; Demo contest Q1–Q3; Mid-sem re-exam Q1, Q5, Q8, Q9, Q12, Q15, Q17, Q19, Q20; SDSE Contest 1 Q1, Q5, Q6, Q9–Q15; System Design Milestone Q5, Q7, Q9, Q10; SDSE quiz contest Q2; portal revision quizzes (OOP classes and objects, encapsulation and polymorphism, inheritance, abstraction and interface, lecture 0).
 > Exam weight evidence: about 6–8 of the 20 MCQs (2 marks each) are OOP or Java output. The demo end-sem opens with three (Q1 shared object, Q2 abstraction, Q3 dynamic dispatch). In the mid-sem, 4 of the learner's 9 misses were here (Q1 `==`, Q6 overriding, Q9 defaults, Q11 encapsulation) plus the 6-mark Q19. The 30-mark coding round needs private fields, validating constructors, interfaces and composition.
 
 ## Big picture

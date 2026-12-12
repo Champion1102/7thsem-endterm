@@ -1,6 +1,6 @@
 # 03 · LLD 2 · SOLID principles
 
-> Sources: High-Scoring Guide "LLD 2 · SOLID" (smell/fix table and trap boxes); Practice Bank A.14–A.17; instructor's "SOLID Principles" student notes (Invoice, DiscountCalculator, Bird/Penguin, Worker/Robot, OrderService/EmailService); Demo contest Q7–Q9 and Section 2 (Student Result); Mid-sem Q5, Q16–Q18; re-exam Q2, Q4, Q16, Q18; portal quizzes "SOLID, SRP, OCP – Revision", "LSP, ISP, DIP – Revision", SDSE quiz contest Q3–Q5.
+> Sources: Syllabus & Exam Guide "LLD 2 · SOLID" (smell/fix table and trap boxes); Practice Bank A.14–A.17; instructor's "SOLID Principles" student notes (Invoice, DiscountCalculator, Bird/Penguin, Worker/Robot, OrderService/EmailService); Demo contest Q7–Q9 and Section 2 (Student Result); Mid-sem Q5, Q16–Q18; re-exam Q2, Q4, Q16, Q18; portal quizzes "SOLID, SRP, OCP – Revision", "LSP, ISP, DIP – Revision", SDSE quiz contest Q3–Q5.
 > Exam weight evidence: 3 demo MCQs (Q7 DIP definition, Q8 SRP, Q9 DIP + OCP), 4 mid-sem questions (Q5 OCP 2 marks, Q16 LSP 4 marks, Q17 OCP 4 marks, Q18 DIP 6 marks), 4 re-exam questions, and the demo coding problem Student Result (an SRP split, part of the 30-mark coding round).
 
 ## Big picture

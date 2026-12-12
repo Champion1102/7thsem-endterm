@@ -1,0 +1,237 @@
+{
+ "block": "13",
+ "paths": [
+  {
+   "lang": "en",
+   "clips": [
+    {
+     "youtubeId": "TveRrsxXv3o",
+     "title": "Monolith vs Microservices vs Modular Monolith | The Architecture Journey Explained",
+     "channel": "Forge with Prathmesh",
+     "start": 32,
+     "end": 881,
+     "label": "Monolith (one codebase, one database, one deploy), microservices (independent services, scale only the busy one, payment down but browsing still works), then the modular monolith in between, a comparison table and when to pick each. Careful: the video says a monolith cannot scale horizontally; it can, by running copies of the whole app behind a load balancer, but only all or nothing.",
+     "covers": [
+      "Monolith vs modular monolith vs microservices"
+     ]
+    },
+    {
+     "youtubeId": "6ULyxuHKxg8",
+     "title": "What is API Gateway?",
+     "channel": "ByteByteGo",
+     "start": 0,
+     "end": 179,
+     "label": "The API gateway as the single entry point: request validation, allow and deny lists, rate limits, authentication through an identity provider, routing by path via service discovery, protocol translation, circuit breaking, logging and monitoring, deployed in several regions",
+     "covers": [
+      "API gateway responsibilities"
+     ]
+    },
+    {
+     "youtubeId": "RfPNuaj5Ax0",
+     "title": "Top 5 Microservices Resilience Patterns",
+     "channel": "ByteMonk",
+     "start": 60,
+     "end": 292,
+     "label": "Cascading failure when the payment service dies, then the patterns that contain it: circuit breaker, retry with exponential backoff, fallback (cached or default data), bulkhead (users still log in and browse when payments fail) and timeouts",
+     "covers": [
+      "Fault isolation"
+     ]
+    },
+    {
+     "youtubeId": "Z3Uyf2vCc_k",
+     "title": "Long Polling vs WebSockets vs SSE — Which One Should You Use?",
+     "channel": "Tech with H",
+     "start": 0,
+     "end": 276,
+     "label": "Why the server cannot start a conversation over plain HTTP, then polling (are we there yet?), long polling (please hold), SSE (a one-way radio with auto-reconnect, for live scores) and WebSockets (a two-way phone call, for chat and games), and the two questions that pick one",
+     "covers": [
+      "Polling, long polling, WebSockets and SSE"
+     ]
+    }
+   ]
+  },
+  {
+   "lang": "hi",
+   "clips": [
+    {
+     "youtubeId": "ygPvw_CX5Zo",
+     "title": "Lec-15: Microservice Architecture | System Design",
+     "channel": "Gate Smashers",
+     "start": 30,
+     "end": 512,
+     "label": "Monolith as one big shop that can only scale vertically, a Blinkit-style app split into microservices in containers, then the API gateway as the receptionist: token authentication, routing to the right service, rate limiting, logging and monitoring",
+     "covers": [
+      "Monolith vs modular monolith vs microservices",
+      "API gateway responsibilities"
+     ]
+    },
+    {
+     "youtubeId": "go5pZFAy-5c",
+     "title": "Reliability in System Design | Rate Limiting, Circuit Breaker, Retry, Idempotency | Module 7",
+     "channel": "CodingHunger",
+     "start": 760,
+     "end": 1000,
+     "label": "A slow payment service drags down the whole sale-day app (cascading failure); the circuit breaker with its closed, open and half-open states, and a fallback for graceful degradation",
+     "covers": [
+      "Fault isolation"
+     ]
+    },
+    {
+     "youtubeId": "AOQRmIdY32U",
+     "title": "WebSockets vs SSE vs Polling in Hindi | #17 | System Design",
+     "channel": "Code Improve",
+     "start": 0,
+     "end": 367,
+     "label": "A delivery-tracking app done four ways: polling, long polling, SSE and WebSockets; SSE for the tracking screen and live scores, WebSockets for chat, plus heartbeats, reconnects and Redis pub/sub across servers",
+     "covers": [
+      "Polling, long polling, WebSockets and SSE"
+     ]
+    }
+   ]
+  }
+ ],
+ "videos": [
+  {
+   "youtubeId": "lTAcCNbJ7KE",
+   "title": "What Are Microservices Really All About? (And When Not To Use It)",
+   "channel": "ByteByteGo",
+   "lang": "en",
+   "durationSec": 285,
+   "covers": [
+    "Monolith vs modular monolith vs microservices",
+    "API gateway responsibilities"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "NdeTGlZ__Do",
+   "title": "Monolithic vs Microservice Architecture: Which To Use and When?",
+   "channel": "Alex Hyett",
+   "lang": "en",
+   "durationSec": 643,
+   "covers": [
+    "Monolith vs modular monolith vs microservices"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "RbMxB_Cyx6A",
+   "title": "What is an API Gateway?",
+   "channel": "Gaurav Sen",
+   "lang": "en",
+   "durationSec": 902,
+   "chapters": [
+    {
+     "t": 0,
+     "label": "What is an API Gateway?"
+    },
+    {
+     "t": 62,
+     "label": "Authentication on the Gateway"
+    },
+    {
+     "t": 90,
+     "label": "Request Transformation"
+    },
+    {
+     "t": 127,
+     "label": "Request Validation"
+    },
+    {
+     "t": 163,
+     "label": "Rate Limiting"
+    },
+    {
+     "t": 189,
+     "label": "Request Routing"
+    },
+    {
+     "t": 260,
+     "label": "Load Balancing"
+    }
+   ],
+   "covers": [
+    "API gateway responsibilities"
+   ],
+   "role": "deeper"
+  },
+  {
+   "youtubeId": "4FxrxLYjvRg",
+   "title": "Stop Cascading Failures  - Circuit Breaker & Bulkhead",
+   "channel": "LearnThatStack",
+   "lang": "en",
+   "durationSec": 274,
+   "covers": [
+    "Fault isolation"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "ZBM28ZPlin8",
+   "title": "Short Polling vs Long Polling vs WebSockets - System Design",
+   "channel": "Be A Better Dev",
+   "lang": "en",
+   "durationSec": 281,
+   "covers": [
+    "Polling, long polling, WebSockets and SSE"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "3Ud6Ds2abO8",
+   "title": "Long Polling vs SSE vs WebSockets vs QUIC | Simply Explained",
+   "channel": "TechPrep",
+   "lang": "en",
+   "durationSec": 642,
+   "covers": [
+    "Polling, long polling, WebSockets and SSE"
+   ],
+   "role": "deeper"
+  },
+  {
+   "youtubeId": "eJPSNSaIDmY",
+   "title": "Lec-30 : What are MicroServices & its Uses | Microservice Architecture vs Monolithic with examples",
+   "channel": "Gate Smashers",
+   "lang": "hi",
+   "durationSec": 634,
+   "covers": [
+    "Monolith vs modular monolith vs microservices"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "dkgxvnk8cWw",
+   "title": "API GATEWAY and Microservices Architecture | How API Gateway act as a Single Entry Point?",
+   "channel": "Concept && Coding - by Shrayansh",
+   "lang": "hi",
+   "durationSec": 1398,
+   "covers": [
+    "API gateway responsibilities"
+   ],
+   "role": "deeper"
+  },
+  {
+   "youtubeId": "vepD04SRj-4",
+   "title": "🔥 How to handle if microservice is faulty ? | Fault Tolerance and Circuit Breaker | Microservices",
+   "channel": "Learn Code With Durgesh",
+   "lang": "hi",
+   "durationSec": 873,
+   "covers": [
+    "Fault isolation"
+   ],
+   "role": "alternative"
+  },
+  {
+   "youtubeId": "aqdcq0bYptg",
+   "title": "Why IPL Scorecard Updates Use This (Not WebSockets)",
+   "channel": "CodersAura",
+   "lang": "hi",
+   "durationSec": 645,
+   "covers": [
+    "Polling, long polling, WebSockets and SSE"
+   ],
+   "role": "alternative"
+  }
+ ],
+ "gaps": []
+}

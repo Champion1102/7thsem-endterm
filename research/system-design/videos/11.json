@@ -1,0 +1,301 @@
+{
+  "block": "11",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "VdrEq0cODu4",
+          "title": "CAP Theorem in System Design Interviews",
+          "channel": "Hello Interview",
+          "start": 38,
+          "end": 783,
+          "label": "CAP: partition tolerance is a must, so choose consistency or availability; seat 6A double-booking and the last-toothbrush oversell need consistency, profiles and feeds can be stale; what each choice means for the design; choosing per feature; strong, causal, read-your-writes and eventual consistency",
+          "covers": [
+            "CAP theorem",
+            "Network partitions, double-booking and overselling",
+            "Strong vs eventual consistency"
+          ]
+        },
+        {
+          "youtubeId": "BOKm-4XTsOA",
+          "title": "ACID vs BASE — What Every Backend Engineer Gets Wrong",
+          "channel": "Coding with Chan",
+          "start": 33,
+          "end": 213,
+          "label": "ACID (atomicity, consistency, isolation, durability) vs BASE (basically available, soft state, eventual consistency), example systems for each and when to choose which",
+          "covers": [
+            "ACID vs BASE"
+          ]
+        },
+        {
+          "youtubeId": "UF9Iqmg94tk",
+          "title": "Consistent Hashing | Algorithms You Should Know #1",
+          "channel": "ByteByteGo",
+          "start": 20,
+          "end": 426,
+          "label": "Why hash mod N remaps most keys when a server is added or removed, the hash ring with keys going clockwise to the next server, adding and removing a server, then virtual nodes for an even spread",
+          "covers": [
+            "Consistent hashing and virtual nodes"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "9gIqjnwt3lY",
+          "title": "Lec-12: CAP Theorem in System Design | Consistency, Availability, Partition Tolerance",
+          "channel": "Gate Smashers",
+          "start": 59,
+          "end": 442,
+          "label": "Consistency, availability and partition tolerance defined with bank and Delhi-Mumbai examples; during a partition you get CP (banking) or AP (likes, WhatsApp, Instagram), never CA",
+          "covers": [
+            "CAP theorem"
+          ]
+        },
+        {
+          "youtubeId": "2GKay0Mwk4U",
+          "title": "What is Consistency in System Design in Hindi ( Strong vs Eventual Consistency )",
+          "channel": "Engineering Digest",
+          "start": 3,
+          "end": 354,
+          "label": "Consistency with a bank balance and two people booking the same cinema seat from Delhi and Pune servers; ways to improve it; strong, eventual and weak consistency",
+          "covers": [
+            "Strong vs eventual consistency",
+            "Network partitions, double-booking and overselling"
+          ]
+        },
+        {
+          "youtubeId": "6kfaqOJejSE",
+          "title": "Lec-23: ACID vs BASE in System Design",
+          "channel": "Gate Smashers",
+          "start": 3,
+          "end": 313,
+          "label": "ACID properties with a money transfer, then BASE (basically available, soft state, eventual consistency) with views and likes; bookings use ACID, feeds use BASE",
+          "covers": [
+            "ACID vs BASE"
+          ]
+        },
+        {
+          "youtubeId": "jqUNbqfsnuw",
+          "title": "6. Consistent Hashing in Hindi with Example | System Design - Consistent Hashing | High Level design",
+          "channel": "Concept && Coding - by Shrayansh",
+          "start": 28,
+          "end": 1857,
+          "label": "Hashing and mod N, why adding or removing a server forces rehashing, the consistent hashing ring with clockwise lookup, adding a server, and virtual nodes for even load",
+          "covers": [
+            "Consistent hashing and virtual nodes"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "BHqjEjzAicA",
+      "title": "CAP Theorem Simplified",
+      "channel": "ByteByteGo",
+      "lang": "en",
+      "durationSec": 332,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "Introduction to CAP"
+        },
+        {
+          "t": 35,
+          "label": "Network Partitions"
+        },
+        {
+          "t": 82,
+          "label": "ATM System Example"
+        },
+        {
+          "t": 167,
+          "label": "Social Media Example"
+        },
+        {
+          "t": 205,
+          "label": "Real-world trade-offs"
+        },
+        {
+          "t": 277,
+          "label": "Limitations and conclusion"
+        }
+      ],
+      "covers": [
+        "CAP theorem",
+        "Network partitions, double-booking and overselling"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "vccwdhfqIrI",
+      "title": "Consistent Hashing: Easy Explanation for System Design Interviews",
+      "channel": "Hello Interview",
+      "lang": "en",
+      "durationSec": 434,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "Introduction"
+        },
+        {
+          "t": 7,
+          "label": "An Example"
+        },
+        {
+          "t": 82,
+          "label": "Problem with simple hashing with modulo"
+        },
+        {
+          "t": 181,
+          "label": "How consistent hashing works"
+        },
+        {
+          "t": 310,
+          "label": "Virtual Nodes"
+        },
+        {
+          "t": 388,
+          "label": "When to use in an interview"
+        }
+      ],
+      "covers": [
+        "Consistent hashing and virtual nodes"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "zaRkONvyGr8",
+      "title": "What is CONSISTENT HASHING and Where is it used?",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 650,
+      "covers": [
+        "Consistent hashing and virtual nodes"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "m4q7VkgDWrM",
+      "title": "Data Consistency and Tradeoffs in Distributed Systems",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 1542,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "What is consistency?"
+        },
+        {
+          "t": 36,
+          "label": "The simplest case"
+        },
+        {
+          "t": 92,
+          "label": "Single node problems"
+        },
+        {
+          "t": 215,
+          "label": "Splitting the data"
+        },
+        {
+          "t": 263,
+          "label": "Problems with disjoint data"
+        },
+        {
+          "t": 430,
+          "label": "Data Copies"
+        },
+        {
+          "t": 721,
+          "label": "The two generals problem"
+        },
+        {
+          "t": 836,
+          "label": "Leader Assignment"
+        },
+        {
+          "t": 924,
+          "label": "Consistency Tradeoffs"
+        },
+        {
+          "t": 956,
+          "label": "Two phase commit"
+        },
+        {
+          "t": 1500,
+          "label": "Eventual Consistency"
+        }
+      ],
+      "covers": [
+        "Strong vs eventual consistency"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "GAe5oB742dw",
+      "title": "ACID Properties in Databases With Examples",
+      "channel": "ByteByteGo",
+      "lang": "en",
+      "durationSec": 297,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "Introduction to ACID"
+        },
+        {
+          "t": 19,
+          "label": "Atomicity explained"
+        },
+        {
+          "t": 60,
+          "label": "Consistency in databases"
+        },
+        {
+          "t": 98,
+          "label": "Isolation and concurrency"
+        },
+        {
+          "t": 140,
+          "label": "Dirty reads explained"
+        },
+        {
+          "t": 170,
+          "label": "Non-repeatable reads"
+        },
+        {
+          "t": 204,
+          "label": "Phantom reads and levels"
+        },
+        {
+          "t": 240,
+          "label": "Durability and persistence"
+        },
+        {
+          "t": 269,
+          "label": "Summary and conclusion"
+        }
+      ],
+      "covers": [
+        "ACID vs BASE"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "weET2mb-t4s",
+      "title": "ACID Vs BASE Database Transaction Models in System Design Explained in Hindi with Real Life Example",
+      "channel": "5 Minutes Engineering",
+      "lang": "hi",
+      "durationSec": 546,
+      "covers": [
+        "ACID vs BASE"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

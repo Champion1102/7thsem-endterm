@@ -1,0 +1,108 @@
+{
+  "block": "06",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "dvRFHG2-uYs",
+          "title": "Vertical Vs Horizontal Scaling: Key Differences You Should Know",
+          "channel": "ByteByteGo",
+          "start": 18,
+          "end": 228,
+          "label": "Vertical (bigger box: simple, no code change, but a hardware ceiling, high cost and a single point of failure) vs horizontal (more boxes: availability and headroom, but needs a load balancer and brings consistency and ops cost)",
+          "covers": [
+            "Vertical vs horizontal scaling and their limits"
+          ]
+        },
+        {
+          "youtubeId": "20tpk8A_xa0",
+          "title": "Stateful vs Stateless Architectures Explained",
+          "channel": "Hayk Simonyan",
+          "start": 2,
+          "end": 226,
+          "label": "Stateful servers keep your session in their own memory, so a crash or a different server loses your cart; stateless servers keep it in a shared store, so any server can serve any request and scaling out is easy",
+          "covers": [
+            "Stateful vs stateless servers and session storage"
+          ]
+        },
+        {
+          "youtubeId": "G-5ZbAAn6E0",
+          "title": "34. Autoscaling Explained | Cloud Autoscaling for System Design",
+          "channel": "Vivek Panchal",
+          "start": 45,
+          "end": 389,
+          "label": "Autoscaling as a feedback loop: signals (CPU, latency, queue depth), policies (thresholds), actuators and cooldowns; reactive vs scheduled pre-scaling; slow cold starts; set min and max; autoscale only stateless parts",
+          "covers": [
+            "Autoscaling under traffic spikes"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "Xab4sCikcxc",
+          "title": "Horizonal vs Vertical Scaling | Stateless Servers | System Design in Hindi",
+          "channel": "Decode with Vipin",
+          "start": 40,
+          "end": 948,
+          "label": "Hindi: a sale-night shop — scale up (64 cores, no code change) and its walls (ceiling, price, single point of failure), scale out behind a load balancer, then why the cart empties: sessions in server memory, sticky sessions hide it, Redis session store or JWT fix it, and stateless servers can be added and removed freely",
+          "covers": [
+            "Vertical vs horizontal scaling and their limits",
+            "Stateful vs stateless servers and session storage"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "xpDnVSmNFX0",
+      "title": "System Design BASICS: Horizontal vs. Vertical Scaling",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 476,
+      "covers": [
+        "Vertical vs horizontal scaling and their limits"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "EWS_CIxttVw",
+      "title": "Scalability Simply Explained in 10 Minutes",
+      "channel": "ByteByteGo",
+      "lang": "en",
+      "durationSec": 560,
+      "covers": [
+        "Vertical vs horizontal scaling and their limits",
+        "Stateful vs stateless servers and session storage"
+      ],
+      "role": "deeper"
+    },
+    {
+      "youtubeId": "rwTTymOAHTU",
+      "title": "Lec-14: Horizontal vs Vertical Scaling | System Design",
+      "channel": "Gate Smashers",
+      "lang": "hi",
+      "durationSec": 287,
+      "covers": [
+        "Vertical vs horizontal scaling and their limits"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "mN3pHE8CZfI",
+      "title": "Stateful vs Stateless Servers: Sticky Sessions, JWT, Redis and Horizontal Scaling | Hindi #11",
+      "channel": "Gautam Kumar",
+      "lang": "hi",
+      "durationSec": 1295,
+      "covers": [
+        "Stateful vs stateless servers and session storage"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

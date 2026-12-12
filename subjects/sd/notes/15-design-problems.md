@@ -1,6 +1,6 @@
 # 15 · HLD 11 · End-to-end design problems
 
-> Sources: High-Scoring Guide HLD 11 (11.0 method, 11.1 Instagram, 11.2.1–11.2.5 the other five systems) [guide p8]; HLD 1.2 capacity maths [guide p5]; demo end-sem Section 4 (Instagram diagram question) [portal demo-contest-coding-sections.md]; Demo Q15, Q16, Q19, Q20; Placement Q4, Q9.
+> Sources: Syllabus & Exam Guide HLD 11 (11.0 method, 11.1 Instagram, 11.2.1–11.2.5 the other five systems) [guide p8]; HLD 1.2 capacity maths [guide p5]; demo end-sem Section 4 (Instagram diagram question) [portal demo-contest-coding-sections.md]; Demo Q15, Q16, Q19, Q20; Placement Q4, Q9.
 > Exam weight evidence: the demo end-sem's HLD diagram question (Section 4) is one story + one diagram + 5 numbered parts, evaluated by AI, and shares the 30 HLD marks with the 10 written questions. The syllabus names six systems; all six are solved here in the exam's format.
 
 ## Big picture

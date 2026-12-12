@@ -45,7 +45,7 @@ const tables = walk.data.tables;
 if (walk.concepts.length < 8 || walk.concepts.length > 14) err("walk", `${walk.concepts.length} concepts; 8–14 allowed`);
 if (scenes.length < 55 || scenes.length > 95) err("walk", `${scenes.length} scenes; 55–95 wanted`);
 for (const s of scenes) if (s.legacyStep !== undefined) err(s.id, "SD walks have no lesson.js: leave legacyStep out");
-const wantLinks = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_High_Scoring_Guide.pdf"];
+const wantLinks = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_Syllabus_Exam_Guide.pdf"];
 fact("links", JSON.stringify((walk.links ?? []).map((l) => l.href)) === JSON.stringify(wantLinks), "links field must list the three PDFs");
 
 const rect = (el) => {

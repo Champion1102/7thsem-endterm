@@ -1,6 +1,6 @@
 # 11 · HLD 7 · Distributed-systems theory
 
-> Sources: High-Scoring Guide HLD 7 (7.1–7.5); Practice Bank patterns A.25, A.32, A.33 and the written model answers for demo written Q8 (CAP) and Q9 (consistent hashing); demo MCQs Q14, Q17, Q18, Q19; portal quizzes Contest Placement Q7, SDSE Quiz Contest Q9, DB Sharding and Distributed Revision Q1–Q2, System Design Milestone Q11, Q13, Q22, Q25, Traffic/LB/Gateway Revision Q2, Q5.
+> Sources: Syllabus & Exam Guide HLD 7 (7.1–7.5); Practice Bank patterns A.25, A.32, A.33 and the written model answers for demo written Q8 (CAP) and Q9 (consistent hashing); demo MCQs Q14, Q17, Q18, Q19; portal quizzes Contest Placement Q7, SDSE Quiz Contest Q9, DB Sharding and Distributed Revision Q1–Q2, System Design Milestone Q11, Q13, Q22, Q25, Traffic/LB/Gateway Revision Q2, Q5.
 > Exam weight evidence: the demo paper gives this block 4 MCQs (Q14 BASE, Q17 session routing, Q18 ring removal, Q19 never oversell = 8 marks) and 2 of the 10 written answers (Q8 CAP, Q9 consistent hashing). The diagram question asks "consistency or availability for each feature, with a reason".
 
 ## Big picture

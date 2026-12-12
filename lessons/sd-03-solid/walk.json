@@ -246,7 +246,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide, LLD 2 · SOLID (analogy: a chef cooks; a cashier bills)"
+          "source": "Syllabus & Exam Guide, LLD 2 · SOLID (analogy: a chef cooks; a cashier bills)"
         },
         {
           "id": "c01-build",
@@ -482,7 +482,7 @@
               ]
             }
           ],
-          "source": "Instructor's SOLID Principles student notes p. 1; High-Scoring Guide, LLD 2 · SOLID"
+          "source": "Instructor's SOLID Principles student notes p. 1; Syllabus & Exam Guide, LLD 2 · SOLID"
         },
         {
           "id": "c01-exam",
@@ -991,7 +991,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide, LLD 2 · SOLID; Practice Bank A.14"
+          "source": "Syllabus & Exam Guide, LLD 2 · SOLID; Practice Bank A.14"
         },
         {
           "id": "c02-watch",
@@ -2045,7 +2045,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide, LLD 2 · SOLID (analogy: a power strip)"
+          "source": "Syllabus & Exam Guide, LLD 2 · SOLID (analogy: a power strip)"
         },
         {
           "id": "c04-build1",
@@ -2777,7 +2777,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide, LLD 2 · SOLID (analogy: a TV remote with 80 buttons)"
+          "source": "Syllabus & Exam Guide, LLD 2 · SOLID (analogy: a TV remote with 80 buttons)"
         },
         {
           "id": "c05-build",
@@ -3004,7 +3004,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide, LLD 2 · SOLID; Practice Bank A.16"
+          "source": "Syllabus & Exam Guide, LLD 2 · SOLID; Practice Bank A.16"
         },
         {
           "id": "c05-watch",
@@ -3332,7 +3332,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide, LLD 2 · SOLID (analogy: a toy duck that needs batteries)"
+          "source": "Syllabus & Exam Guide, LLD 2 · SOLID (analogy: a toy duck that needs batteries)"
         },
         {
           "id": "c06-build1",
@@ -3567,7 +3567,7 @@
               ]
             }
           ],
-          "source": "Instructor's SOLID Principles student notes p. 5 ('Square extends Rectangle'); High-Scoring Guide, LLD 2 · SOLID (Square.setWidth changes height)"
+          "source": "Instructor's SOLID Principles student notes p. 5 ('Square extends Rectangle'); Syllabus & Exam Guide, LLD 2 · SOLID (Square.setWidth changes height)"
         },
         {
           "id": "c06-name",
@@ -4496,7 +4496,7 @@
               ]
             }
           ],
-          "source": "High-Scoring Guide, LLD 2 · SOLID (analogy: a lamp plugs into a socket)"
+          "source": "Syllabus & Exam Guide, LLD 2 · SOLID (analogy: a lamp plugs into a socket)"
         },
         {
           "id": "c08-build1",
@@ -6332,8 +6332,8 @@
       "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
     },
     {
-      "label": "High-Scoring Guide PDF",
-      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/SESD_Syllabus_Exam_Guide.pdf",
       "note": "The full theory in one book, with all six design problems and the last-hour sheet"
     },
     {

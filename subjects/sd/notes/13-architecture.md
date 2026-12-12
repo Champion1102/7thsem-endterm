@@ -1,6 +1,6 @@
 # 13 · HLD 9 · Architecture and communication
 
-> Sources: High-Scoring Guide HLD 9 (§9.1–9.4) [guide p7]; Practice Bank patterns A.34 (microservices: fault isolation and database per service) and A.35 (real-time updates); Practice Bank Part B variants "Monolith vs microservices?", "Responsibilities of an API gateway?", "Polling vs long polling vs WebSockets vs SSE?"; Demo Q15; Portal: Contest Placement Q3, Q4; System Design Milestone Q12, Q17, Q19; Traffic/Load Balancers/API Gateways Revision Q4; Post-class Quiz HLD Introduction Q7.
+> Sources: Syllabus & Exam Guide HLD 9 (§9.1–9.4) [guide p7]; Practice Bank patterns A.34 (microservices: fault isolation and database per service) and A.35 (real-time updates); Practice Bank Part B variants "Monolith vs microservices?", "Responsibilities of an API gateway?", "Polling vs long polling vs WebSockets vs SSE?"; Demo Q15; Portal: Contest Placement Q3, Q4; System Design Milestone Q12, Q17, Q19; Traffic/Load Balancers/API Gateways Revision Q4; Post-class Quiz HLD Introduction Q7.
 > Exam weight evidence: Demo MCQ Q15 (fault isolation, 2 marks) is the instructor's own mock. The placement and milestone quizzes asked database per service, WebSocket, long polling and the API gateway as an entry point. No demo written question comes from this block, but three Part B variants do (monolith vs microservices, gateway duties, the four real-time techniques), and the Instagram / live-scores design questions need the gateway and SSE.
 
 ## Big picture

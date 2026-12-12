@@ -1,6 +1,6 @@
 # 10 · HLD 6 · Databases
 
-> Sources: High-Scoring Guide "HLD 6 · Databases and storage" (6.1–6.4, worksheet picks, scaling ladder); Practice Bank A.29 (indexes and choosing a database), A.30 (replication and replication lag), A.31 (partitioning and sharding); written model answers "DEMO Q7" (replication), "SQL vs NoSQL", "Range-based sharding and hotspots", "Indexes"; Demo contest Q13 and Section 3 written Q7; portal quizzes "Database Design Revision" Q1–Q5, "Contest Placement" Q6 and Q10, "SDSE Quiz Contest" Q10, "System Design Milestone" Q3, Q8, Q24, Q25.
+> Sources: Syllabus & Exam Guide "HLD 6 · Databases and storage" (6.1–6.4, worksheet picks, scaling ladder); Practice Bank A.29 (indexes and choosing a database), A.30 (replication and replication lag), A.31 (partitioning and sharding); written model answers "DEMO Q7" (replication), "SQL vs NoSQL", "Range-based sharding and hotspots", "Indexes"; Demo contest Q13 and Section 3 written Q7; portal quizzes "Database Design Revision" Q1–Q5, "Contest Placement" Q6 and Q10, "SDSE Quiz Contest" Q10, "System Design Milestone" Q3, Q8, Q24, Q25.
 > Exam weight evidence: Demo MCQ Q13 (too many indexes, 2 marks); Demo written Q7 (leader–follower replication, lag and one user-visible bug; AI-evaluated, part of the 30 HLD marks); 2 placement-contest MCQs (Q6 read-your-writes, Q10 range → hash sharding); 5 database revision MCQs; 3 milestone MCQs; the diagram question grades "DB choice with a reason".
 
 ## Big picture

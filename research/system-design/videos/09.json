@@ -1,0 +1,181 @@
+{
+  "block": "09",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "rwBv7FqZ77g",
+          "title": "CDNs in High-Performance System Design",
+          "channel": "Aced (formerly Exponent)",
+          "start": 0,
+          "end": 251,
+          "label": "Why distance means delay (100 ms in the US vs seconds in China), what a CDN is and what it caches, push vs pull CDNs, stale copies fixed by TTL expiry and cache busting, and when not to use a CDN (one region, dynamic or sensitive data)",
+          "covers": [
+            "What a CDN is and which content suits it",
+            "Pull vs push CDN and geographic latency",
+            "Edge cache purge and invalidation"
+          ]
+        },
+        {
+          "youtubeId": "7b9s3bloqsU",
+          "title": "The unofficial Akamai video series - Caching Part 4 - Purging Cache",
+          "channel": "The unofficial Akamai video series",
+          "start": 31,
+          "end": 217,
+          "label": "Removing a stale file from edge servers: delete (purge) vs invalidate (mark stale, then a conditional GET to the origin), and why invalidate is usually preferred",
+          "covers": [
+            "Edge cache purge and invalidation"
+          ]
+        }
+      ]
+    },
+    {
+      "lang": "hi",
+      "clips": [
+        {
+          "youtubeId": "ouqqU0FJjhQ",
+          "title": "Lec-4 : Content Delivery Network (CDN) | How it works",
+          "channel": "Gate Smashers",
+          "start": 3,
+          "end": 345,
+          "label": "CDN as nearby warehouses (Blinkit analogy): origin far away means more delay, edge servers keep cached copies, a miss goes to the origin, and the 20 ms vs 2,500 ms latency maths",
+          "covers": [
+            "What a CDN is and which content suits it",
+            "Pull vs push CDN and geographic latency"
+          ]
+        },
+        {
+          "youtubeId": "CZl4V-0tgHE",
+          "title": "What is a Content Delivery Network (CDN)? How CDN Works? System Design Interview",
+          "channel": "Tech With Aman",
+          "start": 399,
+          "end": 639,
+          "label": "Push CDN (origin uploads content on every change; for rarely changing content) vs pull CDN (first request fetches from origin, cached with a TTL; first user is slower) and how to pick the TTL",
+          "covers": [
+            "Pull vs push CDN and geographic latency"
+          ]
+        },
+        {
+          "youtubeId": "b2scqJYSFf0",
+          "title": "[HINDI] What is Content Delivery Network (CDN)? | Architecture, Working and Advantages",
+          "channel": "Bitten Tech",
+          "start": 588,
+          "end": 754,
+          "label": "Static vs dynamic content, how long the CDN keeps a copy (TTL / cache headers), and invalidating changed content across the CDN",
+          "covers": [
+            "What a CDN is and which content suits it",
+            "Edge cache purge and invalidation"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "RI9np1LWzqw",
+      "title": "What Is A CDN? How Does It Work?",
+      "channel": "ByteByteGo",
+      "lang": "en",
+      "durationSec": 263,
+      "covers": [
+        "What a CDN is and which content suits it"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "b4_6thkYZXs",
+      "title": "What is a CDN (Content Delivery Network)?",
+      "channel": "Gaurav Sen",
+      "lang": "en",
+      "durationSec": 342,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "What is covered here?"
+        },
+        {
+          "t": 23,
+          "label": "Use case"
+        },
+        {
+          "t": 57,
+          "label": "Basic Idea"
+        },
+        {
+          "t": 80,
+          "label": "Challenges with central caching"
+        },
+        {
+          "t": 152,
+          "label": "Localized Geodistributed cache"
+        },
+        {
+          "t": 171,
+          "label": "Benefits"
+        },
+        {
+          "t": 241,
+          "label": "Content Delivery Networks"
+        },
+        {
+          "t": 296,
+          "label": "CDN example - AWS CloudFront"
+        },
+        {
+          "t": 328,
+          "label": "TLDR"
+        }
+      ],
+      "covers": [
+        "What a CDN is and which content suits it",
+        "Pull vs push CDN and geographic latency"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "3V1R30X1vss",
+      "title": "CDN explained -- Push CDN vs Pull CDN and Cache Hits vs Cache Misses",
+      "channel": "Top Front Dev",
+      "lang": "en",
+      "durationSec": 496,
+      "start": 240,
+      "chapters": [
+        {
+          "t": 0,
+          "label": "Intro: CDN Magic"
+        },
+        {
+          "t": 77,
+          "label": "Internet Bottleneck"
+        },
+        {
+          "t": 128,
+          "label": "Thinking at Scale"
+        },
+        {
+          "t": 164,
+          "label": "Latency & Throughput"
+        },
+        {
+          "t": 229,
+          "label": "Meet the CDN"
+        },
+        {
+          "t": 286,
+          "label": "How CDNs Work ️"
+        },
+        {
+          "t": 413,
+          "label": "Web's Invisible Back"
+        }
+      ],
+      "covers": [
+        "What a CDN is and which content suits it",
+        "Pull vs push CDN and geographic latency"
+      ],
+      "role": "alternative"
+    }
+  ],
+  "gaps": []
+}

@@ -154,7 +154,7 @@ for (const s of scenes) if (s.legacyStep !== undefined) err(s.id, "System Design
 const LINKS = [
   ["Practice Bank PDF", "/pdf/SESD_Practice_Bank.pdf"],
   ["Coding Guide PDF", "/pdf/SESD_Coding_Guide.pdf"],
-  ["High-Scoring Guide PDF", "/pdf/SESD_High_Scoring_Guide.pdf"],
+  ["Syllabus & Exam Guide PDF", "/pdf/SESD_Syllabus_Exam_Guide.pdf"],
 ];
 if (!Array.isArray(walk.links) || walk.links.length !== 3) err("links", "need the three PDF links");
 else LINKS.forEach(([l, h], i) => { if (walk.links[i].label !== l || walk.links[i].href !== h || !walk.links[i].note) err("links", `link ${i} should be ${l} → ${h} with a note`); });

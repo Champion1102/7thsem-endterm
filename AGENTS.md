@@ -314,3 +314,11 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
   the PDFs plus Newton School portal practice links (assignment level,
   `https://my.newtonschool.co/course/te5l6ruv5mv7/assignment/<hash>`, login
   needed) for the coding-related blocks.
+- **System Design watch paths and guide rename (2026-12-13).** `subjects/sd/videos.json`
+  is merged from `research/system-design/videos/NN.json` by
+  `research/system-design/videos/merge.py` (per-block evidence in `NN.md`; brief in
+  `research/system-design/videos-brief.md`). Clips whose video contradicts the course
+  carry a "Careful: …" correction in their label. Hindi paths for blocks 02 and 04
+  use chapter marks only (YouTube blocked captions). The PDF guide was renamed
+  "SESD Syllabus & Exam Guide" (`SESD_Syllabus_Exam_Guide.pdf`, 56 pages); the user
+  likes its airy layout, so shorten it by content, not by tighter spacing.

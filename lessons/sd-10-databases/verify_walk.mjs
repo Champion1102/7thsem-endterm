@@ -46,7 +46,7 @@ if (scenes.length < 55 || scenes.length > 90) err("walk", `${scenes.length} scen
 for (const s of scenes) if (s.legacyStep !== undefined) err(s.id, "SD walks have no lesson.js: leave legacyStep out");
 
 // links (walk-brief: the three PDFs on the finish screen)
-const wantLinks = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_High_Scoring_Guide.pdf"];
+const wantLinks = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_Syllabus_Exam_Guide.pdf"];
 fact("links", JSON.stringify((walk.links ?? []).map((l) => l.href)) === JSON.stringify(wantLinks), "links field must list the three PDFs");
 
 const rect = (el) => {

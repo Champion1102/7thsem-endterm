@@ -334,7 +334,7 @@ for (const n of ["ResultCalculator", "calculateTotal", "calculatePercentage", "R
 
 // --- links: the PDFs and the portal problems (assignment hash + question number from coding-list.md) ---
 const L = walk.links ?? [];
-for (const p of ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_High_Scoring_Guide.pdf"]) fact("links", L.some((l) => l.href === p), `missing ${p}`);
+for (const p of ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_Syllabus_Exam_Guide.pdf"]) fact("links", L.some((l) => l.href === p), `missing ${p}`);
 const PORTAL = { "Discount Processing System": ["wuut1fjna8ht", "Q3"], "Payment Processing System & Gateway": ["lp8pgp5vn4i5", "Q3"], "Student Result System": ["lp8pgp5vn4i5", "Q2"], "Valid Rectangle": ["lp8pgp5vn4i5", "Q1"], "Meta Social Media Platform": ["wuut1fjna8ht", "Q2"], "Traffic Light": ["wuut1fjna8ht", "Q1"], "Fix Notification Service": ["oe8g5ezb3ui2", "Q4"] };
 const list = readFileSync(join(here, "..", "..", "sources", "system-design", "portal", "coding-list.md"), "utf8");
 for (const [name, [hash, q]] of Object.entries(PORTAL)) {

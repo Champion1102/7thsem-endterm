@@ -161,7 +161,7 @@ window.QUIZ_BANK.push(
     prompt: 'One request takes 50 ms; one server runs 8 workers, each handling one request at a time. The load is 2,000 requests per second. What is the minimum number of servers?',
     accept: ['13'],
     why: 'One worker: 1 ÷ 0.05 = 20 req/s. One server: 8 × 20 = 160 req/s. 2,000 ÷ 160 = 12.5 → round up to 13 (12 servers give only 1,920 req/s).',
-    source: 'High-Scoring Guide HLD 1.2 worked example'
+    source: 'Syllabus & Exam Guide HLD 1.2 worked example'
   },
   {
     id: 'sd-05-17', block: '05', topic: 'Capacity estimation', skill: 'produce',
@@ -171,7 +171,7 @@ window.QUIZ_BANK.push(
     answer: 1,
     why: '500M × 10 = 5 × 10^9 reads a day. ÷ 86,400 seconds ≈ 57,900, about 58,000 per second on average; a peak of 2.5× is about 150,000.',
     wrong: { 0: 'Ten times too small: check the powers of ten.', 2: 'Ten times too large: 5 × 10^9 ÷ 86,400 ≈ 58,000.', 3: 'That is per day divided by 1,000, not by the 86,400 seconds in a day.' },
-    source: 'High-Scoring Guide HLD 1.2 (Instagram)'
+    source: 'Syllabus & Exam Guide HLD 1.2 (Instagram)'
   },
   {
     id: 'sd-05-18', block: '05', topic: 'Functional vs non-functional requirements', skill: 'recognize',
@@ -181,7 +181,7 @@ window.QUIZ_BANK.push(
     answer: 1,
     why: 'An NFR (non-functional requirement) is a quality with a measurable target: latency, a percentile and a number with a unit. "User can" lines are functional requirements; "fast and reliable" has no number.',
     wrong: { 0: 'A feature: functional requirement.', 2: 'No number or unit, so it cannot be tested.', 3: 'A feature: functional requirement.' },
-    source: 'new (High-Scoring Guide HLD 1.3 trap)'
+    source: 'new (Syllabus & Exam Guide HLD 1.3 trap)'
   },
   {
     id: 'sd-05-19', block: '05', topic: 'Functional vs non-functional requirements', skill: 'explain',
@@ -196,7 +196,7 @@ window.QUIZ_BANK.push(
     answer: 0,
     why: 'Each line is a quality with a measurable target: availability, latency (p99), scale and consistency, with numbers taken from the story. The AI marker looks for terms and numbers.',
     wrong: { 1: 'Qualities without numbers cannot be measured and earn little.', 2: 'These are functional requirements (features), part 1.', 3: 'These are technology choices, which belong in the database and architecture parts.' },
-    source: 'Demo Section 4 part 2 (model answer, High-Scoring Guide 11.1)'
+    source: 'Demo Section 4 part 2 (model answer, Syllabus & Exam Guide 11.1)'
   },
   {
     id: 'sd-05-20', block: '05', topic: 'Design trade-offs', skill: 'explain',
@@ -206,6 +206,6 @@ window.QUIZ_BANK.push(
     answer: 1,
     why: 'Writes reach the replicas a moment after the leader, so a replica read can be stale: replication lag. That is the price of extra read scale and availability.',
     wrong: { 0: 'Replicas keep serving reads during writes.', 2: 'Writes still go to the leader.', 3: 'Cross-shard joins are the cost of sharding, not replication.' },
-    source: 'High-Scoring Guide HLD 1.4 (trade-off table)'
+    source: 'Syllabus & Exam Guide HLD 1.4 (trade-off table)'
   }
 );

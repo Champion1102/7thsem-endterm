@@ -13,7 +13,7 @@
 <p>An origin file is replaced, but edges keep serving the old copy until their TTL ends. Fixes: (1) <b>purge / invalidate</b> the path on the CDN through its API after updating; (2) <b>versioned file names</b> (<code>logo.v2.png</code>, <code>app.3f9a.js</code>) so the new URL is a guaranteed miss: the cleanest fix; (3) shorter TTL for content that changes. Increasing origin capacity or adding app servers does <b>not</b> fix stale edge copies.</p></div>
 <div class="take">Takeaway: CDN = static content near users; stale after update → purge or version the URL.</div>
 
-<h1>HLD 6 · Databases and storage</h1>
+<h1 class="flow">HLD 6 · Databases and storage</h1>
 <h2>6.1 SQL vs NoSQL</h2>
 <table><tr><th></th><th>SQL (relational: PostgreSQL, MySQL)</th><th>NoSQL</th></tr>
 <tr><td>Data</td><td>Tables, fixed schema, joins</td><td>Flexible schema: document (MongoDB), key-value (Redis, DynamoDB), wide-column (Cassandra), graph (Neo4j)</td></tr>
@@ -50,7 +50,7 @@
 <p><b>Scaling ladder (do in this order):</b> index → cache → read replicas → vertical upgrade → partition → <b>shard last</b> (it makes joins, transactions and changes hard).</p></div>
 <div class="take">Takeaway: replicas scale reads and cause lag bugs; shards scale writes and cause hotspots; indexes speed reads and slow writes.</div>
 
-<h1>HLD 7 · Distributed systems theory</h1>
+<h1 class="flow">HLD 7 · Distributed systems theory</h1>
 <h2>7.1 CAP theorem (Consistency, Availability, Partition tolerance)</h2>
 <div class="box idea"><span class="bt">Statement</span>
 <p>In a distributed data store, when a <b>network partition</b> happens (nodes cannot talk to each other), you can keep only one of:</p>

@@ -413,7 +413,7 @@ const share = interactive / scenes.length;
 if (share > 0.22) err("walk", `checks + try-its are ${(share * 100).toFixed(1)}%; max 22%`);
 
 // links and the final recap
-const wantLinks = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_High_Scoring_Guide.pdf"];
+const wantLinks = ["/pdf/SESD_Practice_Bank.pdf", "/pdf/SESD_Coding_Guide.pdf", "/pdf/SESD_Syllabus_Exam_Guide.pdf"];
 fact("links", eq((walk.links ?? []).map((l) => l.href), wantLinks), "links field");
 const recaps = scenes.filter((s) => s.kind === "recap");
 const lastRecap = recaps.at(-1);

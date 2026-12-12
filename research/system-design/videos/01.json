@@ -1,0 +1,172 @@
+{
+  "block": "01",
+  "paths": [
+    {
+      "lang": "en",
+      "clips": [
+        {
+          "youtubeId": "DYbi93vuSaU",
+          "title": "Learn Java Object Oriented Programming in 10 minutes! 🧱",
+          "channel": "Bro Code",
+          "start": 0,
+          "end": 555,
+          "label": "An object has things (attributes) and does things (methods); a class is the blueprint. Build a Car class in Java, create objects with new, use the dot operator, and see that printing an object gives a reference, not its fields",
+          "covers": [
+            "Classes and objects"
+          ]
+        },
+        {
+          "youtubeId": "eboNNUADeIc",
+          "title": "Java encapsulation 💊",
+          "channel": "Bro Code",
+          "start": 18,
+          "end": 470,
+          "label": "Encapsulation in Java: make fields private, read them through getters and change them through setters, and why a direct access to a private field does not compile",
+          "covers": [
+            "Encapsulation"
+          ]
+        },
+        {
+          "youtubeId": "GTP5lVEKXaU",
+          "title": "Learn Java inheritance in 9 minutes! 👨‍👧‍👦",
+          "channel": "Bro Code",
+          "start": 0,
+          "end": 540,
+          "label": "Inheritance with extends: Dog and Cat get Animal's fields and methods, add their own, and multi-level inheritance (Organism → Animal → Dog)",
+          "covers": [
+            "Inheritance"
+          ]
+        },
+        {
+          "youtubeId": "jhDUxynEQRI",
+          "title": "Java Polymorphism Fully Explained In 7 Minutes",
+          "channel": "Coding with John",
+          "start": 31,
+          "end": 415,
+          "label": "Polymorphism as \"many forms\": a child overriding a parent method with the same signature, then overloading (same name, different parameters)",
+          "covers": [
+            "Polymorphism (compile-time and run-time)"
+          ]
+        },
+        {
+          "youtubeId": "W2pTtlNaa6s",
+          "title": "Java Polymorphism: Compile time vs. Run time. Method Overloading vs. Overriding #17",
+          "channel": "Smartherd",
+          "start": 7,
+          "end": 440,
+          "label": "Overloading is compile-time polymorphism (the compiler picks the method), overriding is run-time polymorphism (the JVM picks by object type); Animal a = new Dog() calls Dog's eat(), and Dog d = new Animal() does not compile",
+          "covers": [
+            "Polymorphism (compile-time and run-time)"
+          ]
+        },
+        {
+          "youtubeId": "4B8XKEORJss",
+          "title": "Learn Java abstraction in 9 minutes! 🌫️",
+          "channel": "Bro Code",
+          "start": 0,
+          "end": 545,
+          "label": "Abstraction: hide the how, show the what. An abstract Shape cannot be instantiated; abstract area() must be implemented by Circle, Triangle and Rectangle, while concrete display() is inherited",
+          "covers": [
+            "Abstraction",
+            "Interfaces and abstract classes"
+          ]
+        },
+        {
+          "youtubeId": "c2sTQk9opO8",
+          "title": "Learn INTERFACES in 6 minutes! 📋",
+          "channel": "Bro Code",
+          "start": 0,
+          "end": 365,
+          "label": "Interfaces as a contract: Rabbit implements Prey, Hawk implements Predator, and Fish implements both, which a class cannot do with two parent classes",
+          "covers": [
+            "Interfaces and abstract classes"
+          ]
+        },
+        {
+          "youtubeId": "HvPlEJ3LHgE",
+          "title": "Abstract Classes and Methods in Java Explained in 7 Minutes",
+          "channel": "Coding with John",
+          "start": 259,
+          "end": 405,
+          "label": "Abstract class vs interface: implement many interfaces but extend one class, interface fields are static and final, abstract classes suit closely related classes",
+          "covers": [
+            "Interfaces and abstract classes"
+          ]
+        },
+        {
+          "youtubeId": "V96sNMNelpA",
+          "title": "Why Composition Is Better Than Inheritance in Java?",
+          "channel": "Knowledge Meetup",
+          "start": 0,
+          "end": 370,
+          "label": "Penguin inherits fly() from Bird: the inheritance bug. Fix it with a FlyBehavior field (has-a), swap the behaviour at run time, and the rule \"favour composition over inheritance; use extends only for a true is-a\"",
+          "covers": [
+            "Composition vs inheritance"
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "kd3dr39rgrk",
+      "title": "Java objects (OOP) ☕",
+      "channel": "Bro Code",
+      "lang": "en",
+      "durationSec": 646,
+      "covers": [
+        "Classes and objects"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "2aQ9Y7bumts",
+      "title": "Abstract Classes vs Interfaces (Java)",
+      "channel": "The Code Hard Truth",
+      "lang": "en",
+      "durationSec": 583,
+      "covers": [
+        "Interfaces and abstract classes"
+      ],
+      "role": "alternative"
+    },
+    {
+      "youtubeId": "jfE7Ie93b9g",
+      "title": "Composition over Inheritance [Object Oriented Programming]",
+      "channel": "Nutshell",
+      "lang": "en",
+      "durationSec": 809,
+      "chapters": [
+        {
+          "t": 43,
+          "label": "Implementing Inheritance"
+        },
+        {
+          "t": 122,
+          "label": "Implementing Composition"
+        },
+        {
+          "t": 336,
+          "label": "Inheritance Drawbacks"
+        },
+        {
+          "t": 485,
+          "label": "Composition Benefits"
+        },
+        {
+          "t": 580,
+          "label": "Runtime Behavior Modification"
+        },
+        {
+          "t": 643,
+          "label": "Choosing Between Approaches"
+        }
+      ],
+      "covers": [
+        "Composition vs inheritance"
+      ],
+      "role": "deeper"
+    }
+  ],
+  "gaps": []
+}

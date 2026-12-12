@@ -22,7 +22,7 @@
 <p>Kafka, RabbitMQ, SQS (Amazon Simple Queue Service) and SNS (Amazon Simple Notification Service) are message-queue / pub-sub products. Pub/sub is the system-level version of the <b>Observer</b> pattern.</p>
 <div class="take">Takeaway: queues decouple and absorb spikes; they bring duplicates (→ idempotent consumers) and ordering issues (→ partition by key).</div>
 
-<h1>HLD 9 · Architecture styles and communication</h1>
+<h1 class="flow">HLD 9 · Architecture styles and communication</h1>
 <h2>9.1 Monolith vs modular monolith vs microservices</h2>
 <table><tr><th></th><th>Monolith</th><th>Modular monolith</th><th>Microservices</th></tr>
 <tr><td>Shape</td><td>One codebase, one deployable, one DB</td><td>One deployable, but strict internal modules with clear interfaces (orders, payments, users)</td><td>Many small services, each owning its data, deployed independently, talking over the network</td></tr>
@@ -46,7 +46,7 @@
 <div class="box trap"><span class="bt">Trap</span><p>Live cricket score to millions of viewers who only <b>read</b> → <b>SSE</b> (or WebSockets), with a pub/sub fan-out behind it, not short polling every second (millions of empty requests). Chat, where both sides send → <b>WebSockets</b>.</p></div>
 <div class="take">Takeaway: start with a modular monolith; gateway = auth + rate limit + routing; isolate faults with timeouts and circuit breakers; SSE for one-way live data, WebSockets for two-way.</div>
 
-<h1>HLD 10 · API protection and reliability</h1>
+<h1 class="flow">HLD 10 · API protection and reliability</h1>
 <h2>10.1 Rate limiting for public APIs</h2>
 <div class="box idea"><span class="bt">Analogy: a turnstile that lets in 10 people per minute per ticket</span>
 <p>Limit how many requests a client (by API key, user ID or IP) may make in a time window; reject the excess with <b>HTTP 429 Too Many Requests</b> plus a <code>Retry-After</code> header. <b>Why:</b> stops abuse and bots (ticket scalping), protects against DoS and accidental retry storms, ensures fair use between clients, controls cost. Enforced at the <b>API gateway</b>, with counters in a shared store like Redis so every gateway node sees the same count.</p></div>

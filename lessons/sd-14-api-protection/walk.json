@@ -4846,7 +4846,7 @@
           },
           "reveals": [
             {
-              "text": "A seat needs an atomic temporary hold with an expiry: pessimistic, optimistic or Redis, plus a unique constraint. Success books in one transaction; failure releases or refunds; unknown stays pending. This block has no Practice Bank pattern of its own, but the Practice Bank, Coding Guide and High-Scoring Guide PDFs are linked on the finish screen."
+              "text": "A seat needs an atomic temporary hold with an expiry: pessimistic, optimistic or Redis, plus a unique constraint. Success books in one transaction; failure releases or refunds; unknown stays pending. This block has no Practice Bank pattern of its own, but the Practice Bank, Coding Guide and Syllabus & Exam Guide PDFs are linked on the finish screen."
             }
           ]
         },
@@ -5024,8 +5024,8 @@
       "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
     },
     {
-      "label": "High-Scoring Guide PDF",
-      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/SESD_Syllabus_Exam_Guide.pdf",
       "note": "The full theory in one book, with all six design problems and the last-hour sheet"
     }
   ]
