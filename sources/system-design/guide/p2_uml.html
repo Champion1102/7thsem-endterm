@@ -1,0 +1,147 @@
+<h1>LLD 1 (cont.) · UML, class diagrams and ER diagrams</h1>
+<p><b>UML</b> = Unified Modeling Language: standard drawings for software design (class, sequence, use case diagrams). <b>ER</b> = Entity-Relationship diagram: a drawing of the data a database will store.</p>
+<div class="map">Exam weight: 2–4 MCQs on symbols (mid-sem Q2 asked the "double rectangle" symbol) plus relationship-choice questions ("Department and Professor → aggregation"). Learn the legends below as pictures.</div>
+
+<h2>1.8 Class diagram: the box</h2>
+<div class="two"><div>
+<pre>┌──────────────────────────┐
+│   «abstract» Shape        │  ← name (italic = abstract)
+├──────────────────────────┤
+│ - id : int               │  ← attributes
+│ # color : String         │
+├──────────────────────────┤
+│ + area() : double        │  ← methods
+│ + <u>count() : int</u>          │
+└──────────────────────────┘</pre>
+</div><div>
+<table><tr><th>Symbol</th><th>Visibility</th></tr>
+<tr><td><code>+</code></td><td>public</td></tr><tr><td><code>-</code></td><td>private</td></tr><tr><td><code>#</code></td><td>protected</td></tr><tr><td><code>~</code></td><td>package (default)</td></tr>
+<tr><td><u>underlined</u></td><td>static (<code>{static}</code> is only PlantUML text)</td></tr><tr><td><i>italic</i></td><td>abstract</td></tr>
+<tr><td><code>«interface»</code></td><td>interface</td></tr></table>
+</div></div>
+
+<h2>1.9 Class diagram: the six relationships</h2>
+<svg class="uml" width="660" height="350" viewBox="0 0 660 350" font-family="Helvetica, Arial" font-size="12">
+<defs>
+<marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10" fill="none" stroke="#222" stroke-width="1.3"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="14" markerHeight="14" orient="auto"><path d="M0 0L12 6L0 12z" fill="#fff" stroke="#222" stroke-width="1.2"/></marker>
+<marker id="hd" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="18" markerHeight="11" orient="auto"><path d="M0 5L8 0L16 5L8 10z" fill="#fff" stroke="#222" stroke-width="1.2"/></marker>
+<marker id="fd" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="18" markerHeight="11" orient="auto"><path d="M0 5L8 0L16 5L8 10z" fill="#222"/></marker>
+</defs>
+<g stroke="#222" stroke-width="1.3" fill="none">
+<line x1="20" y1="30" x2="200" y2="30" marker-end="url(#open)"/>
+<line x1="20" y1="85" x2="200" y2="85" marker-end="url(#tri)"/>
+<line x1="20" y1="140" x2="200" y2="140" stroke-dasharray="6 4" marker-end="url(#tri)"/>
+<line x1="20" y1="195" x2="200" y2="195" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<line x1="200" y1="250" x2="20" y2="250" marker-end="url(#hd)"/>
+<line x1="200" y1="305" x2="20" y2="305" marker-end="url(#fd)"/>
+</g>
+<g fill="#222">
+<text x="230" y="28" font-weight="bold">Association</text><text x="230" y="43">solid line (arrow = direction of "knows"). Teacher — Student</text>
+<text x="230" y="83" font-weight="bold">Inheritance / Generalization (is-a)</text><text x="230" y="98">solid line, HOLLOW TRIANGLE at the PARENT. Dog → Animal</text>
+<text x="230" y="138" font-weight="bold">Realization / Implementation</text><text x="230" y="153">DASHED line, hollow triangle at the INTERFACE. UPI ⇢ Payment</text>
+<text x="230" y="193" font-weight="bold">Dependency (uses temporarily)</text><text x="230" y="208">DASHED line, open arrow. Dog ⇢ Leash (parameter / local var)</text>
+<text x="230" y="248" font-weight="bold">Aggregation (weak has-a)</text><text x="230" y="263">HOLLOW diamond at the WHOLE. Part can live alone. Dept ◇— Professor</text>
+<text x="230" y="303" font-weight="bold">Composition (strong has-a)</text><text x="230" y="318">FILLED diamond at the WHOLE. Part dies with whole. House ◆— Room</text>
+</g>
+</svg>
+<div class="box recipe"><span class="bt">Choosing the relationship (decision order)</span>
+<ol>
+<li>"X <b>is a</b> Y"? → inheritance. "X <b>can do</b> what interface Y promises"? → realization.</li>
+<li>"X <b>has</b> Y" kept as a field? → ask: <b>if X is deleted, does Y die too?</b> Yes → <b>composition</b> (Hotel–Room, Order–OrderLine, Cart–CartItem, House–Room). No → <b>aggregation</b> (Department–Professor, Shelter–Animal, Team–Player, Playlist–Song).</li>
+<li>Just <b>knows / talks to</b> (no ownership) → association (Teacher–Student, CartItem–Product, User–Order).</li>
+<li>Only uses it <b>inside one method</b> (parameter, local variable) → dependency (Dog uses Leash, Printer uses Document).</li>
+</ol>
+<p><b>Multiplicity</b> is written at both ends: <code>1</code>, <code>0..1</code>, <code>*</code> or <code>0..*</code>, <code>1..*</code>. Read it like this: "one Guest makes <code>0..*</code> Bookings; each Booking belongs to exactly <code>1</code> Guest". The number sits next to the class it counts.</p>
+</div>
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>The diamond sits at the <b>whole</b> (owner), never at the part. The triangle points to the <b>parent</b>.</li>
+<li>Dashed + triangle = implements an interface; solid + triangle = extends a class.</li>
+<li>Student–Course is <b>many-to-many</b> association (<code>*</code> to <code>*</code>), not aggregation.</li>
+<li>"Double-lined rectangle" (mid-sem Q2, ER Chen notation) → <b>weak entity</b>. It is not a UML class-diagram symbol.</li>
+</ul></div>
+
+<h2>1.10 Sequence diagram</h2>
+<div class="box idea"><span class="bt">What it shows</span><p>The <b>order of messages</b> between objects over time for one scenario. Time runs <b>top to bottom</b>. A class diagram shows structure (who exists); a sequence diagram shows behaviour (who calls whom, in what order, and whether the caller waits).</p></div>
+<svg class="uml" width="660" height="330" viewBox="0 0 660 330" font-family="Helvetica, Arial" font-size="12">
+<defs>
+<marker id="fill" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#222"/></marker>
+<marker id="op2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10" fill="none" stroke="#222" stroke-width="1.3"/></marker>
+</defs>
+<g fill="none" stroke="#222" stroke-width="1.2">
+<rect x="30" y="10" width="100" height="30"/><rect x="250" y="10" width="120" height="30"/><rect x="480" y="10" width="130" height="30"/>
+<line x1="80" y1="40" x2="80" y2="320" stroke-dasharray="5 4"/><line x1="310" y1="40" x2="310" y2="320" stroke-dasharray="5 4"/><line x1="545" y1="40" x2="545" y2="320" stroke-dasharray="5 4"/>
+<rect x="74" y="60" width="12" height="230" fill="#e8eef8"/><rect x="304" y="75" width="12" height="190" fill="#e8eef8"/><rect x="539" y="95" width="12" height="40" fill="#e8eef8"/><rect x="310" y="160" width="12" height="35" fill="#d4e0f4"/>
+<line x1="86" y1="80" x2="304" y2="80" marker-end="url(#fill)"/>
+<line x1="316" y1="100" x2="539" y2="100" marker-end="url(#fill)"/>
+<line x1="539" y1="130" x2="316" y2="130" stroke-dasharray="6 4" marker-end="url(#op2)"/>
+<path d="M316 150 H360 V180 H322" marker-end="url(#fill)"/>
+<line x1="316" y1="225" x2="545" y2="225" marker-end="url(#op2)"/>
+<line x1="304" y1="260" x2="86" y2="260" stroke-dasharray="6 4" marker-end="url(#op2)"/>
+</g>
+<g fill="#222">
+<text x="80" y="30" text-anchor="middle" font-weight="bold">:User</text><text x="310" y="30" text-anchor="middle" font-weight="bold">:BookingApp</text><text x="545" y="30" text-anchor="middle" font-weight="bold">:SeatService</text>
+<text x="120" y="74">bookSeat(id) — sync</text>
+<text x="330" y="94">lockSeat(id) — sync</text>
+<text x="370" y="124">locked — return</text>
+<text x="368" y="170">generateId() — self (sync)</text>
+<text x="340" y="219">sendConfirmation() — async</text>
+<text x="96" y="254">ticket — return</text>
+<text x="96" y="312">dashed vertical line = LIFELINE;   thin rectangle = ACTIVATION BAR (object is busy)</text>
+</g>
+</svg>
+<table><tr><th>Element</th><th>Drawn as</th><th>Meaning</th></tr>
+<tr><td>Object / participant</td><td>Box on top, <code>name:Class</code></td><td>who takes part</td></tr>
+<tr><td>Lifeline</td><td><b>Vertical dashed line</b> under the box</td><td>the object exists over time</td></tr>
+<tr><td>Activation bar</td><td>Thin rectangle on the lifeline</td><td>object is executing / busy</td></tr>
+<tr><td>Synchronous message</td><td>Solid line, <b>filled</b> arrowhead</td><td>caller <b>waits</b> for the result (checkStock, charge)</td></tr>
+<tr><td>Asynchronous message</td><td>Solid line, <b>open</b> arrowhead</td><td>caller <b>continues</b> (send email, push notification, encode video)</td></tr>
+<tr><td>Return / reply</td><td><b>Dashed</b> line, open arrowhead, back to caller</td><td>result coming back</td></tr>
+<tr><td>Self message</td><td>Arrow looping back to the same lifeline</td><td>object calls its own method (hashPassword, calculateFare)</td></tr>
+<tr><td>Destroy</td><td>Big X at the end of lifeline</td><td>object deleted</td></tr>
+<tr><td>Fragments</td><td>Frame with <code>alt</code> / <code>opt</code> / <code>loop</code></td><td>if-else / optional / repetition</td></tr></table>
+<div class="box trap"><span class="bt">Classic design mistakes the worksheets asked you to spot</span>
+<ul>
+<li>Telling the user "Booking confirmed!" <b>before</b> payment's result returns (ordering bug: money may fail).</li>
+<li>Payment <code>charge()</code> drawn as async — it must be sync, the flow depends on its result.</li>
+<li>Missing return messages or activation bars; a message with no matching method in the class diagram.</li>
+<li>One use case can need several sequence diagrams: one per scenario (happy path, failure path).</li>
+<li>Sync-when-should-be-async risk: the user waits on slow work (email), timeouts. Async-when-should-be-sync risk: you proceed without knowing the result (booking without confirmed payment).</li>
+</ul></div>
+
+<h2>1.11 Use case diagram</h2>
+<div class="box idea"><span class="bt">The "what", not the "how"</span>
+<ul>
+<li><b>Actor</b> = stick figure, outside the <b>system boundary</b> (rectangle). <b>Primary actor</b> starts a goal (Member, Patient) — usually left. <b>Secondary actor</b> = external system the system relies on (PaymentGateway, MailService, SMSService) — right, outside the boundary because we do not build it.</li>
+<li><b>Use case</b> = oval with a verb phrase (Borrow Book).</li>
+<li><code>«include»</code> = always happens as part of the base (Borrow Book includes Check Fines). Arrow from base to included.</li>
+<li><code>«extend»</code> = optional, conditional add-on (Pay Fine extends Return Book). Arrow from extension to base.</li>
+</ul>
+<p>Use case = <b>who can do what</b>. Sequence = <b>in what order objects talk</b>. Class = <b>structure that must support every message</b>.</p></div>
+
+<h2>1.12 ER diagram (Chen notation)</h2>
+<table><tr><th>Shape</th><th>Meaning</th><th>Example</th></tr>
+<tr><td>Rectangle</td><td>Strong entity</td><td>Attendee, Venue, Event</td></tr>
+<tr><td><b>Double rectangle</b></td><td><b>Weak entity</b> (no full key of its own)</td><td>Seat (A12 is unique only inside a venue), Room in Building</td></tr>
+<tr><td>Diamond</td><td>Relationship</td><td>BOOKS, WRITES</td></tr>
+<tr><td>Double diamond</td><td>Identifying relationship (owner → weak entity)</td><td>Venue HAS Seat</td></tr>
+<tr><td>Ellipse</td><td>Attribute</td><td>title</td></tr>
+<tr><td>Underlined</td><td>Primary key</td><td><u>eventId</u></td></tr>
+<tr><td>Dashed underline</td><td>Partial key (of weak entity)</td><td>seatNo</td></tr>
+<tr><td>Double ellipse</td><td>Multivalued</td><td>phoneNumbers, emailAddresses</td></tr>
+<tr><td>Dashed ellipse</td><td>Derived (computed, not stored)</td><td>age from DOB, duration, loyaltyPoints, readingTime</td></tr>
+<tr><td>Ellipse with sub-ellipses</td><td>Composite</td><td>name = first + last; address</td></tr>
+<tr><td>Double line</td><td>Total participation (every one must take part)</td><td>every Event must be held at a Venue</td></tr>
+<tr><td>1 / N / M labels</td><td>Cardinality</td><td>Author 1:N Article; Student M:N Course</td></tr></table>
+<div class="box formula"><span class="bt">ER → tables (Lab 7)</span>
+<ul>
+<li>Strong entity → its own table, key = primary key (PK). A foreign key (FK) is a column that points to another table's PK. Composite attribute → split into columns (first_name, last_name). Derived → <b>not stored</b> (store date of birth, DOB, compute age; a stored age goes stale every birthday).</li>
+<li>Multivalued attribute → <b>separate table</b> (AttendeeContact(attendeeId FK, phone), PK = both). A list in one column breaks first normal form and cannot be searched or joined.</li>
+<li>1:N relationship → <b>foreign key on the N side</b> (Event.venueId → Venue). No new table.</li>
+<li>M:N (many-to-many) relationship → <b>junction table</b> with both keys + its own attributes: Booking(attendeeId, eventId, bookingDate, numTickets), PK = (attendeeId, eventId).</li>
+<li>Weak entity → table whose PK = <b>owner's key + partial key</b>: Seat(venueId, seatNo).</li>
+<li>External systems (payment provider) are <b>not entities</b>: outside the data boundary; store only a paymentRef if needed.</li>
+</ul></div>
+<div class="box compare"><span class="bt">ER vs class diagram</span><p>ER models <b>data to store</b> (attributes, no methods) → database design. UML class models <b>code</b> (attributes + methods + inheritance). Sequence models <b>message order</b>. "Decide what data to store before creating tables" → ER. "Define classes, methods, inheritance" → class. "Exact order of calls at checkout" → sequence. "Which roles can use which features" → use case.</p></div>
+<div class="take">Takeaway: diamond at the owner (filled = dies with it), triangle at the parent (dashed = interface), double rectangle = weak entity (ER), dashed vertical = lifeline.</div>

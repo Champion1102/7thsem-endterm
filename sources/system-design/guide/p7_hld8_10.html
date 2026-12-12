@@ -1,0 +1,80 @@
+<h1>HLD 8 · Messaging and async processing</h1>
+<h2>8.1 Why put a message queue between services (Kafka, RabbitMQ, SQS)</h2>
+<div class="box idea"><span class="bt">Analogy: a restaurant order rail</span>
+<p>Waiters pin order slips on a rail; cooks take them when free. The waiter doesn't stand at the stove waiting, and a rush of 50 orders just makes the rail longer instead of crashing the kitchen. The <b>producer</b> (Order service) puts a message in the queue and moves on; the <b>consumer</b> (Email / Inventory service) processes it at its own pace.</p></div>
+<table><tr><th>Benefit</th><th>Meaning</th><th>Example</th></tr>
+<tr><td><b>Decoupling</b></td><td>Producer doesn't need to know who consumes, or whether they are up right now</td><td>Order service keeps working while Email service is down; mails go out when it recovers</td></tr>
+<tr><td><b>Absorbing traffic spikes</b> (load levelling)</td><td>Queue buffers bursts; consumers drain at a steady rate</td><td>Sale at 12:00: 50k orders/min queued, workers process 5k/min without the DB falling over</td></tr>
+<tr><td>Faster response</td><td>Slow work leaves the request path</td><td>"Upload received" returns at once; video transcoding runs later</td></tr>
+<tr><td>Reliability / retries</td><td>Message stays in the queue until acknowledged; failed ones are retried or sent to a dead-letter queue</td><td>Payment-webhook processing survives a consumer crash</td></tr>
+<tr><td>Independent scaling</td><td>Add consumers when the queue grows</td><td>Fan-out workers scaled by queue length</td></tr></table>
+<div class="box trap"><span class="bt">New problems queues introduce</span>
+<ul><li><b>Duplicates:</b> delivery is usually <b>at-least-once</b>. A consumer may process a message, crash before acknowledging, and get it again → double email, double charge. Fix: make consumers <b>idempotent</b> (store processed message IDs; check before acting).</li>
+<li><b>Ordering:</b> with many partitions or consumers, "order created" may be processed after "order cancelled". Kafka keeps order only <b>within a partition</b> → use the entity ID (order_id) as the partition key; or add sequence numbers / version checks.</li>
+<li><b>Eventual consistency and delay:</b> the result is not visible immediately.</li>
+<li>Extra infrastructure to run and monitor (queue length, consumer lag); harder debugging; poison messages need a dead-letter queue.</li></ul></div>
+<h2>8.2 Queue vs publish/subscribe</h2>
+<table><tr><th></th><th>Point-to-point queue</th><th>Publish / subscribe (topic)</th></tr>
+<tr><td>Who gets a message</td><td><b>Exactly one</b> consumer (competing consumers share the work)</td><td><b>Every</b> subscriber gets its own copy</td></tr>
+<tr><td>Analogy</td><td>Bank token queue: each token served by one counter</td><td>YouTube upload notification to all subscribers / a radio broadcast</td></tr>
+<tr><td>Use</td><td>Distribute jobs: resize images, send each email once</td><td>One event, many reactions: "OrderPlaced" → inventory, email, analytics, loyalty</td></tr>
+<tr><td>Tools</td><td>SQS, RabbitMQ queue</td><td>Kafka topics (consumer groups), SNS, RabbitMQ fanout, Redis pub/sub</td></tr></table>
+<p>Kafka, RabbitMQ, SQS (Amazon Simple Queue Service) and SNS (Amazon Simple Notification Service) are message-queue / pub-sub products. Pub/sub is the system-level version of the <b>Observer</b> pattern.</p>
+<div class="take">Takeaway: queues decouple and absorb spikes; they bring duplicates (→ idempotent consumers) and ordering issues (→ partition by key).</div>
+
+<h1>HLD 9 · Architecture styles and communication</h1>
+<h2>9.1 Monolith vs modular monolith vs microservices</h2>
+<table><tr><th></th><th>Monolith</th><th>Modular monolith</th><th>Microservices</th></tr>
+<tr><td>Shape</td><td>One codebase, one deployable, one DB</td><td>One deployable, but strict internal modules with clear interfaces (orders, payments, users)</td><td>Many small services, each owning its data, deployed independently, talking over the network</td></tr>
+<tr><td>Analogy</td><td>One big shop doing everything</td><td>One building, separate departments with doors</td><td>A food court: separate stalls, own kitchens</td></tr>
+<tr><td>Pros</td><td>Simple to build, test, deploy; fast in-process calls; easy transactions</td><td>Monolith simplicity + clean boundaries; easy to split later</td><td>Independent scaling and deploys; team autonomy; <b>fault isolation</b>; tech freedom</td></tr>
+<tr><td>Cons</td><td>Scale all or nothing; one bug can crash all; big-team deploy conflicts</td><td>Still one deploy; one process can still crash all</td><td>Network latency and failures; distributed transactions; data consistency; heavy ops (monitoring, tracing, CI/CD)</td></tr>
+<tr><td>Choose when</td><td>Startup, small team, early product</td><td>Growing product, medium team: the usual best first step</td><td>Large org, parts with very different load, need independent releases</td></tr></table>
+<p><b>Database per service:</b> in microservices each service <b>owns its own data</b>; other services ask through its API, never by reading its tables.</p>
+<h2>9.2 API gateway and its responsibilities</h2>
+<div class="box idea"><span class="bt">Analogy: the reception desk of an office building</span>
+<p>Single entry point for all clients in front of the microservices. Responsibilities: <b>request routing</b> (/posts → Post service), <b>authentication / authorisation</b> (check JWT once), <b>rate limiting and throttling</b>, TLS termination (decrypting HTTPS once at the gateway; TLS = Transport Layer Security), request/response transformation and <b>aggregation</b> (one call fans out to 3 services for a mobile screen), caching, logging, metrics, API versioning. It should not hold business logic. It must be replicated, because it is a potential single point of failure and bottleneck.</p></div>
+<h2>9.3 Fault isolation</h2>
+<div class="box idea"><span class="bt">Analogy: watertight compartments in a ship (bulkheads)</span>
+<p>A failure in one part must not sink the whole system. Demo MCQ: during a festival the <b>payment</b> service is down, but users can still browse restaurants and fill carts → <b>fault isolation</b>. Techniques: separate services and resource pools (bulkheads), <b>timeouts</b> on every remote call, <b>circuit breaker</b> (after repeated failures, stop calling the sick service for a while and fail fast or show a fallback), <b>retries with exponential backoff and jitter</b>, graceful degradation (hide recommendations instead of failing the page), queues between services.</p></div>
+<h2>9.4 Real-time updates: polling, long polling, WebSockets, SSE</h2>
+<table><tr><th>Technique</th><th>How</th><th>Analogy</th><th>Good for</th><th>Cost</th></tr>
+<tr><td>Short polling</td><td>Client asks every N seconds "anything new?"</td><td>Kid asking "are we there yet?" every minute</td><td>Simple, rare updates (email inbox every 60 s)</td><td>Many empty requests, delay up to N s</td></tr>
+<tr><td>Long polling</td><td>Client asks; server <b>holds</b> the request open until there is data or a timeout, then client asks again</td><td>Waiting on the phone until the shop has news</td><td>Moderate real-time where WebSockets are blocked</td><td>Held connections, reconnect after each message</td></tr>
+<tr><td><b>WebSockets</b></td><td>One persistent <b>two-way (full-duplex)</b> TCP connection after an HTTP upgrade</td><td>An open phone call</td><td>Chat, multiplayer games, collaborative editing, live trading</td><td>Stateful connections; LB must support them; harder to scale</td></tr>
+<tr><td><b>Server-Sent Events</b> (SSE)</td><td>One long HTTP connection, <b>server → client only</b>, auto-reconnect built in</td><td>A radio broadcast</td><td><b>Live sports scores</b>, news tickers, notifications, stock prices (read-only feeds)</td><td>One direction; text only</td></tr></table>
+<div class="box trap"><span class="bt">Trap</span><p>Live cricket score to millions of viewers who only <b>read</b> → <b>SSE</b> (or WebSockets), with a pub/sub fan-out behind it, not short polling every second (millions of empty requests). Chat, where both sides send → <b>WebSockets</b>.</p></div>
+<div class="take">Takeaway: start with a modular monolith; gateway = auth + rate limit + routing; isolate faults with timeouts and circuit breakers; SSE for one-way live data, WebSockets for two-way.</div>
+
+<h1>HLD 10 · API protection and reliability</h1>
+<h2>10.1 Rate limiting for public APIs</h2>
+<div class="box idea"><span class="bt">Analogy: a turnstile that lets in 10 people per minute per ticket</span>
+<p>Limit how many requests a client (by API key, user ID or IP) may make in a time window; reject the excess with <b>HTTP 429 Too Many Requests</b> plus a <code>Retry-After</code> header. <b>Why:</b> stops abuse and bots (ticket scalping), protects against DoS and accidental retry storms, ensures fair use between clients, controls cost. Enforced at the <b>API gateway</b>, with counters in a shared store like Redis so every gateway node sees the same count.</p></div>
+<table><tr><th>Algorithm</th><th>How</th><th>Note</th></tr>
+<tr><td><b>Token bucket</b></td><td>Bucket refills at r tokens/s up to capacity b; each request takes a token; empty → 429</td><td>Allows short bursts up to b; most common</td></tr>
+<tr><td>Leaky bucket</td><td>Requests queue and leave at a fixed rate</td><td>Smooth output, no bursts</td></tr>
+<tr><td>Fixed window counter</td><td>Count per minute, reset at :00</td><td>Simple; burst of 2× at the window edge</td></tr>
+<tr><td>Sliding window log / counter</td><td>Count over the last 60 s exactly or by weighted estimate</td><td>Accurate; more memory</td></tr></table>
+
+<h2>10.2 Idempotency and retries</h2>
+<div class="box idea"><span class="bt">Analogy: a lift button — pressing it five times calls the lift once</span>
+<p>An operation is <b>idempotent</b> if doing it many times has the same effect as doing it once. GET, PUT, DELETE are idempotent by design; <b>POST is not</b> (two POST /payments = two charges).</p>
+<p><b>The problem:</b> the client sends "pay ₹500", the server charges, but the response is lost (timeout). The client retries → charged twice.</p>
+<p><b>The fix: idempotency key.</b> The client generates a unique key (UUID) per logical operation and sends it with every retry (<code>Idempotency-Key: 7f3a...</code>). The server stores key → result; if the key was already processed it returns the saved result instead of charging again. A unique DB constraint on the key stops races.</p>
+<p><b>Safe retries:</b> retry only on transient errors (timeouts, 503), with <b>exponential backoff</b> (1 s, 2 s, 4 s...) plus <b>jitter</b> so clients don't retry in sync, a maximum retry count, and only for idempotent operations (or with a key).</p></div>
+
+<h2>10.3 Concurrency handling: seat locking and payment failure</h2>
+<div class="box recipe"><span class="bt">Movie / flight seat booking flow</span>
+<ol>
+<li>User selects seat 14C → the system places a <b>temporary hold</b> (lock) with an expiry, e.g. 5–10 minutes. The seat shows "held" to everyone else.</li>
+<li>The hold must be <b>atomic</b> so two users can't both get it:
+<ul><li><b>Pessimistic locking:</b> <code>SELECT ... FOR UPDATE</code> inside a transaction; the second user waits/fails.</li>
+<li><b>Optimistic locking:</b> a <code>version</code> column; <code>UPDATE seats SET status='HELD', version=version+1 WHERE id=14C AND status='AVAILABLE' AND version=7</code>; 0 rows updated → someone else won → tell the user "seat taken".</li>
+<li><b>Distributed lock / atomic set</b> in Redis: <code>SET seat:14C user42 NX EX 600</code> (only if not exists, expires in 600 s).</li>
+<li>A unique constraint on (show_id, seat_id) in the bookings table as the last line of defence.</li></ul></li>
+<li>User pays (with an <b>idempotency key</b>).</li>
+<li><b>Payment succeeds</b> → mark the seat BOOKED in one transaction, release the hold, send the ticket asynchronously.</li>
+<li><b>Payment fails or the user leaves</b> → the hold <b>expires</b> automatically (TTL) or is released at once → seat becomes AVAILABLE again. If money was taken but booking failed → automatic <b>refund / compensation</b> (saga pattern), never a silent loss.</li>
+<li>Payment status unknown (timeout) → mark "pending", check with the payment provider or wait for its webhook; don't charge again; don't release the seat until the status is known.</li></ol>
+<p>Why not lock at "view seat map"? Locks would block thousands of browsers. Lock only at "select", and keep it short-lived.</p></div>
+<div class="take">Takeaway: rate limit at the gateway (429, token bucket); retries need idempotency keys; seats need an atomic hold with expiry plus release-or-refund on payment failure.</div>

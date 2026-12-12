@@ -1,0 +1,114 @@
+<h1>HLD 5 · CDN and edge delivery</h1>
+<div class="box idea"><span class="bt">Analogy: a chain of local warehouses instead of one factory</span>
+<p>A <b>Content Delivery Network</b> is a set of servers (<b>edges</b>, also called PoPs, points of presence) spread across the world that keep copies of content near users. A user in Mumbai gets the file from a Mumbai edge, not from the <b>origin</b> server in the US. Distance = latency: light in fibre needs ~100+ ms for a round trip across the world, and a page needs many round trips.</p>
+<p>Worksheet maths: 10 photos × 300 ms from a far origin = 3,000 ms; from a nearby edge 10 × 20 ms = 200 ms.</p></div>
+<table><tr><th>Suits a CDN</th><th>Does not suit a CDN</th></tr>
+<tr><td><b>Static, read-many, same for everyone:</b> images, videos (streaming segments), JS, CSS, fonts, downloads, software updates, public news articles</td><td>Personalised or private data (your feed, cart, bank balance), frequently changing data (payment status, live inventory), writes</td></tr></table>
+<div class="box compare"><span class="bt">Benefits, push vs pull</span>
+<ul><li><b>Benefits:</b> lower latency for far-away users; offloads the origin (most requests never reach it); absorbs traffic spikes and DDoS (distributed denial-of-service) attacks; higher availability (serves cached copies if origin is down).</li>
+<li><b>Pull CDN:</b> edge fetches from origin on the first miss, then caches with a TTL. First user in a region is slow. Good for many rarely viewed files.</li>
+<li><b>Push CDN:</b> you upload content to the edges in advance. Good for big, known-popular files (a 2 GB release expected to get millions of views).</li></ul></div>
+<h2>5.1 Edge cache purge and invalidation</h2>
+<div class="box trap"><span class="bt">The stale-video problem (demo MCQ)</span>
+<p>An origin file is replaced, but edges keep serving the old copy until their TTL ends. Fixes: (1) <b>purge / invalidate</b> the path on the CDN through its API after updating; (2) <b>versioned file names</b> (<code>logo.v2.png</code>, <code>app.3f9a.js</code>) so the new URL is a guaranteed miss: the cleanest fix; (3) shorter TTL for content that changes. Increasing origin capacity or adding app servers does <b>not</b> fix stale edge copies.</p></div>
+<div class="take">Takeaway: CDN = static content near users; stale after update → purge or version the URL.</div>
+
+<h1>HLD 6 · Databases and storage</h1>
+<h2>6.1 SQL vs NoSQL</h2>
+<table><tr><th></th><th>SQL (relational: PostgreSQL, MySQL)</th><th>NoSQL</th></tr>
+<tr><td>Data</td><td>Tables, fixed schema, joins</td><td>Flexible schema: document (MongoDB), key-value (Redis, DynamoDB), wide-column (Cassandra), graph (Neo4j)</td></tr>
+<tr><td>Guarantees</td><td><b>ACID</b> transactions (all-or-nothing, explained in 7.3), strong consistency</td><td>Usually BASE (eventual consistency, see 7.3) / tunable consistency</td></tr>
+<tr><td>Scaling</td><td>Mainly vertical + read replicas; sharding is manual and hard</td><td>Built for horizontal scale and huge write volume</td></tr>
+<tr><td>Use for</td><td>Money, orders, bookings, users and follows, inventory: anything needing transactions and relations</td><td>Posts/feeds at scale, logs, sensor time series, sessions, carts, catalogs with varying fields, social graphs</td></tr></table>
+<p>Picks the worksheet expects: payments → SQL; doctor profiles with varying fields → document; OTP with 5-minute expiry → key-value (Redis, with TTL); heart-rate stream from 2 lakh watches → wide-column (Cassandra); referral network → graph.</p>
+
+<h2>6.2 Indexing</h2>
+<div class="box idea"><span class="bt">Analogy: the index at the back of a textbook</span>
+<p>An index (usually a B-tree) on a column lets the DB jump to matching rows: about log<sub>2</sub>N steps (20 for a million rows) instead of a full scan of N rows.</p>
+<p><b>Cost:</b> every INSERT / UPDATE / DELETE must also update <b>every</b> index on that table → <b>slower writes</b> and more disk. <b>Too many indexes</b> = slow writes, wasted storage, the optimiser may pick badly. Index columns used in WHERE / JOIN / ORDER BY of frequent queries; skip rarely searched or constantly updated columns (long notes, status flags).</p>
+<p><b>Composite index (city, date)</b> helps queries on city+date and on city alone (the leftmost column), but <b>not</b> on date alone.</p></div>
+
+<h2>6.3 Replication (leader–follower) and replication lag</h2>
+<div class="box idea"><span class="bt">Analogy: a teacher (leader) writes on the board; students (followers) copy it into notebooks a moment later</span>
+<p><b>All writes</b> go to the <b>leader</b> (primary). The leader streams changes to <b>followers</b> (replicas), which serve <b>reads</b>. Benefits: scales reads (add followers), high availability (promote a follower if the leader dies), backups and geographic copies.</p>
+<p><b>Replication lag</b> = the delay before a follower has a write the leader already has (usually ms, seconds under load). With <b>asynchronous</b> replication, if the leader crashes right after acknowledging a write, that write can be lost on failover. <b>Synchronous</b> replication avoids this but makes every write wait.</p></div>
+<div class="box trap"><span class="bt">User-visible bugs from lag</span>
+<ul><li><b>Read-after-write (read-your-own-writes):</b> you edit your profile or post a comment, the page reloads from a stale follower, and your change "disappeared". You might submit it again.</li>
+<li>A booked appointment shows as still free to someone reading a stale follower → double booking.</li>
+<li>Monotonic reads: refreshing jumps between followers, so a comment appears, vanishes, appears.</li></ul>
+<p><b>Fixes:</b> read your own recent writes from the leader (e.g. for 10 s after you write, or anything you own); sticky routing of a user to one replica; read critical data (balance, seat status) from the leader; wait until the follower has caught up to the write's position.</p>
+<p>Replication <b>scales reads, not writes</b>: all writes still hit one leader. Write-bound → shard.</p></div>
+
+<h2>6.4 Sharding (partitioning across machines)</h2>
+<table><tr><th>Strategy</th><th>How</th><th>Pro</th><th>Con</th></tr>
+<tr><td><b>Range-based</b></td><td>ids 1–1M → shard 1, 1M–2M → shard 2; or A–M / N–Z; or by date</td><td>Range queries stay on one shard</td><td><b>Hotspots</b>: new ids/dates all go to the last shard; popular ranges overload one shard</td></tr>
+<tr><td>Hash-based</td><td>hash(key) mod N</td><td>Even spread</td><td>Range queries hit all shards; changing N moves most keys → use consistent hashing</td></tr>
+<tr><td>Directory / geo</td><td>lookup table, or by city/region</td><td>Flexible, data near users</td><td>Lookup is a bottleneck; uneven (Mumbai = hot shard)</td></tr></table>
+<div class="box idea"><span class="bt">Hotspots and rebalancing</span>
+<p><b>Hotspot</b> = one shard gets far more traffic than others (a celebrity user, the newest range, one big city). Fix: better shard key (hash of user_id rather than city), split the hot shard, add a random suffix to hot keys.</p>
+<p><b>Rebalancing</b> = moving data when you add shards. With <code>hash mod N</code>, going from 4 to 5 shards moves about 80% of keys (worksheet: 6 of 8 ids moved). Consistent hashing moves only about 1/N. Pick the shard key so that most queries need <b>one</b> shard; otherwise queries "scatter-gather" across all of them.</p>
+<p><b>Scaling ladder (do in this order):</b> index → cache → read replicas → vertical upgrade → partition → <b>shard last</b> (it makes joins, transactions and changes hard).</p></div>
+<div class="take">Takeaway: replicas scale reads and cause lag bugs; shards scale writes and cause hotspots; indexes speed reads and slow writes.</div>
+
+<h1>HLD 7 · Distributed systems theory</h1>
+<h2>7.1 CAP theorem (Consistency, Availability, Partition tolerance)</h2>
+<div class="box idea"><span class="bt">Statement</span>
+<p>In a distributed data store, when a <b>network partition</b> happens (nodes cannot talk to each other), you can keep only one of:</p>
+<ul><li><b>C — Consistency:</b> every read gets the latest write (or an error).</li>
+<li><b>A — Availability:</b> every request gets a (non-error) response, maybe stale.</li></ul>
+<p><b>P — Partition tolerance</b> is not optional in a real network, so the real choice is <b>CP or AP during a partition</b>: CP = keep consistency, sacrifice availability; AP = keep availability, sacrifice consistency. With no partition you can have both C and A.</p>
+<p>Analogy: two bank branches lose their phone line. Either refuse withdrawals until the line is back (CP), or allow them and risk the balance going wrong (AP).</p></div>
+<table><tr><th>System</th><th>Choose</th><th>Why</th></tr>
+<tr><td>Banking ledger, payments, wallet</td><td><b>CP</b></td><td>A wrong balance or double spend is unacceptable; better to reject or delay a transaction than to show stale money</td></tr>
+<tr><td>Social media likes counter, view counts</td><td><b>AP</b></td><td>Showing 1,203 instead of 1,205 for a few seconds harms nobody; the app must stay up</td></tr>
+<tr><td>Seat / ticket booking, flash-sale inventory</td><td><b>CP</b></td><td>Prevents double-booking and overselling</td></tr>
+<tr><td>News feed, timeline, product reviews, DNS</td><td>AP</td><td>Slightly old content is fine</td></tr>
+<tr><td>Login / auth, password change</td><td>CP (for credentials)</td><td>A revoked password or ban must apply everywhere</td></tr>
+<tr><td>Deleting a post</td><td>Lean CP</td><td>A deleted (maybe sensitive) post must not keep showing; at least converge quickly</td></tr></table>
+
+<div class="box compare"><span class="bt">Two CAP edge cases from the revision quiz</span>
+<p><b>Single server, single database:</b> there is no network between replicas, so no partition can happen; CAP forces <b>no trade-off</b> (it describes distributed systems). Some texts call this "CA".</p>
+<p><b>Majority quorum:</b> 5 replicas, a change needs a majority (3). A partition splits them 3 | 2 → the <b>group of 3 keeps accepting</b> changes, the group of 2 refuses. This is how CP systems stay correct and still partly available.</p></div>
+<h2>7.2 Strong vs eventual consistency</h2>
+<p><b>Strong:</b> after a write completes, every reader sees it (single leader, synchronous replication, quorum reads). Slower, less available. <b>Eventual:</b> replicas may differ for a while but converge if writes stop (async replication). Fast and available, but readers can see stale data. Analogy: a WhatsApp group where everyone eventually sees the message vs a live phone call where all hear it at once.</p>
+
+<h2>7.3 ACID vs BASE</h2>
+<table><tr><th>ACID (SQL transactions)</th><th>BASE (many NoSQL systems)</th></tr>
+<tr><td><b>Atomicity</b>: all or nothing (money leaves and arrives, or neither)<br><b>Consistency</b>: rules always hold (balance never below 0)<br><b>Isolation</b>: concurrent transactions don't interfere (two taps, one payment)<br><b>Durability</b>: once committed, survives a crash or power loss</td><td><b>Basically Available</b>: system answers even during failures<br><b>Soft state</b>: data may change without input as replicas sync<br><b>Eventual consistency</b>: replicas converge over time</td></tr>
+<tr><td>Use: banking, orders, bookings</td><td>Use: feeds, likes, analytics, catalogs at huge scale</td></tr></table>
+<p class="small">Note: the C in ACID (rules/constraints) is not the C in CAP (latest-value reads).</p>
+
+<h2>7.4 Network partitions, double-booking and overselling</h2>
+<div class="box trap"><span class="bt">Demo MCQ scenario</span>
+<p>Inventory of 1 item stored on nodes A and B. A partition splits them; buyer 1 hits A, buyer 2 hits B. If both nodes keep accepting (AP), both sell the last item → <b>oversold</b>. Same for two people booking seat 14C.</p>
+<p><b>Correct handling:</b> prioritise <b>consistency</b> for the decrement: route all writes for that item to one leader / use a quorum; the side that cannot reach the majority <b>rejects or queues</b> the purchase ("try again"). Also use DB transactions with row locks or a conditional update (<code>UPDATE stock SET qty = qty-1 WHERE id=7 AND qty &gt; 0</code>), and seat holds with expiry (HLD 10).</p></div>
+
+<h2>7.5 Consistent hashing, virtual nodes, server removal</h2>
+<div class="box idea"><span class="bt">Why not hash(key) mod N?</span>
+<p>With mod N, adding or removing one server changes N, so almost <b>every</b> key maps to a different server (mod 4 → mod 5 moved 6 of 8 keys). For a cache that means a mass miss storm; for a database, moving most of the data.</p></div>
+<svg class="uml" width="640" height="250" viewBox="0 0 640 250" font-family="Helvetica, Arial" font-size="12">
+<circle cx="130" cy="125" r="90" fill="none" stroke="#1f4e8c" stroke-width="2"/>
+<g fill="#1f4e8c"><circle cx="130" cy="35" r="9"/><circle cx="218" cy="140" r="9"/><circle cx="60" cy="180" r="9"/></g>
+<g fill="#fff" font-size="10" font-weight="bold" text-anchor="middle"><text x="130" y="39">A</text><text x="218" y="144">B</text><text x="60" y="184">C</text></g>
+<g fill="#c0392b"><circle cx="190" cy="60" r="5"/><circle cx="170" cy="205" r="5"/><circle cx="45" cy="95" r="5"/></g>
+<g font-size="11" fill="#c0392b"><text x="198" y="58">k1 → B</text><text x="178" y="222">k2 → C</text><text x="0" y="88">k3 → A</text></g>
+<path d="M 205 75 A 90 90 0 0 1 216 110" fill="none" stroke="#555" marker-end="url(#open)"/>
+<g fill="#222">
+<text x="270" y="40" font-weight="bold">How it works</text>
+<text x="270" y="60">1. Hash servers AND keys onto the same ring (0 … 2^32).</text>
+<text x="270" y="78">2. A key belongs to the first server found going clockwise.</text>
+<text x="270" y="102" font-weight="bold">Remove server B</text>
+<text x="270" y="120">Only B's keys move, to the next server clockwise (C).</text>
+<text x="270" y="138">A's and C's keys stay put. ≈ 1/N of keys move.</text>
+<text x="270" y="162" font-weight="bold">Add server D</text>
+<text x="270" y="180">Only keys between D's predecessor and D move to D.</text>
+<text x="270" y="204" font-weight="bold">Virtual nodes</text>
+<text x="270" y="222">Each server sits at 100–200 points on the ring, so arcs are even</text>
+<text x="270" y="240">and a removed server's load spreads over ALL others.</text>
+</g></svg>
+<div class="box compare"><span class="bt">What virtual nodes add</span>
+<ul><li><b>Even load:</b> with a few real points, arcs are uneven (one server may own 40% of the ring). Many virtual points per server average this out.</li>
+<li><b>Even redistribution:</b> when a server leaves, its many small arcs go to many different servers, not all to one neighbour (which could overload it).</li>
+<li><b>Weights:</b> a server twice as powerful gets twice as many virtual nodes.</li></ul>
+<p>Used by: DynamoDB, Cassandra, Memcached clients, CDN request routing, sharded caches.</p></div>
+<div class="take">Takeaway: CAP = during a partition choose C or A (money → C, likes → A); consistent hashing moves ~1/N keys; virtual nodes balance the ring.</div>

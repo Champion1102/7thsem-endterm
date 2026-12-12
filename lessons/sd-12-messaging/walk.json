@@ -1,0 +1,4647 @@
+{
+  "version": 2,
+  "title": "HLD 8 · Messaging",
+  "glossary": {
+    "service": "A separate program with one job (orders, email, payments) that other programs call over the network.",
+    "database": "The system that stores the data permanently, for example the orders table.",
+    "throughput": "How much work a system finishes per unit of time, for example 5,000 orders a minute.",
+    "Observer pattern": "Block 04: subjects notify every registered observer when something happens. Pub/sub is the same idea between services.",
+    "eventual consistency": "Block 11: different parts may disagree for a short time, but they all catch up and agree later.",
+    "SQS": "Amazon Simple Queue Service: a hosted message queue.",
+    "SNS": "Amazon Simple Notification Service: a hosted pub/sub service.",
+    "DB": "Short for database.",
+    "ID": "Identifier: a unique name or number for one thing, such as message m7 or order #42.",
+    "FIFO": "First in, first out: the oldest item leaves first, like a line at a ticket counter.",
+    "message queue": "A durable buffer between services: the producer puts messages in and moves on; consumers take them out at their own pace. Examples: Kafka, RabbitMQ, SQS.",
+    "message": "A small piece of data in a queue saying what happened or what to do, for example \"#101: send a receipt\".",
+    "producer": "The service that puts messages into a queue (the Order service).",
+    "consumer": "The service that takes messages from a queue and does the work (the Email service).",
+    "synchronous call": "A call where the caller waits for the reply before continuing, like a phone call.",
+    "asynchronous": "Handing work off and continuing without waiting for it to finish, like posting a letter.",
+    "decoupling": "The producer does not wait for, need, or even know the consumer; either can fail or change without breaking the other.",
+    "load levelling": "Absorbing a spike: arrivals pile up in the queue and consumers work through them at a steady rate.",
+    "backlog": "The messages waiting in a queue that have not been handled yet.",
+    "consumer lag": "How far the consumers are behind the producers; watched to decide when to add consumers.",
+    "acknowledgement": "Ack: the consumer's \"done\" signal. The queue deletes a message only after it.",
+    "at-least-once delivery": "Every message is delivered one or more times: never lost, but a crash before the ack causes a duplicate.",
+    "dead-letter queue": "A side queue where messages that keep failing are moved, so they stop blocking others and people can inspect them.",
+    "poison message": "A message that makes every consumer fail, again and again.",
+    "idempotent": "Doing it many times has the same effect as doing it once, like pressing a lift button.",
+    "idempotent consumer": "A consumer that keeps processed message IDs and skips any message it has already handled, so duplicates are harmless.",
+    "partition": "One ordered lane of a topic or queue; Kafka keeps order only within a partition.",
+    "partition key": "The field that chooses a message's partition, such as order_id, so all events of one entity stay in order.",
+    "point-to-point queue": "A queue where each message is consumed by exactly one consumer.",
+    "competing consumers": "Several consumers reading one queue and sharing its messages, each message going to one of them.",
+    "publish/subscribe": "Pub/sub: a message published to a topic is delivered to every subscriber, each getting its own copy.",
+    "topic": "The named channel that publishers send to and subscribers listen on.",
+    "subscriber": "A service signed up to a topic; it receives a copy of every message published there.",
+    "fan-out": "One message turning into many copies, one for each subscriber."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "What a message queue is",
+      "examLine": "Define it first: the producer puts a message in a durable queue and moves on; the consumer takes it at its own pace.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "When one service waits for another",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "user",
+                "type": "chip",
+                "text": "Riya",
+                "x": 110,
+                "y": 160
+              },
+              {
+                "id": "ord",
+                "type": "box",
+                "text": "Order service",
+                "x": 380,
+                "y": 160
+              },
+              {
+                "id": "mail",
+                "type": "box",
+                "text": "Email service",
+                "x": 760,
+                "y": 160
+              },
+              {
+                "id": "wait",
+                "type": "label",
+                "text": "waits for the reply",
+                "x": 570,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "down",
+                "type": "label",
+                "text": "crashed",
+                "x": 760,
+                "y": 250,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "fail",
+                "type": "code",
+                "text": "order failed ✗",
+                "x": 380,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Riya places an order. The Order service saves it, then calls the Email service to send her a receipt. ==It waits for the reply== before it tells Riya anything.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "user",
+                  "to": "ord"
+                },
+                {
+                  "do": "arrow",
+                  "from": "ord",
+                  "to": "mail"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "wait"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now the Email service crashes. The call never comes back. The Order service gives up, and ++Riya's order fails because of an email++. A small helper has knocked out the most important job.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "mail"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "down",
+                    "fail"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "We want the Order service to finish its own work and move on, and let the email happen whenever the Email service is ready."
+            }
+          ],
+          "source": "Guide HLD 8 §8.1"
+        },
+        {
+          "id": "c01-picture",
+          "kind": "picture",
+          "title": "Picture it: the order rail in a kitchen",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "waiter",
+                "type": "box",
+                "text": "Waiter",
+                "x": 140,
+                "y": 200
+              },
+              {
+                "id": "cook",
+                "type": "box",
+                "text": "Cook",
+                "x": 860,
+                "y": 200
+              },
+              {
+                "id": "r1",
+                "type": "slot",
+                "text": "",
+                "x": 300,
+                "y": 200,
+                "w": 100
+              },
+              {
+                "id": "r2",
+                "type": "slot",
+                "text": "",
+                "x": 420,
+                "y": 200,
+                "w": 100
+              },
+              {
+                "id": "r3",
+                "type": "slot",
+                "text": "",
+                "x": 540,
+                "y": 200,
+                "w": 100
+              },
+              {
+                "id": "r4",
+                "type": "slot",
+                "text": "",
+                "x": 660,
+                "y": 200,
+                "w": 100
+              },
+              {
+                "id": "rail",
+                "type": "label",
+                "text": "the rail",
+                "x": 480,
+                "y": 270
+              },
+              {
+                "id": "s1",
+                "type": "chip",
+                "text": "T4",
+                "x": 140,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "chip",
+                "text": "T7",
+                "x": 140,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "chip",
+                "text": "T2",
+                "x": 140,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "hand",
+                "type": "slot",
+                "text": "",
+                "x": 860,
+                "y": 320,
+                "w": 100
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In a busy restaurant, a waiter writes an order slip and pins it on a rail. ==The waiter does not stand at the stove== waiting. He goes back to the tables.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s1"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "s1",
+                  "to": "r1"
+                }
+              ]
+            },
+            {
+              "text": "More slips arrive: table 7, table 2. A rush of fifty orders just makes the rail longer. ++The kitchen does not crash++; the slips wait their turn.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s2"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "s2",
+                  "to": "r2"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s3"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "s3",
+                  "to": "r3"
+                }
+              ]
+            },
+            {
+              "text": "The cook takes the oldest slip when free, cooks it, then takes the next. Waiter and cook never wait for each other. The rail sits in the middle.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "s1",
+                  "to": "hand"
+                },
+                {
+                  "do": "fly",
+                  "id": "s2",
+                  "to": "r1"
+                },
+                {
+                  "do": "fly",
+                  "id": "s3",
+                  "to": "r2"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (analogy: a restaurant order rail)"
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "Build it: a box in the middle",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ord",
+                "type": "box",
+                "text": "Order service",
+                "x": 150,
+                "y": 130
+              },
+              {
+                "id": "mail",
+                "type": "box",
+                "text": "Email service",
+                "x": 850,
+                "y": 130
+              },
+              {
+                "id": "q1",
+                "type": "slot",
+                "text": "",
+                "x": 260,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q2",
+                "type": "slot",
+                "text": "",
+                "x": 380,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q3",
+                "type": "slot",
+                "text": "",
+                "x": 500,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q4",
+                "type": "slot",
+                "text": "",
+                "x": 620,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q5",
+                "type": "slot",
+                "text": "",
+                "x": 740,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "front",
+                "type": "label",
+                "text": "front",
+                "x": 260,
+                "y": 400
+              },
+              {
+                "id": "back",
+                "type": "label",
+                "text": "back",
+                "x": 740,
+                "y": 400
+              },
+              {
+                "id": "n1",
+                "type": "chip",
+                "text": "#101",
+                "x": 150,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "chip",
+                "text": "#102",
+                "x": 150,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "chip",
+                "text": "#103",
+                "x": 150,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "\"Order placed\" to Riya",
+                "x": 360,
+                "y": 520,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "take",
+                "type": "slot",
+                "text": "",
+                "x": 850,
+                "y": 230,
+                "w": 100
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Put a box between the two services. The Order service writes a small note, ==#101: send a receipt==, and drops it at the front of the box.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "n1",
+                  "to": "q1"
+                }
+              ]
+            },
+            {
+              "text": "Then it replies to Riya at once. ++It never calls the Email service++, so it cannot be blocked by it. Two more orders add notes #102 and #103 behind the first.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok",
+                    "n2"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "n2",
+                  "to": "q2"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "n3",
+                  "to": "q3"
+                }
+              ]
+            },
+            {
+              "text": "When the Email service is free, it takes the note at the front, #101. The others move up one place. The oldest note always goes first: first in, first out (FIFO).",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "n1",
+                  "to": "take"
+                },
+                {
+                  "do": "fly",
+                  "id": "n2",
+                  "to": "q1"
+                },
+                {
+                  "do": "fly",
+                  "id": "n3",
+                  "to": "q2"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: message queue, producer, consumer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Producer",
+                "x": 150,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "q",
+                "type": "box",
+                "text": "Message queue",
+                "x": 500,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "box",
+                "text": "Consumer",
+                "x": 850,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "pl",
+                "type": "label",
+                "text": "Order service",
+                "x": 150,
+                "y": 225,
+                "hidden": true
+              },
+              {
+                "id": "cl",
+                "type": "label",
+                "text": "Email service",
+                "x": 850,
+                "y": 225,
+                "hidden": true
+              },
+              {
+                "id": "m",
+                "type": "code",
+                "text": "message: #101 send receipt",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "tools",
+                "type": "code",
+                "text": "Kafka · RabbitMQ · SQS",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The box in the middle is a **message queue**. Each note in it is a **message**: a small piece of data saying what happened or what to do.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q",
+                    "m"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The service that puts messages in is the **producer**. The service that takes them out and does the work is the **consumer**. Here: Order service produces, Email service consumes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p",
+                    "c",
+                    "pl",
+                    "cl"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "p",
+                  "to": "q"
+                },
+                {
+                  "do": "arrow",
+                  "from": "q",
+                  "to": "c"
+                }
+              ]
+            },
+            {
+              "text": "The queue stores messages safely on disk until a consumer handles them. Real products: Kafka, RabbitMQ and SQS (Amazon Simple Queue Service).",
+              "hinglish": "Yaad rakho: producer daalta hai, consumer uthata hai, beech mein queue.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "tools"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1; Practice Bank B, demo Q10"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: start with the definition",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "producer → queue → consumer",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "\"puts and moves on\"",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The demo paper asks: [[Why put a message queue (Kafka, RabbitMQ, SQS) between two services? Give two benefits and one new problem.]]"
+            },
+            {
+              "text": "Your first sentence is the definition: the producer puts a message in a durable queue (kept safely on disk) and moves on; the consumer processes it at its own pace. The next concepts give you the two benefits and the problem.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo contest, Section 3 written Q10 (Practice Bank B, demo Q10)"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Decoupling and a faster response",
+      "examLine": "Benefit 1, decoupling: the producer does not wait for, or even know, the consumer; if the consumer is down, messages wait and nothing is lost.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "Two problems with calling directly",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ord",
+                "type": "box",
+                "text": "Order service",
+                "x": 200,
+                "y": 150
+              },
+              {
+                "id": "mail",
+                "type": "box",
+                "text": "Email service",
+                "x": 800,
+                "y": 150
+              },
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "1. Email down → order fails",
+                "x": 500,
+                "y": 320,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "type": "code",
+                "text": "2. Riya waits for slow work",
+                "x": 500,
+                "y": 420,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Look again at the direct call from the Order service to the Email service. It causes two separate problems.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "ord",
+                  "to": "mail"
+                }
+              ]
+            },
+            {
+              "text": "First, ==the two services live or die together==. If the Email service is down, orders fail too.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Second, the user waits for every step in the chain, even work she does not need to wait for. ++A slow helper makes the whole request slow.++ The queue fixes both.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1"
+        },
+        {
+          "id": "c02-build1",
+          "kind": "build",
+          "title": "Build it: the consumer goes down",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ord",
+                "type": "box",
+                "text": "Order service",
+                "x": 150,
+                "y": 130
+              },
+              {
+                "id": "mail",
+                "type": "box",
+                "text": "Email service",
+                "x": 850,
+                "y": 130
+              },
+              {
+                "id": "q1",
+                "type": "slot",
+                "text": "",
+                "x": 260,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q2",
+                "type": "slot",
+                "text": "",
+                "x": 380,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q3",
+                "type": "slot",
+                "text": "",
+                "x": 500,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q4",
+                "type": "slot",
+                "text": "",
+                "x": 620,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "q5",
+                "type": "slot",
+                "text": "",
+                "x": 740,
+                "y": 330,
+                "w": 100
+              },
+              {
+                "id": "n1",
+                "type": "chip",
+                "text": "#101",
+                "x": 150,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "chip",
+                "text": "#102",
+                "x": 150,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "chip",
+                "text": "#103",
+                "x": 150,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "down",
+                "type": "label",
+                "text": "down for 10 minutes",
+                "x": 850,
+                "y": 210,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "every order: \"placed\" ✓",
+                "x": 370,
+                "y": 500,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "take",
+                "type": "slot",
+                "text": "",
+                "x": 850,
+                "y": 290,
+                "w": 100
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The Email service crashes and stays down for ten minutes. During that time, orders keep coming in.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "mail"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "down"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The Order service does not notice. It drops #101, #102 and #103 into the queue and tells each customer the order is placed. ==Orders keep working.==",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "n1",
+                  "to": "q1"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "n2",
+                  "to": "q2"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "n3",
+                  "to": "q3"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The Email service comes back. The notes are still there, ++stored safely until someone handles them++. It starts with #101. No receipt is lost; they are just late.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "mail"
+                  ],
+                  "tone": "ink"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "down"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "n1",
+                  "to": "take"
+                },
+                {
+                  "do": "fly",
+                  "id": "n2",
+                  "to": "q1"
+                },
+                {
+                  "do": "fly",
+                  "id": "n3",
+                  "to": "q2"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 table, row Decoupling"
+        },
+        {
+          "id": "c02-build2",
+          "kind": "build",
+          "title": "Build it: slow work leaves the request",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "user",
+                "type": "chip",
+                "text": "Aman",
+                "x": 100,
+                "y": 130
+              },
+              {
+                "id": "up",
+                "type": "box",
+                "text": "Upload service",
+                "x": 370,
+                "y": 130
+              },
+              {
+                "id": "fast",
+                "type": "code",
+                "text": "\"Upload received\" ✓",
+                "x": 370,
+                "y": 250,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "q1",
+                "type": "slot",
+                "text": "",
+                "x": 640,
+                "y": 130,
+                "w": 120
+              },
+              {
+                "id": "job",
+                "type": "chip",
+                "text": "video",
+                "x": 370,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "tr",
+                "type": "box",
+                "text": "Transcoder",
+                "x": 880,
+                "y": 130,
+                "hidden": true
+              },
+              {
+                "id": "later",
+                "type": "label",
+                "text": "runs later, minutes",
+                "x": 880,
+                "y": 210,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Aman uploads a video. Turning it into many sizes (transcoding) takes minutes. With a direct call he would stare at a spinner the whole time.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "user",
+                  "to": "up"
+                }
+              ]
+            },
+            {
+              "text": "Instead, the Upload service saves the file, drops a note \"transcode this video\" in a queue, and ==replies at once==: Upload received.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "job"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "job",
+                  "to": "q1"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fast"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A Transcoder service takes the note and does the slow work later. ++The slow work has left the request path++, so the user's wait is short.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "tr",
+                    "later"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "q1",
+                  "to": "tr"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 table, row Faster response"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: synchronous, asynchronous, decoupling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sync",
+                "type": "code",
+                "text": "call → wait → reply",
+                "x": 500,
+                "y": 140,
+                "hidden": true
+              },
+              {
+                "id": "async",
+                "type": "code",
+                "text": "drop note → move on",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "dec",
+                "type": "code",
+                "text": "producer does not know the consumer",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A **synchronous call** means the caller waits for the reply before it continues, like a phone call. The direct call was synchronous.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sync"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "**Asynchronous** means the caller hands off the work and continues without waiting, like a letter in a post box. A queue makes the call asynchronous.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "async"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "**Decoupling** means the producer does not depend on the consumer: it does not wait for it, need it to be up, or even know who it is.",
+              "hinglish": "Yaad rakho: decoupling = ek gire toh doosra chalta rahe.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "dec"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 table"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: decoupled is not instant",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "right",
+                "type": "code",
+                "text": "order: instant ✓",
+                "x": 280,
+                "y": 200
+              },
+              {
+                "id": "late",
+                "type": "code",
+                "text": "email: later",
+                "x": 720,
+                "y": 200,
+                "tone": "trap"
+              },
+              {
+                "id": "ec",
+                "type": "label",
+                "text": "eventual consistency",
+                "x": 720,
+                "y": 290,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A common slip: \"the queue makes the email faster\". !!It does not!!. The order is fast because the email is no longer in its path. The email itself arrives a little later.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "late"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the result is not visible at once. The receipt shows up seconds or minutes later. That is eventual consistency, from block 11: the parts agree after a delay.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ec"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1, \"New problems\": eventual consistency and delay"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: the consumer is down",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ord",
+                "type": "box",
+                "text": "Order service",
+                "x": 200,
+                "y": 220
+              },
+              {
+                "id": "q",
+                "type": "box",
+                "text": "queue",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "mail",
+                "type": "box",
+                "text": "Email service",
+                "x": 800,
+                "y": 220,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think about where the notes wait while the Email service is down."
+            }
+          ],
+          "check": {
+            "prompt": "The Order service puts a message in a queue for every order. The Email service, the consumer, is down for 10 minutes. What happens to orders placed in those 10 minutes?",
+            "options": [
+              "The orders fail until the Email service is back",
+              "The orders succeed; their messages wait in the queue and the emails go out when the Email service recovers",
+              "The orders succeed, but their emails are lost for good",
+              "The queue sends the emails itself"
+            ],
+            "answer": 1,
+            "why": "This is decoupling. The producer only needs the queue to be up, not the consumer. The messages are stored durably until a consumer handles them, so the emails are late but not lost. The orders never noticed the crash.",
+            "wrong": {
+              "0": "That is what happens with a direct synchronous call. With a queue the Order service never calls the Email service.",
+              "2": "The queue stores messages until they are handled, so nothing is lost; the emails are only delayed.",
+              "3": "A queue only stores and hands out messages. The consumer does the work."
+            }
+          }
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: benefit 1",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "Benefit 1: decoupling",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "eg",
+                "type": "label",
+                "text": "Email service down → orders still work",
+                "x": 500,
+                "y": 290
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Benefit 1, decoupling: the producer does not wait for or know the consumer; if the Email service is down, messages wait and nothing is lost.]]"
+            },
+            {
+              "text": "Add the faster response as a bonus point: slow work such as video transcoding leaves the request path, so the user gets \"Upload received\" at once."
+            }
+          ],
+          "source": "Practice Bank B, demo Q10"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Absorbing spikes: load levelling",
+      "examLine": "Benefit 2, absorbing spikes: a burst just makes the queue longer, and consumers drain it at a steady rate instead of the database falling over.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "A sale at noon",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "clock",
+                "type": "code",
+                "text": "12:00 sale opens",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "in",
+                "type": "code",
+                "text": "50,000 orders in 1 minute",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "cap",
+                "type": "code",
+                "text": "database: 5,000 a minute",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "boom",
+                "type": "code",
+                "text": "10 times too many ✗",
+                "x": 500,
+                "y": 450,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A flash sale opens at 12:00. In the first minute, 50,000 people place orders. Then it calms down.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "in"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The order-processing workers and their database can safely handle ==5,000 orders a minute==. That is plenty on a normal day.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "cap"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Sent straight through, the database gets 50,000 ÷ 5,000 = ++10 times more than it can take++ in that minute. It slows down, times out and may crash, so even the normal orders fail.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "boom"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 table, row Absorbing traffic spikes"
+        },
+        {
+          "id": "c03-build1",
+          "kind": "build",
+          "title": "Build it: the queue fills",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "shop",
+                "type": "box",
+                "text": "Order service",
+                "x": 150,
+                "y": 120
+              },
+              {
+                "id": "work",
+                "type": "box",
+                "text": "Workers: 5,000 a minute",
+                "x": 790,
+                "y": 120
+              },
+              {
+                "id": "o1",
+                "type": "chip",
+                "text": "order",
+                "x": 180,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "o2",
+                "type": "chip",
+                "text": "order",
+                "x": 305,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "o3",
+                "type": "chip",
+                "text": "order",
+                "x": 430,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "o4",
+                "type": "chip",
+                "text": "order",
+                "x": 555,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "o5",
+                "type": "chip",
+                "text": "order",
+                "x": 680,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "o6",
+                "type": "chip",
+                "text": "order",
+                "x": 805,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "time",
+                "type": "code",
+                "text": "12:00",
+                "x": 150,
+                "y": 460
+              },
+              {
+                "id": "wait",
+                "type": "code",
+                "text": "waiting: 0",
+                "x": 560,
+                "y": 460
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Put a queue in front of the workers. At 12:00 the orders pour in. Each one becomes a message in the queue, and ==the queue simply gets longer==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "o1",
+                    "o2",
+                    "o3",
+                    "o4",
+                    "o5",
+                    "o6"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "wait",
+                  "text": "waiting: 50,000"
+                }
+              ]
+            },
+            {
+              "text": "The workers do not speed up. They keep taking 5,000 orders a minute, their safe pace. ++The database never sees more than it can handle.++",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "shop",
+                  "to": "work"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "work"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "At 12:01 the rush is over. The workers have finished 5,000, so 50,000 − 5,000 = 45,000 orders are still waiting.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "time",
+                  "text": "12:01"
+                },
+                {
+                  "do": "set",
+                  "id": "wait",
+                  "text": "waiting: 45,000"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "o1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (numbers: 50k a minute queued, workers 5k a minute)"
+        },
+        {
+          "id": "c03-build2",
+          "kind": "build",
+          "title": "Build it: the queue drains",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "work",
+                "type": "box",
+                "text": "Workers: 5,000 a minute",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "o2",
+                "type": "chip",
+                "text": "order",
+                "x": 250,
+                "y": 270
+              },
+              {
+                "id": "o3",
+                "type": "chip",
+                "text": "order",
+                "x": 375,
+                "y": 270
+              },
+              {
+                "id": "o4",
+                "type": "chip",
+                "text": "order",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "o5",
+                "type": "chip",
+                "text": "order",
+                "x": 625,
+                "y": 270
+              },
+              {
+                "id": "o6",
+                "type": "chip",
+                "text": "order",
+                "x": 750,
+                "y": 270
+              },
+              {
+                "id": "time",
+                "type": "code",
+                "text": "12:01",
+                "x": 260,
+                "y": 430
+              },
+              {
+                "id": "wait",
+                "type": "code",
+                "text": "waiting: 45,000",
+                "x": 640,
+                "y": 430
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "No new rush arrives, so each minute the waiting count drops by 5,000. At 12:02 it is 40,000.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "time",
+                  "text": "12:02"
+                },
+                {
+                  "do": "set",
+                  "id": "wait",
+                  "text": "waiting: 40,000"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "o2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "At 12:05 it is 25,000. The workers have kept the same steady pace the whole time. ==Nothing crashed.==",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "time",
+                  "text": "12:05"
+                },
+                {
+                  "do": "set",
+                  "id": "wait",
+                  "text": "waiting: 25,000"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "o3",
+                    "o4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "At 12:10 the queue is empty: 50,000 orders ÷ 5,000 a minute = 10 minutes. ++The price is delay++: the last customers got their confirmation email ten minutes late.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "time",
+                  "text": "12:10"
+                },
+                {
+                  "do": "set",
+                  "id": "wait",
+                  "text": "waiting: 0"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "o5",
+                    "o6"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: load levelling, backlog, consumer lag",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "in",
+                "type": "code",
+                "text": "in: a spike",
+                "x": 180,
+                "y": 150
+              },
+              {
+                "id": "q",
+                "type": "box",
+                "text": "queue",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "out",
+                "type": "code",
+                "text": "out: steady",
+                "x": 820,
+                "y": 150
+              },
+              {
+                "id": "bl",
+                "type": "code",
+                "text": "backlog at 12:01: 45,000",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "lag",
+                "type": "code",
+                "text": "consumer lag: how far behind",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Turning a spike of arrivals into a steady flow of work is **load levelling** (also called absorbing spikes). The queue is the shock absorber.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "in",
+                  "to": "q"
+                },
+                {
+                  "do": "arrow",
+                  "from": "q",
+                  "to": "out"
+                }
+              ]
+            },
+            {
+              "text": "The messages waiting in the queue are the **backlog**. At 12:01 the backlog was 45,000.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "How far the consumers are behind the producers is the **consumer lag**. Teams watch queue length and lag to know when to add workers.",
+              "hinglish": "Yaad rakho: queue lambi ho sakti hai, database nahi girta.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lag"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (\"monitor queue length, consumer lag\")"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: a queue does not add capacity",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "bad",
+                "type": "code",
+                "text": "in 6,000 a minute, forever",
+                "x": 500,
+                "y": 130,
+                "tone": "trap"
+              },
+              {
+                "id": "grow",
+                "type": "code",
+                "text": "backlog grows by 1,000 a minute",
+                "x": 500,
+                "y": 240,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "fix",
+                "type": "code",
+                "text": "double the workers: 10,000 a minute",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "five",
+                "type": "code",
+                "text": "50,000 ÷ 10,000 = 5 minutes",
+                "x": 500,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A queue only helps with ==bursts==. If orders arrive at 6,000 a minute all day and workers do 5,000, !!the backlog grows forever!!. The queue hides the problem; it does not solve it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "grow"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The real fix is more consumers. Because they are separate from the producer, you can add workers when the queue grows: independent scaling. With twice the workers, the noon burst clears in 5 minutes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fix",
+                    "five"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 table, row Independent scaling"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: when is it empty?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "30,000 jobs arrive in one minute",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "workers: 3,000 a minute",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Count from the moment the burst starts. Workers start at once."
+            }
+          ],
+          "check": {
+            "prompt": "A burst of 30,000 jobs arrives in one minute and then stops. Workers take jobs from the queue at a steady 3,000 a minute, starting at once. When is the queue empty?",
+            "options": [
+              "10 minutes after the burst starts",
+              "1 minute after the burst starts",
+              "30 minutes after the burst starts",
+              "Never; the queue keeps growing"
+            ],
+            "answer": 0,
+            "why": "The workers finish 3,000 jobs every minute from the start, so 30,000 ÷ 3,000 = 10 minutes. After the first minute 27,000 are still waiting, and those take 9 more minutes. That delay is the price of load levelling.",
+            "wrong": {
+              "1": "That assumes the workers keep up with the burst. They only do 3,000 a minute, so the rest waits.",
+              "2": "That divides by 1,000 instead of 3,000. Workers do 3,000 a minute.",
+              "3": "The arrivals stop after one minute, so the workers catch up. A queue grows forever only when arrivals stay above the work rate."
+            }
+          }
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: benefit 2",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "Benefit 2: absorbing spikes",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "eg",
+                "type": "label",
+                "text": "50,000 in a minute, drained at 5,000 a minute",
+                "x": 500,
+                "y": 290
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Benefit 2, absorbing spikes (load levelling): a burst just grows the queue; workers drain it steadily instead of the database crashing.]]"
+            },
+            {
+              "text": "Give the number example: a sale queues 50,000 orders a minute while workers process 5,000 a minute. Name the extras too: retries and independent scaling (add consumers when the queue grows)."
+            }
+          ],
+          "source": "Practice Bank B, demo Q10"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Acknowledgements and duplicates",
+      "examLine": "The new problem: delivery is at-least-once, so a consumer that crashes before acknowledging gets the message again: double email, double charge.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "What if the consumer crashes halfway?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "box",
+                "text": "queue",
+                "x": 200,
+                "y": 200
+              },
+              {
+                "id": "w",
+                "type": "box",
+                "text": "Payment worker",
+                "x": 750,
+                "y": 200
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "m7: charge ₹500",
+                "x": 470,
+                "y": 340
+              },
+              {
+                "id": "crash",
+                "type": "label",
+                "text": "crashes mid-way",
+                "x": 750,
+                "y": 280,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A payment worker takes message m7, \"charge Riya ₹500\", from the queue. Halfway through, the machine loses power.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "crash"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "w"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "If the queue deleted m7 the moment it was handed out, ==m7 would be gone for good==. Riya's order would never be paid. The queue needs a rule for this: when may it delete a message?"
+            },
+            {
+              "text": "The answer is the one rule behind both the queue's safety and its biggest new problem."
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 table, row Reliability / retries"
+        },
+        {
+          "id": "c04-build1",
+          "kind": "build",
+          "title": "Build it: \"done\" before delete",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "box",
+                "text": "queue",
+                "x": 170,
+                "y": 200
+              },
+              {
+                "id": "w",
+                "type": "box",
+                "text": "Worker A",
+                "x": 800,
+                "y": 200
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "m7",
+                "x": 170,
+                "y": 320
+              },
+              {
+                "id": "at",
+                "type": "slot",
+                "text": "",
+                "x": 800,
+                "y": 320,
+                "w": 100
+              },
+              {
+                "id": "done",
+                "type": "code",
+                "text": "\"done with m7\"",
+                "x": 500,
+                "y": 450,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "kept",
+                "type": "label",
+                "text": "kept until done",
+                "x": 170,
+                "y": 390
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The rule: the queue hands m7 to a worker but ==keeps its own copy==. It deletes m7 only when the worker says \"done\".",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "m",
+                  "to": "at",
+                  "as": "m-a"
+                }
+              ]
+            },
+            {
+              "text": "Worker A charges ₹500 and then sends \"done with m7\". Now the queue deletes m7. Normal case: one charge.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "done"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "w",
+                  "to": "q"
+                }
+              ]
+            },
+            {
+              "text": "If no \"done\" arrives within a time limit, the queue assumes the worker died and ++gives m7 to another worker++. So a crash never loses a message.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "kept"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (\"Message stays in the queue until acknowledged\")"
+        },
+        {
+          "id": "c04-build2",
+          "kind": "build",
+          "title": "Build it: crash after the work, before \"done\"",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "box",
+                "text": "queue",
+                "x": 150,
+                "y": 150
+              },
+              {
+                "id": "a",
+                "type": "box",
+                "text": "Worker A",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "Worker B",
+                "x": 850,
+                "y": 150
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "m7",
+                "x": 150,
+                "y": 270
+              },
+              {
+                "id": "sa",
+                "type": "slot",
+                "text": "",
+                "x": 500,
+                "y": 270,
+                "w": 100
+              },
+              {
+                "id": "sb",
+                "type": "slot",
+                "text": "",
+                "x": 850,
+                "y": 270,
+                "w": 100
+              },
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "charged ₹500",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "charged ₹500",
+                "x": 850,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "tot",
+                "type": "code",
+                "text": "Riya pays ₹1,000 ✗",
+                "x": 500,
+                "y": 510,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Now the unlucky timing. Worker A takes m7 and ==charges ₹500==. Then it crashes, just before it can say \"done\".",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "m",
+                  "to": "sa",
+                  "as": "m-a"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c1"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "a"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "The queue waited, heard no \"done\", and handed m7 out again, to Worker B. Worker B has no idea that m7 was already charged.",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "m",
+                  "to": "sb",
+                  "as": "m-b"
+                }
+              ]
+            },
+            {
+              "text": "Worker B charges ₹500 again. ++Riya pays ₹1,000 for one order.++ The same could send her two emails. The safety rule caused a duplicate.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c2",
+                    "tot"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1, \"New problems\": duplicates"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: acknowledgement, at-least-once, dead-letter queue",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ack",
+                "type": "code",
+                "text": "ack = \"done with m7\"",
+                "x": 500,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "alo",
+                "type": "code",
+                "text": "at-least-once: never lost, maybe twice",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "poi",
+                "type": "code",
+                "text": "fails every time → stop retrying",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "dlq",
+                "type": "box",
+                "text": "dead-letter queue",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The \"done\" signal is an **acknowledgement**, ack for short. The queue deletes a message only after the ack.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ack"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So every message is delivered one or more times: **at-least-once delivery**. It is never lost, but a crash before the ack means a second copy. Most queues work this way.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "alo"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A **poison message** is one that crashes every consumer, again and again. After a few tries the queue moves it to a **dead-letter queue**, a side queue that people inspect by hand.",
+              "hinglish": "Yaad rakho: ack nahi aaya toh message dobara aayega.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "poi",
+                    "dlq"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (acknowledged; dead-letter queue; poison messages)"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: not \"exactly once\"",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w",
+                "type": "code",
+                "text": "\"the queue delivers exactly once\"",
+                "x": 500,
+                "y": 180,
+                "tone": "trap"
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "at-least-once → duplicates possible",
+                "x": 500,
+                "y": 320,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The trap answer: !!\"a queue guarantees each message is processed exactly once\"!!. The usual guarantee is weaker.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "w"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "At-least-once means duplicates are the price of never losing a message. ++The queue cannot fix this alone++, because only the consumer knows whether the work already happened. The fix lives in the consumer: the next concept.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (\"delivery is usually at-least-once\")"
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: the new problem",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p",
+                "type": "code",
+                "text": "Problem: duplicates",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "eg",
+                "type": "label",
+                "text": "crash before ack → charged twice",
+                "x": 500,
+                "y": 290
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[New problem, duplicates: delivery is at-least-once, so a consumer that crashes before acknowledging gets the message again and could charge or email twice.]]"
+            },
+            {
+              "text": "Always name the fix in the same answer: a consumer that makes the repeat harmless, explained next. The demo's model answer also mentions ordering as a second problem."
+            }
+          ],
+          "source": "Practice Bank B, demo Q10"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Idempotent consumers",
+      "examLine": "Fix for duplicates: make consumers idempotent; store processed message IDs and check before acting.",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "Make the second copy harmless",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "m1",
+                "type": "chip",
+                "text": "m7",
+                "x": 300,
+                "y": 220
+              },
+              {
+                "id": "m2",
+                "type": "chip",
+                "text": "m7",
+                "x": 700,
+                "y": 220
+              },
+              {
+                "id": "goal",
+                "type": "code",
+                "text": "2 deliveries → 1 charge",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "We cannot stop the queue from sending m7 twice. That is the price of never losing it.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "m1",
+                    "m2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So change the question. Instead of \"how do we stop the second copy?\", ask ==\"how do we make the second copy do nothing?\"== If a repeat is harmless, duplicates stop mattering.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "goal"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (\"Fix: make consumers idempotent\")"
+        },
+        {
+          "id": "c05-picture",
+          "kind": "picture",
+          "title": "Picture it: the lift button",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "btn",
+                "type": "box",
+                "text": "lift button",
+                "x": 300,
+                "y": 220
+              },
+              {
+                "id": "p",
+                "type": "code",
+                "text": "press × 5",
+                "x": 300,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "one",
+                "type": "code",
+                "text": "lift called once",
+                "x": 700,
+                "y": 280,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Press the lift button once and it lights up. The lift is called. Now press it four more times, impatiently.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The lift still comes ==once==. The button checks \"am I already lit?\" and does nothing new. Pressing again is harmless. We want our payment worker to behave like that button.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "one"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "p",
+                  "to": "one"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10.2 (analogy: a lift button)"
+        },
+        {
+          "id": "c05-build1",
+          "kind": "build",
+          "title": "Build it: a list of finished jobs",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w",
+                "type": "box",
+                "text": "Payment worker",
+                "x": 200,
+                "y": 120
+              },
+              {
+                "id": "list",
+                "type": "code",
+                "text": "done: m5, m6",
+                "x": 700,
+                "y": 120
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "m7",
+                "x": 200,
+                "y": 250
+              },
+              {
+                "id": "q1",
+                "type": "code",
+                "text": "is m7 in the list? no",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "act",
+                "type": "code",
+                "text": "charge ₹500 + save m7",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Give the worker a small table in its database (DB): the identifiers (IDs) of messages it has finished. Right now it holds m5 and m6.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "list"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "m7 arrives. Before doing anything, the worker checks: ==is m7 in the list?== It is not, so this is new work.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It charges ₹500 and adds m7 to the list, ++in one database step that either fully happens or does not happen at all++. Then, unluckily, it crashes before the ack.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "act"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "list",
+                  "text": "done: m5, m6, m7"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "w"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (\"store processed message IDs; check before acting\")"
+        },
+        {
+          "id": "c05-build2",
+          "kind": "build",
+          "title": "Build it: the repeat does nothing",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w",
+                "type": "box",
+                "text": "Worker B",
+                "x": 200,
+                "y": 120
+              },
+              {
+                "id": "list",
+                "type": "code",
+                "text": "done: m5, m6, m7",
+                "x": 700,
+                "y": 120
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "m7 again",
+                "x": 200,
+                "y": 250
+              },
+              {
+                "id": "q1",
+                "type": "code",
+                "text": "is m7 in the list? yes",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "skip",
+                "type": "code",
+                "text": "skip the charge, send ack",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              },
+              {
+                "id": "tot",
+                "type": "code",
+                "text": "Riya pays ₹500 ✓",
+                "x": 830,
+                "y": 250,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "No ack came, so the queue hands m7 to Worker B, exactly as before. Worker B reads the same list.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "m"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It checks: is m7 in the list? ==Yes.== So the charge already happened.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Worker B skips the charge and just sends the ack, so the queue finally deletes m7. ++Riya pays ₹500 once++, even though m7 was delivered twice.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "skip",
+                    "tot"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: idempotent consumer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "def",
+                "type": "code",
+                "text": "f(f(x)) = f(x)",
+                "x": 500,
+                "y": 130,
+                "hidden": true
+              },
+              {
+                "id": "ic",
+                "type": "code",
+                "text": "check ID → act → save ID",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "eg",
+                "type": "code",
+                "text": "lift button · set status = PAID",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "An operation is **idempotent** if doing it many times has the same effect as doing it once. Pressing the lift button is idempotent. \"Charge ₹500\" on its own is not.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "def",
+                    "eg"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A consumer that turns repeats into no-ops is an **idempotent consumer**. The usual recipe: keep the IDs of processed messages, check before acting, and save the ID together with the work.",
+              "hinglish": "Yaad rakho: ek baar karo ya paanch baar, result same: idempotent.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ic"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1; HLD 10.2 definition"
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: save the ID with the work",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "bad1",
+                "type": "code",
+                "text": "1. charge ₹500",
+                "x": 300,
+                "y": 170,
+                "tone": "trap"
+              },
+              {
+                "id": "gap",
+                "type": "code",
+                "text": "crash here",
+                "x": 300,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "bad2",
+                "type": "code",
+                "text": "2. save m7",
+                "x": 300,
+                "y": 370,
+                "tone": "trap"
+              },
+              {
+                "id": "good",
+                "type": "code",
+                "text": "charge + save m7: one step",
+                "x": 720,
+                "y": 270,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A near miss: charge first, and save the ID later in a separate step. !!If the worker crashes between the two!!, m7 is not in the list, and the repeat charges again.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "gap"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the ID must be saved ==in the same all-or-nothing database step as the work==, or the work itself must refuse repeats (for example a unique ID column). Then there is no gap to fall into.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1; HLD 10.2 (\"A unique DB constraint on the key stops races\")"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: the double welcome email",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "box",
+                "text": "queue",
+                "x": 250,
+                "y": 220
+              },
+              {
+                "id": "e",
+                "type": "box",
+                "text": "Email consumer",
+                "x": 700,
+                "y": 220
+              },
+              {
+                "id": "x",
+                "type": "code",
+                "text": "welcome email × 2",
+                "x": 700,
+                "y": 340,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The crashes cannot be prevented. Pick the fix that makes a repeat harmless."
+            }
+          ],
+          "check": {
+            "prompt": "An email consumer sometimes sends the same welcome email twice: it crashes after sending but before acknowledging, and the queue redelivers. What is the best fix?",
+            "options": [
+              "Switch the producer to a direct synchronous call",
+              "Add more email consumers",
+              "Make the consumer idempotent: store each processed message ID and skip a message whose ID is already stored",
+              "Stop sending acknowledgements"
+            ],
+            "answer": 2,
+            "why": "Redelivery after a crash is how at-least-once delivery protects messages, so it will keep happening. An idempotent consumer checks the message ID before acting, so the second copy is skipped and only acknowledged.",
+            "wrong": {
+              "0": "That throws away decoupling: a down email service would block sign-ups again. The fix belongs in the consumer.",
+              "1": "More consumers drain faster but still redeliver after a crash; any of them could send the duplicate.",
+              "3": "Without acknowledgements the queue never deletes messages and redelivers everything, so duplicates get worse."
+            }
+          }
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: the fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "code",
+                "text": "Fix: idempotent consumers",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "eg",
+                "type": "label",
+                "text": "track processed message IDs",
+                "x": 500,
+                "y": 290
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Fix for duplicates: make consumers idempotent; track processed message IDs and skip a message already done.]]"
+            },
+            {
+              "text": "One sentence is enough in the written answer, but never leave it out. A problem with no fix scores less than a problem with its fix."
+            }
+          ],
+          "source": "Practice Bank B, demo Q10"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Ordering, partition keys and other costs",
+      "examLine": "Ordering can break across partitions or consumers: use the entity ID (order_id) as the partition key, or sequence numbers; queues also add delay and extra infrastructure.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "Two messages, wrong order",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "chip",
+                "text": "#42 created",
+                "x": 300,
+                "y": 200
+              },
+              {
+                "id": "x",
+                "type": "chip",
+                "text": "#42 cancelled",
+                "x": 700,
+                "y": 200
+              },
+              {
+                "id": "want",
+                "type": "code",
+                "text": "final: cancelled",
+                "x": 500,
+                "y": 360,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A customer places order #42 and, a second later, cancels it. The producer sends two messages, in this order: \"#42 created\", then \"#42 cancelled\".",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "c",
+                  "to": "x"
+                }
+              ]
+            },
+            {
+              "text": "The right final state is ==cancelled==. But with several consumers working side by side, who promises that the first message is handled first?",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "want"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1, \"New problems\": ordering"
+        },
+        {
+          "id": "c06-build1",
+          "kind": "build",
+          "title": "Build it: two lanes race",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "box",
+                "text": "queue",
+                "x": 120,
+                "y": 300
+              },
+              {
+                "id": "w1",
+                "type": "box",
+                "text": "Worker 1 (slow)",
+                "x": 520,
+                "y": 160
+              },
+              {
+                "id": "w2",
+                "type": "box",
+                "text": "Worker 2 (fast)",
+                "x": 520,
+                "y": 440
+              },
+              {
+                "id": "c",
+                "type": "chip",
+                "text": "created",
+                "x": 120,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "x",
+                "type": "chip",
+                "text": "cancelled",
+                "x": 120,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "db",
+                "type": "code",
+                "text": "order #42: ?",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "s1",
+                "type": "slot",
+                "text": "",
+                "x": 760,
+                "y": 160,
+                "w": 160
+              },
+              {
+                "id": "s2",
+                "type": "slot",
+                "text": "",
+                "x": 760,
+                "y": 440,
+                "w": 190
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The queue hands \"created\" to Worker 1 and \"cancelled\" to Worker 2, in the right order. Both start at once.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "x"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Worker 1 is slow today. Worker 2 finishes first and writes ==cancelled==.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "x",
+                  "to": "s2"
+                },
+                {
+                  "do": "set",
+                  "id": "db",
+                  "text": "order #42: cancelled"
+                }
+              ]
+            },
+            {
+              "text": "Then Worker 1 finishes and writes created. ++The order is active again, after the customer cancelled it.++ Each worker did its job correctly; the order of the work broke.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "c",
+                  "to": "s1"
+                },
+                {
+                  "do": "set",
+                  "id": "db",
+                  "text": "order #42: active ✗"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "db"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1"
+        },
+        {
+          "id": "c06-build2",
+          "kind": "build",
+          "title": "Build it: one lane per order",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "lane 1: #42 …",
+                "x": 300,
+                "y": 160
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "lane 2: #57 …",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "lane 3: #63 …",
+                "x": 300,
+                "y": 440
+              },
+              {
+                "id": "w1",
+                "type": "box",
+                "text": "Worker 1",
+                "x": 760,
+                "y": 160
+              },
+              {
+                "id": "w2",
+                "type": "box",
+                "text": "Worker 2",
+                "x": 760,
+                "y": 300
+              },
+              {
+                "id": "w3",
+                "type": "box",
+                "text": "Worker 3",
+                "x": 760,
+                "y": 440
+              },
+              {
+                "id": "rule",
+                "type": "code",
+                "text": "lane = hash(order_id)",
+                "x": 500,
+                "y": 550,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fix: split the queue into lanes, and send ==every message about one order down the same lane==. Each lane is handled by one worker, in arrival order.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "l1",
+                  "to": "w1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "l2",
+                  "to": "w2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "l3",
+                  "to": "w3"
+                }
+              ]
+            },
+            {
+              "text": "Pick the lane from the order's identifier, so #42's \"created\" and \"cancelled\" both go to lane 1. Worker 1 handles created, then cancelled. Final state: cancelled ✓.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rule"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Different orders still run in parallel on other lanes, so ++we keep the speed and get the order back++ where it matters: within one order."
+            }
+          ],
+          "source": "Guide HLD 8 §8.1 (\"use the entity ID (order_id) as the partition key\")"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: partition and partition key",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p",
+                "type": "code",
+                "text": "partition = one ordered lane",
+                "x": 500,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "k",
+                "type": "code",
+                "text": "partition key = order_id",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "v",
+                "type": "code",
+                "text": "or: sequence number / version check",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each lane is a **partition**. Kafka keeps messages in order only within a partition, never across partitions.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The field that chooses the partition is the **partition key**. Use the entity's ID, here order_id, so all events of one order stay in one partition, in order.",
+              "hinglish": "Yaad rakho: ek order ke saare messages, ek hi partition mein.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Another fix: put a sequence number or version in each message, and let the consumer ignore anything older than what it has already applied.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1"
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: a queue is not free",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "code",
+                "text": "delay: result not instant",
+                "x": 500,
+                "y": 100,
+                "tone": "trap"
+              },
+              {
+                "id": "i",
+                "type": "code",
+                "text": "one more system to run and watch",
+                "x": 500,
+                "y": 210,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "m",
+                "type": "code",
+                "text": "watch queue length, consumer lag",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "g",
+                "type": "code",
+                "text": "harder debugging; dead-letter queue",
+                "x": 500,
+                "y": 430,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Duplicates and ordering are the big two, but list the other costs too. First, delay: ==the result is not visible immediately== (eventual consistency).",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Second, ++extra infrastructure++: the queue is one more system to run, keep available and monitor (queue length, consumer lag).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "i",
+                    "m"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Third, harder debugging: one request now hops across services at different times, and poison messages need a dead-letter queue.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "g"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.1, \"New problems\""
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: pick the partition key",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e",
+                "type": "code",
+                "text": "PaymentStarted · PaymentFailed · PaymentRetried",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "n",
+                "type": "label",
+                "text": "events for many payments, 12 partitions",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The events of one payment must be processed in the order they were sent."
+            }
+          ],
+          "check": {
+            "prompt": "Payment events (started, failed, retried) go to Kafka, split into 12 partitions. Events of the same payment must be processed in order. Which partition key works?",
+            "options": [
+              "A random number, to spread the load evenly",
+              "The event type, such as \"failed\"",
+              "The payment ID",
+              "The current time in seconds"
+            ],
+            "answer": 2,
+            "why": "Kafka keeps order only inside one partition. Keying by payment ID sends every event of one payment to the same partition, so they stay in order, while different payments still spread across all 12 partitions.",
+            "wrong": {
+              "0": "Random keys scatter one payment's events over many partitions, so they can be processed out of order.",
+              "1": "All \"failed\" events would share a partition, but one payment's started and failed events would sit in different partitions.",
+              "3": "Events of one payment sent in different seconds land in different partitions and can race."
+            }
+          }
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: ordering",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "code",
+                "text": "Ordering → partition key = entity ID",
+                "x": 500,
+                "y": 220
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Ordering can break across partitions or consumers; use the entity ID (order_id) as the partition key, or sequence numbers and version checks.]]"
+            },
+            {
+              "text": "In the demo answer this is the second problem, after duplicates. One line is enough, but always pair the problem with its fix, exactly as you did for duplicates."
+            }
+          ],
+          "source": "Practice Bank B, demo Q10"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Queue vs publish/subscribe",
+      "examLine": "Queue: each message goes to exactly one consumer (share out jobs). Pub/sub: every subscriber gets its own copy (one event, many reactions).",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "One event, four teams",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ev",
+                "type": "chip",
+                "text": "OrderPlaced",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "inv",
+                "type": "box",
+                "text": "Inventory",
+                "x": 140,
+                "y": 380
+              },
+              {
+                "id": "em",
+                "type": "box",
+                "text": "Email",
+                "x": 380,
+                "y": 380
+              },
+              {
+                "id": "an",
+                "type": "box",
+                "text": "Analytics",
+                "x": 620,
+                "y": 380
+              },
+              {
+                "id": "lo",
+                "type": "box",
+                "text": "Loyalty",
+                "x": 860,
+                "y": 380
+              },
+              {
+                "id": "need",
+                "type": "label",
+                "text": "each team needs it",
+                "x": 500,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "When an order is placed, four services care: Inventory reduces stock, Email sends a receipt, Analytics counts the sale, Loyalty adds points.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "need"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "With the queue we built, ==each message goes to only one worker==. If all four services read one queue, each order reaches just one of them. ++Three teams would miss it.++ We need a second kind of delivery.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "ev"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.2"
+        },
+        {
+          "id": "c07-build1",
+          "kind": "build",
+          "title": "Build it: share out the jobs",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "j1",
+                "type": "chip",
+                "text": "job 1",
+                "x": 90,
+                "y": 110
+              },
+              {
+                "id": "j2",
+                "type": "chip",
+                "text": "job 2",
+                "x": 230,
+                "y": 110
+              },
+              {
+                "id": "j3",
+                "type": "chip",
+                "text": "job 3",
+                "x": 370,
+                "y": 110
+              },
+              {
+                "id": "j4",
+                "type": "chip",
+                "text": "job 4",
+                "x": 510,
+                "y": 110
+              },
+              {
+                "id": "j5",
+                "type": "chip",
+                "text": "job 5",
+                "x": 650,
+                "y": 110
+              },
+              {
+                "id": "j6",
+                "type": "chip",
+                "text": "job 6",
+                "x": 790,
+                "y": 110
+              },
+              {
+                "id": "w1",
+                "type": "box",
+                "text": "Worker 1",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "w2",
+                "type": "box",
+                "text": "Worker 2",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "w3",
+                "type": "box",
+                "text": "Worker 3",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "w1a",
+                "type": "slot",
+                "text": "",
+                "x": 140,
+                "y": 420,
+                "w": 110
+              },
+              {
+                "id": "w1b",
+                "type": "slot",
+                "text": "",
+                "x": 260,
+                "y": 420,
+                "w": 110
+              },
+              {
+                "id": "w2a",
+                "type": "slot",
+                "text": "",
+                "x": 440,
+                "y": 420,
+                "w": 110
+              },
+              {
+                "id": "w2b",
+                "type": "slot",
+                "text": "",
+                "x": 560,
+                "y": 420,
+                "w": 110
+              },
+              {
+                "id": "w3a",
+                "type": "slot",
+                "text": "",
+                "x": 740,
+                "y": 420,
+                "w": 110
+              },
+              {
+                "id": "w3b",
+                "type": "slot",
+                "text": "",
+                "x": 860,
+                "y": 420,
+                "w": 110
+              },
+              {
+                "id": "each",
+                "type": "code",
+                "text": "6 jobs, 3 workers: 2 each",
+                "x": 500,
+                "y": 530,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "First, the kind we know. Six photos need resizing. Three identical workers read the same queue, and ==each job goes to one worker only==.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "j1",
+                  "to": "w1a"
+                },
+                {
+                  "do": "fly",
+                  "id": "j2",
+                  "to": "w2a"
+                },
+                {
+                  "do": "fly",
+                  "id": "j3",
+                  "to": "w3a"
+                }
+              ]
+            },
+            {
+              "text": "Whoever is free takes the next job. No photo is resized twice, and the work is shared out: 6 jobs, 3 workers, 2 each.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "j4",
+                  "to": "w1b"
+                },
+                {
+                  "do": "fly",
+                  "id": "j5",
+                  "to": "w2b"
+                },
+                {
+                  "do": "fly",
+                  "id": "j6",
+                  "to": "w3b"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "each"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Add a fourth worker and each does less. ++This is for spreading work.++"
+            }
+          ],
+          "source": "Guide HLD 8 §8.2 table"
+        },
+        {
+          "id": "c07-build2",
+          "kind": "build",
+          "title": "Build it: a copy for everyone",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ev",
+                "type": "chip",
+                "text": "OrderPlaced",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "inv",
+                "type": "box",
+                "text": "Inventory",
+                "x": 140,
+                "y": 300
+              },
+              {
+                "id": "em",
+                "type": "box",
+                "text": "Email",
+                "x": 380,
+                "y": 300
+              },
+              {
+                "id": "an",
+                "type": "box",
+                "text": "Analytics",
+                "x": 620,
+                "y": 300
+              },
+              {
+                "id": "lo",
+                "type": "box",
+                "text": "Loyalty",
+                "x": 860,
+                "y": 300
+              },
+              {
+                "id": "invs",
+                "type": "slot",
+                "text": "",
+                "x": 140,
+                "y": 420,
+                "w": 200
+              },
+              {
+                "id": "ems",
+                "type": "slot",
+                "text": "",
+                "x": 380,
+                "y": 420,
+                "w": 200
+              },
+              {
+                "id": "ans",
+                "type": "slot",
+                "text": "",
+                "x": 620,
+                "y": 420,
+                "w": 200
+              },
+              {
+                "id": "los",
+                "type": "slot",
+                "text": "",
+                "x": 860,
+                "y": 420,
+                "w": 200
+              },
+              {
+                "id": "n",
+                "type": "code",
+                "text": "1 event → 4 copies",
+                "x": 500,
+                "y": 540,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Now the second kind. The Order service announces \"OrderPlaced\" on a named channel. Each interested service has signed up to that channel.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "ev"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "==Every signed-up service gets its own copy==: Inventory, Email, Analytics and Loyalty each receive OrderPlaced. 1 event → 4 copies.",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "ev",
+                  "to": "invs",
+                  "as": "c1"
+                },
+                {
+                  "do": "copy",
+                  "id": "ev",
+                  "to": "ems",
+                  "as": "c2"
+                },
+                {
+                  "do": "copy",
+                  "id": "ev",
+                  "to": "ans",
+                  "as": "c3"
+                },
+                {
+                  "do": "copy",
+                  "id": "ev",
+                  "to": "los",
+                  "as": "c4"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Adding a fifth service needs ++no change to the Order service++: the new service just signs up."
+            }
+          ],
+          "source": "Guide HLD 8 §8.2 (\"OrderPlaced → inventory, email, analytics, loyalty\")"
+        },
+        {
+          "id": "c07-name1",
+          "kind": "name",
+          "title": "Name it: point-to-point queue, competing consumers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "point-to-point: one consumer each",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "competing consumers share the work",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "SQS · RabbitMQ queue",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The first kind is a **point-to-point queue**: each message goes to exactly one consumer. It is like a bank token queue: each token is served at one counter.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Several workers reading one such queue are **competing consumers**: they compete for the next message, so the work is shared out. Tools: SQS and RabbitMQ queues.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b",
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.2"
+        },
+        {
+          "id": "c07-name2",
+          "kind": "name",
+          "title": "Name it: publish/subscribe, topic, subscriber, fan-out",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "publish/subscribe: every subscriber",
+                "x": 500,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "topic = the named channel",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "e",
+                "type": "code",
+                "text": "1 → many copies = fan-out",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "Kafka topic · SNS · Redis pub/sub",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The second kind is **publish/subscribe** (pub/sub). The producer publishes to a **topic**, the named channel, and every **subscriber** gets its own copy, like a YouTube upload reaching all subscribers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "d"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "One message turning into many copies is **fan-out**. Tools: Kafka topics, SNS (Amazon Simple Notification Service), Redis pub/sub. Pub/sub is the Observer pattern from block 04, at system level.",
+              "hinglish": "Yaad rakho: queue: ek ko milega; pub/sub: sabko copy.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e",
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.2"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: the two side by side",
+          "stage": {
+            "kind": "table",
+            "ref": "qvp",
+            "reason": "Kafka does both: consumer groups"
+          },
+          "reveals": [
+            {
+              "text": "Keep the table in your head. The trap: !!thinking every subscriber shares the work!!. In pub/sub each subscriber gets the whole stream; in a queue each message is handled once.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "who gets it:Queue",
+                    "who gets it:Pub/sub"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Kafka can do both. Each subscribing service is a consumer group, a named team of consumers. ==Every group gets every message==, and inside one group the members share them out like a queue.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "reason"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 8 §8.2 table; Practice Bank B variant \"Queue vs pub/sub?\""
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: which one?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "each uploaded photo → resize once",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "5 identical resize workers",
+                "x": 500,
+                "y": 310
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Ask: should one message reach one worker, or every listener?"
+            }
+          ],
+          "check": {
+            "prompt": "Each uploaded photo must be resized exactly once, and five identical resize workers share the load. Which messaging style fits?",
+            "options": [
+              "Publish/subscribe, so every worker gets every photo",
+              "A point-to-point queue with competing consumers",
+              "A direct synchronous call from the upload service to all five workers",
+              "A dead-letter queue"
+            ],
+            "answer": 1,
+            "why": "Sharing out jobs so that each is done once is exactly what a point-to-point queue does: the five workers compete, and each message goes to one of them. Pub/sub is for one event that many different services must all react to.",
+            "wrong": {
+              "0": "Every worker would resize every photo: five copies of the same work.",
+              "2": "That couples the upload service to the workers and loses the queue's buffering. Calling all five would also resize five times.",
+              "3": "A dead-letter queue only holds messages that keep failing; it does not share out work."
+            }
+          }
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam line: queue vs pub/sub",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "queue = work distribution",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "p",
+                "type": "code",
+                "text": "pub/sub = event broadcast",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Queue: each message is consumed by exactly one consumer (resize images, send each email once). Pub/sub: every subscriber gets its own copy (OrderPlaced → inventory, email, analytics).]]"
+            },
+            {
+              "text": "This is the likely variant of the demo question. It also returns in block 15: live scores and the Instagram feed use pub/sub fan-out behind the servers."
+            }
+          ],
+          "source": "Practice Bank B variant; checklist line \"Queue = one consumer; pub/sub = all subscribers\""
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Writing demo Q1 and its variant",
+      "examLine": "Definition → benefit 1 with example → benefit 2 with numbers → the problem and its fix; 5–8 lines, every term with a reason.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "The marker reads for parts",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "two benefits + one problem",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "1. definition",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "2. how it works",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "code",
+                "text": "3. example",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "code",
+                "text": "4. trade-off",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The written answers are marked by an AI checker looking for the right terms, numbers, and a reason for every choice. A vague paragraph loses marks even when it is true.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So every written answer in this course has the same four steps: ==definition, how it works, an example, the trade-off==. For demo Q1 the trade-off is the new problem.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s1",
+                    "s2",
+                    "s3",
+                    "s4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank Part B introduction"
+        },
+        {
+          "id": "c08-build",
+          "kind": "build",
+          "title": "Build it: the skeleton",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "def: producer → queue → consumer",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "benefit 1: decoupling + example",
+                "x": 500,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "benefit 2: spikes + sale numbers",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "type": "code",
+                "text": "problem: duplicates → idempotent",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "type": "code",
+                "text": "also: ordering → partition key",
+                "x": 500,
+                "y": 500,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Before writing, jot the skeleton. Line 1: the definition you learned in concept 1.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Lines 2 and 3: the two benefits, each with its example. Decoupling with the Email service being down; spikes with the sale numbers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l2",
+                    "l3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Lines 4 and 5: the problem with its fix, plus ordering. ++Five lines, nothing missing.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l4",
+                    "l5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank B, demo Q10"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: the terms the marker looks for",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "decoupling · load levelling · retries",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "u",
+                "type": "code",
+                "text": "at-least-once · idempotent consumer",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "v",
+                "type": "code",
+                "text": "partition key · eventual consistency",
+                "x": 500,
+                "y": 400
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "These are the exact terms to use. Each one is a scoring word, so write it in full, not a paraphrase: decoupling, absorbing spikes or load levelling, retries and independent scaling.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For the problem side: at-least-once delivery, duplicates, idempotent consumer, processed message IDs, ordering, partition key.",
+              "hinglish": "Yaad rakho: term likho, reason likho, example likho.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "u",
+                    "v"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank B, demo Q10"
+        },
+        {
+          "id": "c08-exam1",
+          "kind": "exam",
+          "title": "The model answer, line by line",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "code",
+                "text": "Producer puts a message in a durable queue, moves on",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "a2",
+                "type": "code",
+                "text": "Benefit 1, decoupling: Email down, nothing lost",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "code",
+                "text": "Benefit 2, spikes: 50,000 queued, 5,000 a minute",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "code",
+                "text": "Problem: at-least-once → duplicates",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "a5",
+                "type": "code",
+                "text": "Fix: idempotent consumers (message IDs)",
+                "x": 500,
+                "y": 490,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[A message queue lets the producer put a message in a durable buffer and move on; the consumer processes it at its own pace.]]"
+            },
+            {
+              "text": "[[Benefit 1, decoupling: the producer neither waits for nor knows the consumer; if Email is down, messages wait and nothing is lost.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Benefit 2, absorbing spikes: a sale's burst grows the queue; workers drain it steadily.]] Add retries and independent scaling.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Problem, duplicates: delivery is at-least-once, so a crash before the ack repeats a message; make consumers idempotent (track message IDs).]] Also ordering: partition by order_id.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a4",
+                    "a5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank B, demo Q10 (model answer)"
+        },
+        {
+          "id": "c08-exam2",
+          "kind": "exam",
+          "title": "Variant: queue vs pub/sub in four lines",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "v1",
+                "type": "code",
+                "text": "def: queue → one consumer each",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "v2",
+                "type": "code",
+                "text": "def: pub/sub → every subscriber a copy",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "v3",
+                "type": "code",
+                "text": "eg: resize photos vs OrderPlaced",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "v4",
+                "type": "code",
+                "text": "work distribution vs event broadcast",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Now the same shape for the likely variant. Definition first: [[in a point-to-point queue each message is consumed by exactly one consumer; workers compete to share the load.]]"
+            },
+            {
+              "text": "[[In publish/subscribe, a message published to a topic is delivered to every subscriber, each getting its own copy.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Examples and the one-line contrast: resizing images versus OrderPlaced reaching four services. [[Queue = work distribution; pub/sub = event broadcast; Kafka consumer groups support both.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v3",
+                    "v4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank B, variant \"Queue vs pub/sub?\""
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Recap and the exam card",
+      "examLine": "Queue: decouple + absorb spikes; brings duplicates (→ idempotent consumers) and ordering (→ partition key). Queue = one consumer; pub/sub = all subscribers.",
+      "scenes": [
+        {
+          "id": "c09-recap1",
+          "kind": "recap",
+          "title": "Recap: why a queue",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "producer → queue → consumer",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "decoupling: consumer down, nothing lost",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "faster response: slow work leaves the request",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "load levelling: 50k in, 5k a minute out",
+                "x": 500,
+                "y": 400
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "independent scaling: add consumers",
+                "x": 500,
+                "y": 500
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A message queue sits between a producer and a consumer. The producer drops a message and moves on, so the two are decoupled: a down consumer loses nothing, and slow work leaves the user's request. A burst just grows the backlog, and consumers drain it at a steady rate, so the database never sees the spike. When the queue stays long, add consumers."
+            }
+          ]
+        },
+        {
+          "id": "c09-recap2",
+          "kind": "recap",
+          "title": "Recap: what it costs",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "ack before delete → at-least-once",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "crash before ack → duplicate",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "idempotent consumer: check, act, save ID",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "ordering: partition key = order_id",
+                "x": 500,
+                "y": 400
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "queue → one each · pub/sub → all copies",
+                "x": 500,
+                "y": 500
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The queue deletes a message only after the ack, so delivery is at-least-once: a crash before the ack gives a duplicate. Idempotent consumers check the message ID before acting. Parallel consumers can reorder events, so key the partition by order_id. Queue: each message to one consumer. Pub/sub: every subscriber gets a copy."
+            }
+          ]
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "Written Q1: 2 benefits + 1 problem",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "Variant: queue vs pub/sub",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "Practice Bank B, demo Q10",
+                "x": 500,
+                "y": 370
+              },
+              {
+                "id": "e4",
+                "type": "label",
+                "text": "PDFs on the finish screen",
+                "x": 500,
+                "y": 470
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[The paper asks demo written Q1: why a message queue, two benefits and one new problem.]] The likely variant is queue vs pub/sub. Blocks 13 and 15 reuse pub/sub fan-out for live updates and feeds."
+            },
+            {
+              "text": "This block has no MCQ pattern of its own (A.n) in the Practice Bank; its model answers are in Practice Bank Part B, demo Q10 and the variant. The three PDFs are linked on the finish screen."
+            }
+          ],
+          "source": "Checklist (p9); Practice Bank Part B"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "qvp": {
+        "corner": "",
+        "cols": [
+          "Queue",
+          "Pub/sub"
+        ],
+        "rows": [
+          {
+            "head": "who gets it",
+            "cells": [
+              "one consumer",
+              "every subscriber"
+            ]
+          },
+          {
+            "head": "analogy",
+            "cells": [
+              "bank token counter",
+              "YouTube subscribers"
+            ]
+          },
+          {
+            "head": "use",
+            "cells": [
+              "share out jobs",
+              "one event, many reactions"
+            ]
+          },
+          {
+            "head": "tools",
+            "cells": [
+              "SQS, RabbitMQ queue",
+              "Kafka topic, SNS"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/SESD_Practice_Bank.pdf",
+      "note": "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers"
+    },
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/SESD_Coding_Guide.pdf",
+      "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
+    },
+    {
+      "label": "High-Scoring Guide PDF",
+      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "note": "The full theory in one book, with all six design problems and the last-hour sheet"
+    }
+  ]
+}

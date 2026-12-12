@@ -300,3 +300,17 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
   timestamped clips that cover each block once, with every other verified
   video kept under "More videos", long ones included. The player has a
   Clips / Full videos switch; Compiler Design keeps "Our film" too.
+- **System Design subject added (2026-12-13).** Subject id `sd`, exam 2026-12-14
+  10:00 (online: 40 MCQ, 30 LLD coding, 30 HLD written + AI-evaluated diagram).
+  Briefs: `research/system-design/brief.md` and `walk-brief.md`. Course sources and
+  the finished PDF guide's HTML parts are in `sources/system-design/` (private). 16
+  blocks: LLD 1–3, HLD 1–11, and 16 = the coding round. Walks live in
+  `lessons/sd-NN-<slug>/`. The user asked for walkthroughs covering everything in
+  the PDF guide, in the exam's way (MCQ patterns with real past questions, written
+  model answers, the diagram question, coding). Writers spell out every
+  abbreviation at first use. The three PDFs are served from `web/public/pdf/`.
+  `walk.json` gained an optional top-level `links` list
+  (`{label, href, note?}`), shown on the finish screen as "Be fully prepared":
+  the PDFs plus Newton School portal practice links (assignment level,
+  `https://my.newtonschool.co/course/te5l6ruv5mv7/assignment/<hash>`, login
+  needed) for the coding-related blocks.

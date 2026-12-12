@@ -1,0 +1,5032 @@
+{
+  "version": 2,
+  "title": "HLD 10 · API protection",
+  "glossary": {
+    "API gateway": "The single entry point in front of the backend services: routing, authentication and rate limiting happen there once (block 13).",
+    "load balancer": "A machine that spreads incoming requests across several servers (block 07).",
+    "Redis": "A fast in-memory key-value store, often used as a shared cache, counter store or lock store.",
+    "transaction": "A group of database changes that all happen or none happen.",
+    "API": "Application Programming Interface: the set of requests a service accepts, such as POST /payments.",
+    "HTTP": "HyperText Transfer Protocol: the request/response protocol of the web, with methods (GET, POST …) and status codes (200, 404, 429 …).",
+    "ID": "Identifier: a value that names one thing, such as a user ID.",
+    "IP": "Internet Protocol: an IP address is the numeric address of a machine on the network.",
+    "DoS": "Denial of Service: an attack that floods a service with requests so real users cannot get through.",
+    "UUID": "Universally Unique Identifier: a 128-bit random-looking ID that is, in practice, never repeated.",
+    "DB": "Database.",
+    "TTL": "Time to live: how long a key or hold lasts before it expires by itself.",
+    "NX": "Redis option meaning only if Not eXists (if not exists): set the key only if nobody holds it yet.",
+    "EX": "Redis option meaning EXpire (expire) after this many seconds.",
+    "SQL": "Structured Query Language: the language of relational databases (SELECT, UPDATE …).",
+    "SMS": "Short Message Service: a text message to a phone.",
+    "CP": "Consistency and Partition tolerance: during a network split, refuse rather than give a possibly wrong answer (block 11).",
+    "rate limiting": "Capping how many requests one client (by API key, user ID or IP) may make in a time window, and refusing the extra.",
+    "429 Too Many Requests": "The HTTP status code a rate limiter returns for a request over the limit.",
+    "Retry-After": "A response header that tells the client how many seconds to wait before trying again.",
+    "token bucket": "Rate-limiting algorithm: the bucket refills r tokens per second up to capacity b; each request takes a token; empty → 429. Allows bursts up to b.",
+    "leaky bucket": "Rate-limiting algorithm: requests wait in a line and leave at a fixed rate. Smooth output, no bursts.",
+    "fixed window counter": "Rate-limiting algorithm: count requests per fixed minute, reset at :00. Simple, but up to 2× the limit can pass at the window edge.",
+    "sliding window": "Rate-limiting algorithm: count requests over the last 60 seconds measured back from now. Accurate, uses more memory.",
+    "idempotent": "Doing an operation many times has the same effect as doing it once. GET, PUT, DELETE are; POST is not.",
+    "idempotency key": "A unique ID (usually a UUID) per logical operation, sent with every retry; the server saves key → result and returns it for repeats.",
+    "unique constraint": "A database rule that no two rows may have the same value in a column (or set of columns); a second insert fails.",
+    "transient error": "A failure that may pass by itself, like a timeout or 503 Service Unavailable. Worth retrying.",
+    "exponential backoff": "Waiting longer before each retry, doubling each time: 1 s, 2 s, 4 s …",
+    "jitter": "A small random extra added to each retry wait so that many clients do not retry at the same instant.",
+    "race condition": "A bug where two requests slip through the gap between a read and a write, so the result depends on timing.",
+    "atomic": "Happening all at once, with no gap another request can slip into.",
+    "temporary hold": "A short-lived lock on a seat with an expiry (TTL), e.g. 5–10 minutes, placed when the user selects it.",
+    "pessimistic locking": "Lock the row before reading it (SELECT … FOR UPDATE inside a transaction); the second user waits, then fails.",
+    "optimistic locking": "No lock; the UPDATE checks a version number, and 0 rows updated means someone else changed the row first.",
+    "compensation": "Undoing an earlier step with a new step, such as refunding a charge when booking fails.",
+    "saga": "A chain of steps across services where each step has a compensating step if a later one fails.",
+    "webhook": "The payment provider calling your server back with the final status of a payment."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "Rate limiting and 429",
+      "examLine": "Rate limiting caps requests per client per time window and refuses the extra with 429 Too Many Requests plus Retry-After, at the API gateway, with counters in a shared store like Redis.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "One client floods the door",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "botl",
+                "type": "label",
+                "text": "1,000 requests a second",
+                "x": 190,
+                "y": 85
+              },
+              {
+                "id": "bot",
+                "type": "box",
+                "text": "ticket bot",
+                "x": 190,
+                "y": 150
+              },
+              {
+                "id": "you",
+                "type": "box",
+                "text": "you",
+                "x": 190,
+                "y": 420
+              },
+              {
+                "id": "youl",
+                "type": "label",
+                "text": "1 request",
+                "x": 190,
+                "y": 485
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "booking server",
+                "x": 720,
+                "y": 290
+              },
+              {
+                "id": "slow",
+                "type": "label",
+                "text": "too busy: your request times out",
+                "x": 720,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A movie site opens bookings for a big film. A ticket bot sends 1,000 requests a second to grab every seat. You send one request.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "bot",
+                  "to": "srv"
+                },
+                {
+                  "do": "arrow",
+                  "from": "you",
+                  "to": "srv"
+                }
+              ]
+            },
+            {
+              "text": "The server can only do so much work per second. The bot's flood uses all of it, so ==your one request waits and times out==. ++One greedy client has hurt everyone else.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "slow"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "srv"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "An attacker, or a buggy app retrying in a loop, can flood it the same way. We need a rule: each client gets only so many requests per minute."
+            }
+          ],
+          "source": "Guide HLD 10 10.1"
+        },
+        {
+          "id": "c01-picture",
+          "kind": "picture",
+          "title": "Picture it: a metro turnstile",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "gate",
+                "type": "box",
+                "text": "turnstile: 10 per minute",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "in",
+                "type": "code",
+                "text": "people 1 to 10 → through",
+                "x": 500,
+                "y": 170,
+                "hidden": true
+              },
+              {
+                "id": "wait",
+                "type": "code",
+                "text": "person 11 → wait",
+                "x": 500,
+                "y": 430,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think of a metro turnstile that lets only 10 people through per minute on one ticket. People 1 to 10 walk through, one after another.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "in"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Person 11, in the same minute, is stopped and told to wait for the next minute. The turnstile does not ask where anyone is going. ++It only counts++, so stopping someone costs it almost nothing.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "wait"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1 (analogy)"
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "Count each client, refuse the extra",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "rule",
+                "type": "code",
+                "text": "rule: 5 requests per minute",
+                "x": 500,
+                "y": 70
+              },
+              {
+                "id": "ctr",
+                "type": "box",
+                "text": "user42 count: 0 / 5",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "r1",
+                "type": "chip",
+                "text": "#1",
+                "x": 175,
+                "y": 310
+              },
+              {
+                "id": "r2",
+                "type": "chip",
+                "text": "#2",
+                "x": 305,
+                "y": 310
+              },
+              {
+                "id": "r3",
+                "type": "chip",
+                "text": "#3",
+                "x": 435,
+                "y": 310
+              },
+              {
+                "id": "r4",
+                "type": "chip",
+                "text": "#4",
+                "x": 565,
+                "y": 310
+              },
+              {
+                "id": "r5",
+                "type": "chip",
+                "text": "#5",
+                "x": 695,
+                "y": 310
+              },
+              {
+                "id": "r6",
+                "type": "chip",
+                "text": "#6",
+                "x": 825,
+                "y": 310
+              },
+              {
+                "id": "s1",
+                "type": "label",
+                "text": "served",
+                "x": 175,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "label",
+                "text": "served",
+                "x": 305,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "label",
+                "text": "served",
+                "x": 435,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "label",
+                "text": "served",
+                "x": 565,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "s5",
+                "type": "label",
+                "text": "served",
+                "x": 695,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "s6",
+                "type": "label",
+                "text": "refused",
+                "x": 825,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "reset",
+                "type": "label",
+                "text": "next minute: count back to 0",
+                "x": 500,
+                "y": 480,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The server keeps a counter per client. For user42 the rule is five requests per minute. Request 1 arrives: count 1, served.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "ctr",
+                  "text": "user42 count: 1 / 5"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s1"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "r1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Requests 2 to 5 arrive in the same minute. Each adds 1 and is served. The count is 5 of 5.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "ctr",
+                  "text": "user42 count: 5 / 5"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s2",
+                    "s3",
+                    "s4",
+                    "s5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Request 6 arrives in the same minute. The counter is full, so ==the server refuses it at once==, without doing any real work.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s6"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "r6"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Next minute, the count goes back to 0. ++Refusing is cheap++, so a bot can no longer drown the real work.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "reset"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "ctr",
+                  "text": "user42 count: 0 / 5"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: rate limiting, 429, Retry-After",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "keys",
+                "type": "box",
+                "text": "by API key · user ID · IP address",
+                "x": 500,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "c429",
+                "type": "code",
+                "text": "HTTP/1.1 429 Too Many Requests",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "ra",
+                "type": "code",
+                "text": "Retry-After: 30",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "ranote",
+                "type": "label",
+                "text": "wait 30 seconds, then try again",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This rule is **rate limiting**: cap how many requests one client may make in a time window, and refuse the extra. The client is picked out by an API (Application Programming Interface) key, a user ID (identifier) or an IP (Internet Protocol) address.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "keys"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The refusal carries the HTTP (HyperText Transfer Protocol) status code **429 Too Many Requests**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c429"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It also sends a **Retry-After** header: how many seconds to wait before trying again.",
+              "hinglish": "Yaad rakho: zyada requests → 429, aur Retry-After batata hai kab wapas aana hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ra",
+                    "ranote"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1"
+        },
+        {
+          "id": "c01-name2",
+          "kind": "name",
+          "title": "Why rate limit, and where",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "text",
+                "text": "1. stops abuse and bots (ticket scalpers)",
+                "x": 500,
+                "y": 60
+              },
+              {
+                "id": "w2",
+                "type": "text",
+                "text": "2. guards against DoS attacks and retry floods",
+                "x": 500,
+                "y": 115
+              },
+              {
+                "id": "w3",
+                "type": "text",
+                "text": "3. a fair share for every client",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "w4",
+                "type": "text",
+                "text": "4. keeps the cost under control",
+                "x": 500,
+                "y": 225
+              },
+              {
+                "id": "gw",
+                "type": "box",
+                "text": "API gateway",
+                "x": 300,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "rd",
+                "type": "box",
+                "text": "Redis: shared counters",
+                "x": 700,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "gwl",
+                "type": "label",
+                "text": "checks the limit before any service works",
+                "x": 500,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Why rate limit? It stops abuse and bots, such as scalpers grabbing tickets. It guards against DoS (Denial of Service) attacks and accidental retry floods. It keeps use fair between clients, and it keeps cost under control."
+            },
+            {
+              "text": "Where? At the API gateway, the single entry point from block 13, before any service does work. The counters live in a shared store like Redis, so every gateway copy sees the same count.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "gw",
+                    "rd",
+                    "gwl"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "gw",
+                  "to": "rd"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1"
+        },
+        {
+          "id": "c01-watch",
+          "kind": "watchout",
+          "title": "Watch out: a counter on each gateway copy",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "lim",
+                "type": "code",
+                "text": "limit: 100 per minute",
+                "x": 500,
+                "y": 60
+              },
+              {
+                "id": "g1",
+                "type": "box",
+                "text": "gateway 1: 100",
+                "x": 180,
+                "y": 160
+              },
+              {
+                "id": "g2",
+                "type": "box",
+                "text": "gateway 2: 100",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "g3",
+                "type": "box",
+                "text": "gateway 3: 100",
+                "x": 820,
+                "y": 160
+              },
+              {
+                "id": "total",
+                "type": "code",
+                "text": "100 + 100 + 100 = 300",
+                "x": 500,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "rd",
+                "type": "box",
+                "text": "Redis: one count, 100",
+                "x": 500,
+                "y": 400,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "label",
+                "text": "every copy reads the same number",
+                "x": 500,
+                "y": 490,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The limit is 100 requests a minute, and three gateway copies sit behind a load balancer. If each copy keeps its own counter in its own memory, each one happily allows 100."
+            },
+            {
+              "text": "The load balancer spreads the client's requests across all three. !!So the client really gets 300 a minute!!, three times the limit.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "total"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The fix is ++one shared counter++ in Redis. Every copy adds to and reads the same number, so the limit holds however many copies you run.",
+              "moves": [
+                {
+                  "do": "hide",
+                  "ids": [
+                    "total"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rd",
+                    "ok"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "g1",
+                  "to": "rd"
+                },
+                {
+                  "do": "arrow",
+                  "from": "g2",
+                  "to": "rd"
+                },
+                {
+                  "do": "arrow",
+                  "from": "g3",
+                  "to": "rd"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1 (\"counters in a shared store like Redis so every gateway node sees the same count\")"
+        },
+        {
+          "id": "c01-check",
+          "kind": "check",
+          "title": "Check: the 61st request",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "61st request in the same minute",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "lim",
+                "type": "label",
+                "text": "limit: 60 per minute per API key",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think about what the gateway does once a client has used up its window."
+            }
+          ],
+          "check": {
+            "prompt": "A public API allows 60 requests per minute per API key. A client sends its 61st request inside the same minute. What should the API gateway return?",
+            "options": [
+              "200 OK, after holding the request until the next minute",
+              "429 Too Many Requests, with a Retry-After header",
+              "500 Internal Server Error",
+              "404 Not Found"
+            ],
+            "answer": 1,
+            "why": "The client is over its limit, so the gateway refuses the request cheaply with 429 Too Many Requests. The Retry-After header tells the client how long to wait. Nothing is wrong with the server, and the address exists.",
+            "wrong": {
+              "0": "Holding requests open would tie up the gateway, which is the very load rate limiting exists to avoid. The extra request is refused, not parked.",
+              "2": "500 means the server itself broke. Here the server is fine; the client is over its limit.",
+              "3": "404 means the address does not exist. The endpoint exists; the client has simply sent too many requests."
+            }
+          }
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: rate limiting",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "bots · scalpers · one client hogging",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "→ rate limiting at the API gateway",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "→ 429 + Retry-After",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "per-copy counters = N × the limit",
+                "x": 500,
+                "y": 440,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[When a question mentions bots, scalpers, abuse, or one client hogging an API, the answer is rate limiting at the API gateway, returning 429 with Retry-After.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "If it asks why the limit fails with many gateway copies, the answer is separate counters. Fix it with one shared counter in Redis.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide last-hour sheet: \"Gateway: auth, rate limit (429), routing\""
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Token bucket and the other algorithms",
+      "examLine": "Token bucket: refill r tokens per second up to capacity b; a request takes a token; empty → 429; it allows bursts up to b. Leaky bucket = smooth; fixed window = 2× burst at the edge; sliding window = accurate.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "The counter that resets on the minute",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "box",
+                "text": "12:00:00 – 12:00:59",
+                "x": 280,
+                "y": 190
+              },
+              {
+                "id": "w2",
+                "type": "box",
+                "text": "12:01:00 – 12:01:59",
+                "x": 720,
+                "y": 190
+              },
+              {
+                "id": "lw1",
+                "type": "label",
+                "text": "count: 0 → 100",
+                "x": 280,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "lw2",
+                "type": "label",
+                "text": "reset: 0 → 100",
+                "x": 720,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "type": "chip",
+                "text": "100 at :59",
+                "x": 280,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "100 at :00",
+                "x": 720,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "tot",
+                "type": "code",
+                "text": "200 requests in 2 seconds",
+                "x": 500,
+                "y": 470,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Our counter from before resets at the start of each minute, and the limit is 100 a minute. A client sends nothing for 59 seconds, then 100 requests at 12:00:59. All 100 fit.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lw1",
+                    "b1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The clock passes 12:01:00 and the counter resets. The client sends another 100 at once. !!That is 200 requests in 2 seconds!!, twice the limit, and every one is allowed.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lw2",
+                    "b2",
+                    "tot"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So we want a rule that ++allows a small burst++ but holds the average rate steady. The most common rule uses a bucket of tokens."
+            }
+          ],
+          "source": "Guide HLD 10 10.1 table"
+        },
+        {
+          "id": "c02-build1",
+          "kind": "build",
+          "title": "A bucket of tokens",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cap",
+                "type": "label",
+                "text": "holds at most 3",
+                "x": 500,
+                "y": 95
+              },
+              {
+                "id": "bucket",
+                "type": "stack",
+                "text": "● ● ●",
+                "x": 500,
+                "y": 170,
+                "w": 260
+              },
+              {
+                "id": "refill",
+                "type": "label",
+                "text": "+1 token every second",
+                "x": 500,
+                "y": 245
+              },
+              {
+                "id": "q1",
+                "type": "chip",
+                "text": "#1",
+                "x": 230,
+                "y": 340
+              },
+              {
+                "id": "q2",
+                "type": "chip",
+                "text": "#2",
+                "x": 410,
+                "y": 340
+              },
+              {
+                "id": "q3",
+                "type": "chip",
+                "text": "#3",
+                "x": 590,
+                "y": 340
+              },
+              {
+                "id": "q4",
+                "type": "chip",
+                "text": "#4",
+                "x": 770,
+                "y": 340
+              },
+              {
+                "id": "st1",
+                "type": "label",
+                "text": "served",
+                "x": 230,
+                "y": 410,
+                "hidden": true
+              },
+              {
+                "id": "st2",
+                "type": "label",
+                "text": "served",
+                "x": 410,
+                "y": 410,
+                "hidden": true
+              },
+              {
+                "id": "st3",
+                "type": "label",
+                "text": "served",
+                "x": 590,
+                "y": 410,
+                "hidden": true
+              },
+              {
+                "id": "st4",
+                "type": "label",
+                "text": "429 · Retry-After: 1",
+                "x": 770,
+                "y": 410,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Picture a bucket that holds at most 3 tokens. It starts full. A new token drops in every second, but ++the bucket never holds more than 3++.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "bucket"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Four requests arrive at the same moment. A request must take one token to pass. Requests 1, 2 and 3 each take one and are served.",
+              "moves": [
+                {
+                  "do": "pop",
+                  "stack": "bucket",
+                  "count": 3
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "st1",
+                    "st2",
+                    "st3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Request 4 finds the bucket empty. ==It is refused with 429== and Retry-After: 1, because the next token comes in one second.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "st4"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "q4"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1 (token bucket; new example b = 3, r = 1)"
+        },
+        {
+          "id": "c02-build2",
+          "kind": "build",
+          "title": "Refill, and why bursts are allowed",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "clock",
+                "type": "code",
+                "text": "t = 1 s",
+                "x": 500,
+                "y": 70
+              },
+              {
+                "id": "bucket",
+                "type": "stack",
+                "text": "",
+                "x": 500,
+                "y": 170,
+                "w": 260
+              },
+              {
+                "id": "q5",
+                "type": "chip",
+                "text": "#5",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "st5",
+                "type": "label",
+                "text": "served",
+                "x": 500,
+                "y": 365,
+                "hidden": true
+              },
+              {
+                "id": "full",
+                "type": "label",
+                "text": "full at 3: extra tokens spill away",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              },
+              {
+                "id": "burst",
+                "type": "label",
+                "text": "a burst of up to 3 is allowed",
+                "x": 500,
+                "y": 520,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "One second later, one token has dropped into the empty bucket.",
+              "moves": [
+                {
+                  "do": "push",
+                  "stack": "bucket",
+                  "text": "●"
+                }
+              ]
+            },
+            {
+              "text": "Request 5 arrives, takes the token and is served. A client that keeps sending gets one request a second: the refill rate.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q5",
+                    "st5"
+                  ]
+                },
+                {
+                  "do": "pop",
+                  "stack": "bucket"
+                }
+              ]
+            },
+            {
+              "text": "Now the client goes quiet for 5 seconds. Tokens drop in: 1, 2, 3. Then the bucket is full, and ==further tokens spill away==.",
+              "moves": [
+                {
+                  "do": "push",
+                  "stack": "bucket",
+                  "text": "●"
+                },
+                {
+                  "do": "push",
+                  "stack": "bucket",
+                  "text": "●"
+                },
+                {
+                  "do": "push",
+                  "stack": "bucket",
+                  "text": "●"
+                },
+                {
+                  "do": "set",
+                  "id": "clock",
+                  "text": "t = 6 s"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "full"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So a client that was quiet may send ++a burst of up to 3++ at once. A client that floods gets only the refill rate.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "burst"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: token bucket",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "capacity b = 3 tokens",
+                "x": 500,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "refill r = 1 token per second",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "each request takes 1 token",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "empty bucket → 429",
+                "x": 500,
+                "y": 390,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is the **token bucket** algorithm, the most common rate limiter. The bucket refills at r tokens per second, up to its capacity b. Each request takes one token.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1",
+                    "n2",
+                    "n3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "An empty bucket means 429. ++It allows short bursts up to b++, while the long-run rate stays at r. In our example, b = 3 and r = 1 per second.",
+              "hinglish": "Yaad rakho: token hai toh andar, bucket khaali toh 429.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1"
+        },
+        {
+          "id": "c02-name2",
+          "kind": "name",
+          "title": "Name it: three other algorithms",
+          "stage": {
+            "kind": "table",
+            "ref": "algos",
+            "hidden": [
+              "Leaky bucket",
+              "Leaky bucket:How it works",
+              "Leaky bucket:Good to know",
+              "Fixed window counter",
+              "Fixed window counter:How it works",
+              "Fixed window counter:Good to know",
+              "Sliding window",
+              "Sliding window:How it works",
+              "Sliding window:Good to know"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A **leaky bucket** works the other way: requests wait in a line and leave at a fixed rate, like water dripping from a hole. The output is smooth, with no bursts.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Leaky bucket",
+                    "Leaky bucket:How it works",
+                    "Leaky bucket:Good to know"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Our minute counter is a **fixed window counter**: count per minute, reset at :00. It is simple, but up to 2× the limit can slip through at the window edge.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Fixed window counter",
+                    "Fixed window counter:How it works",
+                    "Fixed window counter:Good to know"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A **sliding window** counts the requests in the last 60 seconds, measured back from now, exactly or by a weighted estimate. It is accurate but needs more memory.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Sliding window",
+                    "Sliding window:How it works",
+                    "Sliding window:Good to know"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1 table"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: the window edge",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "lim",
+                "type": "code",
+                "text": "limit: 100 per minute",
+                "x": 500,
+                "y": 60
+              },
+              {
+                "id": "fw",
+                "type": "label",
+                "text": "fixed window",
+                "x": 150,
+                "y": 170
+              },
+              {
+                "id": "fwr",
+                "type": "code",
+                "text": "100 + 100 = 200 pass",
+                "x": 600,
+                "y": 170,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "sw",
+                "type": "label",
+                "text": "sliding window",
+                "x": 150,
+                "y": 290
+              },
+              {
+                "id": "swr",
+                "type": "code",
+                "text": "100 pass, 100 → 429",
+                "x": 600,
+                "y": 290,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "type": "label",
+                "text": "edge bursts → fixed window",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "type": "label",
+                "text": "smooth, fixed rate → leaky bucket",
+                "x": 500,
+                "y": 455,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "type": "label",
+                "text": "bursts up to b → token bucket",
+                "x": 500,
+                "y": 510,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Limit 100 a minute: 100 requests at 12:00:59, then 100 at 12:01:00. A fixed window sees two different minutes with 100 each. !!It allows all 200 in 2 seconds.!!",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fwr"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A sliding window looks back 60 seconds from 12:01:00. It already sees 100, so ++it refuses the second batch++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "swr"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Match the clue to the algorithm. Edge bursts point to the fixed window. A smooth, fixed output rate points to the leaky bucket. Bursts allowed up to a size point to the token bucket.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k1",
+                    "k2",
+                    "k3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1 table"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: count the refusals",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "g1",
+                "type": "code",
+                "text": "b = 5, r = 1 per second, full at t = 0",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "g2",
+                "type": "code",
+                "text": "t = 0: 8 requests · t = 2 s: 3 requests",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Spend the tokens at t = 0, then add what refills before t = 2 s."
+            }
+          ],
+          "check": {
+            "prompt": "A token bucket has capacity 5 and refills 1 token per second. It starts full. 8 requests arrive together at t = 0, and 3 more arrive together at t = 2 s. How many of the 11 requests get 429?",
+            "options": [
+              "3",
+              "4",
+              "6",
+              "1"
+            ],
+            "answer": 1,
+            "why": "At t = 0 the 5 tokens serve 5 requests and 3 get 429; the bucket is now empty. By t = 2 s, 2 tokens have dropped in, so 2 of the 3 new requests are served and 1 gets 429. Total refused: 3 + 1 = 4.",
+            "wrong": {
+              "0": "3 counts only the first burst. At t = 2 s only 2 tokens have refilled, so one of the 3 new requests is refused too.",
+              "2": "6 forgets the refill: 2 tokens drop in between t = 0 and t = 2 s, so 2 of the later requests are served.",
+              "3": "1 counts only the second burst. At t = 0, 8 requests meet just 5 tokens, so 3 are refused there."
+            }
+          }
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam: write the rate-limiting answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "1 What: cap requests per client per window",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "2 How: token bucket at the API gateway,",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "type": "code",
+                "text": "counters in Redis, excess → 429",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "d4",
+                "type": "code",
+                "text": "3 Example: ticket bot → 429 + Retry-After",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "d5",
+                "type": "code",
+                "text": "4 Trade-off: too strict refuses real users",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written variant \"Why rate limiting? How?\" Step 1, definition:]] rate limiting caps how many requests a client, by API key, user or IP, may make per time window.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 2, how:]] a token bucket or sliding window at the API gateway, counters in Redis, excess refused with 429.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d2",
+                    "d3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 3, example:]] a scalper bot gets 429 and Retry-After; it stops abuse and DoS, keeps use fair, controls cost.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 4, trade-off:]] a limit set too low refuses real users, so allow bursts with the token bucket.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "pr_written.html, variant \"Why rate limiting? How?\""
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Idempotency",
+      "examLine": "Idempotent = doing it many times has the same effect as doing it once. GET, PUT and DELETE are idempotent; POST is not (two POST /payments = two charges).",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "The reply that never came back",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "app",
+                "x": 130,
+                "y": 220
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "payment server",
+                "x": 520,
+                "y": 220
+              },
+              {
+                "id": "ch",
+                "type": "code",
+                "text": "charged: ₹0",
+                "x": 850,
+                "y": 220
+              },
+              {
+                "id": "lost",
+                "type": "label",
+                "text": "reply lost on the way back",
+                "x": 330,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "retry",
+                "type": "label",
+                "text": "the app tries again",
+                "x": 330,
+                "y": 110,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "You tap Pay on a ₹500 ticket. Your app sends the request, and the server charges your card.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "srv"
+                },
+                {
+                  "do": "set",
+                  "id": "ch",
+                  "text": "charged: ₹500"
+                }
+              ]
+            },
+            {
+              "text": "The reply is on its way back when the network drops it. ==Your app waits, then times out==. It cannot tell whether the payment happened.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lost"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the app tries again, which seems sensible. !!The server sees a brand-new payment and charges again!!. You paid ₹1,000 for one ticket.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "retry"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "ch",
+                  "text": "charged: ₹1,000"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "ch"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2 (\"pay ₹500 … the response is lost\")"
+        },
+        {
+          "id": "c03-picture",
+          "kind": "picture",
+          "title": "Picture it: a lift button",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "btn",
+                "type": "box",
+                "text": "lift button",
+                "x": 280,
+                "y": 250
+              },
+              {
+                "id": "pressed",
+                "type": "code",
+                "text": "pressed 5 times",
+                "x": 280,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "lift",
+                "type": "box",
+                "text": "the lift comes once",
+                "x": 720,
+                "y": 250,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "You are in a hurry, so you press the lift button five times. Does the lift come five times? No.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pressed"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The first press calls the lift. ++Every extra press changes nothing++: the lift is already coming. Pressing again is always safe. A payment is the opposite: every extra 'press' takes more money.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lift"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "btn",
+                  "to": "lift"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2 (analogy)"
+        },
+        {
+          "id": "c03-build",
+          "kind": "build",
+          "title": "Send each request twice",
+          "stage": {
+            "kind": "table",
+            "ref": "methods",
+            "hidden": [
+              "GET /seats/14C:Sent twice",
+              "GET /seats/14C:Safe to repeat?",
+              "PUT /users/7/email:Sent twice",
+              "PUT /users/7/email:Safe to repeat?",
+              "DELETE /cart/items/3:Sent twice",
+              "DELETE /cart/items/3:Safe to repeat?",
+              "POST /payments:Sent twice",
+              "POST /payments:Safe to repeat?"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Let us send four kinds of request twice each. GET reads seat 14C. Reading twice changes nothing on the server.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "GET /seats/14C:Sent twice",
+                    "GET /seats/14C:Safe to repeat?"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "PUT sets user 7's email to a value. Setting the same value twice leaves the same email.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "PUT /users/7/email:Sent twice",
+                    "PUT /users/7/email:Safe to repeat?"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "DELETE removes cart item 3. The second time it is already gone, so nothing more changes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "DELETE /cart/items/3:Sent twice",
+                    "DELETE /cart/items/3:Safe to repeat?"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "POST /payments creates a new payment each time. !!Twice means two payments and two charges!!. That is our ₹1,000 bug.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "POST /payments:Sent twice",
+                    "POST /payments:Safe to repeat?"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "POST /payments:Safe to repeat?"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: idempotent",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "many times = the same effect as once",
+                "x": 500,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "get",
+                "type": "chip",
+                "text": "GET",
+                "x": 300,
+                "y": 260,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "put",
+                "type": "chip",
+                "text": "PUT",
+                "x": 500,
+                "y": 260,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "del",
+                "type": "chip",
+                "text": "DELETE",
+                "x": 700,
+                "y": 260,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "post",
+                "type": "chip",
+                "text": "POST",
+                "x": 500,
+                "y": 390,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "postl",
+                "type": "label",
+                "text": "not idempotent",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "An operation is **idempotent** if doing it many times has the same effect as doing it once. Pressing the lift button is idempotent.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "GET, PUT and DELETE are idempotent by design, so they are safe to repeat. POST is not: two POST /payments calls mean two charges.",
+              "hinglish": "Yaad rakho: idempotent = kitni bhi baar karo, asar ek hi baar.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "get",
+                    "put",
+                    "del",
+                    "post",
+                    "postl"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: the reply may differ",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "DELETE /cart/items/3 → 200 OK",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "DELETE /cart/items/3 → 404",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "st",
+                "type": "code",
+                "text": "server: item 3 gone, once",
+                "x": 500,
+                "y": 360,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Delete cart item 3. The first DELETE removes it and replies 200 OK. The second DELETE finds nothing and may reply 404 Not Found.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The replies differ, but !!that does not break idempotency!!. The effect on the server is the same: item 3 is gone, once. ++Idempotent is about the effect, not the reply.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "st"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: which one is unsafe to repeat?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "request timed out: send it again?",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Ask of each request: does the second copy change anything more?"
+            }
+          ],
+          "check": {
+            "prompt": "Each request below timed out, and the client cannot tell whether it ran. Which one is NOT safe to send again as it is?",
+            "options": [
+              "GET /orders/42",
+              "PUT /users/7/email with the same new email",
+              "POST /payments with amount ₹500",
+              "DELETE /cart/items/3"
+            ],
+            "answer": 2,
+            "why": "POST is not idempotent: each POST /payments creates a new payment, so a repeat after an unseen success charges ₹500 again. GET only reads, PUT sets the same value again and DELETE removes something already gone.",
+            "wrong": {
+              "0": "GET only reads data. Reading twice changes nothing, so it is safe to repeat.",
+              "1": "PUT sets the email to the same value. The second time the email is already that value, so the effect is the same.",
+              "3": "DELETE is idempotent: the second time, item 3 is already gone, so nothing more changes, even if the reply is 404."
+            }
+          }
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: idempotent",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "idempotent: many times = once",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "GET, PUT, DELETE: yes · POST: no",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Definition to write: an operation is idempotent if doing it many times has the same effect as doing it once.]]"
+            },
+            {
+              "text": "[[Know the split: GET, PUT and DELETE are idempotent; POST is not, so two POST /payments calls mean two charges.]] An MCQ may hide this inside a payment or order story.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Idempotency key",
+      "examLine": "The client sends a unique idempotency key (a UUID) per logical operation with every retry; the server stores key → result and returns the saved result for a repeat; a unique constraint on the key stops races.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "We still have to retry",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "app",
+                "x": 160,
+                "y": 220
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "payment server",
+                "x": 600,
+                "y": 220
+              },
+              {
+                "id": "must",
+                "type": "label",
+                "text": "a timeout leaves the user unsure",
+                "x": 380,
+                "y": 330,
+                "tone": "trap"
+              },
+              {
+                "id": "goal",
+                "type": "label",
+                "text": "goal: a retry that can never charge twice",
+                "x": 500,
+                "y": 450,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "We cannot simply stop retrying. After a timeout the user does not know if they paid, and the network fails often. Often the first try never even reached the server.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "srv"
+                }
+              ]
+            },
+            {
+              "text": "But a payment is a POST, and repeating a POST charges again. ==So we need a retry that the server can recognise== as the same payment. That is the goal.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "goal"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c04-build1",
+          "kind": "build",
+          "title": "A key for one payment",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "app",
+                "x": 110,
+                "y": 200
+              },
+              {
+                "id": "key",
+                "type": "chip",
+                "text": "key 7f3a",
+                "x": 110,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "payment server",
+                "x": 470,
+                "y": 200
+              },
+              {
+                "id": "ch",
+                "type": "code",
+                "text": "charged: ₹0",
+                "x": 830,
+                "y": 200
+              },
+              {
+                "id": "store",
+                "type": "box",
+                "text": "saved: (none)",
+                "x": 470,
+                "y": 400
+              },
+              {
+                "id": "lost",
+                "type": "label",
+                "text": "reply lost, app times out",
+                "x": 290,
+                "y": 110,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Before paying, the app makes up a unique key for this one payment, say 7f3a. It sends the key along with the request.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "key"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "srv"
+                }
+              ]
+            },
+            {
+              "text": "The server checks its saved keys. 7f3a is new, so it charges ₹500 and ==saves 7f3a → paid, receipt R1==.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "ch",
+                  "text": "charged: ₹500"
+                },
+                {
+                  "do": "set",
+                  "id": "store",
+                  "text": "saved: 7f3a → paid, R1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "srv",
+                  "to": "store"
+                }
+              ]
+            },
+            {
+              "text": "The reply is lost again and the app times out. It retries, ++with the same key 7f3a++, because this is still the same payment.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lost"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "key"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c04-build2",
+          "kind": "build",
+          "title": "The retry finds the key",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "app",
+                "x": 110,
+                "y": 200
+              },
+              {
+                "id": "key",
+                "type": "chip",
+                "text": "key 7f3a",
+                "x": 110,
+                "y": 330
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "payment server",
+                "x": 470,
+                "y": 200
+              },
+              {
+                "id": "ch",
+                "type": "code",
+                "text": "charged: ₹500",
+                "x": 830,
+                "y": 200
+              },
+              {
+                "id": "store",
+                "type": "box",
+                "text": "saved: 7f3a → paid, R1",
+                "x": 470,
+                "y": 400
+              },
+              {
+                "id": "done",
+                "type": "label",
+                "text": "app shows: Payment done",
+                "x": 290,
+                "y": 110,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "key2",
+                "type": "chip",
+                "text": "key 9b21",
+                "x": 830,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "k2l",
+                "type": "label",
+                "text": "next week: new payment, new key",
+                "x": 790,
+                "y": 550,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The retry arrives. The server looks up 7f3a and finds it. It does not charge again. ==It returns the saved result==: paid, receipt R1.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "srv"
+                },
+                {
+                  "do": "arrow",
+                  "from": "srv",
+                  "to": "store"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "store"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Charged stays at ₹500. The app gets its answer and shows Payment done. The user paid once, however many retries it took.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "done"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "ch"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "A different payment, say a second ticket next week, gets a new key such as 9b21, so it is charged normally. ++One key means one logical payment.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "key2",
+                    "k2l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: idempotency key, unique constraint",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "h",
+                "type": "code",
+                "text": "Idempotency-Key: 7f3a",
+                "x": 500,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "sv",
+                "type": "code",
+                "text": "server saves: key → result",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "uq",
+                "type": "code",
+                "text": "UNIQUE (idempotency_key)",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "uql",
+                "type": "label",
+                "text": "two retries at once: only one insert wins",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The key is an **idempotency key**: a unique ID per logical operation, usually a UUID (Universally Unique Identifier), sent with every retry in a header like Idempotency-Key: 7f3a.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "h"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The server stores key → result. If the key was already processed, it returns the saved result instead of acting again.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sv"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "If two retries arrive at the same instant, a **unique constraint** on the key column in the DB (database) lets only one insert win; the other reads the saved result.",
+              "hinglish": "Yaad rakho: same key, same result: paisa ek hi baar katega.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "uq",
+                    "uql"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: a new key on every try",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "try 1: key a1 → charge",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "retry: key c9 → charge again",
+                "x": 500,
+                "y": 210,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "make the key once, before try 1",
+                "x": 500,
+                "y": 350,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "reuse it on every retry",
+                "x": 500,
+                "y": 440,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A common mistake: the app makes a fresh key each time it sends. Try 1 goes with key a1, the retry with key c9. !!The server sees two different payments and charges twice.!!",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The key belongs to the payment, not to the attempt. ++Make it once, before the first try++, keep it, and send the same key on every retry of that payment.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r1",
+                    "r2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2 (\"unique key per logical operation and sends it with every retry\")"
+        },
+        {
+          "id": "c04-check",
+          "kind": "check",
+          "title": "Check: the second attempt",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "same Idempotency-Key, second attempt",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The first attempt already charged the card. What does the server do now?"
+            }
+          ],
+          "check": {
+            "prompt": "A client retries POST /payments after a timeout, sending the same Idempotency-Key it used the first time. The first attempt had in fact charged the card. What should the server do?",
+            "options": [
+              "Charge again, since it is a new HTTP request",
+              "Return the saved result of the first attempt without charging",
+              "Reply 429 Too Many Requests",
+              "Refund the first charge, then charge again"
+            ],
+            "answer": 1,
+            "why": "The server stored key → result when it charged the first time. Seeing the same key, it knows this is the same payment, so it returns that saved result and charges nothing. The user pays exactly once.",
+            "wrong": {
+              "0": "Charging again is exactly the double charge the key exists to prevent. Same key means same payment.",
+              "2": "429 is for clients over a rate limit. One retry is not too many requests, and it would leave the user unsure.",
+              "3": "Refund and recharge does pointless money movement and can fail halfway. The saved result already answers the client."
+            }
+          }
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam: write the idempotency answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "1 What: many times = same effect as once",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "2 Why: reply lost → client retries",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "type": "code",
+                "text": "3 Example: POST /payments twice = 2 charges",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "d4",
+                "type": "code",
+                "text": "4 Fix: key per operation, saved result",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "d5",
+                "type": "label",
+                "text": "the last line (retry timing) comes in the next concept",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written variant \"What is idempotency? Why does it matter for retries?\" Step 1:]] an operation is idempotent if repeating it has the same effect as doing it once.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 2:]] networks fail after the server acts but before the client hears back, so clients retry.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 3:]] for a POST payment, that retry charges twice.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 4:]] send an idempotency key with the request and every retry; the server stores the result per key and returns it for repeats.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d4",
+                    "d5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "pr_written.html, variant \"What is idempotency? Why does it matter for retries?\""
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Safe retries",
+      "examLine": "Retry only transient errors (timeouts, 503), with exponential backoff (1 s, 2 s, 4 s …) plus jitter, a maximum retry count, and only for idempotent operations or with an idempotency key.",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "Retrying the wrong way",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t0",
+                "type": "code",
+                "text": "10,000 clients time out at once",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "struggling server",
+                "x": 500,
+                "y": 240
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "all 10,000 retry at once",
+                "x": 500,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "nb",
+                "type": "label",
+                "text": "it never gets a moment to recover",
+                "x": 500,
+                "y": 460,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A server slows down for a moment. 10,000 phones are waiting on it, and all of them time out at the same second.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t0",
+                  "to": "srv"
+                }
+              ]
+            },
+            {
+              "text": "If every phone retries straight away, the server is hit by 10,000 requests again, then again, and again. !!It never gets a moment to recover.!! So retries need rules: when to retry, how long to wait, and when to stop.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1",
+                    "nb"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2"
+        },
+        {
+          "id": "c05-build",
+          "kind": "build",
+          "title": "Wait longer each time, plus a little randomness",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "la",
+                "type": "label",
+                "text": "client A: waits 1 s, 2 s, 4 s",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "a1",
+                "type": "chip",
+                "text": "#1",
+                "x": 90,
+                "y": 200,
+                "tone": "trap"
+              },
+              {
+                "id": "a2",
+                "type": "chip",
+                "text": "#2",
+                "x": 210,
+                "y": 200,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "chip",
+                "text": "#3",
+                "x": 450,
+                "y": 200,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "chip",
+                "text": "#4",
+                "x": 930,
+                "y": 200,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "wa1",
+                "type": "label",
+                "text": "1 s",
+                "x": 150,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "wa2",
+                "type": "label",
+                "text": "2 s",
+                "x": 330,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "wa3",
+                "type": "label",
+                "text": "4 s",
+                "x": 690,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "lb",
+                "type": "label",
+                "text": "client B: same waits, plus a random extra",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "type": "chip",
+                "text": "#1",
+                "x": 90,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "#2",
+                "x": 246,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "type": "chip",
+                "text": "#3",
+                "x": 498,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "b4",
+                "type": "chip",
+                "text": "#4",
+                "x": 906,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "stop",
+                "type": "label",
+                "text": "after 3 retries: stop and show an error",
+                "x": 500,
+                "y": 520,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Client A's try 1 at 0 s times out. It waits 1 second, then sends try 2.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2",
+                    "wa1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Try 2 fails too. Wait 2 seconds, try 3 at 3 s. Then wait 4 seconds, try 4 at 7 s. ==Each wait doubles.==",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3",
+                    "a4",
+                    "wa2",
+                    "wa3"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "a1",
+                    "a2",
+                    "a3",
+                    "a4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Client B uses the same waits plus a small random extra. Its tries land at 0, 1.3, 3.4 and 6.8 s. ++Ten thousand clients spread out instead of striking together.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lb",
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Stop after a set number of retries, here 3, and show an error. Retrying forever only adds load.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "stop"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2 (1 s, 2 s, 4 s; new example jitter values)"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: transient error, exponential backoff, jitter",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "retry: timeout, 503",
+                "x": 500,
+                "y": 100,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "never retry: 400 Bad Request",
+                "x": 500,
+                "y": 190,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "wait 1 s, 2 s, 4 s … + random",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "max 3 retries; idempotent or keyed",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Retry only on a **transient error**: a failure that may pass by itself, like a timeout or 503 Service Unavailable. A 400 Bad Request will fail the same way every time, so never retry it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1",
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Waiting 1 s, 2 s, 4 s, doubling each time, is **exponential backoff**. The random extra is **jitter**; it stops clients retrying in sync.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Cap the number of retries, and retry only operations that are idempotent or carry an idempotency key.",
+              "hinglish": "Yaad rakho: ruko, double karo, thoda random jodo, aur gin ke retry karo.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.2 (\"Safe retries\")"
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: retrying a 429 at once",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r",
+                "type": "code",
+                "text": "429 · Retry-After: 30",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "bad",
+                "type": "code",
+                "text": "retry at once → 429 again",
+                "x": 500,
+                "y": 240,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "good",
+                "type": "code",
+                "text": "wait 30 s, then retry",
+                "x": 500,
+                "y": 360,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A rate-limited client gets 429 with Retry-After: 30. !!Retrying at once just earns another 429!!, and it burns more of the server's time.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bad"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A 429 is not a reason to give up, nor to hammer. ++Wait the time the server asked for++, then retry. If there is no Retry-After header, use exponential backoff with jitter.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.1–10.2"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: the safest policy",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "POST /orders + key · timed out",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think about load on the server and about double orders."
+            }
+          ],
+          "check": {
+            "prompt": "A mobile app's POST /orders request, sent with an idempotency key, times out. Which retry policy is the safest?",
+            "options": [
+              "Retry immediately in a loop until it succeeds",
+              "Retry up to 3 times, waiting 1 s, 2 s, then 4 s, each plus a random extra",
+              "Retry exactly every 1 second, with no limit",
+              "Retry with a new idempotency key each time"
+            ],
+            "answer": 1,
+            "why": "A timeout is transient, and the key makes the POST safe to repeat. Exponential backoff with jitter gives the server room to recover and spreads clients out, and the cap of 3 stops endless load.",
+            "wrong": {
+              "0": "Retrying at once in a loop is the retry flood that keeps a struggling server down.",
+              "2": "Fixed 1-second retries from many clients land in sync, and with no limit they never stop.",
+              "3": "A new key makes each retry look like a new order, so the server may create duplicates."
+            }
+          }
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: safe retries",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "transient only: timeout, 503",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "1 s, 2 s, 4 s + jitter, max N",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "idempotent, or with a key",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Safe retries: only on transient errors such as timeouts and 503, with exponential backoff plus jitter, a maximum retry count, and only for idempotent operations or with an idempotency key.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "This is also the last line of the idempotency written answer: retries should use exponential backoff with jitter."
+            }
+          ],
+          "source": "Guide HLD 10 10.2; pr_written.html idempotency variant"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Seat hold race",
+      "examLine": "Read-then-write lets two users both hold one seat (a race condition). Make check-and-set atomic, e.g. Redis SET seat:14C user42 NX EX 600, so the seat gets a temporary hold that expires.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "Two people, one seat",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "asha",
+                "type": "chip",
+                "text": "Asha",
+                "x": 250,
+                "y": 180
+              },
+              {
+                "id": "ravi",
+                "type": "chip",
+                "text": "Ravi",
+                "x": 750,
+                "y": 180
+              },
+              {
+                "id": "seat",
+                "type": "box",
+                "text": "seat 14C: free",
+                "x": 500,
+                "y": 350
+              },
+              {
+                "id": "twice",
+                "type": "label",
+                "text": "sold twice?",
+                "x": 500,
+                "y": 460,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A movie show is almost full. Seat 14C is free. Asha and Ravi, on two phones, tap 14C at the same moment.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "asha",
+                  "to": "seat"
+                },
+                {
+                  "do": "arrow",
+                  "from": "ravi",
+                  "to": "seat"
+                }
+              ]
+            },
+            {
+              "text": "If both get the seat, one of them will reach the cinema and find someone in it. !!Selling one seat twice is the worst bug a booking system can have.!! Let us see how simple code lets it happen.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "twice"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c06-build1",
+          "kind": "build",
+          "title": "The simple way: read, then write",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ha",
+                "type": "label",
+                "text": "Asha's request",
+                "x": 260,
+                "y": 70
+              },
+              {
+                "id": "hr",
+                "type": "label",
+                "text": "Ravi's request",
+                "x": 740,
+                "y": 70
+              },
+              {
+                "id": "time",
+                "type": "label",
+                "text": "time ↓",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "a1",
+                "type": "code",
+                "text": "read 14C → free",
+                "x": 260,
+                "y": 150
+              },
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "read 14C → free",
+                "x": 740,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "a2",
+                "type": "code",
+                "text": "write 14C = held",
+                "x": 260,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "write 14C = held",
+                "x": 740,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "type": "code",
+                "text": "both told: the seat is yours",
+                "x": 500,
+                "y": 500,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The simple code does two steps: first read the seat, then write held. Asha's request reads 14C and sees free.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "a1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Before Asha's write lands, Ravi's request also reads 14C. ==It still sees free==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Asha's request writes held. Then Ravi's request writes held right over it. !!Both are told the seat is theirs.!! ++The gap between the read and the write let both in.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2",
+                    "r2",
+                    "res"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3 (new example names)"
+        },
+        {
+          "id": "c06-build2",
+          "kind": "build",
+          "title": "One step that cannot be split",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "SET seat:14C asha NX EX 600",
+                "x": 420,
+                "y": 150
+              },
+              {
+                "id": "o1",
+                "type": "code",
+                "text": "OK",
+                "x": 820,
+                "y": 150,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "SET seat:14C ravi NX EX 600",
+                "x": 420,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "o2",
+                "type": "code",
+                "text": "(nil): taken",
+                "x": 820,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "NX: only if nobody has it",
+                "x": 420,
+                "y": 345
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "EX 600: gone after 10 minutes",
+                "x": 420,
+                "y": 395
+              },
+              {
+                "id": "gap",
+                "type": "label",
+                "text": "check and set happen as one step",
+                "x": 500,
+                "y": 490,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The fix: make check and set one step. Redis does this. NX (only if Not eXists) means set the key only if nobody holds it. EX (EXpire) 600 means delete it after 600 seconds."
+            },
+            {
+              "text": "Asha's command arrives first: OK, she holds 14C. Ravi's arrives a moment later. The key already exists, so ==nothing is set==, and he sees seat taken.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "o1",
+                    "c2",
+                    "o2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "++Nobody can slip between the check and the set.++ Asha has 600 seconds, 10 minutes, to pay. If she leaves, the key expires and 14C is free.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "gap"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3 (\"SET seat:14C user42 NX EX 600\")"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: race condition, atomic, temporary hold",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "read-then-write gap",
+                "x": 500,
+                "y": 110,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "one step, no gap",
+                "x": 500,
+                "y": 230,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "held for Asha · expires in 600 s",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Two requests slipping through a read-then-write gap is a **race condition**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "An operation that happens all at once, with no gap anyone can slip into, is **atomic**. SET with NX is atomic.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Held for Asha, expiring in 10 minutes, is a **temporary hold**: a lock with an expiry, its TTL (time to live). The hold must be atomic, so two users can never both get it.",
+              "hinglish": "Yaad rakho: check aur set ek hi step mein, warna do log ek seat le jayenge.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: the if-then-set code",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "if seat.status == 'AVAILABLE':",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "    seat.status = 'HELD'",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "two requests run this at the same moment",
+                "x": 500,
+                "y": 380
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Picture the two requests running these two lines side by side."
+            }
+          ],
+          "check": {
+            "prompt": "The booking code is: if seat.status == 'AVAILABLE': seat.status = 'HELD'. Two users' requests run it for the same seat at the same moment. What can happen?",
+            "options": [
+              "Only the first request can win, because the code checks the status",
+              "Both requests can read AVAILABLE before either writes, so both users are told they hold the seat",
+              "The database always rejects the second write",
+              "The seat goes straight to BOOKED"
+            ],
+            "answer": 1,
+            "why": "The read and the write are two separate steps, with a gap between them. Both requests can pass the if before either writes HELD, so both succeed. This race condition needs an atomic hold.",
+            "wrong": {
+              "0": "The check helps only if nothing happens between the check and the write. Here both checks can run first.",
+              "2": "A plain UPDATE of a status column is accepted both times. Only an atomic hold or a unique constraint would stop it.",
+              "3": "Nothing here books the seat; the code only sets HELD, and payment comes later."
+            }
+          }
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: the atomic hold",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "select seat → atomic hold + expiry",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "SET seat:14C user42 NX EX 600",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[When two users can grab the same seat, write: place a temporary hold that is atomic and has an expiry, for example SET seat:14C user42 NX EX 600.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Name the bug too: the read-then-write gap is a race condition. The next concept gives the database ways to do the same thing."
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Ways to make the hold atomic",
+      "examLine": "Pessimistic locking (SELECT … FOR UPDATE), optimistic locking (version column; 0 rows updated = someone else won), Redis SET NX EX, and a unique constraint on (show_id, seat_id) as the last line of defence. Lock at select, not at view.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "The seats also live in a database",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "rd",
+                "type": "box",
+                "text": "Redis: SET … NX EX",
+                "x": 260,
+                "y": 230
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "seats table",
+                "x": 740,
+                "y": 230
+              },
+              {
+                "id": "dbl",
+                "type": "label",
+                "text": "the real seat rows live here",
+                "x": 740,
+                "y": 310
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Redis is one way to make the hold one step. But the show's seats and bookings live in a SQL (Structured Query Language) database too, as rows in a seats table.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "db"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Databases have two classic ways to stop two buyers from writing the same row at once, plus a safety net at the end. We build each on seat 14C."
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c07-build1",
+          "kind": "build",
+          "title": "A version number on the row",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "row",
+                "type": "code",
+                "text": "14C: AVAILABLE, version 7",
+                "x": 500,
+                "y": 60
+              },
+              {
+                "id": "u1",
+                "type": "code",
+                "text": "UPDATE seats SET status='HELD',",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "u2",
+                "type": "code",
+                "text": "version = version + 1",
+                "x": 500,
+                "y": 205
+              },
+              {
+                "id": "u3",
+                "type": "code",
+                "text": "WHERE id='14C'",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "u4",
+                "type": "code",
+                "text": "AND status='AVAILABLE' AND version=7",
+                "x": 500,
+                "y": 315
+              },
+              {
+                "id": "ra",
+                "type": "code",
+                "text": "Asha: 1 row updated → held, v8",
+                "x": 500,
+                "y": 410,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "rr",
+                "type": "code",
+                "text": "Ravi: 0 rows updated → taken",
+                "x": 500,
+                "y": 490,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Give the row a version number. Seat 14C is AVAILABLE at version 7, and both Asha's and Ravi's requests read version 7.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "row"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each request sends this UPDATE. It changes the row only if it is still AVAILABLE and still at version 7. Asha's runs first: ==1 row updated==, the seat is held, version 8.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ra"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Ravi's UPDATE now finds version 8, not 7. ++0 rows updated means someone else won++, so the app tells Ravi the seat is taken.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rr"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c07-build2",
+          "kind": "build",
+          "title": "Lock the row before reading it",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "BEGIN;",
+                "x": 500,
+                "y": 70
+              },
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "SELECT * FROM seats",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "b3",
+                "type": "code",
+                "text": "WHERE id='14C' FOR UPDATE;",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "la",
+                "type": "label",
+                "text": "Asha: gets the row lock",
+                "x": 260,
+                "y": 290,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "lr",
+                "type": "label",
+                "text": "Ravi: waits…",
+                "x": 740,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "a2",
+                "type": "code",
+                "text": "Asha: set HELD, COMMIT",
+                "x": 260,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "Ravi: sees HELD → fails",
+                "x": 740,
+                "y": 470,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The other way: lock the row before reading it. Inside a transaction, SELECT … FOR UPDATE reads seat 14C and locks that row.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Asha's request gets the lock first. Ravi's request runs the same SELECT, but ==it must wait== until Asha's transaction ends.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "la",
+                    "lr"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Asha's request sets HELD and commits, which frees the lock. Ravi's request now reads the row, sees HELD, and fails cleanly with seat taken.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2",
+                    "r2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: pessimistic and optimistic locking",
+          "stage": {
+            "kind": "table",
+            "ref": "locks",
+            "hidden": [
+              "Pessimistic locking",
+              "Pessimistic locking:How",
+              "Pessimistic locking:The loser sees",
+              "Optimistic locking",
+              "Optimistic locking:How",
+              "Optimistic locking:The loser sees",
+              "Redis atomic set",
+              "Redis atomic set:How",
+              "Redis atomic set:The loser sees",
+              "Unique constraint",
+              "Unique constraint:How",
+              "Unique constraint:The loser sees"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Locking the row first, expecting a clash, is **pessimistic locking**: SELECT … FOR UPDATE, and the second user waits, then fails.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Pessimistic locking",
+                    "Pessimistic locking:How",
+                    "Pessimistic locking:The loser sees"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Checking a version number at write time, expecting clashes to be rare, is **optimistic locking**: 0 rows updated tells the loser.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Optimistic locking",
+                    "Optimistic locking:How",
+                    "Optimistic locking:The loser sees"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Redis SET with NX and EX is the third way. A unique constraint on (show_id, seat_id) in bookings is the last line of defence: the DB refuses a second booking row.",
+              "hinglish": "Yaad rakho: pessimistic pehle taala lagata hai, optimistic baad mein version check karta hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Redis atomic set",
+                    "Redis atomic set:How",
+                    "Redis atomic set:The loser sees",
+                    "Unique constraint",
+                    "Unique constraint:How",
+                    "Unique constraint:The loser sees"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: locking when people only look",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "map",
+                "type": "box",
+                "text": "seat map: 5,000 people looking",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "bad",
+                "type": "code",
+                "text": "lock on view → everyone blocked",
+                "x": 500,
+                "y": 250,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "good",
+                "type": "code",
+                "text": "lock on select, for 10 minutes",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Why not lock a seat as soon as someone opens the seat map? Thousands of people browse a big show. !!Locks on view would block thousands of browsers!!, and most of them never buy.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bad"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Lock only when a user selects a seat, and keep the hold short-lived, like 5 to 10 minutes. ++Browsing stays free; only a real choice takes a seat.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3 (\"Why not lock at view seat map?\")"
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: zero rows",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "UPDATE seats SET status='HELD', version=version+1",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "WHERE id='14C' AND version=7",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "→ 0 rows updated",
+                "x": 500,
+                "y": 370
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Read the WHERE clause again: what must still be true for the row to change?"
+            }
+          ],
+          "check": {
+            "prompt": "UPDATE seats SET status='HELD', version=version+1 WHERE id='14C' AND status='AVAILABLE' AND version=7 reports 0 rows updated. What does that mean?",
+            "options": [
+              "The database is down; send the same UPDATE again",
+              "Someone else changed the seat first; tell the user the seat is taken",
+              "The seat is now held for this user",
+              "The UPDATE is still waiting for a row lock"
+            ],
+            "answer": 1,
+            "why": "The row changes only if it is still AVAILABLE at version 7. Zero rows means that is no longer true: another request already updated it, so this user lost the race and should see seat taken. This is optimistic locking.",
+            "wrong": {
+              "0": "A down database returns an error, not a count of 0. Sending it again just gives 0 rows again.",
+              "2": "The seat is held only when the UPDATE reports 1 row updated.",
+              "3": "Optimistic locking takes no lock and does not wait; it finishes at once with a row count."
+            }
+          }
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam line: the ways to hold a seat",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "FOR UPDATE · version · NX EX",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "+ UNIQUE (show_id, seat_id)",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Name at least two ways: pessimistic locking (SELECT FOR UPDATE), optimistic locking (a version column) or an atomic Redis SET NX EX.]] [[Add a unique constraint on (show_id, seat_id) as the last line of defence.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Add one line: lock at select, not at view, and keep the hold short."
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Payment success, failure and the unknown",
+      "examLine": "Success → BOOKED and hold released in one transaction, ticket sent later; failure or leaving → the hold expires (TTL) or is released; money taken but booking failed → refund (compensation, saga); unknown → pending, ask the provider or wait for its webhook.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "The seat is held. Now the money",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "h",
+                "type": "box",
+                "text": "14C held for Asha",
+                "x": 200,
+                "y": 200
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Asha pays ₹500",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "q",
+                "type": "box",
+                "text": "?",
+                "x": 760,
+                "y": 200
+              },
+              {
+                "id": "o1",
+                "type": "label",
+                "text": "it works",
+                "x": 760,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "o2",
+                "type": "label",
+                "text": "it fails",
+                "x": 760,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "o3",
+                "type": "label",
+                "text": "no answer",
+                "x": 760,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Asha holds 14C for 10 minutes. Now she pays, with an idempotency key so a retry cannot charge her twice.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "h",
+                  "to": "p"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p",
+                  "to": "q"
+                }
+              ]
+            },
+            {
+              "text": "Three things can happen next. The payment works, the payment fails, or ==no clear answer comes back==. A good design has a plan for each, so nobody loses a seat or money for nothing.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "o1",
+                    "o2",
+                    "o3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c08-build1",
+          "kind": "build",
+          "title": "The payment works",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "hold 14C",
+                "x": 150,
+                "y": 150
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "pay, with key",
+                "x": 430,
+                "y": 150
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "payment OK",
+                "x": 740,
+                "y": 150
+              },
+              {
+                "id": "t",
+                "type": "box",
+                "text": "one transaction: BOOKED + hold released",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "tk",
+                "type": "label",
+                "text": "ticket sent later, in the background",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Asha's payment succeeds.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "s1",
+                  "to": "s2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "s2",
+                  "to": "s3"
+                }
+              ]
+            },
+            {
+              "text": "In one database transaction, the system marks 14C BOOKED and releases the hold. ==Both happen, or neither does==, so the seat is never booked and free at once.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "s3",
+                  "to": "t"
+                }
+              ]
+            },
+            {
+              "text": "Sending the ticket by email or SMS (Short Message Service) is slow, so it happens later, in the background. ++The user sees success straight away.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "tk"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c08-build2",
+          "kind": "build",
+          "title": "The payment fails, or the user leaves",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "box",
+                "text": "payment failed, or user left",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "f2",
+                "type": "box",
+                "text": "hold expires (10 min) or is released now",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "f3",
+                "type": "box",
+                "text": "14C: AVAILABLE again",
+                "x": 500,
+                "y": 330,
+                "tone": "reason"
+              },
+              {
+                "id": "m",
+                "type": "label",
+                "text": "money taken, but booking failed?",
+                "x": 500,
+                "y": 430,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "rf",
+                "type": "code",
+                "text": "automatic refund, never a silent loss",
+                "x": 500,
+                "y": 510,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "If the payment fails, or Asha closes the app, the hold is not needed. It expires by itself when its 10 minutes run out, or the system releases it at once.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "f1",
+                  "to": "f2"
+                }
+              ]
+            },
+            {
+              "text": "Either way 14C becomes AVAILABLE again, and Ravi can now buy it.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "f2",
+                  "to": "f3"
+                }
+              ]
+            },
+            {
+              "text": "A nasty case: the card was charged but the booking step then failed. ==The system must refund automatically==. ++Money is never silently kept++ without a ticket.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "m",
+                    "rf"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c08-build3",
+          "kind": "build",
+          "title": "No answer from the payment provider",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "u1",
+                "type": "box",
+                "text": "payment call times out",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "u2",
+                "type": "code",
+                "text": "booking: PENDING",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "x1",
+                "type": "label",
+                "text": "do not charge again",
+                "x": 220,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "x2",
+                "type": "label",
+                "text": "do not release 14C yet",
+                "x": 780,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "u3",
+                "type": "box",
+                "text": "ask the provider, or wait for its call",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "u4",
+                "type": "code",
+                "text": "known → BOOKED or released",
+                "x": 500,
+                "y": 500,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The payment call times out. Did the money move? Nobody knows yet. The system marks the booking PENDING.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "u1",
+                  "to": "u2"
+                }
+              ]
+            },
+            {
+              "text": "Two rules while it is pending. ==Do not charge again==, and do not release the seat, because the money may already be taken.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x1",
+                    "x2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then find out. The system asks the payment provider for the status, or waits for the provider to call back with the result. ++Once the status is known++, it books the seat or releases it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u3",
+                    "u4"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "u2",
+                  "to": "u3"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u3",
+                  "to": "u4"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: compensation, saga, webhook",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "charged, not booked → refund",
+                "x": 500,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "each step has an undo step",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "provider → your server: result",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Undoing an earlier step with a new step, such as a refund for a charge, is **compensation**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A chain of steps across services, where each step has a compensating step if a later one fails, is a **saga**. Hold, pay, book is a small saga.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The provider calling your server back with the final status is a **webhook**.",
+              "hinglish": "Yaad rakho: status pata nahi? PENDING rakho, dobara charge mat karo, seat mat chhodo.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c08-watch",
+          "kind": "watchout",
+          "title": "Watch out: guessing on a timeout",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "release 14C → sold again, money taken",
+                "x": 500,
+                "y": 120,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "charge again → paid twice",
+                "x": 500,
+                "y": 230,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "PENDING until the provider answers",
+                "x": 500,
+                "y": 370,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Two tempting guesses after a timeout are both wrong. !!Releasing the seat!! may sell 14C to Ravi while Asha's money is already taken. Charging again may take her money twice.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w1",
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The right move is to wait for the truth. ++Mark it PENDING++, keep the hold, and ask the provider or wait for its webhook.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 10 10.3"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: the unknown payment",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "pay for held 14C → timeout",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Neither the seat nor the money may be lost or doubled."
+            }
+          ],
+          "check": {
+            "prompt": "A user pays for held seat 14C. The payment call times out, and the payment status is unknown. What should the booking system do?",
+            "options": [
+              "Release the seat at once so others can buy it",
+              "Charge the card again to be sure",
+              "Mark the booking pending, keep the hold, and get the status from the provider or its webhook",
+              "Mark the seat BOOKED straight away"
+            ],
+            "answer": 2,
+            "why": "The money may or may not have moved. Pending keeps the seat safe and charges nothing new. Once the provider's status arrives, the system books the seat or releases it.",
+            "wrong": {
+              "0": "If the payment did go through, the seat could be sold to someone else while this user has paid.",
+              "1": "If the first payment did go through, this charges the user twice.",
+              "3": "If the payment failed, the seat would be booked for someone who never paid."
+            }
+          }
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam: write the double-booking answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "1 What: one seat, two buyers at once",
+                "x": 500,
+                "y": 70,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "2 How: atomic hold + expiry",
+                "x": 500,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "type": "code",
+                "text": "FOR UPDATE · version · NX EX · UNIQUE",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "d4",
+                "type": "code",
+                "text": "3 Pay with a key: OK → BOOKED",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "d5",
+                "type": "code",
+                "text": "fail → release, refund if charged",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "d6",
+                "type": "code",
+                "text": "4 Trade-off: refuse, never two owners",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written variant \"How do you prevent double-booking of a seat?\" Step 1:]] two users must never hold one seat.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 2:]] make the hold atomic with SELECT FOR UPDATE, a version column or Redis SET NX with expiry, backed by a unique constraint on (show, seat).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d2",
+                    "d3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 3:]] pay with an idempotency key; on success book in one transaction, on failure release the hold and refund if charged.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d4",
+                    "d5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Step 4:]] this is a CP choice (Consistency and Partition tolerance, block 11): refuse rather than risk two owners.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d6"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "pr_written.html, variant \"How do you prevent double-booking of a seat?\""
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Recap and the exam card",
+      "examLine": "429 + token bucket at the gateway; idempotency keys and backoff with jitter for retries; atomic seat hold with expiry, then book, release or refund.",
+      "scenes": [
+        {
+          "id": "c09-recap1",
+          "kind": "recap",
+          "title": "Recap: rate limiting",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "per client per window → 429 + Retry-After",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "at the API gateway, counters in Redis",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "token bucket: b tokens, refill r",
+                "x": 500,
+                "y": 310
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "fixed window: 2× burst at the edge",
+                "x": 500,
+                "y": 410
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Rate limiting caps each client's requests per time window and refuses the extra with 429 Too Many Requests and Retry-After. It runs at the API gateway, with counters in a shared store like Redis. The token bucket refills r tokens per second up to b and allows bursts up to b. The leaky bucket is smooth, the fixed window lets 2× through at the edge, and the sliding window is accurate."
+            }
+          ]
+        },
+        {
+          "id": "c09-recap2",
+          "kind": "recap",
+          "title": "Recap: idempotency and retries",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "POST is not idempotent",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "same key → saved result, one charge",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "transient only · 1 s, 2 s, 4 s + jitter",
+                "x": 500,
+                "y": 310
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "max retries",
+                "x": 500,
+                "y": 410
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Idempotent means many times has the same effect as once. GET, PUT and DELETE are; POST is not. A lost reply plus a retry would charge twice, so the client sends one idempotency key per payment and the server returns the saved result for a repeat. Retry only transient errors, with exponential backoff, jitter and a maximum count."
+            }
+          ]
+        },
+        {
+          "id": "c09-recap3",
+          "kind": "recap",
+          "title": "Recap: seats and payment",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "atomic hold + expiry (NX EX 600)",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "FOR UPDATE · version · UNIQUE",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "OK → BOOKED · fail → release/refund",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "unknown → PENDING",
+                "x": 500,
+                "y": 400
+              },
+              {
+                "id": "pdf",
+                "type": "label",
+                "text": "PDFs: on the finish screen",
+                "x": 500,
+                "y": 500
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A seat needs an atomic temporary hold with an expiry: pessimistic, optimistic or Redis, plus a unique constraint. Success books in one transaction; failure releases or refunds; unknown stays pending. This block has no Practice Bank pattern of its own, but the Practice Bank, Coding Guide and High-Scoring Guide PDFs are linked on the finish screen."
+            }
+          ]
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "MCQ: 429 · token bucket · POST",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "MCQ: same key retry · 0 rows",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "written: 3 variants, 4 steps each",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "design: flash sale, movie tickets",
+                "x": 500,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQs: the status code for too many requests (429) and what a token bucket allows.]] [[Also: which method is not idempotent, what a retry with the same key does, and what 0 rows updated means.]]"
+            },
+            {
+              "text": "[[Written: rate limiting, idempotency, double-booking, each in four steps.]] In the design question (block 15), the flash sale and movie booking reuse all three ideas."
+            }
+          ],
+          "source": "Guide last-hour sheet; pr_written.html variants"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "algos": {
+        "cols": [
+          "How it works",
+          "Good to know"
+        ],
+        "rows": [
+          {
+            "head": "Token bucket",
+            "cells": [
+              "refill r/s up to b,\n1 token per request",
+              "bursts up to b;\nmost common"
+            ]
+          },
+          {
+            "head": "Leaky bucket",
+            "cells": [
+              "a line that leaves\nat a fixed rate",
+              "smooth,\nno bursts"
+            ]
+          },
+          {
+            "head": "Fixed window counter",
+            "cells": [
+              "count per minute,\nreset at :00",
+              "simple; 2×\nat the edge"
+            ]
+          },
+          {
+            "head": "Sliding window",
+            "cells": [
+              "count over\nthe last 60 s",
+              "accurate;\nmore memory"
+            ]
+          }
+        ]
+      },
+      "methods": {
+        "cols": [
+          "Sent twice",
+          "Safe to repeat?"
+        ],
+        "rows": [
+          {
+            "head": "GET /seats/14C",
+            "cells": [
+              "reads twice; nothing changes",
+              "yes"
+            ]
+          },
+          {
+            "head": "PUT /users/7/email",
+            "cells": [
+              "sets the same email twice",
+              "yes"
+            ]
+          },
+          {
+            "head": "DELETE /cart/items/3",
+            "cells": [
+              "second time: already gone",
+              "yes"
+            ]
+          },
+          {
+            "head": "POST /payments",
+            "cells": [
+              "two payments, two charges",
+              "no"
+            ]
+          }
+        ]
+      },
+      "locks": {
+        "cols": [
+          "How",
+          "The loser sees"
+        ],
+        "rows": [
+          {
+            "head": "Pessimistic locking",
+            "cells": [
+              "SELECT … FOR UPDATE",
+              "waits, then fails"
+            ]
+          },
+          {
+            "head": "Optimistic locking",
+            "cells": [
+              "version column",
+              "0 rows → seat taken"
+            ]
+          },
+          {
+            "head": "Redis atomic set",
+            "cells": [
+              "SET … NX EX 600",
+              "nil → seat taken"
+            ]
+          },
+          {
+            "head": "Unique constraint",
+            "cells": [
+              "on (show_id, seat_id)",
+              "insert fails"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/SESD_Practice_Bank.pdf",
+      "note": "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers"
+    },
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/SESD_Coding_Guide.pdf",
+      "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
+    },
+    {
+      "label": "High-Scoring Guide PDF",
+      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "note": "The full theory in one book, with all six design problems and the last-hour sheet"
+    }
+  ]
+}

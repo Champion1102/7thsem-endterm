@@ -68,6 +68,22 @@ export function Walk2Summary({
         )}
       </div>
 
+      {walk.links && walk.links.length > 0 && (
+        <section aria-labelledby="links-title" className="space-y-2" data-testid="walk2-links">
+          <h2 id="links-title" className="text-lg font-semibold">Be fully prepared</h2>
+          <ul className="divide-y rounded-lg border bg-card">
+            {walk.links.map((l) => (
+              <li key={l.href}>
+                <a href={l.href} target="_blank" rel="noopener" className="flex items-baseline gap-3 px-4 py-2.5 transition-colors duration-120 hover:bg-accent">
+                  <span className="font-medium">{l.label}</span>
+                  {l.note && <span className="min-w-0 flex-1 text-sm text-muted-foreground">{l.note}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="missed-title" className="space-y-2">
         <h2 id="missed-title" className="text-lg font-semibold">
           {missed.length ? "Checks to look at again" : rows.length ? "Every check right on the first try" : "No checks in this walkthrough"}

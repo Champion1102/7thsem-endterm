@@ -1,0 +1,395 @@
+<h1>LLD coding round playbook (30 marks)</h1>
+<div class="map">The demo had three problems: <b>Strategy + Factory</b> (Discount Processing, medium, 80 XP), <b>SRP refactor</b> (Student Result, easy, 40 XP), <b>class invariant + exception</b> (Valid Rectangle, easy, 40 XP). The real paper will reuse these shapes with new names (Payment, Notification, Shipping, Logger, Shape...). The logic is always easy; marks are lost on <b>names, exception messages, rounding and output format</b>.</div>
+
+<div class="box recipe"><span class="bt">The 6-step routine for every LLD coding question</span>
+<ol>
+<li><b>Read the driver code first</b> (it is often commented out at the bottom). Copy the exact class names, method names, argument order and the exception type it catches (<code>IllegalArgumentException</code> in Java, <code>ValueError</code> in Python).</li>
+<li>List the classes the statement asks for. Each bullet = one class. Write empty shells first.</li>
+<li>Mark which is the <b>interface</b> ("all X must implement"), which are <b>implementations</b>, which is the <b>context / coordinator</b> ("should maintain a X", "should only coordinate").</li>
+<li>Fill the methods. Use the <b>exact</b> rounding formula given in the statement.</li>
+<li>If the driver is commented out, uncomment it, or write your own <code>main</code> that reads input in the stated format.</li>
+<li>Run the sample input. Compare output <b>character by character</b> ("Invalid discount type", "Percentage: 80.00").</li>
+</ol></div>
+
+<h2>C.1 Syntax cheatsheet — Java vs Python side by side</h2>
+<table>
+<tr><th>Need</th><th>Java</th><th>Python</th></tr>
+<tr><td>Interface</td><td><code>interface Shape { double area(); }</code><br>methods are public abstract automatically</td><td><code>from abc import ABC, abstractmethod</code><br><code>class Shape(ABC):</code><br><code>&nbsp;&nbsp;@abstractmethod</code><br><code>&nbsp;&nbsp;def area(self): pass</code><br>(or the template's <code>raise NotImplementedError</code>)</td></tr>
+<tr><td>Implement it</td><td><code>class Circle implements Shape {</code><br><code>&nbsp;&nbsp;public double area() {...} }</code> ← must write <b>public</b></td><td><code>class Circle(Shape):</code><br><code>&nbsp;&nbsp;def area(self): ...</code></td></tr>
+<tr><td>Abstract class</td><td><code>abstract class Animal {</code><br><code>&nbsp;&nbsp;abstract void sound();</code><br><code>&nbsp;&nbsp;void eat(){...} }</code></td><td>Same as interface: class inheriting <code>ABC</code> with some <code>@abstractmethod</code>s and some normal methods</td></tr>
+<tr><td>Inherit</td><td><code>class Dog extends Animal</code></td><td><code>class Dog(Animal):</code></td></tr>
+<tr><td>Constructor</td><td><code>Dog(String name) { this.name = name; }</code></td><td><code>def __init__(self, name): self.name = name</code></td></tr>
+<tr><td>Call parent constructor</td><td><code>super(name);</code> (first line)</td><td><code>super().__init__(name)</code></td></tr>
+<tr><td>This object</td><td><code>this.x</code> (needed when parameter has same name)</td><td><code>self.x</code> (always needed)</td></tr>
+<tr><td>Private field</td><td><code>private int x;</code> + getter <code>int getX(){return x;}</code></td><td><code>self._x</code> (convention) or <code>self.__x</code> (name-mangled)</td></tr>
+<tr><td>Static / class method</td><td><code>static Strategy get(String t)</code> → <code>Factory.get("X")</code></td><td><code>@staticmethod</code><br><code>def get(t): ...</code> → <code>Factory.get("X")</code></td></tr>
+<tr><td>Throw an error</td><td><code>throw new IllegalArgumentException("Invalid dimensions");</code></td><td><code>raise ValueError("Invalid dimensions")</code></td></tr>
+<tr><td>Catch it</td><td><code>try {...} catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }</code></td><td><code>try: ...</code><br><code>except ValueError as e: print(e)</code></td></tr>
+<tr><td>Round to nearest int</td><td><code>(int) Math.round(amount * 0.90)</code> (round returns <b>long</b>, cast it)</td><td><code>int(amount * 0.90 + 0.5)</code> — <b>not</b> <code>round()</code>, which rounds .5 to even</td></tr>
+<tr><td>2 decimal places</td><td><code>Math.round(p * 100.0) / 100.0</code> then <code>String.format("%.2f", p)</code></td><td><code>f"{p:.2f}"</code></td></tr>
+<tr><td>Integer vs double division</td><td><code>240 / 3 = 80</code> (int); <code>240 / 3.0 = 80.0</code></td><td><code>240 // 3 = 80</code>; <code>240 / 3 = 80.0</code></td></tr>
+<tr><td>Compare strings</td><td><code>type.equals("FLAT")</code> — never <code>==</code></td><td><code>type == "FLAT"</code></td></tr>
+<tr><td>Read input</td><td><code>Scanner sc = new Scanner(System.in);</code><br><code>int q = Integer.parseInt(sc.nextLine().trim());</code><br><code>String[] p = sc.nextLine().trim().split("\\s+");</code></td><td><code>q = int(input())</code><br><code>parts = input().split()</code><br><code>a, b = map(int, input().split())</code></td></tr>
+<tr><td>List</td><td><code>List&lt;Shape&gt; list = new ArrayList&lt;&gt;();</code> <code>list.add(s);</code> (import <code>java.util.*</code>)</td><td><code>items = []</code>, <code>items.append(s)</code></td></tr>
+<tr><td>Map</td><td><code>Map&lt;String,Integer&gt; m = new HashMap&lt;&gt;();</code> <code>m.put(k,v); m.get(k); m.containsKey(k)</code></td><td><code>m = {}</code>, <code>m[k] = v</code>, <code>k in m</code></td></tr>
+<tr><td>Enum</td><td><code>enum Type { FLAT, PERCENTAGE }</code>, <code>Type.valueOf("FLAT")</code></td><td><code>from enum import Enum</code></td></tr>
+</table>
+
+<div class="box trap"><span class="bt">Compile errors that cost full marks</span>
+<ul>
+<li>Only <b>one public class per file</b>, and it must be the one named in the file (usually <code>Main</code>). Write all other classes without <code>public</code>.</li>
+<li>Implementing an interface method without <code>public</code> → "attempting to assign weaker access privileges".</li>
+<li>Forgetting <code>(int)</code> around <code>Math.round(...)</code> when the method returns <code>int</code> → "possible lossy conversion from long to int".</li>
+<li>Python: forgetting <code>self</code> as the first parameter, or calling <code>self.method()</code> without <code>self.</code>.</li>
+<li>Python: <code>round(2.5) = 2</code> (banker's rounding). Use the formula the question gives.</li>
+</ul></div>
+
+<h2>C.2 Demo problem 1 — Discount Processing System (Strategy + Factory)</h2>
+<p><b>Statement in short:</b> interface <code>DiscountStrategy.applyDiscount(int)</code>; Percentage (10% off, rounded), Flat (minus 100), No discount; <code>DiscountProcessor</code> holds a strategy with <code>setStrategy</code> and <code>calculateFinalAmount</code>; <code>DiscountFactory.getStrategy(type)</code> throws <code>IllegalArgumentException("Invalid discount type")</code>. Input: q, then q lines <code>DISCOUNT amount type</code>.</p>
+<div class="two"><div>
+<pre>import java.util.*;
+
+interface DiscountStrategy {
+    int applyDiscount(int amount);
+}
+class PercentageDiscount implements DiscountStrategy {
+    public int applyDiscount(int amount) {
+        return (int) Math.round(amount * 0.90);
+    }
+}
+class FlatDiscount implements DiscountStrategy {
+    public int applyDiscount(int amount) {
+        return amount - 100;
+    }
+}
+class NoDiscount implements DiscountStrategy {
+    public int applyDiscount(int amount) {
+        return amount;
+    }
+}
+class DiscountFactory {
+    static DiscountStrategy getStrategy(String type) {
+        switch (type) {
+            case "PERCENTAGE": return new PercentageDiscount();
+            case "FLAT":       return new FlatDiscount();
+            case "NONE":       return new NoDiscount();
+            default: throw new IllegalArgumentException(
+                         "Invalid discount type");
+        }
+    }
+}
+class DiscountProcessor {
+    private DiscountStrategy strategy;
+    void setStrategy(DiscountStrategy strategy) {
+        this.strategy = strategy;
+    }
+    int calculateFinalAmount(int amount) {
+        return strategy.applyDiscount(amount);
+    }
+}
+public class Main {
+  public static void main(String[] args) {
+    Scanner sc = new Scanner(System.in);
+    int q = Integer.parseInt(sc.nextLine().trim());
+    DiscountProcessor p = new DiscountProcessor();
+    for (int i = 0; i &lt; q; i++) {
+      String[] t = sc.nextLine().trim().split("\\s+");
+      int amount = Integer.parseInt(t[1]);
+      try {
+        p.setStrategy(DiscountFactory.getStrategy(t[2]));
+        System.out.println(p.calculateFinalAmount(amount));
+      } catch (IllegalArgumentException e) {
+        System.out.println(e.getMessage());
+      }
+    }
+  }
+}</pre></div><div>
+<pre>class DiscountStrategy:
+    def applyDiscount(self, amount):
+        raise NotImplementedError
+
+class PercentageDiscount(DiscountStrategy):
+    def applyDiscount(self, amount):
+        return int(amount * 0.90 + 0.5)
+
+class FlatDiscount(DiscountStrategy):
+    def applyDiscount(self, amount):
+        return amount - 100
+
+class NoDiscount(DiscountStrategy):
+    def applyDiscount(self, amount):
+        return amount
+
+class DiscountFactory:
+    @staticmethod
+    def getStrategy(type):
+        if type == "PERCENTAGE":
+            return PercentageDiscount()
+        if type == "FLAT":
+            return FlatDiscount()
+        if type == "NONE":
+            return NoDiscount()
+        raise ValueError("Invalid discount type")
+
+class DiscountProcessor:
+    def __init__(self):
+        self.strategy = None
+    def setStrategy(self, strategy):
+        self.strategy = strategy
+    def calculateFinalAmount(self, amount):
+        return self.strategy.applyDiscount(amount)
+
+# driver
+q = int(input())
+p = DiscountProcessor()
+for _ in range(q):
+    _, amt, typ = input().split()
+    try:
+        p.setStrategy(DiscountFactory.getStrategy(typ))
+        print(p.calculateFinalAmount(int(amt)))
+    except ValueError as e:
+        print(e)</pre>
+<p class="small">Sample: 1000 PERCENTAGE → 900, 500 FLAT → 400, 750 NONE → 750, 800 CASH → Invalid discount type.</p>
+<p><b>Same skeleton fits:</b> Payment (CARD/UPI/WALLET), Notification (EMAIL/SMS/PUSH), Shipping cost (STANDARD/EXPRESS), Tax, Sorting, Parking fee. Rename and change the one-line formula.</p>
+</div></div>
+
+<h2>C.3 Demo problem 2 — Student Result System (SRP refactor)</h2>
+<p><b>Statement in short:</b> split a Student that stores, calculates and prints into <code>Student</code> (data + getters), <code>ResultCalculator</code> (total, percentage = total/3.0), <code>ResultPrinter</code> (prints 3 lines), <code>StudentResult</code> (constructor creates calculator and printer; <code>generateResult</code> only coordinates). A reflection check fails you if Student still has calculate/print methods.</p>
+<div class="two"><div>
+<pre>class Student {
+    private String name;
+    private int marks1, marks2, marks3;
+    Student(String name, int m1, int m2, int m3) {
+        this.name = name; this.marks1 = m1;
+        this.marks2 = m2; this.marks3 = m3;
+    }
+    String getName()  { return name; }
+    int getMarks1()   { return marks1; }
+    int getMarks2()   { return marks2; }
+    int getMarks3()   { return marks3; }
+}
+class ResultCalculator {
+    int calculateTotal(Student s) {
+        return s.getMarks1() + s.getMarks2()
+             + s.getMarks3();
+    }
+    double calculatePercentage(Student s) {
+        return calculateTotal(s) / 3.0;
+    }
+}
+class ResultPrinter {
+    void printResult(Student s, int total,
+                     double percentage) {
+        double p = Math.round(percentage * 100.0) / 100.0;
+        System.out.println("Name: " + s.getName());
+        System.out.println("Total: " + total);
+        System.out.println("Percentage: "
+            + String.format("%.2f", p));
+    }
+}
+class StudentResult {
+    private ResultCalculator calculator;
+    private ResultPrinter printer;
+    StudentResult() {
+        calculator = new ResultCalculator();
+        printer = new ResultPrinter();
+    }
+    void generateResult(Student student) {
+        int total = calculator.calculateTotal(student);
+        double pct =
+            calculator.calculatePercentage(student);
+        printer.printResult(student, total, pct);
+    }
+}</pre></div><div>
+<div class="box idea"><span class="bt">Why this scores</span>
+<ul>
+<li>Each class has <b>one reason to change</b>: format change → only ResultPrinter; grading rule change → only ResultCalculator.</li>
+<li><code>StudentResult</code> contains <b>no arithmetic and no print</b>, only calls. That is what "coordinate" means.</li>
+<li>The checker uses reflection on method names, so keep the exact names.</li>
+<li><code>/ 3.0</code> not <code>/ 3</code>: integer division would print 80.00 for 241 marks instead of 80.33.</li>
+</ul></div>
+<pre>class ResultCalculator:          # Python
+    def calculateTotal(self, s):
+        return s.getMarks1() + s.getMarks2() + s.getMarks3()
+    def calculatePercentage(self, s):
+        return self.calculateTotal(s) / 3.0
+
+class ResultPrinter:
+    def printResult(self, s, total, pct):
+        print(f"Name: {s.getName()}")
+        print(f"Total: {total}")
+        print(f"Percentage: {pct:.2f}")</pre>
+<p><b>Same shape:</b> Invoice (Order / PriceCalculator / InvoicePrinter / EmailSender), Employee payroll, Report generator. Any "this class does too much" question.</p>
+</div></div>
+
+<h2>C.4 Demo problem 3 — Valid Rectangle (invariant + exception)</h2>
+<div class="two"><div>
+<pre>class Rectangle {
+    private final int length, width;
+    Rectangle(int length, int width) {
+        if (length &lt;= 0 || width &lt;= 0)
+            throw new IllegalArgumentException(
+                "Invalid dimensions");
+        this.length = length;
+        this.width = width;
+    }
+    int area() { return length * width; }
+}</pre></div><div>
+<pre>class Rectangle:
+    def __init__(self, length, width):
+        if length &lt;= 0 or width &lt;= 0:
+            raise ValueError("Invalid dimensions")
+        self.length = length
+        self.width = width
+
+    def area(self):
+        return self.length * self.width</pre>
+<p>Python's driver catches <code>ValueError</code>, so raise <code>ValueError</code> even though the statement says IllegalArgumentException (the Java name). <b>Validate before assigning</b>; "strictly positive" means <code>&lt;= 0</code> is invalid. Same idea: BankAccount (no negative deposit, no overdraw), Age (0–150), Temperature, Email format.</p>
+</div></div>
+
+<h2>C.5 Templates for the other patterns (if the paper rotates)</h2>
+<div class="two"><div>
+<pre>// SINGLETON
+class Config {
+  private static Config instance;
+  private int counter = 0;
+  private Config() {}
+  static Config getInstance() {
+    if (instance == null) instance = new Config();
+    return instance;
+  }
+  int next() { return ++counter; }
+}
+
+// OBSERVER
+interface Subscriber { void update(String news); }
+class NewsAgency {
+  private List&lt;Subscriber&gt; subs = new ArrayList&lt;&gt;();
+  void subscribe(Subscriber s)   { subs.add(s); }
+  void unsubscribe(Subscriber s) { subs.remove(s); }
+  void publish(String news) {
+    for (Subscriber s : subs) s.update(news);
+  }
+}
+
+// ADAPTER
+interface MediaPlayer { void play(String file); }
+class VlcLib { void playVlc(String f){ System.out.println("VLC " + f); } }
+class VlcAdapter implements MediaPlayer {
+  private VlcLib lib = new VlcLib();
+  public void play(String f) { lib.playVlc(f); }
+}</pre></div><div>
+<pre>// DECORATOR
+interface Pizza { int cost(); String desc(); }
+class Base implements Pizza {
+  public int cost(){ return 200; }
+  public String desc(){ return "Pizza"; }
+}
+abstract class Topping implements Pizza {
+  protected Pizza p;
+  Topping(Pizza p){ this.p = p; }
+}
+class Cheese extends Topping {
+  Cheese(Pizza p){ super(p); }
+  public int cost(){ return p.cost() + 50; }
+  public String desc(){ return p.desc() + ", Cheese"; }
+}
+
+// TEMPLATE METHOD
+abstract class Game {
+  final void play(){ start(); turn(); end(); }
+  abstract void start(); abstract void turn();
+  void end(){ System.out.println("Game over"); }
+}
+
+// COMPOSITE
+interface FileItem { int size(); }
+class File implements FileItem {
+  int s; File(int s){ this.s = s; }
+  public int size(){ return s; }
+}
+class Folder implements FileItem {
+  List&lt;FileItem&gt; items = new ArrayList&lt;&gt;();
+  void add(FileItem f){ items.add(f); }
+  public int size(){ int t = 0;
+    for (FileItem f : items) t += f.size(); return t; }
+}</pre></div></div>
+
+<h2>C.6 Where to use what (the confusion list)</h2>
+<table>
+<tr><th>The statement says...</th><th>You write...</th></tr>
+<tr><td>"All X must implement this interface" / "Interface X"</td><td><code>interface X</code> (Python: class with <code>raise NotImplementedError</code> or ABC)</td></tr>
+<tr><td>"Common code shared, some steps differ" / "cannot be instantiated"</td><td><code>abstract class</code></td></tr>
+<tr><td>"should maintain a X" / "HAS-A"</td><td>a <b>private field</b> of the interface type + a setter or constructor parameter</td></tr>
+<tr><td>"The constructor must create objects of A and B"</td><td><code>this.a = new A();</code> inside the constructor</td></tr>
+<tr><td>"returns the corresponding strategy" / "based on type"</td><td>static factory method with switch / if, <code>throw</code> in the default</td></tr>
+<tr><td>"must always be greater than 0" / "invariant"</td><td>check in the constructor, throw <b>before</b> assigning</td></tr>
+<tr><td>"should not contain calculation or printing logic"</td><td>a coordinator that only calls other objects</td></tr>
+<tr><td>Parameter has the same name as the field</td><td><code>this.name = name;</code> / <code>self.name = name</code></td></tr>
+</table>
+<h2>C.7 Mid-sem problem you missed — Payment Processing System &amp; Gateway (Factory + Singleton + Strategy)</h2>
+<p><b>Statement in short:</b> <code>PaymentMethod.pay(int)</code> returns <code>"Paid {amount} using Credit Card"</code> / UPI / Wallet. <code>PaymentFactory.getPaymentMethod(type)</code> maps CARD / UPI / WALLET, else <code>IllegalArgumentException("Invalid payment method")</code>. <code>PaymentGateway</code> is a Singleton whose <code>processPayment(amount, type)</code> uses the factory. Input: q lines <code>PAY amount type</code>.</p>
+<pre>interface PaymentMethod { String pay(int amount); }
+class CreditCardPayment implements PaymentMethod {
+    public String pay(int amount) { return "Paid " + amount + " using Credit Card"; } }
+class UPIPayment implements PaymentMethod {
+    public String pay(int amount) { return "Paid " + amount + " using UPI"; } }
+class WalletPayment implements PaymentMethod {
+    public String pay(int amount) { return "Paid " + amount + " using Wallet"; } }
+
+class PaymentFactory {
+    static PaymentMethod getPaymentMethod(String type) {
+        if (type.equals("CARD"))   return new CreditCardPayment();
+        if (type.equals("UPI"))    return new UPIPayment();
+        if (type.equals("WALLET")) return new WalletPayment();
+        throw new IllegalArgumentException("Invalid payment method");
+    }
+}
+class PaymentGateway {                                  // SINGLETON
+    private static PaymentGateway instance;
+    private PaymentGateway() {}
+    static PaymentGateway getInstance() {
+        if (instance == null) instance = new PaymentGateway();
+        return instance;
+    }
+    String processPayment(int amount, String type) {    // uses the strategy the factory returns
+        return PaymentFactory.getPaymentMethod(type).pay(amount);
+    }
+}
+// main: for each line → try { print(PaymentGateway.getInstance().processPayment(amt, type)); }
+//                      catch (IllegalArgumentException e) { print(e.getMessage()); }</pre>
+<p class="small">Python: same classes; singleton with a class attribute <code>_instance = None</code> and <code>@staticmethod def getInstance(): if PaymentGateway._instance is None: PaymentGateway._instance = PaymentGateway(); return PaymentGateway._instance</code>.</p>
+
+<h2>C.8 LSP refactor template (Meta Social Media Platform)</h2>
+<pre>abstract class MetaPlatform {                       // what EVERY platform can do
+    abstract void postContent(String content);
+}
+abstract class LiveStreamPlatform extends MetaPlatform {   // only platforms that can stream
+    abstract void startLiveStream();
+}
+class Facebook  extends LiveStreamPlatform { void postContent(String c){...} void startLiveStream(){...} }
+class Instagram extends LiveStreamPlatform { ... }
+class WhatsApp  extends MetaPlatform       { void postContent(String c){...} }   // no live stream, no exception
+class MetaService {
+    void post(MetaPlatform p, String c)   { p.postContent(c); }
+    void startLive(LiveStreamPlatform p)  { p.startLiveStream(); }   // the type system blocks WhatsApp here
+}</pre>
+<p>Rule: <b>never override a method just to throw</b>. Move the capability into a narrower parent or interface (same fix as Bird / FlyingBird).</p>
+
+<h2>C.9 Portal practice list (ranked by exam likelihood)</h2>
+<p class="small">All are in the course's Assignment section. Links: <code>my.newtonschool.co/course/te5l6ruv5mv7/assignment/&lt;code&gt;</code>.</p>
+<table><tr><th>#</th><th>Problem</th><th>Pattern</th><th>Where (code)</th><th>Why</th></tr>
+<tr><td>1</td><td>Discount Processing System</td><td>Strategy + Factory</td><td>Demo S2 (9tveazmnr4r1), Re-exam (wuut1fjna8ht)</td><td>Demo medium question; appears twice</td></tr>
+<tr><td>2</td><td>Payment Processing System &amp; Gateway</td><td>Factory + Singleton + Strategy</td><td>Mid-sem coding (lp8pgp5vn4i5)</td><td>You missed it; the 80-mark medium slot</td></tr>
+<tr><td>3</td><td>Meta Social Media Platform</td><td>LSP</td><td>Re-exam, Placement (5q900rqkr61y)</td><td>Appears twice</td></tr>
+<tr><td>4</td><td>Traffic Light</td><td>Invariant</td><td>Re-exam (wuut1fjna8ht)</td><td>Easy slot, like Valid Rectangle</td></tr>
+<tr><td>5</td><td>Fix Notification Service</td><td>OCP</td><td>Practice LLD (oe8g5ezb3ui2)</td><td>If-else → interface, very likely shape</td></tr>
+<tr><td>6</td><td>Report Generation System</td><td>SRP</td><td>Practice LLD</td><td>SRP twin of Student Result</td></tr>
+<tr><td>7</td><td>Flight Booking / Order Management</td><td>DIP</td><td>olzzokvoqest / td2rq6bh4q7d</td><td>Constructor injection</td></tr>
+<tr><td>8</td><td>Design Vehicle System / Ride Sharing</td><td>ISP</td><td>td2rq6bh4q7d / olzzokvoqest</td><td>Split fat interface</td></tr>
+<tr><td>9</td><td>Real-time System Alerts</td><td>Observer + Singleton</td><td>Milestone (xt1ewqov9srq)</td><td>Hard; do if time allows</td></tr>
+<tr><td>10</td><td>Temperature Adapter, Graphic System</td><td>Adapter, Composite</td><td>77q6lo3btqac</td><td>Short; covers two patterns</td></tr>
+<tr><td>11</td><td>Cloud Storage Provider, Theme Manager</td><td>Factory, Singleton</td><td>Practice LLD (oe8g5ezb3ui2)</td><td>Quick factory/singleton drills</td></tr>
+<tr><td>12</td><td>Medical Services, Shape Inspector</td><td>Abstract class, interface</td><td>try6pmd875gg / 4wqjyikbfuaw</td><td>Abstraction syntax</td></tr></table>
+<p><b>Minimum set if short of time:</b> 1, 2, 3, 4, 5. The portal has no Decorator or Template Method coding problem, so those two are MCQ-only.</p>
+<div class="take">Takeaway: copy names from the driver, throw the exact message, round with the given formula, print with the exact format.</div>

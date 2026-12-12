@@ -1,0 +1,147 @@
+<h1>HLD 1 · System design fundamentals</h1>
+<div class="map">Exam weight: 1–2 MCQs (one is always a capacity calculation), and the diagram question asks for functional and non-functional requirements with <b>numbers</b>. The worksheet labs drilled "classify + one-line why" tables: practise saying the why.</div>
+
+<h2>1.1 Latency vs throughput</h2>
+<div class="box idea"><span class="bt">Analogy: a highway</span>
+<p><b>Latency</b> = how long <b>one car</b> takes to get from A to B (time per request: ms, s). <b>Throughput</b> = how many cars pass per hour (requests per second, orders per minute). Adding lanes raises throughput without making one car faster; a faster road lowers latency.</p>
+<p>"Page took 1.2 s", "order takes 80 ms", "feels slow" → <b>latency</b>. "400 req/s", "50 orders/min", "1,000 orders/hr" → <b>throughput</b>.</p>
+<p>Measure latency with percentiles: <b>p50</b> (50th percentile = median, the typical user), <b>p99</b> (99th percentile: 99% of requests are faster than this; it shows the slowest 1%, the ones who complain). Averages hide spikes.</p>
+</div>
+
+<h2>1.2 Capacity and throughput estimation</h2>
+<div class="box formula"><span class="bt">The three formulas</span>
+<pre>Workers (or servers) needed = total load ÷ capacity of one unit        → ALWAYS ROUND UP
+Capacity of one worker      = 1 ÷ time per request
+   (50 ms per request → 1 ÷ 0.05 = 20 requests/s per worker)
+Busy workers at once (Little's law) = arrival rate × time each request takes
+QPS from users              = DAU × requests per user per day ÷ 86,400   (≈ 10^5 s/day)
+   QPS = queries (requests) per second;  DAU = daily active users
+Peak QPS                    = average QPS × 2 to 5   (state the factor you assume)
+Storage per day             = items per day × size of one item</pre></div>
+<div class="box recipe"><span class="bt">Worked examples (same type as the demo MCQ)</span>
+<ol>
+<li><b>Demo MCQ: 7,200 payment requests per hour, each takes exactly 5 s, one request at a time per worker.</b> Rate = 7,200 ÷ 3,600 = 2 req/s. One worker does 1 ÷ 5 = 0.2 req/s. Workers = 2 ÷ 0.2 = <b>10</b> (Little's law: 2 req/s × 5 s = 10). Check: one worker does 720 per hour; 10 × 720 = 7,200 ✓. If each took 30 s → 60 workers.</li>
+<li>A worker needs 50 ms per request; 8 workers → 8 × 20 = <b>160 req/s</b>.</li>
+<li>Load is 2,000 req/s and one server handles 160 req/s → 12.5 → <b>13 servers</b> (round up).</li>
+<li>Orders take 2 minutes each → one volunteer does 30 per hour; 600 orders/hr → <b>20 volunteers</b>.</li>
+<li>Instagram: 500M DAU, each opens the feed 10 times a day → 5 × 10<sup>9</sup> ÷ 86,400 ≈ <b>58,000 reads/s</b> average, ~150k/s peak. 100M photos/day ÷ 86,400 ≈ <b>1,200 uploads/s</b>. At 2 MB each: <b>200 TB of new media per day</b>. Read:write ≈ 50:1 → read-heavy → cache and CDN.</li>
+</ol>
+<p><b>Why provision above the minimum:</b> headroom for traffic spikes and server failures (N+1), maintenance, and because latency shoots up as utilisation nears 100%.</p></div>
+
+<h2>1.3 Functional vs non-functional requirements</h2>
+<table><tr><th></th><th>Functional requirement (FR)</th><th>Non-functional requirement (NFR)</th></tr>
+<tr><td>Meaning</td><td><b>What</b> the system does (features)</td><td><b>How well</b> it does it (qualities)</td></tr>
+<tr><td>Test</td><td>"The user can ..."</td><td>A measurable target: number + unit</td></tr>
+<tr><td>Examples</td><td>sign up, follow, upload photo, like, comment, view feed, search, book seat, pay</td><td>availability 99.99%; feed p99 latency &lt; 200 ms; upload &lt; 2 s; durability 99.999999999% (no photo lost); scale to 500M DAU / 60k reads/s; eventual consistency within 5 s; security (HTTPS, auth)</td></tr></table>
+<div class="box trap"><span class="bt">Trap</span><p>"The system should be fast" is not an NFR in an exam answer. "Home feed loads in under 200 ms at p99" is. Every NFR needs a <b>target number</b>.</p></div>
+
+<h2>1.4 Design trade-offs</h2>
+<div class="box compare"><span class="bt">Nothing is free: name the cost of every choice</span>
+<table><tr><th>You gain</th><th>You pay</th></tr>
+<tr><td>Cache → speed, less DB load</td><td>stale data, invalidation work, extra memory</td></tr>
+<tr><td>Replicas → read scale, availability</td><td>replication lag, stale reads</td></tr>
+<tr><td>Sharding → write scale, huge data</td><td>cross-shard joins/transactions, rebalancing, hotspots</td></tr>
+<tr><td>Strong consistency → correct data</td><td>higher latency, lower availability during partitions</td></tr>
+<tr><td>Queues/async → spike absorption, decoupling</td><td>delay, duplicates, ordering issues, harder debugging</td></tr>
+<tr><td>Microservices → independent scaling and deploys</td><td>network calls, distributed failures, ops complexity</td></tr>
+<tr><td>Indexes → fast reads</td><td>slower writes, extra storage</td></tr>
+<tr><td>Fan-out on write → fast feed reads</td><td>slow and costly writes for users with many followers</td></tr></table></div>
+
+<div class="box idea"><span class="bt">How a request reaches a server (HLD intro quizzes)</span>
+<p>Typing <code>chaichain.in/menu</code>: (1) <b>DNS</b> (Domain Name System) turns the name into an <b>IP address</b> (the network address of the destination); (2) the browser opens a TCP connection to that IP (+ TLS handshake for HTTPS); (3) sends <code>GET /menu</code>; (4) gets the HTTP response and renders it. DNS answers are cached until their TTL expires, so after a DNS change some users still reach the old server for a while. The <b>client</b> is whoever sends the request; an <b>API</b> is the documented contract (endpoints, parameters, response format) for how software talks to software. HTTPS certificate validation proves the <b>server's identity</b> for that domain.</p>
+<p><b>REST conventions:</b> resources as nouns, method as verb: <code>GET /books/815</code> (read), <code>POST /books</code> (create), <code>PUT /books/815</code> (replace), <b><code>PATCH /books/815</code> (partial update, e.g. only the title)</b>, <code>DELETE /books/815</code>. Not <code>POST /fetchBook815</code>.</p></div>
+<div class="box idea"><span class="bt">Web basics the worksheets used (HTTP status codes)</span>
+<p><b>200</b> OK · <b>201</b> created (new reservation) · <b>204</b> no content (cancel) · <b>301</b> moved permanently · <b>401</b> not logged in · <b>403</b> logged in but not allowed · <b>404</b> not found · <b>429</b> too many requests (rate limit, client's fault) · <b>500</b> server bug · <b>502</b> bad gateway (a gateway/proxy got an invalid response from the upstream service) · <b>503</b> overloaded / temporarily unavailable. 4xx = client's fault, 5xx = server failed on a valid request. GET reads; POST creates (not cached, not safe to repeat). HTTPS = <b>encryption + authentication</b> of data in transit only.</p></div>
+<div class="take">Takeaway: workers = rate × time per request; round up; every NFR carries a number; every choice names its cost.</div>
+
+<h1>HLD 2 · Scaling</h1>
+<h2>2.1 Vertical vs horizontal scaling</h2>
+<div class="box idea"><span class="bt">Analogy: one stronger delivery bike vs more delivery bikes</span>
+<table><tr><th></th><th>Vertical (scale up)</th><th>Horizontal (scale out)</th></tr>
+<tr><td>How</td><td>Bigger machine: more CPU, RAM, disk</td><td>More machines behind a load balancer</td></tr>
+<tr><td>Pros</td><td>Simple, no code change, no distributed issues</td><td>Near-unlimited growth, fault tolerance (one dies, others serve)</td></tr>
+<tr><td>Limit</td><td><b>Hardware ceiling</b>, cost grows faster than power, still a <b>single point of failure</b> (SPOF: one part whose failure takes everything down), often downtime to upgrade</td><td>Needs a load balancer and <b>stateless</b> servers; data consistency, network and ops complexity</td></tr>
+<tr><td>Pick when</td><td>Small app, quick fix tonight, DB at 90% CPU</td><td>10× traffic, state-wide rollout, "one failure must not take the site down"</td></tr></table></div>
+
+<h2>2.2 Stateful vs stateless servers, and where the session goes</h2>
+<div class="box idea"><span class="bt">Analogy: a bank with any-counter service</span>
+<p>A <b>stateful</b> server keeps the user's session (login, cart) in its own memory or disk: like a clerk who remembers you, so you must queue at that counter. A <b>stateless</b> server keeps nothing between requests: every request carries or fetches what it needs, so any counter can serve you.</p>
+<p><b>Stateless does not mean no data.</b> It means the data lives <b>outside</b> the app server: in a shared session store (<b>Redis / Memcached</b>), a database, or a signed token (JWT, JSON Web Token) the client sends with each request.</p>
+<p><b>Why stateless:</b> any server can handle any request → load balancer can spread traffic freely; add or remove servers for autoscaling; a crash loses no user data; rolling deploys are easy.</p></div>
+<div class="box recipe"><span class="bt">Worksheet trace: 3 servers, round robin, Riya: login, search, add T-shirt, add hoodie, view cart</span>
+<ul>
+<li><b>Stateful, no stickiness:</b> login lands on A. Request 2 goes to B → "please log in". Broken.</li>
+<li><b>Sticky sessions, A crashes after request 3:</b> requests 4–5 move to B → logged out, cart lost. Load is also uneven.</li>
+<li><b>Shared Redis store:</b> every server reads the session from Redis → all 5 requests work, cart shows both items. New single point of failure = Redis → run it with replicas.</li>
+</ul></div>
+
+<h2>2.3 Autoscaling under traffic spikes</h2>
+<div class="box idea"><span class="bt">Analogy: a restaurant calling in extra waiters when the queue grows</span>
+<p>An autoscaling group adds servers when a metric crosses a threshold (CPU &gt; 70%, request queue length, latency) and removes them when it falls. You set <b>min</b>, <b>max</b> and a <b>cooldown</b>.</p>
+<ul><li><b>Requires stateless servers</b>, a load balancer with health checks, and a fast-booting image.</li>
+<li><b>Limits:</b> new servers take minutes to boot, so a sudden spike hits before they arrive → <b>pre-scale</b> before known events (sale at 12:00) and put a <b>queue</b> in front of slow work. Scaling app servers does not scale the <b>database</b>, which becomes the next bottleneck → cache, read replicas, sharding.</li></ul></div>
+
+<h1>HLD 3 · Load balancing</h1>
+<div class="box idea"><span class="bt">Analogy: the host at a restaurant door who seats guests at free tables</span>
+<p>A load balancer (LB) spreads requests across servers, runs <b>health checks</b> (every few seconds) and stops sending traffic to dead servers. It is also the single public entry point. The LB itself is a <b>single point of failure</b> → run an <b>active-standby pair</b>.</p></div>
+<table><tr><th>Algorithm</th><th>How</th><th>Best when</th></tr>
+<tr><td>Round robin</td><td>A, B, C, A, B, C ...</td><td>identical servers, similar short requests</td></tr>
+<tr><td>Weighted round robin</td><td>A=2: A, A, B, C, A, A, B, C. Traffic in proportion to capacity: A 1,000 req/s, B 500 req/s, load 900 → A 600, B 300</td><td>servers of different power (16-core vs 4-core)</td></tr>
+<tr><td><b>Least connections</b></td><td>send to the server with the fewest active connections</td><td>requests of very different length (5 ms vs 5 s, PDF downloads, video, WebSockets)</td></tr>
+<tr><td>IP hash</td><td>hash(client IP) → same server each time</td><td>needs stickiness (in-memory sessions)</td></tr></table>
+<div class="box recipe"><span class="bt">Simulations to practise</span>
+<p>8 requests, round robin over A, B, C → A B C A B C A B → A=3, B=3, C=2. Least connections starting A=6, B=2, C=3, ties alphabetical: next 3 requests → B (B=3), then B wins the tie with C (B=4), then C (C=4).</p></div>
+<div class="box compare"><span class="bt">Least connections vs round robin (demo written question)</span>
+<p>Round robin assumes every request costs the same. If some requests are long (uploads, reports, streaming, WebSockets), round robin keeps handing new work to a server already stuck with long jobs while others sit idle. <b>Least connections</b> looks at current load, so it is preferred when request durations vary or connections are long-lived. Round robin is fine (and simpler) when requests are short and uniform.</p></div>
+<div class="box trap"><span class="bt">Demo MCQ: game-room state lives only in server memory, new servers get added</span><p>Need: keep players on the same server and remap as few sessions as possible when the pool grows → <b>consistent hashing</b> on the session/player key (not round robin, not random). Adding a server moves only about 1/N of sessions.</p></div>
+<h2>3.1 Sticky sessions and state loss</h2>
+<p>Sticky sessions (session affinity, via cookie or IP hash) pin a user to one server so an in-memory session keeps working. Problems: if that server dies, the session is <b>lost</b> (user logged out, cart gone); load becomes <b>uneven</b>; autoscaling and deploys get harder. Fix: stateless servers + external session store. Acceptable only as a temporary or low-stakes fix.</p>
+<h2>3.2 Reverse proxy, API gateway, single entry point</h2>
+<table><tr><th>Component</th><th>Sits in front of</th><th>Job</th></tr>
+<tr><td>Forward proxy</td><td>clients</td><td>hides clients (office VPN, college blocking sites)</td></tr>
+<tr><td>Reverse proxy</td><td>servers</td><td>one public address; TLS termination; caching, compression; hides internal servers (Nginx)</td></tr>
+<tr><td>Load balancer</td><td>copies of one service</td><td>spread load, skip dead instances</td></tr>
+<tr><td>API gateway</td><td>many services</td><td>auth, rate limiting, routing /orders vs /payments, API keys, logging</td></tr></table>
+<p><b>L4 vs L7</b> (layer 4 = transport layer, TCP/UDP; layer 7 = application layer, HTTP): L4 sees only IP and port (fast; raw TCP to databases, UDP). L7 reads HTTP (path, headers, host) → needed to route /payments vs /events. Order: gateway decides <b>whether</b> and <b>to which service</b>; the LB picks <b>which instance</b>.</p>
+<div class="take">Takeaway: stateless servers + shared session store + LB with health checks + autoscaling = the standard horizontal tier.</div>
+
+<h1>HLD 4 · Caching</h1>
+<div class="box idea"><span class="bt">Analogy: keeping today's notes on your desk instead of walking to the library each time</span>
+<p>A cache (Redis, Memcached: popular in-memory key-value stores) is a small, fast, in-memory store in front of a slow store (database). It helps <b>read-heavy</b> data that is read many times and changes rarely. <b>Hit</b> = found in cache; <b>miss</b> = go to the DB. Hit ratio = hits ÷ total. At 10,000 req/s with 90% hits, 1,000 req/s reach the DB; at 99%, only 100.</p></div>
+
+<h2>4.1 Read and write strategies</h2>
+<table><tr><th>Strategy</th><th>How it works</th><th>Good</th><th>Bad</th></tr>
+<tr><td><b>Cache-aside</b> (lazy loading)</td><td>App checks cache → on <b>miss</b> reads DB → stores result in cache (with a TTL, time to live = expiry time) → returns it. On write: update DB, <b>delete</b> the cache key.</td><td>Only requested data is cached; cache failure is not fatal</td><td>First request is slow (miss); possible stale data</td></tr>
+<tr><td>Read-through</td><td>Cache library itself loads from DB on a miss</td><td>Simpler app code</td><td>Same first-miss cost</td></tr>
+<tr><td><b>Write-through</b></td><td>Every write goes to cache <b>and</b> DB synchronously; success only when both done</td><td>Cache always fresh; <b>no data loss</b></td><td>Slower writes; caches data that may never be read</td></tr>
+<tr><td><b>Write-back</b> (write-behind)</td><td>Write to cache only; acknowledge; flush to DB later in batches</td><td>Very fast writes; absorbs write bursts (view counters, likes, votes)</td><td><b>Data loss</b> if the cache node crashes before the flush</td></tr>
+<tr><td>Write-around</td><td>Write to DB only; cache fills on later reads</td><td>Avoids filling cache with write-once data</td><td>Recent writes miss</td></tr></table>
+<div class="box mcq"><span class="bt">Worksheet trace: counter cached at 500, then 20 more views arrive</span>
+<p>Cache-aside: DB = 520, cache key deleted, lose 0. Write-through: cache 520, DB 520, lose 0. Write-back: cache 520, DB still 500 → <b>20 views lost</b> if the cache crashes now.</p></div>
+
+<h2>4.2 TTL (time to live) and stale data</h2>
+<div class="box idea"><span class="bt">TTL = expiry timer on each key</span>
+<p>Stored at time t with TTL 60 → expires at t + 60 (at exactly t+60 it is already expired). A <b>hit does not extend</b> the expiry. Short TTL = fresher data, more misses, more DB load. Long TTL = more hits, <b>staler</b> data.</p>
+<p><b>Stale data after a DB update:</b> the DB was changed but the cache still holds the old value until the TTL ends (headline edited at 9:00, 1-hour TTL → readers see the old one till 10:00). Fix: <b>invalidate</b> (delete) or update the key when you write; keep TTL as a safety net. Setting TTL = 1 s for everything is not a fix: almost every request misses and floods the DB.</p>
+<p>TTL guide: logo/CSS/old article → hours or a day; headlines, weather → minutes; live score → seconds; payment status, wallet balance → <b>don't cache</b>.</p></div>
+
+<h2>4.3 Cache invalidation</h2>
+<p>"There are only two hard things in computer science: cache invalidation and naming things." Options: (1) TTL expiry, (2) delete the key on write (cache-aside), (3) write-through update, (4) event-driven: the DB change publishes an event and subscribers delete keys (needed when many caches or a CDN hold copies). Delete is safer than update: two concurrent updates can leave the older value in the cache.</p>
+
+<h2>4.4 Cache stampede (thundering herd)</h2>
+<div class="box trap"><span class="bt">The problem</span>
+<p>A <b>hot key</b> (home page, a celebrity's profile, the sale product) expires. Thousands of requests miss at the same moment, all hit the database together, and the DB falls over.</p>
+<p><b>Fixes:</b> (1) <b>lock / single-flight</b> — only the first request rebuilds the value, others wait or get the old value; (2) <b>early / background refresh</b> before expiry; (3) <b>TTL jitter</b> (random ± seconds) so keys don't expire together; (4) serve stale while revalidating; (5) never expire truly hot keys, refresh them on write.</p></div>
+
+<h2>4.5 Eviction policies (cache is full — who leaves?)</h2>
+<table><tr><th>Policy</th><th>Evicts</th><th>Good for</th></tr>
+<tr><td><b>LRU</b> (least recently used)</td><td>the key not used for the longest time</td><td>default choice; recent = likely again</td></tr>
+<tr><td>LFU (least frequently used)</td><td>the key with the fewest uses (tie → older one)</td><td>stable popularity (top products)</td></tr>
+<tr><td>FIFO</td><td>the oldest inserted, even if popular</td><td>rarely good: can throw out the most popular item</td></tr>
+<tr><td>TTL-based / random</td><td>expired first / random</td><td>simple cases</td></tr></table>
+<div class="box recipe"><span class="bt">Simulation (capacity 3): Sports, Tech, Sports, World, Business, Sports, Tech, World</span>
+<pre>LRU : S T [S hit] W | B → evict T (least recent) | [S hit] | T → evict W | W → evict B   → 2 hits
+FIFO: S T [S hit] W | B → evict S (oldest!)      | S → evict T | T → evict W | W → evict B → 1 hit</pre>
+<p>FIFO threw out Sports, the most popular item. That is the standard argument for LRU.</p></div>
+<div class="box compare"><span class="bt">Where to cache</span><p>Browser cache (logo, CSS for the same user) → <b>CDN</b> (photos, videos, static files for everyone) → app cache, Redis (sessions, personalised feed, DB query results) → DB buffer cache. Never cache data that must be exact at the moment of use (balance during payment).</p></div>
+<div class="take">Takeaway: cache-aside = miss → DB → fill; write-through = safe but slow writes; write-back = fast but loses data on crash; hot key expiry = stampede → lock + jitter.</div>

@@ -178,6 +178,14 @@ export interface Walk {
   glossary: Record<string, string>;
   concepts: Concept[];
   data?: WalkData;
+  /** Further study material for the finish screen (PDFs under public/pdf/, other pages). */
+  links?: WalkLink[];
+}
+
+export interface WalkLink {
+  label: string;
+  href: string;
+  note?: string;
 }
 
 /** A scene with its position, for flat navigation. */

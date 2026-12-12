@@ -1,0 +1,5995 @@
+{
+  "version": 2,
+  "title": "HLD 6 · Databases",
+  "glossary": {
+    "DB": "Database: a program that stores data on disk and finds it again on request.",
+    "TTL": "Time to live: how long a stored value stays before it expires (block 08).",
+    "SPOF": "Single point of failure: one part whose failure stops the whole system (HLD 2–3).",
+    "cache": "A fast store, usually in memory, that keeps copies of hot data so the database is asked less (block 08).",
+    "load balancer": "A component that spreads incoming requests across several servers (block 07).",
+    "CDN": "Content delivery network: edge servers near users that keep copies of static files (block 09).",
+    "LRU": "Least recently used: a cache eviction rule that removes the item untouched for the longest time (block 08).",
+    "OTP": "One-time password: a short code sent to your phone that expires after a few minutes.",
+    "ACID": "Atomicity, Consistency, Isolation, Durability: the four promises of a database transaction (block 11).",
+    "consistent hashing": "A way to place keys and servers on a ring so that adding or removing a server moves only about 1/N of the keys (block 11).",
+    "relational database": "A database that stores data in tables of rows and fixed columns and links them by ids (PostgreSQL, MySQL).",
+    "SQL": "Structured Query Language: the language for asking a relational database questions, e.g. SELECT * FROM orders WHERE id = 81.",
+    "schema": "The fixed set of columns (and their types) a table must have, decided before data goes in.",
+    "join": "Combining rows of two tables on a shared id, e.g. orders with their buyer's city.",
+    "transaction": "A group of steps that all happen or none happen, e.g. a transfer that debits and credits together.",
+    "NoSQL": "'Not only SQL': stores with flexible records, built to spread over many machines. Four families: document, key-value, wide-column, graph.",
+    "document store": "A NoSQL store where each record is a self-contained document of fields that can differ (MongoDB).",
+    "key-value store": "A NoSQL store that looks up a value by its exact key, often with an expiry (Redis, DynamoDB).",
+    "wide-column store": "A NoSQL store built for massive write streams and time series (Cassandra).",
+    "graph database": "A database that stores entities as nodes and relationships as edges, so multi-hop queries are cheap (Neo4j).",
+    "full table scan": "Reading every row of a table to find matches: N rows, up to N checks.",
+    "index": "A sorted helper structure on a column that lets the database jump to matching rows, like the list at the back of a textbook.",
+    "B-tree": "The usual index structure: a balanced tree of boxes holding many sorted keys; a lookup steps down a few levels (about log₂ N comparisons).",
+    "write-heavy": "A table that receives many inserts, updates or deletes per second.",
+    "query optimiser": "The part of the database that decides how to run a request, e.g. which index to use.",
+    "composite index": "One index on two or more columns together, sorted by the first, then by the next inside it.",
+    "leftmost column": "The first column of a composite index. The index helps only requests that use it.",
+    "replication": "Keeping copies of a database on several machines.",
+    "leader": "The one copy (primary) that accepts every write and streams changes to the followers.",
+    "follower": "A copy that receives the leader's changes and serves reads (a read replica, secondary).",
+    "replica": "Any copy of the database kept by replication.",
+    "failover": "Promoting a follower to leader when the leader dies.",
+    "replication lag": "The delay before a follower has a write the leader already has: milliseconds, seconds under load.",
+    "read-your-writes": "Read-after-write consistency: a user always sees their own changes. Fix for lag: read your recent writes from the leader.",
+    "monotonic reads": "A refresh never shows older data than the previous read. Kept by sticking a user to one replica.",
+    "asynchronous replication": "The leader replies 'saved' first and copies later: fast writes, but a crash can lose recent writes.",
+    "synchronous replication": "The leader waits for a follower to confirm before replying 'saved': no loss, slower writes.",
+    "partitioning": "Dividing a big table into smaller parts.",
+    "sharding": "Putting the parts of a table on different database servers to spread storage and write load.",
+    "shard": "One part of a sharded table, on its own database server.",
+    "shard key": "The column whose value decides which shard a row goes to.",
+    "scatter-gather": "A request that must ask every shard and merge the answers.",
+    "range-based sharding": "Each shard holds a range of the key (ids 1–1M, A–M, dates). Range queries stay local; the newest range gets hot.",
+    "hash-based sharding": "shard = hash(key) mod N. Even spread; range queries hit every shard; changing N moves most keys.",
+    "directory-based sharding": "A lookup table (or a split by city or region) says where each key lives. Flexible, but the lookup can be a bottleneck.",
+    "hot partition": "A shard that gets far more traffic than the others (a celebrity, the newest range, one big city). Also hotspot.",
+    "rebalancing": "Moving data between shards when shards are added or removed."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "SQL vs NoSQL",
+      "examLine": "SQL: tables, fixed schema, joins, transactions → money, orders, bookings. NoSQL: flexible records over many machines → feeds, logs, sessions, carts. Always give the reason.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "Two very different kinds of data",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "App",
+                "x": 130,
+                "y": 300
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "Database (DB)",
+                "x": 430,
+                "y": 300
+              },
+              {
+                "id": "ord",
+                "type": "code",
+                "text": "order #81: ₹499, paid",
+                "x": 760,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "like",
+                "type": "code",
+                "text": "like #9,000,123",
+                "x": 760,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "prod",
+                "type": "code",
+                "text": "shoe: {size, colour}",
+                "x": 760,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Every app stores its data in a database (DB): a program that saves data on disk and finds it again. The app sends it requests such as 'give me order 81'.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "db"
+                }
+              ]
+            },
+            {
+              "text": "Some data is neat and must be exact: orders, payments, seat bookings. ==A single lost rupee is a real bug==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ord"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "ord"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Other data is huge and messy: millions of likes a minute, products whose fields differ. ++One kind of database cannot be best at both++, so picking the store is your first design choice.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "like",
+                    "prod"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1"
+        },
+        {
+          "id": "c01-build1",
+          "kind": "build",
+          "title": "Neat data: tables with fixed columns",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "uh",
+                "type": "code",
+                "text": "users (id, name, city)",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "ur",
+                "type": "code",
+                "text": "7 · Asha · Pune",
+                "x": 500,
+                "y": 145
+              },
+              {
+                "id": "lnk",
+                "type": "label",
+                "text": "user_id 7 points to user 7",
+                "x": 800,
+                "y": 205,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "oh",
+                "type": "code",
+                "text": "orders (id, user_id, amount)",
+                "x": 500,
+                "y": 265,
+                "hidden": true
+              },
+              {
+                "id": "or",
+                "type": "code",
+                "text": "81 · 7 · ₹499",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "tx",
+                "type": "code",
+                "text": "transfer: −₹500 from A, +₹500 to B",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "txl",
+                "type": "label",
+                "text": "both happen, or neither",
+                "x": 500,
+                "y": 505,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The neat kind keeps data in tables. Every row of `users` has the same three columns: id, name and city. The columns are fixed before any data goes in."
+            },
+            {
+              "text": "A second table, `orders`, stores user_id 7 instead of copying Asha's name. One request can ==combine the two tables on that id==: 'every order with its buyer's city'.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "oh",
+                    "or",
+                    "lnk"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "or",
+                    "ur"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Money needs one more promise. A transfer takes ₹500 from A and adds ₹500 to B. ++Both steps happen, or neither does++, even if the power fails halfway.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "tx",
+                    "txl"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1"
+        },
+        {
+          "id": "c01-build2",
+          "kind": "build",
+          "title": "Messy data: flexible records on many machines",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "{ name: \"shoe\", size: 9 }",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "p2",
+                "type": "code",
+                "text": "{ name: \"phone\", memory: 8, camera: 50 }",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "pl",
+                "type": "label",
+                "text": "two products, different fields",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "m1",
+                "type": "box",
+                "text": "machine 1",
+                "x": 140,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "m2",
+                "type": "box",
+                "text": "machine 2",
+                "x": 380,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "m3",
+                "type": "box",
+                "text": "machine 3",
+                "x": 620,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "m4",
+                "type": "box",
+                "text": "machine 4",
+                "x": 860,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "lk",
+                "type": "label",
+                "text": "a million likes a minute, split four ways",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              },
+              {
+                "id": "sc",
+                "type": "label",
+                "text": "busier? add machine 5",
+                "x": 500,
+                "y": 480,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The messy kind has no fixed columns. A shoe has a size; a phone has memory and a camera. Each record carries its own fields, so ==a new field needs no change to any table==.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "p2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "These stores are built to spread data over many ordinary machines. A million likes a minute are split between them, so no single machine takes them all.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "m1",
+                    "m2",
+                    "m3",
+                    "m4",
+                    "lk"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Need more room? ++Add another machine++. The price: many such stores relax the strict all-or-nothing promise, and combining records from different places is hard.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sc"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1"
+        },
+        {
+          "id": "c01-name1",
+          "kind": "name",
+          "title": "Name it: relational database, SQL, schema, join, transaction",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "relational database = tables",
+                "x": 500,
+                "y": 80,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "SQL = the language you ask in",
+                "x": 500,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "schema = the fixed columns",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "join = combine tables on an id",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "n5",
+                "type": "code",
+                "text": "transaction = all or nothing",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "n6",
+                "type": "label",
+                "text": "PostgreSQL · MySQL",
+                "x": 500,
+                "y": 520,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A database made of tables is a **relational database**. You ask it questions in **SQL** (Structured Query Language), for example `SELECT * FROM orders WHERE id = 81`. PostgreSQL and MySQL are common ones.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1",
+                    "n2",
+                    "n6"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The fixed set of columns, decided in advance, is the **schema**. Combining two tables on a shared id is a **join**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A group of steps that all happen or none happen is a **transaction**. SQL databases give strong transactions, called ACID (Atomicity, Consistency, Isolation, Durability; block 11 explains each).",
+              "hinglish": "Yaad rakho: paisa, order, booking → SQL, kyunki transaction chahiye.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1"
+        },
+        {
+          "id": "c01-name2",
+          "kind": "name",
+          "title": "Name it: NoSQL, and the comparison",
+          "stage": {
+            "kind": "table",
+            "ref": "sqlnosql"
+          },
+          "reveals": [
+            {
+              "text": "The flexible kind is called **NoSQL** ('Not only SQL'). It is a family of stores, not one product. You meet its four types in the next concept.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "col:NoSQL"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Read the table row by row. SQL: tables, joins, transactions; it grows mainly with a bigger machine plus read-only copies. NoSQL: flexible records over many machines; copies may catch up a moment later.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "data",
+                    "links",
+                    "promise",
+                    "scaling"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The choosing rule: money, orders or bookings ++need transactions, so SQL++. Huge, simple, fast-growing traffic with a loose shape → NoSQL.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "use for:SQL",
+                    "use for:NoSQL"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1 table"
+        },
+        {
+          "id": "c01-watch",
+          "kind": "watchout",
+          "title": "Watch out: size alone never decides",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "orders table: 50 million rows",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "bad",
+                "type": "chip",
+                "text": "NoSQL, it's big",
+                "x": 290,
+                "y": 280,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "good",
+                "type": "chip",
+                "text": "SQL: needs transactions",
+                "x": 710,
+                "y": 280,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "rule",
+                "type": "label",
+                "text": "first ask: transactions and joins? then ask: scale?",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A common slip: 'the orders table has 50 million rows, so pick NoSQL.' !!Size alone does not decide!!.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bad"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Orders still need all-or-nothing payment steps, so they stay in SQL. SQL databases handle tens of millions of rows with the tools you learn next: sorted lookups, copies and splitting. Ask first whether the data needs transactions and joins. Only then ask about scale.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good",
+                    "rule"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1 (\"Use for\" row)"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: SQL vs NoSQL",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "SQL: schema, joins, transactions",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "→ money, orders, bookings, users",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "NoSQL: flexible, many machines",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "→ feeds, logs, sessions, carts",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written answer: SQL = tables, fixed schema, joins and transactions, scaled mainly by a bigger machine plus read copies; use it for money, orders, bookings and users.]]"
+            },
+            {
+              "text": "[[NoSQL = flexible schema, built to add machines; use it for feeds, logs, sessions and carts.]] Every database choice in the diagram question needs its reason.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3",
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "pr_written.html, 'SQL vs NoSQL — when each?'"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "The four NoSQL families and picking a store",
+      "examLine": "Match the need to the store and say why: varying fields → document; lookup by key with expiry → key-value; huge write stream → wide-column; friends-of-friends → graph; money → SQL.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "'Use NoSQL' is not an answer yet",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "v",
+                "type": "box",
+                "text": "vehicle?",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "b1",
+                "type": "box",
+                "text": "bike",
+                "x": 230,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "box",
+                "text": "truck",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "type": "box",
+                "text": "train",
+                "x": 770,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "vl",
+                "type": "label",
+                "text": "same family, different jobs",
+                "x": 500,
+                "y": 430,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Saying 'use NoSQL' is like saying 'use a vehicle'. Fine, but which one?"
+            },
+            {
+              "text": "A bike, a truck and a train are all vehicles, yet each fits a different job. ==NoSQL stores come in four shapes==, and the exam asks you to pick the right shape for a stated need, with a reason.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "vl"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1"
+        },
+        {
+          "id": "c02-build",
+          "kind": "build",
+          "title": "Four shapes of data",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "box",
+                "text": "one record = one file",
+                "x": 250,
+                "y": 80,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "{name, fees, timings}",
+                "x": 250,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "doctor profile",
+                "x": 250,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "type": "box",
+                "text": "one key → one value",
+                "x": 750,
+                "y": 80,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "otp:98xx → 4821",
+                "x": 750,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "expires after 5 minutes",
+                "x": 750,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "box",
+                "text": "endless fast rows",
+                "x": 250,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "code",
+                "text": "watch7 · 10:01 · 72",
+                "x": 250,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "2 lakh watches, every second",
+                "x": 250,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "type": "box",
+                "text": "people and links",
+                "x": 750,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "code",
+                "text": "Asha → Ravi → Rahul",
+                "x": 750,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "type": "label",
+                "text": "who follows whom",
+                "x": 750,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Shape 1: each record is one self-contained file of fields, like a doctor's profile. Two doctors may list different fields.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1",
+                    "s1",
+                    "l1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Shape 2: look up by one key, like a locker number. Store a one-time password (OTP) under the phone number with a 5-minute TTL (time to live, block 08).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2",
+                    "s2",
+                    "l2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Shape 3: rows that arrive endlessly, like heart-rate readings from 2 lakh smart watches. ==Built for huge write volume==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t3",
+                    "s3",
+                    "l3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Shape 4: people as dots and follows as links, so 'friends of friends' is a short walk.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t4",
+                    "s4",
+                    "l4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1 (worksheet picks)"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: document, key-value, wide-column, graph",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "code",
+                "text": "document store · MongoDB",
+                "x": 500,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "k",
+                "type": "code",
+                "text": "key-value store · Redis, DynamoDB",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "w",
+                "type": "code",
+                "text": "wide-column store · Cassandra",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "g",
+                "type": "code",
+                "text": "graph database · Neo4j",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Shape 1 is a **document store**, such as MongoDB. Shape 2 is a **key-value store**, such as Redis or DynamoDB; Redis can expire a key by itself.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d",
+                    "k"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Shape 3 is a **wide-column store**, such as Cassandra, made for massive write streams and time series. Shape 4 is a **graph database**, such as Neo4j: relationships are stored as links, so hopping across them is cheap.",
+              "hinglish": "Yaad rakho: OTP → Redis, profile → Mongo, sensor stream → Cassandra, friends-of-friends → Neo4j.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w",
+                    "g"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1; A.29"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: the Rahul question",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "users who follow people who follow Rahul",
+                "x": 500,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal question. Think about what the query walks along."
+            }
+          ],
+          "source": "Portal: SDSE Quiz Contest Q10",
+          "check": {
+            "prompt": "You need \"which users follow people who follow Rahul?\" answered fast. Best-fit store:",
+            "options": [
+              "Key-value store (e.g., Redis)",
+              "Wide-column store (e.g., Cassandra)",
+              "Graph database (e.g., Neo4j)",
+              "A relational table queried with repeated self-joins"
+            ],
+            "answer": 2,
+            "why": "The question is two hops along follow links: Rahul → the people who follow him → the people who follow them. A graph database stores relationships as links, so each hop is a cheap, native step. This is exactly the friends-of-friends query graphs are built for.",
+            "wrong": {
+              "0": "A key-value store looks up one value by its exact key. It has no idea of links between users.",
+              "1": "Wide-column stores shine at huge write streams such as sensor data, not at walking relationships.",
+              "3": "It works, but every extra hop is another join over a big table, which gets slow. The question asks for fast."
+            }
+          }
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: the worksheet picks",
+          "stage": {
+            "kind": "table",
+            "ref": "picks"
+          },
+          "reveals": [
+            {
+              "text": "[[Worksheet picks: payments → SQL; doctor profiles with varying fields → document; OTP with a 5-minute expiry → key-value (Redis with TTL).]]",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "payments",
+                    "doctor profiles",
+                    "OTP, 5-min expiry"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Heart-rate stream from 2 lakh watches → wide-column (Cassandra); referral network → graph.]] Always write the reason column too: the diagram question gives marks for a reason with every choice.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "heart-rate stream",
+                    "referral network"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "col:reason"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.1 (\"Picks the worksheet expects\")"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Index: B-tree lookup vs full table scan",
+      "examLine": "MCQ: a B-tree index finds a row by stepping down a few index levels. Written: an index makes a filtered read about log₂ N steps instead of reading all N rows.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Find Asha among a million users",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "SELECT * FROM users WHERE email = 'asha@x.in'",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "n",
+                "type": "label",
+                "text": "1,000,000 rows, stored in sign-up order",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "t",
+                "type": "label",
+                "text": "and thousands of logins every second",
+                "x": 500,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Your users table has a million rows, kept in the order people signed up. Login runs this request: find the row whose email is asha@x.in."
+            },
+            {
+              "text": "Nothing tells the database where Asha's row sits. ++It has to be fast thousands of times a second++. How does it find her?",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2"
+        },
+        {
+          "id": "c03-picture",
+          "kind": "picture",
+          "title": "Picture it: the list at the back of a textbook",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "book",
+                "type": "box",
+                "text": "textbook · 600 pages",
+                "x": 260,
+                "y": 220
+              },
+              {
+                "id": "ix",
+                "type": "code",
+                "text": "photosynthesis → p. 214",
+                "x": 680,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "az",
+                "type": "label",
+                "text": "sorted A to Z: jump to P",
+                "x": 400,
+                "y": 320,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "pg",
+                "type": "box",
+                "text": "open page 214",
+                "x": 680,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "To find 'photosynthesis' in a textbook, you don't read all 600 pages. You turn to the alphabetical list at the back."
+            },
+            {
+              "text": "That list is ==sorted A to Z==, so you jump to P, find the word, and read 'p. 214'. Then you open page 214 directly. A database can keep the same kind of sorted list for one column.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ix",
+                    "az",
+                    "pg"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "ix",
+                  "to": "pg"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2 (analogy: the index at the back of a textbook)"
+        },
+        {
+          "id": "c03-build1",
+          "kind": "build",
+          "title": "With no help: check every row",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "#1 ravi@x.in",
+                "x": 250,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "#2 meena@x.in",
+                "x": 250,
+                "y": 160
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "#3 john@x.in",
+                "x": 250,
+                "y": 230
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "⋮",
+                "x": 250,
+                "y": 300
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "#1,000,000 zoya@x.in",
+                "x": 250,
+                "y": 370
+              },
+              {
+                "id": "cnt",
+                "type": "code",
+                "text": "rows checked: 0",
+                "x": 730,
+                "y": 230
+              },
+              {
+                "id": "fs",
+                "type": "label",
+                "text": "one login = up to 1,000,000 checks",
+                "x": 500,
+                "y": 490,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "With no help, the database starts at row 1 and checks each email in turn. Ravi? No. Meena? No. John? No.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "r1",
+                    "r2",
+                    "r3"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cnt",
+                  "text": "rows checked: 3"
+                }
+              ]
+            },
+            {
+              "text": "Asha signed up somewhere in the middle, or near the end. In the worst case it reads ==every one of the 1,000,000 rows== for one login.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "r4",
+                    "r5"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cnt",
+                  "text": "rows checked: 1,000,000"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fs"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Thousands of logins a second, each reading up to a million rows, is far too slow. ++The work grows with the table++: double the users, double the reading."
+            }
+          ],
+          "source": "Guide HLD 6 6.2"
+        },
+        {
+          "id": "c03-build2",
+          "kind": "build",
+          "title": "With a sorted tree: three hops",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "rt",
+                "type": "box",
+                "text": "a–m ◂ ▸ n–z",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "L",
+                "type": "box",
+                "text": "a–f ◂ ▸ g–m",
+                "x": 290,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "Rt",
+                "type": "box",
+                "text": "n–s ◂ ▸ t–z",
+                "x": 710,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "lf",
+                "type": "code",
+                "text": "asha@x.in → row 812,407",
+                "x": 290,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "row",
+                "type": "code",
+                "text": "#812,407 · Asha · Pune",
+                "x": 290,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "cnt",
+                "type": "code",
+                "text": "hops: 0",
+                "x": 760,
+                "y": 340
+              },
+              {
+                "id": "note",
+                "type": "label",
+                "text": "real boxes hold hundreds of keys",
+                "x": 730,
+                "y": 440,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Now keep a helper beside the table: every email, ==kept sorted==, inside a small tree of boxes. The top box only says which half to go to: a–m left, n–z right.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "L",
+                    "Rt"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "rt",
+                  "to": "L"
+                },
+                {
+                  "do": "arrow",
+                  "from": "rt",
+                  "to": "Rt"
+                }
+              ]
+            },
+            {
+              "text": "'asha' starts with a, so go left. In the next box, a–f, go left again. The bottom box lists asha's email with her row number.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lf"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "L",
+                  "to": "lf"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "rt",
+                    "L",
+                    "lf"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cnt",
+                  "text": "hops: 3"
+                }
+              ]
+            },
+            {
+              "text": "Jump straight to row 812,407. ++Three hops instead of a million reads++. Real boxes hold hundreds of keys each, so even 50 million rows need only three or four levels.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "row",
+                    "note"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "lf",
+                  "to": "row"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2; A.29 (\"stepping down a few index levels\")"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: full table scan, index, B-tree",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "full table scan: reads all N rows",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "index (B-tree): about log₂ N steps",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "N = 1,000,000 → log₂ N ≈ 20",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "N = 50,000,000 → log₂ N ≈ 26",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "e",
+                "type": "label",
+                "text": "only 3–4 levels deep",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Reading every row is a **full table scan**: N rows, up to N checks.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The sorted helper is an **index**, like the list at the back of a textbook. Databases usually build it as a **B-tree**: a balanced tree, where every path from top to bottom has the same length.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Its cost grows like log₂ N: how often you can halve N. ==A million rows need about 20 comparisons==, 50 million about 26, over only 3–4 levels.",
+              "hinglish": "Yaad rakho: index = kitaab ke peeche wali list; full scan = poori kitaab padhna.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "d",
+                    "e"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2 (\"about log2N steps (20 for a million rows)\")"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: how a B-tree finds a row",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "50,000,000 rows · B-tree index on id",
+                "x": 500,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal revision question. Picture the tree you just walked down."
+            }
+          ],
+          "source": "Portal: Database Design Revision Q1",
+          "check": {
+            "prompt": "On a 50-million-row table, a B-tree index finds a row by:",
+            "options": [
+              "Stepping down a few index levels to the row",
+              "Re-reading the entire table in sorted order first",
+              "Asking every shard for its own copy",
+              "Loading the whole table into the cache"
+            ],
+            "answer": 0,
+            "why": "The B-tree's top box sends you to one child, that child to one of its children, and the bottom box points at the row. With hundreds of keys per box, 50 million rows need only 3–4 levels, about 26 comparisons in all.",
+            "wrong": {
+              "1": "Re-reading the whole table is the full table scan that the index exists to avoid.",
+              "2": "Shards are parts of a table split across machines (later in this block). The index works inside one database, not by asking machines.",
+              "3": "A cache holds hot results in memory (block 08). The index finds the row without loading the table."
+            }
+          }
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: index",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "B-tree: a few levels, about log₂ N",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "full scan: all N rows",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ (multiple-choice question) form: 'a B-tree index finds a row by stepping down a few index levels'.]]"
+            },
+            {
+              "text": "[[Written form: an index (usually a B-tree) finds rows in about log N steps instead of a full table scan, so filtered reads get much faster.]] The next concept gives the price you must add to that answer.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "e1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "A.29; pr_written.html 'Indexes: why faster reads but slower writes'"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Indexes tax every write",
+      "examLine": "Too many indexes hurt a write-heavy table because every insert, update and delete must also update each index (plus extra disk). Index only columns used in frequent WHERE, JOIN and ORDER BY.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "Fast reads for free?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "box",
+                "text": "orders table",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "i1",
+                "type": "box",
+                "text": "index",
+                "x": 200,
+                "y": 330,
+                "dimmed": true
+              },
+              {
+                "id": "i2",
+                "type": "box",
+                "text": "index",
+                "x": 400,
+                "y": 330,
+                "dimmed": true
+              },
+              {
+                "id": "i3",
+                "type": "box",
+                "text": "index",
+                "x": 600,
+                "y": 330,
+                "dimmed": true
+              },
+              {
+                "id": "i4",
+                "type": "box",
+                "text": "index",
+                "x": 800,
+                "y": 330,
+                "dimmed": true
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "one on every column?",
+                "x": 500,
+                "y": 450,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "If an index makes reads so fast, why not put one on every column?"
+            },
+            {
+              "text": "Because an index is a ==second, sorted copy of that column==, and it must always stay correct. Whenever the table changes, every index on it must change too. That work is not free.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "i1",
+                    "i2",
+                    "i3",
+                    "i4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2 (\"Cost\")"
+        },
+        {
+          "id": "c04-build",
+          "kind": "build",
+          "title": "One insert, five writes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ins",
+                "type": "code",
+                "text": "INSERT order #81 (user 7, paid, 13-Dec, Pune)",
+                "x": 500,
+                "y": 70
+              },
+              {
+                "id": "tb",
+                "type": "box",
+                "text": "orders table",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "i1",
+                "type": "box",
+                "text": "index: user_id",
+                "x": 130,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "i2",
+                "type": "box",
+                "text": "index: status",
+                "x": 370,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "i3",
+                "type": "box",
+                "text": "index: created_at",
+                "x": 620,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "i4",
+                "type": "box",
+                "text": "index: city",
+                "x": 860,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "cnt",
+                "type": "code",
+                "text": "writes: 0",
+                "x": 500,
+                "y": 460
+              },
+              {
+                "id": "tax",
+                "type": "label",
+                "text": "the same tax on every update and delete",
+                "x": 500,
+                "y": 530,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A new order arrives. First the database writes the row into the orders table. That is one write.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "ins",
+                  "to": "tb"
+                },
+                {
+                  "do": "set",
+                  "id": "cnt",
+                  "text": "writes: 1"
+                }
+              ]
+            },
+            {
+              "text": "This table has four indexes. Each is a sorted list, so the new order must be ==slotted into the right place in all four==. That is four more writes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "i1",
+                    "i2",
+                    "i3",
+                    "i4"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "tb",
+                  "to": "i1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "tb",
+                  "to": "i2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "tb",
+                  "to": "i3"
+                },
+                {
+                  "do": "arrow",
+                  "from": "tb",
+                  "to": "i4"
+                },
+                {
+                  "do": "set",
+                  "id": "cnt",
+                  "text": "writes: 5"
+                }
+              ]
+            },
+            {
+              "text": "So one insert now costs five writes, and the indexes take extra disk. Updates and deletes pay the same tax. ++On a table taking thousands of writes a second, everything slows down++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "tax"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2; Demo Q13 explanation (\"a write tax on each operation\")"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: write-heavy tables and what to index",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "write-heavy: many writes per second",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "index: WHERE, JOIN, ORDER BY columns",
+                "x": 500,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "skip: rarely searched, always changing",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "too many: slow writes, wasted disk",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "e",
+                "type": "label",
+                "text": "and the database may pick a poor plan",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A table that receives many inserts, updates or deletes per second is **write-heavy**: sale-day orders, sensor readings.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Rule: index columns your frequent requests filter, join or sort on (`WHERE`, `JOIN`, `ORDER BY`). Skip columns nobody searches, or ones that change on every update.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b",
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Too many indexes mean slow writes, wasted disk, and the **query optimiser**, the part that chooses how to run a request, may pick a poor index.",
+              "hinglish": "Yaad rakho: index se read tez, write slow. Har index ek extra write.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d",
+                    "e"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: the opposite effect",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "bad",
+                "type": "chip",
+                "text": "indexes make reads scan everything",
+                "x": 500,
+                "y": 170,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "good",
+                "type": "chip",
+                "text": "indexes tax every write",
+                "x": 500,
+                "y": 330,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "reads: faster · writes: slower",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Demo Q13 offered this wrong option: too many indexes 'force all reads to scan the full table first'. !!That is the opposite of what an index does!!: an index exists to avoid the full scan.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bad"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The real cost is on the write side. Indexes never make a table unreadable or uncacheable either. Learn the pair: ++indexes speed up reads and slow down writes++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good",
+                    "l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo Q13 options B–D"
+        },
+        {
+          "id": "c04-check",
+          "kind": "check",
+          "title": "Check: Demo Q13",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "write-heavy table · 9 indexes",
+                "x": 500,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is the instructor's own demo question. Think about what happens on each insert."
+            }
+          ],
+          "source": "Demo Q13",
+          "check": {
+            "prompt": "Why can too many indexes hurt a write-heavy table?",
+            "options": [
+              "Every insert must also update each index",
+              "They make the table unreadable to queries",
+              "They stop the table from ever being cached",
+              "They force all reads to scan the full table first"
+            ],
+            "answer": 0,
+            "why": "Each index is a sorted copy of a column, so every insert, update and delete must also change every index. With many indexes a write-heavy table pays that tax on each write, plus extra disk. That is why you index only the columns you actually filter and sort by.",
+            "wrong": {
+              "1": "Indexes never block reading. Queries still run; they usually run faster.",
+              "2": "Indexes and caching are unrelated. A table with indexes can still be cached.",
+              "3": "This is the opposite: an index lets reads skip the full table scan."
+            }
+          }
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: faster reads, slower writes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "read: about log N, not N",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "write: + 1 per index",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "too many: slow writes, disk",
+                "x": 500,
+                "y": 380
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written form: an index lets the database find rows in about log N steps instead of scanning the table, so reads get faster.]]"
+            },
+            {
+              "text": "[[But every insert, update or delete must also update every index, so writes slow down and storage grows. Index only columns in frequent WHERE, JOIN and ORDER BY clauses.]]"
+            }
+          ],
+          "source": "pr_written.html 'Indexes: why faster reads but slower writes; what if too many?'"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Composite index (status, created_at)",
+      "examLine": "A composite index (status, created_at) is sorted by status, then by date inside each status: it helps 'status = X and a date range' and 'status alone', but not 'date alone'.",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "A request with two conditions",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "status = 'paid' AND date in December",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "a helper on status alone: every paid order ever",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "then check each one's date",
+                "x": 500,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The orders page shows 'your paid orders this month'. The request filters on two columns at once: the status, then a date range."
+            },
+            {
+              "text": "A sorted helper on status alone jumps to every paid order ever made, maybe millions, and then ==still checks each one's date==. Can one helper cover both columns?",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l1",
+                    "l2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "A.29; Portal: Database Design Revision Q3"
+        },
+        {
+          "id": "c05-picture",
+          "kind": "picture",
+          "title": "Picture it: a phone book",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "Sharma, Amit",
+                "x": 300,
+                "y": 100
+              },
+              {
+                "id": "p2",
+                "type": "code",
+                "text": "Sharma, Neha",
+                "x": 300,
+                "y": 170
+              },
+              {
+                "id": "p3",
+                "type": "code",
+                "text": "Sharma, Ravi",
+                "x": 300,
+                "y": 240
+              },
+              {
+                "id": "p4",
+                "type": "code",
+                "text": "Verma, Anil",
+                "x": 300,
+                "y": 310
+              },
+              {
+                "id": "p5",
+                "type": "code",
+                "text": "Verma, Neha",
+                "x": 300,
+                "y": 380
+              },
+              {
+                "id": "ok",
+                "type": "label",
+                "text": "'Sharma, Neha': quick",
+                "x": 720,
+                "y": 170,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "bad",
+                "type": "label",
+                "text": "every 'Neha': read it all",
+                "x": 720,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A phone book is sorted by surname, and inside each surname by first name. Finding 'Sharma, Neha' is quick, and so is finding every Sharma.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "p1",
+                    "p2",
+                    "p3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "But finding everyone called Neha means reading the whole book: ==the Nehas are scattered under every surname==. The second column is sorted only inside the first.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bad"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "p2",
+                    "p5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "A.29 (\"like a phone book sorted by surname then first name\")"
+        },
+        {
+          "id": "c05-build",
+          "kind": "build",
+          "title": "Sorted by status, then by date",
+          "stage": {
+            "kind": "table",
+            "ref": "comp"
+          },
+          "reveals": [
+            {
+              "text": "Here is a helper sorted by two columns: ==first by status==, then by date inside each status. Cancelled orders come first, then paid, then shipped.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "col:status"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Request: status = 'paid' and date from 04-Dec to 12-Dec. Jump to the paid block, then to 04-Dec: rows 4, 5 and 6 sit side by side. ++One jump, then read straight down++.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "4:created_at",
+                    "5:created_at",
+                    "6:created_at"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now ask by date alone: orders from 08-Dec to 10-Dec. They are rows 2, 5 and 8, !!scattered across every status block!!. The sort order is no help, just like finding every Neha.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "2:created_at",
+                    "5:created_at",
+                    "8:created_at"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "A.29; new example rows"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: composite index, leftmost column",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "INDEX (status, created_at)",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "y1",
+                "type": "code",
+                "text": "status = 'paid' → helps",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "y2",
+                "type": "code",
+                "text": "status + date range → helps most",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "date alone → no help",
+                "x": 500,
+                "y": 350,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "g",
+                "type": "code",
+                "text": "(city, date): city ✓ city+date ✓ date ✗",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "An index on two or more columns together is a **composite index**. Ours is (status, created_at).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Its first column is the **leftmost column**. The index helps any request that uses the leftmost column: status alone, or ==status and then a date range==, which is the best case.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "y1",
+                    "y2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A request on the second column alone gets no help. The guide's other example, (city, date), works the same way.",
+              "hinglish": "Yaad rakho: composite index phone book jaisa: pehle surname, phir naam.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1",
+                    "g"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.2 (\"Composite index (city, date)\")"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: which request does it help?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "INDEX (status, created_at)",
+                "x": 500,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal revision question. Remember which column the index is sorted by first."
+            }
+          ],
+          "source": "Portal: Database Design Revision Q3",
+          "check": {
+            "prompt": "A composite index on (status, created_at) helps most when you:",
+            "options": [
+              "Filter by order date alone, with no status given",
+              "Filter by status and then by order date",
+              "Filter by total amount between two values",
+              "Sort by order date when no status is filtered at all"
+            ],
+            "answer": 1,
+            "why": "The index is sorted by status first and by created_at inside each status. Filtering by status lands you on one block, and the date range inside it is already in order, so the database reads one run of rows. Without the status, the dates are scattered across the blocks.",
+            "wrong": {
+              "0": "Date alone skips the leftmost column. Matching dates are scattered under every status, like every Neha in a phone book.",
+              "2": "The amount is not in this index at all.",
+              "3": "Sorting by date across all statuses also skips the leftmost column, so the index order does not match."
+            }
+          }
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: composite index",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "(status, created_at)",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "status ✓ · status + date ✓ · date ✗",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ form: a composite index (status, created_at) helps most when you filter by status and then by date.]]"
+            },
+            {
+              "text": "[[The trap option is 'date alone': it skips the leftmost column.]] If asked why, compare it to the phone book sorted by surname, then first name.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "A.29 'Other forms'"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Leader–follower replication",
+      "examLine": "Writes are accepted by the leader; it streams changes to followers, which serve reads. Benefits: read scaling, failover (high availability), backups. Replication scales reads, not writes.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "One database, two problems",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "box",
+                "text": "app server",
+                "x": 160,
+                "y": 150
+              },
+              {
+                "id": "a2",
+                "type": "box",
+                "text": "app server",
+                "x": 160,
+                "y": 300
+              },
+              {
+                "id": "a3",
+                "type": "box",
+                "text": "app server",
+                "x": 160,
+                "y": 450
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "the only DB",
+                "x": 600,
+                "y": 300,
+                "tone": "trap"
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "dies → whole app stops",
+                "x": 600,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "100 reads for every write",
+                "x": 600,
+                "y": 210,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "All three app servers use one database machine. If it dies, the whole app stops: a single point of failure (SPOF, from the scaling blocks).",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "a1",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a2",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a3",
+                  "to": "db"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Second problem: a feed app ==reads far more than it writes==, maybe 100 reads for each write. One machine must answer every one of those reads.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3"
+        },
+        {
+          "id": "c06-picture",
+          "kind": "picture",
+          "title": "Picture it: the board and the notebooks",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "box",
+                "text": "teacher at the board",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "student notebook",
+                "x": 220,
+                "y": 360
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "student notebook",
+                "x": 500,
+                "y": 360
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "student notebook",
+                "x": 780,
+                "y": 360
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "copied a moment later",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A teacher writes on the board. Only the teacher writes there; nobody else touches the chalk."
+            },
+            {
+              "text": "Students copy the board into their notebooks ==a moment later==. Classmates who missed the lecture can read any notebook, so many people read without crowding the board.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t",
+                  "to": "s1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t",
+                  "to": "s2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t",
+                  "to": "s3"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3 (analogy)"
+        },
+        {
+          "id": "c06-build",
+          "kind": "build",
+          "title": "One main copy takes the writes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "app server",
+                "x": 130,
+                "y": 300
+              },
+              {
+                "id": "m",
+                "type": "box",
+                "text": "Main DB · bio: Hi",
+                "x": 480,
+                "y": 130
+              },
+              {
+                "id": "c1",
+                "type": "box",
+                "text": "Copy 1 · bio: Hi",
+                "x": 800,
+                "y": 230
+              },
+              {
+                "id": "c2",
+                "type": "box",
+                "text": "Copy 2 · bio: Hi",
+                "x": 560,
+                "y": 500
+              },
+              {
+                "id": "w",
+                "type": "label",
+                "text": "all writes",
+                "x": 200,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "r",
+                "type": "label",
+                "text": "reads",
+                "x": 470,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Keep one main copy of the database. ==Every write goes to it, and only to it==. Priya changes her bio from 'Hi' to 'Hello'.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "m"
+                },
+                {
+                  "do": "set",
+                  "id": "m",
+                  "text": "Main DB · bio: Hello"
+                }
+              ]
+            },
+            {
+              "text": "The main copy then sends each change to two extra copies on other machines. A moment later both say 'Hello' too.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "m",
+                  "to": "c1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "m",
+                  "to": "c2"
+                },
+                {
+                  "do": "set",
+                  "id": "c1",
+                  "text": "Copy 1 · bio: Hello"
+                },
+                {
+                  "do": "set",
+                  "id": "c2",
+                  "text": "Copy 2 · bio: Hello"
+                }
+              ]
+            },
+            {
+              "text": "Reads go to the extra copies. Since reads far outnumber writes, ++each new copy adds read capacity++. And if the main copy dies, a copy can take over.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "c1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "c2"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: replication, leader, follower, replica, failover",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l",
+                "type": "box",
+                "text": "Leader (primary)",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "f1",
+                "type": "box",
+                "text": "Follower 1",
+                "x": 280,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "type": "box",
+                "text": "Follower 2",
+                "x": 720,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "rule",
+                "type": "code",
+                "text": "writes → leader · reads → followers",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "fo",
+                "type": "label",
+                "text": "leader dies → promote a follower",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Keeping copies of a database on several machines is **replication**. The main copy that accepts every write is the **leader** (also called the primary).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The copies that receive its changes and serve reads are **followers**. Any copy is a **replica**, so followers are also called read replicas.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f1",
+                    "f2",
+                    "rule"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "l",
+                  "to": "f1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "l",
+                  "to": "f2"
+                }
+              ]
+            },
+            {
+              "text": "When the leader dies, promoting a follower to be the new leader is **failover**. That is how replication gives high availability, plus backups and copies in other regions.",
+              "hinglish": "Yaad rakho: likhna leader pe, padhna followers se.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fo"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3; A.30"
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: copies do not help writes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l",
+                "type": "box",
+                "text": "leader: every write",
+                "x": 500,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "f1",
+                "type": "box",
+                "text": "follower",
+                "x": 200,
+                "y": 320
+              },
+              {
+                "id": "f2",
+                "type": "box",
+                "text": "follower",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "f3",
+                "type": "box",
+                "text": "follower",
+                "x": 800,
+                "y": 320
+              },
+              {
+                "id": "x",
+                "type": "label",
+                "text": "more followers = more reads, same writes",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A trap option: 'writes are overloading the database, so add read replicas'. !!Every write still lands on the one leader!!, and each new follower even adds copying work for it.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Replication scales reads, not writes. When writes are the bottleneck, you must ++split the data itself across machines++, which you learn later in this block.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3 (\"Replication scales reads, not writes\"); Contest Placement Q10 option A"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: who accepts writes?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l",
+                "type": "box",
+                "text": "?",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "f1",
+                "type": "box",
+                "text": "copy",
+                "x": 300,
+                "y": 340
+              },
+              {
+                "id": "f2",
+                "type": "box",
+                "text": "copy",
+                "x": 700,
+                "y": 340
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal revision question. Look back at Priya's bio change."
+            }
+          ],
+          "source": "Portal: Database Design Revision Q2",
+          "check": {
+            "prompt": "In leader–follower replication, write operations are accepted by:",
+            "options": [
+              "Any follower that happens to be closest",
+              "A random replica chosen per request",
+              "The leader",
+              "The load balancer sitting in front of the cluster"
+            ],
+            "answer": 2,
+            "why": "All writes go to the one leader, which then streams the change to its followers. Followers only serve reads. Keeping a single writer is what keeps the copies in agreement.",
+            "wrong": {
+              "0": "Followers only copy the leader's changes and answer reads. If they accepted writes, copies would disagree.",
+              "1": "A random replica would split writes across copies that don't talk back to each other.",
+              "3": "A load balancer forwards requests to servers (block 07). It stores no data and accepts no writes itself."
+            }
+          }
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: replication",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "writes → leader",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "leader → followers (reads)",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "+ read scaling, failover",
+                "x": 500,
+                "y": 360
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ form: in leader–follower replication, writes are accepted by the leader.]]"
+            },
+            {
+              "text": "[[Written form: all writes go to the leader, which streams changes to followers that serve reads; this scales reads and gives failover.]] Remember the limit: it scales reads, not writes."
+            }
+          ],
+          "source": "A.30; Demo written Q7"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Replication lag, its bugs and fixes",
+      "examLine": "Replication lag = the delay before a follower has a write the leader already has. Bug: read-after-write (my edit 'disappeared'). Fix: read your own recent writes from the leader.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "The copies are a moment behind",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l",
+                "type": "box",
+                "text": "Leader · bio: Hello",
+                "x": 300,
+                "y": 220
+              },
+              {
+                "id": "f",
+                "type": "box",
+                "text": "Follower 2 · bio: Hi",
+                "x": 700,
+                "y": 220
+              },
+              {
+                "id": "g",
+                "type": "label",
+                "text": "copy arrives in 2 s",
+                "x": 500,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Sending a change from the leader to a follower takes time: usually milliseconds, but seconds when the system is busy.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "l",
+                  "to": "f"
+                }
+              ]
+            },
+            {
+              "text": "During that gap the leader says 'Hello' and follower 2 still says 'Hi'. ==Both answer reads==. What does a user see if their read lands on follower 2?",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "g"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "f"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3"
+        },
+        {
+          "id": "c07-build1",
+          "kind": "build",
+          "title": "Priya's bio 'disappears'",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t0",
+                "type": "code",
+                "text": "t = 0 s    write 'Hello' → leader",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "t = 0.5 s  Priya refreshes → follower 2",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "follower 2 answers: Hi",
+                "x": 500,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "t = 2 s    follower 2 gets 'Hello'",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "oops",
+                "type": "label",
+                "text": "she thinks the edit failed, and types it again",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "At t = 0 Priya saves 'Hello'. The write goes to the leader, which replies 'saved'."
+            },
+            {
+              "text": "Half a second later she refreshes the page. Her read lands on follower 2, which ==has not received the change yet==. The page shows 'Hi'.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1",
+                    "t2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "At t = 2 s the change arrives and follower 2 says 'Hello'. Too late: Priya saw her edit vanish. ++She may type it again, or think the app is broken++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t3",
+                    "oops"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3 (\"User-visible bugs from lag\")"
+        },
+        {
+          "id": "c07-build2",
+          "kind": "build",
+          "title": "The fix: your recent writes come from the leader",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "app server",
+                "x": 120,
+                "y": 300
+              },
+              {
+                "id": "l",
+                "type": "box",
+                "text": "Leader",
+                "x": 420,
+                "y": 150
+              },
+              {
+                "id": "f",
+                "type": "box",
+                "text": "Follower 2",
+                "x": 420,
+                "y": 450
+              },
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "Priya, wrote < 10 s ago",
+                "x": 750,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "everyone else",
+                "x": 750,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The app remembers when each user last wrote. For a short time after Priya writes, say 10 seconds, ==her reads go to the leader==, which always has her latest write.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r1"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "l"
+                }
+              ]
+            },
+            {
+              "text": "Everyone else, and Priya after 10 seconds, still reads from followers. ++Only her own recent reads move++, so the leader is not flooded. Another version: anything a user owns, like their own profile, is always read from the leader.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "f"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3 (\"Fixes\"); Contest Placement Q6"
+        },
+        {
+          "id": "c07-build3",
+          "kind": "build",
+          "title": "Two more bugs from the same gap",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "leader: 4 pm slot booked",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "lagging follower: 4 pm free",
+                "x": 500,
+                "y": 150,
+                "tone": "trap"
+              },
+              {
+                "id": "b3",
+                "type": "label",
+                "text": "a second patient books it → double booking",
+                "x": 500,
+                "y": 215,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "refresh 1 → follower 1: comment shown",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "refresh 2 → follower 2: comment gone",
+                "x": 500,
+                "y": 390,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "fx",
+                "type": "label",
+                "text": "fixes: critical reads → leader · one user → one follower",
+                "x": 500,
+                "y": 490,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A clinic books the 4 pm slot on the leader. Another patient reads a lagging follower, sees 4 pm still free, and books it too. ==Double booking==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Refreshing can jump between followers: one already has a new comment, the next does not. The comment appears, vanishes, appears again.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c1",
+                    "c2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fixes: read critical data, such as a balance or a seat, ++from the leader++. Keep each user on one follower, so their view never goes backwards. Or wait until the follower has caught up to the write.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fx"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3"
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: replication lag, read-your-writes, monotonic reads",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "lag = leader has it, follower not yet",
+                "x": 500,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "read-your-writes: see your own change",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "monotonic reads: never go backwards",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The delay before a follower has a write the leader already has is **replication lag**. Usually milliseconds; seconds under load.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The promise that you always see your own changes is **read-your-writes** (also called read-after-write consistency). Priya's vanishing bio breaks it; reading her recent writes from the leader restores it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The promise that a refresh never shows older data than the last one is **monotonic reads**. Sticking each user to one follower keeps it.",
+              "hinglish": "Yaad rakho: lag = follower peeche hai; apna likha leader se padho.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: blame the follower, not the CDN",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s",
+                "type": "code",
+                "text": "add to wishlist → reload → missing for 1 s",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "w1",
+                "type": "chip",
+                "text": "CDN edge served old page",
+                "x": 300,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w2",
+                "type": "chip",
+                "text": "index dropped",
+                "x": 760,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "chip",
+                "text": "reload hit a lagging follower",
+                "x": 500,
+                "y": 420,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A portal question: a buyer adds an item to the wishlist, reloads, and it is missing for a second. Options blamed a CDN (content delivery network, block 09) edge, a dropped index, or a full disk.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w1",
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "!!A wishlist is personal data!!, so no CDN caches it, and a dropped index or full disk would not fix itself in a second. 'Missing briefly, then back' is ++the fingerprint of replication lag++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Database Design Revision Q4"
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: Contest Placement Q6",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "update → refresh → old value, briefly",
+                "x": 500,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This one appeared in the placement contest, with the instructor's key."
+            }
+          ],
+          "source": "Portal: Contest Placement Q6",
+          "check": {
+            "prompt": "Reads go to followers. A user updates her profile, refreshes, and briefly sees the old value. Which fix addresses this?",
+            "options": [
+              "Shard the table by user ID",
+              "Add a second index on the profile table's primary key column",
+              "Read the user's own recent writes from the leader",
+              "Lower the cache TTL"
+            ],
+            "answer": 2,
+            "why": "The stale value comes from replication lag: her refresh read a follower that had not caught up. The leader always has the latest write, so routing her reads to the leader for a short time after she writes guarantees she sees her own change.",
+            "wrong": {
+              "0": "Splitting the table across machines by user ID does not change how fast followers copy the leader.",
+              "1": "An index speeds up finding rows. The row was found; it was just an old copy.",
+              "3": "There is no cache in this story. The old value came from a follower."
+            }
+          }
+        },
+        {
+          "id": "c07-exam1",
+          "kind": "exam",
+          "title": "Written Q7, lines 1–2: definition and how it works",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "1 · definition: writes → leader → followers",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "2 · lag: ms to seconds behind",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Demo written Q7 asks: what is leader–follower replication, what is replication lag, and one user-visible bug. Build it in four steps. [[Step 1: all writes go to one leader, which streams its changes to followers that serve reads; this scales reads and allows failover.]]"
+            },
+            {
+              "text": "[[Step 2: replication lag is the delay between a write committing on the leader and appearing on a follower. It lasts milliseconds to seconds, because copying usually happens after the leader has replied.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo written Q7; model answer pr_written.html"
+        },
+        {
+          "id": "c07-exam2",
+          "kind": "exam",
+          "title": "Written Q7, lines 3–4: the bug and the fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "3 · bug: my edit 'disappeared'",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "4 · fix: own recent writes ← leader",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "tip",
+                "type": "label",
+                "text": "definition → how → example → trade-off",
+                "x": 500,
+                "y": 380,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Step 3, the bug: read-after-write. A user edits her profile, the next page load reads a lagging follower, and her change seems to vanish, so she may submit it twice.]]"
+            },
+            {
+              "text": "[[Step 4, the fix: read the user's own recent writes from the leader, or route her to a caught-up replica.]] Name both terms, give the example, then the fix.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo written Q7; model answer pr_written.html"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Synchronous vs asynchronous replication",
+      "examLine": "Asynchronous: the leader says 'saved' at once (fast writes) but a crash before copying loses recent writes. Synchronous: it waits for a follower (no loss, slower writes).",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "When does the leader say 'saved'?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l",
+                "type": "box",
+                "text": "Leader",
+                "x": 300,
+                "y": 250
+              },
+              {
+                "id": "f",
+                "type": "box",
+                "text": "Follower",
+                "x": 700,
+                "y": 250
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "reply 'saved' now, or after the copy?",
+                "x": 500,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A user deposits ₹500. The leader writes it. Now it has a choice: reply 'saved' to the user at once, or first wait until a follower has the copy?",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "l",
+                  "to": "f"
+                }
+              ]
+            },
+            {
+              "text": "This one choice decides two things the exam asks about: ==how fast writes are==, and whether a crash can lose a write the user was told was saved.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3"
+        },
+        {
+          "id": "c08-build1",
+          "kind": "build",
+          "title": "Reply first, copy later",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "1 · leader saves ₹500",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "2 · replies 'saved' ✓ (fast)",
+                "x": 500,
+                "y": 170,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "code",
+                "text": "3 · crashes before copying",
+                "x": 500,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "code",
+                "text": "4 · follower promoted: no ₹500",
+                "x": 500,
+                "y": 350,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "the user was told 'saved', yet the money is gone",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Option one: the leader saves the deposit and replies 'saved' at once. It sends the copy to followers a moment later. The user waits for nothing.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now the bad moment. The leader crashes ==after replying but before copying==. Failover promotes a follower, and that follower never got the ₹500.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s3",
+                    "s4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The user was told 'saved', yet the deposit is gone. ++Fast writes, but a crash can lose the most recent ones++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3 (\"With asynchronous replication…\")"
+        },
+        {
+          "id": "c08-build2",
+          "kind": "build",
+          "title": "Copy first, then reply",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "1 · leader saves ₹500",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "2 · waits: follower says 'got it'",
+                "x": 500,
+                "y": 170,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "code",
+                "text": "3 · replies 'saved' ✓",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "code",
+                "text": "leader crashes? follower has ₹500",
+                "x": 500,
+                "y": 350,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "cost: every write waits for the network",
+                "x": 500,
+                "y": 450,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Option two: the leader saves the deposit, sends it to a follower, and ==waits until the follower answers 'got it'==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Only then does it reply 'saved'. If the leader crashes now, the promoted follower already has the ₹500. No confirmed write is lost.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s3",
+                    "s4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The price: every write waits for a network round trip to a follower, and a slow follower slows every write. ++Safety costs speed++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3 (\"Synchronous replication avoids this but makes every write wait\")"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: synchronous and asynchronous replication",
+          "stage": {
+            "kind": "table",
+            "ref": "sync"
+          },
+          "reveals": [
+            {
+              "text": "Reply first, copy later is **asynchronous replication**. Copy to a follower first, then reply, is **synchronous replication**.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "col:asynchronous",
+                    "col:synchronous"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Read the rows. Asynchronous: 'saved' at once, fast writes, followers lag, and ==a leader crash can lose recent writes==. Synchronous: slower writes, followers up to date, no loss.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "says saved",
+                    "write speed",
+                    "leader crash",
+                    "followers"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Most systems copy asynchronously because it is fast, which is exactly why replication lag exists.",
+              "hinglish": "Yaad rakho: async = tez par risky; sync = safe par slow.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "followers:asynchronous"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3; A.30"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: switching to asynchronous",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "sync",
+                "x": 330,
+                "y": 260
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "async",
+                "x": 670,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal revision question. Remember the crashed deposit."
+            }
+          ],
+          "source": "Portal: Database Design Revision Q5",
+          "check": {
+            "prompt": "A multi-region service switches from synchronous to asynchronous replication. Which single statement is true?",
+            "options": [
+              "Writes speed up, but a leader crash can lose recent writes",
+              "Writes slow down, yet no write is ever lost",
+              "Reads stop working during the whole switchover window",
+              "Every follower instantly holds each write the moment it commits"
+            ],
+            "answer": 0,
+            "why": "Asynchronous replication replies 'saved' without waiting for a follower, so writes get faster. But a write the leader confirmed and had not yet copied is lost if the leader crashes and a follower is promoted.",
+            "wrong": {
+              "1": "That describes synchronous replication, the setting the service is leaving.",
+              "2": "Reads keep working from the followers; the switch changes how writes are copied.",
+              "3": "With asynchronous copying, followers lag behind. 'Instantly' is never true for them."
+            }
+          }
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam line: sync vs async",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "sync → async: writes faster",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "+ a crash can lose recent writes",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ form: synchronous to asynchronous → writes get faster, but a leader crash can lose recent writes.]]"
+            },
+            {
+              "text": "[[Written form: asynchronous copying is why lag exists; synchronous avoids loss but makes every write wait.]] Use this as the trade-off line in written Q7."
+            }
+          ],
+          "source": "A.30 'Other forms'"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Partitioning and sharding",
+      "examLine": "Partitioning divides data into smaller parts; sharding puts those parts on different database servers to spread storage and write load. The shard key decides where each row goes.",
+      "scenes": [
+        {
+          "id": "c09-why",
+          "kind": "why",
+          "title": "Too many writes for one leader",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l",
+                "type": "box",
+                "text": "Leader",
+                "x": 500,
+                "y": 160,
+                "tone": "trap"
+              },
+              {
+                "id": "w",
+                "type": "label",
+                "text": "sale day: more writes than one machine takes",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "d",
+                "type": "label",
+                "text": "and the data outgrows one disk",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "v",
+                "type": "label",
+                "text": "a bigger machine has a ceiling",
+                "x": 500,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Followers help reads. But on a sale day the orders table takes more writes than one leader machine can handle, and the data no longer fits on one disk.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A bigger machine helps only up to a hardware ceiling, as you saw in the scaling block. ==We need to split the data itself== so that different machines take different rows.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.3–6.4"
+        },
+        {
+          "id": "c09-picture",
+          "kind": "picture",
+          "title": "Picture it: a library with branches",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "lib",
+                "type": "box",
+                "text": "one huge library",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "b1",
+                "type": "box",
+                "text": "branch: A–M",
+                "x": 300,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "box",
+                "text": "branch: N–Z",
+                "x": 700,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "each branch serves its own visitors",
+                "x": 500,
+                "y": 400,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "One library holds too many books and has queues out the door."
+            },
+            {
+              "text": "Split it into branches: books A–M in one building, N–Z in another. ==Each branch serves its own visitors==, so the queues split too. You just need a rule that says which branch holds which book.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b1",
+                    "b2",
+                    "l"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "lib",
+                  "to": "b1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lib",
+                  "to": "b2"
+                }
+              ]
+            }
+          ],
+          "source": "A.31 (\"like splitting a library's books across branches\")"
+        },
+        {
+          "id": "c09-build",
+          "kind": "build",
+          "title": "40 million orders on four machines",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "all",
+                "type": "box",
+                "text": "orders · 40 M rows",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "p1",
+                "type": "box",
+                "text": "part 1 · 10 M",
+                "x": 140,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "type": "box",
+                "text": "part 2 · 10 M",
+                "x": 380,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "type": "box",
+                "text": "part 3 · 10 M",
+                "x": 620,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "p4",
+                "type": "box",
+                "text": "part 4 · 10 M",
+                "x": 860,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "q1",
+                "type": "code",
+                "text": "order #81 → one part",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "q2",
+                "type": "code",
+                "text": "orders over ₹10,000 → all 4, merge",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Split the 40 million orders into four parts of 10 million rows, and put each part on its own database machine. ==Writes now spread over four machines==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p1",
+                    "p2",
+                    "p3",
+                    "p4"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "all",
+                  "to": "p1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "all",
+                  "to": "p2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "all",
+                  "to": "p3"
+                },
+                {
+                  "do": "arrow",
+                  "from": "all",
+                  "to": "p4"
+                }
+              ]
+            },
+            {
+              "text": "A rule based on the order id says which part holds each order. So 'get order 81' goes to exactly one machine.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "But 'all orders over ₹10,000' could be anywhere. ++It must ask all four machines and merge the answers++, which is slower.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4"
+        },
+        {
+          "id": "c09-name",
+          "kind": "name",
+          "title": "Name it: partitioning, sharding, shard, shard key, scatter-gather",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "partitioning = split into parts",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "sharding = parts on different servers",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "shard key = column that picks the part",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "scatter-gather = ask all, merge",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Splitting a big table into smaller parts is **partitioning**. Putting those parts on different database servers is **sharding**, and each part is a **shard**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a",
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The column whose value decides a row's shard is the **shard key**; here, the order id. Pick it so most requests need only one shard.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A request that must ask every shard and merge the answers is **scatter-gather**. Sharding makes joins and transactions across shards hard, so it comes last.",
+              "hinglish": "Yaad rakho: shard = tukda; shard key decide karta hai kaunsa tukda.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4; A.31; Milestone Q3, Q8"
+        },
+        {
+          "id": "c09-check",
+          "kind": "check",
+          "title": "Check: what sharding is for",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "DB 1",
+                "x": 300,
+                "y": 260
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "DB 2",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "c",
+                "type": "box",
+                "text": "DB 3",
+                "x": 700,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the System Design milestone quiz, with the instructor's key."
+            }
+          ],
+          "source": "Portal: System Design Milestone Q8",
+          "check": {
+            "prompt": "Sharding is primarily used to:",
+            "options": [
+              "Encrypt database records",
+              "Split data across databases",
+              "Improve code readability",
+              "Compress network packets"
+            ],
+            "answer": 1,
+            "why": "Sharding divides one table's rows across several database machines, so storage and write load spread out. Each shard holds a part of the data, chosen by the shard key.",
+            "wrong": {
+              "0": "Encryption protects data from being read; it does not spread it over machines.",
+              "2": "Sharding is about where data lives, not how code is written.",
+              "3": "Compression shrinks data sent over a network. Sharding moves rows to different databases."
+            }
+          }
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam line: partitioning and sharding",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "partitioning: smaller parts",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "sharding: parts on different DBs",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ forms: partitioning means dividing data into smaller parts; sharding splits data across databases.]]"
+            },
+            {
+              "text": "[[In a design answer: replicas for read load, shards for write load, with the shard key named and justified.]] For example: shard posts by user_id, so one user's posts sit together."
+            }
+          ],
+          "source": "Milestone Q3, Q8; Guide HLD 6 takeaway"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "title": "Range vs hash vs directory sharding",
+      "examLine": "Range sharding keeps range queries on one shard but sends every new auto-increment id to the last shard. Hash sharding spreads writes evenly but a range query hits every shard.",
+      "scenes": [
+        {
+          "id": "c10-why",
+          "kind": "why",
+          "title": "Which machine gets order 3,000,001?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "?",
+                "x": 140,
+                "y": 300
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "?",
+                "x": 380,
+                "y": 300
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "?",
+                "x": 620,
+                "y": 300
+              },
+              {
+                "id": "s4",
+                "type": "box",
+                "text": "?",
+                "x": 860,
+                "y": 300
+              },
+              {
+                "id": "n",
+                "type": "code",
+                "text": "new order: 3,000,001",
+                "x": 500,
+                "y": 140
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "You have four shards and a new order, id 3,000,001. The shard key is the order id. Which shard should store it?"
+            },
+            {
+              "text": "There are two common rules. ==Each one is good at something and bad at something else==, and the exam asks exactly that trade-off.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "n"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4"
+        },
+        {
+          "id": "c10-build1",
+          "kind": "build",
+          "title": "Rule 1: by ranges of the id",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n",
+                "type": "code",
+                "text": "new: 3,000,001 · 3,000,002 · 3,000,003",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "S1: 1–1M",
+                "x": 140,
+                "y": 250
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "S2: 1M–2M",
+                "x": 380,
+                "y": 250
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "S3: 2M–3M",
+                "x": 620,
+                "y": 250
+              },
+              {
+                "id": "s4",
+                "type": "box",
+                "text": "S4: 3M–4M",
+                "x": 860,
+                "y": 250
+              },
+              {
+                "id": "u1",
+                "type": "label",
+                "text": "idle",
+                "x": 140,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "u2",
+                "type": "label",
+                "text": "idle",
+                "x": 380,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "u3",
+                "type": "label",
+                "text": "idle",
+                "x": 620,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "u4",
+                "type": "label",
+                "text": "all new writes",
+                "x": 860,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "rq",
+                "type": "code",
+                "text": "orders 1,500–1,600 → S1 only",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Rule 1 gives each shard a range of ids: 1 to 1 million on S1, the next million on S2, and so on.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "s1",
+                    "s2",
+                    "s3",
+                    "s4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Order ids count upwards, so every new order has the highest id. 3,000,001, 3,000,002, 3,000,003: ==all land on S4==. S4 is swamped while S1 to S3 sit idle.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "n",
+                  "to": "s4"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u1",
+                    "u2",
+                    "u3",
+                    "u4"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "s4"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "The upside: a request for orders 1,500 to 1,600 touches ++only S1++, because neighbouring ids live together.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rq"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "s1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4; Contest Placement Q10"
+        },
+        {
+          "id": "c10-build2",
+          "kind": "build",
+          "title": "Rule 2: hash the id, then mod 4",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "code",
+                "text": "shard = hash(id) mod 4",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "s0",
+                "type": "box",
+                "text": "S0",
+                "x": 140,
+                "y": 240
+              },
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "S1",
+                "x": 380,
+                "y": 240
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "S2",
+                "x": 620,
+                "y": 240
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "S3",
+                "x": 860,
+                "y": 240
+              },
+              {
+                "id": "k1",
+                "type": "label",
+                "text": "3,000,004",
+                "x": 140,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "type": "label",
+                "text": "3,000,001",
+                "x": 380,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "type": "label",
+                "text": "3,000,002",
+                "x": 620,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "type": "label",
+                "text": "3,000,003",
+                "x": 860,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "rq",
+                "type": "code",
+                "text": "orders 1,500–1,600 → S0, S1, S2, S3",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Rule 2 scrambles the id with a hash function, then takes the remainder after dividing by 4. To keep the picture simple, say the hash of an id is the id itself.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "f"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "3,000,001 mod 4 = 1, so S1. 3,000,002 goes to S2, 3,000,003 to S3, 3,000,004 to S0. ==Consecutive ids scatter evenly==; no shard is swamped.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k2",
+                    "k3",
+                    "k4",
+                    "k1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The price: ids 1,500 to 1,600 are now spread over every shard. ++A range query must ask all four++ and merge the answers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rq"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4; A.31"
+        },
+        {
+          "id": "c10-name",
+          "kind": "name",
+          "title": "Name it: range-based, hash-based, directory-based sharding",
+          "stage": {
+            "kind": "table",
+            "ref": "shardcmp"
+          },
+          "reveals": [
+            {
+              "text": "Rule 1 is **range-based sharding**: ranges of ids, letters or dates. Range queries stay on one shard; the newest range gets all writes.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "range"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Rule 2 is **hash-based sharding**: hash(key) mod N. The spread is even, but ==range queries hit every shard==.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "hash"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A third option is **directory-based sharding**: a lookup table, or a split by city. Flexible and near users, but the lookup can become a bottleneck.",
+              "hinglish": "Yaad rakho: range → range query sasta, naya data ek shard pe; hash → barabar, par range query sab shards pe.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "directory"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4 table"
+        },
+        {
+          "id": "c10-watch",
+          "kind": "watchout",
+          "title": "Watch out: fixes that miss the cause",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p",
+                "type": "code",
+                "text": "cause: new ids pile onto the last shard",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "w1",
+                "type": "chip",
+                "text": "read replicas",
+                "x": 200,
+                "y": 240,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w2",
+                "type": "chip",
+                "text": "index on id",
+                "x": 500,
+                "y": 240,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "chip",
+                "text": "LRU eviction",
+                "x": 800,
+                "y": 240,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "chip",
+                "text": "hash the key",
+                "x": 500,
+                "y": 400,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A placement question offered three fixes that miss the cause. Read replicas help reads, not writes. An index changes no data's location. LRU (least recently used) eviction belongs to caches.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w1",
+                    "w2",
+                    "w3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "!!Pick the fix aimed at the stated cause!!: writes pile onto the newest range, so change how rows are placed. Hashing does that, and you must also name its cost.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Contest Placement Q10 options A, B, D"
+        },
+        {
+          "id": "c10-check",
+          "kind": "check",
+          "title": "Check: Contest Placement Q10",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "idle",
+                "x": 200,
+                "y": 260
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "idle",
+                "x": 400,
+                "y": 260
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "idle",
+                "x": 600,
+                "y": 260
+              },
+              {
+                "id": "s4",
+                "type": "box",
+                "text": "overloaded",
+                "x": 820,
+                "y": 260,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the placement contest, with the instructor's key. Choose the fix and its cost."
+            }
+          ],
+          "source": "Portal: Contest Placement Q10",
+          "check": {
+            "prompt": "Orders are sharded by ranges of an auto-incrementing order ID. One shard is overloaded with writes while the others sit idle. Which change fixes the imbalance, and what does it cost?",
+            "options": [
+              "Add read replicas; replication lag appears",
+              "Add an index on order ID; every write then becomes slightly slower",
+              "Hash the key; range queries now hit every shard",
+              "Use LRU eviction; hit ratio drops"
+            ],
+            "answer": 2,
+            "why": "New orders always get the highest ids, so they all land on the last range. Hashing the key scatters consecutive ids evenly across shards. The price is that a range query can no longer be answered by a single shard.",
+            "wrong": {
+              "0": "Replicas copy the overloaded shard's data for reads; every write still hits the same shard's leader.",
+              "1": "An index speeds up finding rows inside a shard. It moves no data, so the last shard still gets every write.",
+              "3": "LRU is an eviction rule for caches. There is no cache in this problem."
+            }
+          }
+        },
+        {
+          "id": "c10-exam",
+          "kind": "exam",
+          "title": "Exam line: range vs hash",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "range: range query 1 shard · hot newest",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "hash: even spread · range query all",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ form: range-sharded auto-increment ids overload one shard → hash the key; the cost is range queries hit every shard.]]"
+            },
+            {
+              "text": "[[Written form: range sharding keeps range queries on one shard but overloads the newest shard; hash sharding spreads writes evenly.]] Always state both the gain and the cost."
+            }
+          ],
+          "source": "A.31; pr_written.html 'Range-based sharding and hotspots?'"
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "title": "Hotspots, rebalancing and the scaling ladder",
+      "examLine": "A shard with far more traffic than the rest is a hot partition (celebrity, newest range, one big city). With hash mod N, going from 4 to 5 shards moves about 80% of keys; consistent hashing moves about 1/N. Shard last.",
+      "scenes": [
+        {
+          "id": "c11-why",
+          "kind": "why",
+          "title": "One shard on fire",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "Mumbai",
+                "x": 140,
+                "y": 250,
+                "tone": "trap"
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "Pune",
+                "x": 380,
+                "y": 250
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "Jaipur",
+                "x": 620,
+                "y": 250
+              },
+              {
+                "id": "s4",
+                "type": "box",
+                "text": "Kochi",
+                "x": 860,
+                "y": 250
+              },
+              {
+                "id": "u1",
+                "type": "label",
+                "text": "very busy",
+                "x": 140,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "u2",
+                "type": "label",
+                "text": "quiet",
+                "x": 380,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "u3",
+                "type": "label",
+                "text": "quiet",
+                "x": 620,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "u4",
+                "type": "label",
+                "text": "quiet",
+                "x": 860,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A food app splits users by city, one shard per city. Fair? No: Mumbai has many times more users than Kochi.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u1",
+                    "u2",
+                    "u3",
+                    "u4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the Mumbai shard is ==swamped while the others idle==, the same problem as the newest-range shard. A celebrity with millions of followers can do the same to whichever shard holds their key.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "s1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4 (\"Hotspots\")"
+        },
+        {
+          "id": "c11-build1",
+          "kind": "build",
+          "title": "Three ways to cool a busy shard",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "code",
+                "text": "1 · shard key: hash(user_id), not city",
+                "x": 500,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "type": "code",
+                "text": "2 · split the busy shard in two",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "type": "code",
+                "text": "3 · hot key + suffix: celeb#1 … celeb#4",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "goal: spread the busy part",
+                "x": 500,
+                "y": 470,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fix 1: pick a better shard key. Hashing user_id spreads Mumbai's users over every shard, because ==the hash ignores the city==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fix 2: split the busy shard into two smaller shards on two machines, so each takes half of its traffic.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fix 3, for one very hot key such as a celebrity: add a random suffix, so writes for that key go to celeb#1 to celeb#4 on different shards. ++Reads then gather the four parts++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4 (\"Fix:\")"
+        },
+        {
+          "id": "c11-build2",
+          "kind": "build",
+          "title": "Adding a fifth shard with mod N",
+          "stage": {
+            "kind": "table",
+            "ref": "remap",
+            "hidden": [
+              "102:mod 5",
+              "102:moves?",
+              "103:mod 5",
+              "103:moves?",
+              "104:mod 5",
+              "104:moves?",
+              "105:mod 5",
+              "105:moves?",
+              "106:mod 5",
+              "106:moves?",
+              "107:mod 5",
+              "107:moves?",
+              "108:mod 5",
+              "108:moves?",
+              "109:mod 5",
+              "109:moves?"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Hash sharding with mod 4 is full, so we add a fifth shard. Now the rule is id mod 5. Take eight ids, 102 to 109, with mod 4 shown.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "col:mod 4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Work out id mod 5 for each. 102 gives 2 both times, 103 gives 3 both times. Every other id gets a new answer.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "102:mod 5",
+                    "103:mod 5",
+                    "104:mod 5",
+                    "105:mod 5",
+                    "106:mod 5",
+                    "107:mod 5",
+                    "108:mod 5",
+                    "109:mod 5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So ==6 of the 8 ids move== to a different shard. Across many ids, a key stays only 1 time in 5: ++about 80% of the data moves++ for one new machine.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "102:moves?",
+                    "103:moves?",
+                    "104:moves?",
+                    "105:moves?",
+                    "106:moves?",
+                    "107:moves?",
+                    "108:moves?",
+                    "109:moves?"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "102:moves?",
+                    "103:moves?"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4 (\"going from 4 to 5 shards moves about 80% of keys (worksheet: 6 of 8 ids moved)\"); ids are a new example"
+        },
+        {
+          "id": "c11-name",
+          "kind": "name",
+          "title": "Name it: hot partition, rebalancing",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "hot partition: one shard far busier",
+                "x": 500,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "rebalancing: move data to new shards",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "mod N, 4 → 5: about 80% moves",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "consistent hashing: about 1/N moves",
+                "x": 500,
+                "y": 430,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A shard that gets far more traffic than the others is a **hot partition**, also called a hotspot or hot shard. Causes: a celebrity, the newest range, one big city.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Moving data when you add or remove shards is **rebalancing**. With hash mod N, adding one shard moves most of the data.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b",
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Block 11 teaches consistent hashing, which ==moves only about 1/N of the keys==. For now remember the contrast.",
+              "hinglish": "Yaad rakho: mod N badla to lagbhag sab keys hil jaati hain.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4"
+        },
+        {
+          "id": "c11-watch",
+          "kind": "watchout",
+          "title": "Watch out: shard last",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "1 · index",
+                "x": 500,
+                "y": 60,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "2 · cache",
+                "x": 500,
+                "y": 140,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "3 · read replicas",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "type": "code",
+                "text": "4 · bigger machine",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "type": "code",
+                "text": "5 · partition",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "l6",
+                "type": "code",
+                "text": "6 · shard (last)",
+                "x": 500,
+                "y": 460,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w",
+                "type": "label",
+                "text": "shards make joins, transactions and changes hard",
+                "x": 500,
+                "y": 540,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A trap in design answers: jumping straight to sharding. The guide's scaling ladder says to climb in this order: add an index, add a cache, add read replicas, buy a bigger machine, partition.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l1",
+                    "l2",
+                    "l3",
+                    "l4",
+                    "l5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "!!Shard last!!. Once rows live on different machines, joins and transactions across them are hard, and every change is harder. Shard only when writes or data truly outgrow one leader.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l6",
+                    "w"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6 6.4 (\"Scaling ladder\")"
+        },
+        {
+          "id": "c11-check",
+          "kind": "check",
+          "title": "Check: name the uneven shard",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "shard A · very busy",
+                "x": 300,
+                "y": 260,
+                "tone": "trap"
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "shard B · quiet",
+                "x": 700,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the milestone quiz, with the instructor's key."
+            }
+          ],
+          "source": "Portal: System Design Milestone Q24",
+          "check": {
+            "prompt": "A system uses database sharding but experiences uneven load because some users generate significantly more traffic than others. This problem is called:",
+            "options": [
+              "Cache Hit",
+              "Strong Consistency",
+              "Data Replication",
+              "Hot Partition"
+            ],
+            "answer": 3,
+            "why": "When a few heavy users or keys live on one shard, that shard receives far more requests than the rest. That shard is a hot partition. Fixes include a better shard key, splitting the shard, or a suffix on hot keys.",
+            "wrong": {
+              "0": "A cache hit is finding data in the cache. It names a good event, not an uneven load.",
+              "1": "Strong consistency is about every read seeing the latest write (block 11), not about load.",
+              "2": "Replication keeps copies of the same data. The problem here is one part getting too much traffic."
+            }
+          }
+        },
+        {
+          "id": "c11-exam",
+          "kind": "exam",
+          "title": "Exam line: hotspots and rebalancing",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "uneven shard → hot partition",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "hash % N, N → N+1: nearly all move",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "consistent hashing: about 1/N",
+                "x": 500,
+                "y": 360
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ forms: uneven load across shards → hot partition. hash(key) % N and a node is added → nearly all keys are remapped.]]"
+            },
+            {
+              "text": "[[Written form: fix a hotspot with a better shard key, splitting the hot shard, or a suffix on hot keys.]] Mention consistent hashing for rebalancing; block 11 shows the ring."
+            }
+          ],
+          "source": "Milestone Q24, Q25; Guide HLD 6.4"
+        }
+      ]
+    },
+    {
+      "id": "c12",
+      "title": "Recap and the exam card",
+      "examLine": "Indexes speed reads and slow writes; replicas scale reads and cause lag bugs; shards scale writes and cause hotspots.",
+      "scenes": [
+        {
+          "id": "c12-recap1",
+          "kind": "recap",
+          "title": "Recap: choosing and indexing",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "money, orders → SQL (transactions)",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "document · key-value · wide-column · graph",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "index: about log₂ N, not N",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "+1 write per index",
+                "x": 500,
+                "y": 390
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "(status, created_at): status first",
+                "x": 500,
+                "y": 490
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Pick SQL when data needs transactions and joins: money, orders, bookings. Pick a NoSQL family by shape: document for varying fields, key-value for lookups with expiry, wide-column for huge write streams, graph for friends-of-friends. A B-tree index finds a row in a few levels instead of a full scan, but every write must update every index. A composite index helps its leftmost column first."
+            }
+          ]
+        },
+        {
+          "id": "c12-recap2",
+          "kind": "recap",
+          "title": "Recap: copies and splits",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "writes → leader; reads → followers",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "lag → read your own writes from leader",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "async: fast, crash can lose writes",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "range: hot newest · hash: range → all",
+                "x": 500,
+                "y": 390
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "Practice Bank A.29 · A.30 · A.31",
+                "x": 500,
+                "y": 490,
+                "tone": "exam"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Replicas scale reads, not writes; lag causes the vanishing edit, so read your recent writes from the leader. Async is fast but can lose writes. Shards scale writes: range keeps range queries local but heats the newest shard; hash spreads evenly. The Practice Bank patterns are A.29, A.30 and A.31; the three PDFs (Portable Document Format books) are linked on the finish screen."
+            }
+          ]
+        },
+        {
+          "id": "c12-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from this block",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "Demo Q13: insert updates each index",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "written Q7: leader, lag, bug, fix",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "composite · B-tree · sync/async",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "range → hash · hot partition",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "e",
+                "type": "code",
+                "text": "diagram: DB choice + a reason",
+                "x": 500,
+                "y": 490,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ: too many indexes tax every write (Demo Q13).]] Expect B-tree levels, composite index order, who accepts writes, and the lagging-follower symptom too.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Written Q7: define leader–follower replication, define lag, give the vanishing-edit bug, and the fix.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Sharding MCQs: range → hash and its cost; uneven load = hot partition.]] In the diagram question, every database choice needs its reason.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d",
+                    "e"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 6; Practice Bank A.29–A.31"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "sqlnosql": {
+        "cols": [
+          "SQL",
+          "NoSQL"
+        ],
+        "rows": [
+          {
+            "head": "data",
+            "cells": [
+              "tables, fixed schema",
+              "flexible records"
+            ]
+          },
+          {
+            "head": "links",
+            "cells": [
+              "joins across tables",
+              "few or no joins"
+            ]
+          },
+          {
+            "head": "promise",
+            "cells": [
+              "transactions",
+              "copies catch up later"
+            ]
+          },
+          {
+            "head": "scaling",
+            "cells": [
+              "bigger machine + copies",
+              "add more machines"
+            ]
+          },
+          {
+            "head": "use for",
+            "cells": [
+              "money, orders, seats",
+              "feeds, logs, carts"
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "corner": "need",
+        "cols": [
+          "store",
+          "reason"
+        ],
+        "rows": [
+          {
+            "head": "payments",
+            "cells": [
+              "SQL",
+              "transactions"
+            ]
+          },
+          {
+            "head": "doctor profiles",
+            "cells": [
+              "document",
+              "fields vary"
+            ]
+          },
+          {
+            "head": "OTP, 5-min expiry",
+            "cells": [
+              "key-value",
+              "TTL expiry"
+            ]
+          },
+          {
+            "head": "heart-rate stream",
+            "cells": [
+              "wide-column",
+              "huge writes"
+            ]
+          },
+          {
+            "head": "referral network",
+            "cells": [
+              "graph",
+              "follow links"
+            ]
+          }
+        ]
+      },
+      "comp": {
+        "corner": "pos",
+        "cols": [
+          "status",
+          "created_at",
+          "order"
+        ],
+        "rows": [
+          {
+            "head": "1",
+            "cells": [
+              "cancelled",
+              "02-Dec",
+              "#12"
+            ]
+          },
+          {
+            "head": "2",
+            "cells": [
+              "cancelled",
+              "10-Dec",
+              "#40"
+            ]
+          },
+          {
+            "head": "3",
+            "cells": [
+              "paid",
+              "01-Dec",
+              "#5"
+            ]
+          },
+          {
+            "head": "4",
+            "cells": [
+              "paid",
+              "04-Dec",
+              "#19"
+            ]
+          },
+          {
+            "head": "5",
+            "cells": [
+              "paid",
+              "09-Dec",
+              "#33"
+            ]
+          },
+          {
+            "head": "6",
+            "cells": [
+              "paid",
+              "12-Dec",
+              "#47"
+            ]
+          },
+          {
+            "head": "7",
+            "cells": [
+              "shipped",
+              "03-Dec",
+              "#15"
+            ]
+          },
+          {
+            "head": "8",
+            "cells": [
+              "shipped",
+              "08-Dec",
+              "#30"
+            ]
+          }
+        ]
+      },
+      "sync": {
+        "cols": [
+          "asynchronous",
+          "synchronous"
+        ],
+        "rows": [
+          {
+            "head": "says saved",
+            "cells": [
+              "at once",
+              "after a follower\nconfirms"
+            ]
+          },
+          {
+            "head": "write speed",
+            "cells": [
+              "fast",
+              "slower"
+            ]
+          },
+          {
+            "head": "leader crash",
+            "cells": [
+              "recent writes\ncan be lost",
+              "no loss"
+            ]
+          },
+          {
+            "head": "followers",
+            "cells": [
+              "lag behind",
+              "up to date"
+            ]
+          }
+        ]
+      },
+      "shardcmp": {
+        "cols": [
+          "how",
+          "good",
+          "bad"
+        ],
+        "rows": [
+          {
+            "head": "range",
+            "cells": [
+              "ids 1–1M, 1M–2M\nA–M, or dates",
+              "range query\non one shard",
+              "newest shard\ngets all writes"
+            ]
+          },
+          {
+            "head": "hash",
+            "cells": [
+              "hash(key)\nmod N",
+              "even\nspread",
+              "range query\nhits all shards"
+            ]
+          },
+          {
+            "head": "directory",
+            "cells": [
+              "lookup table\nor by city",
+              "flexible,\nnear users",
+              "lookup is a\nbottleneck"
+            ]
+          }
+        ]
+      },
+      "remap": {
+        "corner": "id",
+        "cols": [
+          "mod 4",
+          "mod 5",
+          "moves?"
+        ],
+        "rows": [
+          {
+            "head": "102",
+            "cells": [
+              "2",
+              "2",
+              "stays"
+            ]
+          },
+          {
+            "head": "103",
+            "cells": [
+              "3",
+              "3",
+              "stays"
+            ]
+          },
+          {
+            "head": "104",
+            "cells": [
+              "0",
+              "4",
+              "moves"
+            ]
+          },
+          {
+            "head": "105",
+            "cells": [
+              "1",
+              "0",
+              "moves"
+            ]
+          },
+          {
+            "head": "106",
+            "cells": [
+              "2",
+              "1",
+              "moves"
+            ]
+          },
+          {
+            "head": "107",
+            "cells": [
+              "3",
+              "2",
+              "moves"
+            ]
+          },
+          {
+            "head": "108",
+            "cells": [
+              "0",
+              "3",
+              "moves"
+            ]
+          },
+          {
+            "head": "109",
+            "cells": [
+              "1",
+              "4",
+              "moves"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/SESD_Practice_Bank.pdf",
+      "note": "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers"
+    },
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/SESD_Coding_Guide.pdf",
+      "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
+    },
+    {
+      "label": "High-Scoring Guide PDF",
+      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "note": "The full theory in one book, with all six design problems and the last-hour sheet"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+<h1>LLD 1 · Object-Oriented Programming (OOPs)</h1>
+<p><b>LLD</b> = Low-Level Design: designing the classes, methods and relationships inside one program. <b>HLD</b> = High-Level Design: designing the whole system (servers, databases, caches, queues). Code examples are Java; JVM = Java Virtual Machine, which runs the code.</p>
+
+<div class="map">Exam weight: about 6–8 of the 20 MCQs are OOP or Java output questions, and every coding question needs this part. Most mid-sem marks were lost on <b>output prediction</b>: learn the two golden rules in 1.5 by heart.</div>
+
+<h2>1.1 Class and object</h2>
+<div class="box idea"><span class="bt">The idea</span>
+<p>A <b>class</b> is a blueprint (a cookie cutter). An <b>object</b> is one real thing made from it (a cookie). One class, many objects, each with its own data.</p>
+<pre>class Car {                 // blueprint
+    String color;           // state  (field / attribute)
+    void drive() { ... }    // behaviour (method)
+}
+Car a = new Car();          // object 1   (new = bake a cookie)
+Car b = new Car();          // object 2, separate memory</pre>
+<p>A <b>constructor</b> has the class's name, no return type, and runs once when <code>new</code> is called. If you write no constructor, Java gives a free no-argument one. <b>If you write any constructor, the free one disappears.</b></p>
+</div>
+<div class="box trap"><span class="bt">Default values (asked in mid-sem)</span>
+<p>Fields (instance or static) get defaults: <code>int → 0</code>, <code>double → 0.0</code>, <code>boolean → false</code>, <code>char → '\u0000'</code>, any object (String too) <code>→ null</code>. <b>Local variables get no default.</b> Using one before assigning it is a <b>compile error</b>.</p>
+</div>
+
+<div class="box idea"><span class="bt">State, behaviour, identity (revision quiz)</span>
+<p>Every object has <b>state</b> (current field values: 500 ml of water), <b>behaviour</b> (methods: pour()) and <b>identity</b> (which object it is, even if its state changes: a phone's IMEI survives a factory reset). Two bottles can have the <b>same state but different identities</b>. A constructor runs <b>exactly once</b>, when the object is created; use it to require valid values (<code>new Student(name, roll)</code>) instead of leaving defaults.</p>
+<p><b>JDK vs JRE vs JVM:</b> JVM runs bytecode (platform-<b>dependent</b>, one per OS); JRE = JVM + libraries; JDK = JRE + development tools (javac). Java bytecode is platform-independent. Speed: C++ &gt; Java &gt; Python. <code>byte b = 127; b++;</code> → <b>-128</b> (overflow wraps around).</p></div>
+<h2>1.2 Encapsulation</h2>
+<div class="box idea"><span class="bt">The idea + analogy</span>
+<p><b>Bundle data with the methods that use it, and hide the data</b> (<code>private</code>) so it changes only through checked public methods. Analogy: an ATM. You never touch the cash box; you go through the PIN and the "withdraw" button, which check the rules.</p>
+<pre>class BankAccount {
+    private double balance;                    // hidden
+    public void withdraw(double amt) {
+        if (amt &lt;= 0 || amt &gt; balance)
+            throw new IllegalArgumentException("Invalid amount");
+        balance -= amt;                        // only valid changes happen
+    }
+    public double getBalance() { return balance; }   // read-only access
+}</pre>
+<p>A rule that must always hold (balance ≥ 0, length &gt; 0) is a <b>class invariant</b>. Encapsulation protects it: check in the constructor and in every setter. This is exactly the demo coding question "Valid Rectangle".</p>
+</div>
+<div class="box trap"><span class="bt">Trap</span><p>Encapsulation is <b>data hiding + controlled access</b>. Abstraction is <b>hiding complexity / showing only what an object does</b>. MCQs swap the two. "Private fields with getters and setters" → encapsulation. "Interface that exposes only <code>pay()</code>" → abstraction.</p></div>
+
+<table><tr><th>Access modifier</th><th>Same class</th><th>Same package</th><th>Subclass (other package)</th><th>Everyone</th></tr>
+<tr><td><code>private</code></td><td>yes</td><td>no</td><td>no</td><td>no</td></tr>
+<tr><td>default (no word)</td><td>yes</td><td>yes</td><td>no</td><td>no</td></tr>
+<tr><td><code>protected</code></td><td>yes</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><code>public</code></td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr></table>
+<p>"Class and its subclasses can use it, unrelated outside classes cannot" → <b>protected</b>. <code>static</code> = one copy shared by the class; <code>final</code> = cannot be reassigned; <code>static final int MAX = 100</code> = one shared constant. Read-only field → private + getter, <b>no setter</b>. A plain getter and setter for every field with no validation is a pitfall: it <b>recreates public fields</b>.</p>
+<h2>1.3 Abstraction</h2>
+<div class="box idea"><span class="bt">The idea + analogy</span>
+<p>Show <b>what</b> an object does, hide <b>how</b>. Analogy: a car's accelerator pedal. You press it; you do not know about fuel injection. In Java, abstraction is built with <b>abstract classes</b> and <b>interfaces</b>.</p>
+</div>
+
+<h2>1.4 Inheritance</h2>
+<div class="box idea"><span class="bt">The idea</span>
+<p>A child class reuses and extends a parent: <b>"is-a"</b>. <code>class Dog extends Animal</code>. Java allows <b>one parent class</b> (no multiple inheritance of classes, to avoid the diamond problem) but <b>many interfaces</b>.</p>
+<ul>
+<li><b>Constructor order:</b> parent constructor runs <b>first</b>, then the child's. <code>super(...)</code> must be the first line of a child constructor; if missing, Java inserts <code>super()</code>, which fails to compile if the parent has no no-arg constructor.</li>
+<li><code>super.method()</code> calls the parent's version; <code>this.x</code> means "this object's field x" (used when a parameter has the same name).</li>
+<li><code>private</code> members are not inherited (not visible); <code>final</code> class cannot be extended; <code>final</code> method cannot be overridden.</li>
+</ul>
+</div>
+
+<h2>1.5 Polymorphism — the part that costs the most marks</h2>
+<div class="box idea"><span class="bt">The idea</span>
+<p>"One name, many forms." Two kinds:</p>
+<table><tr><th></th><th>Compile-time (static)</th><th>Run-time (dynamic)</th></tr>
+<tr><td>Mechanism</td><td><b>Overloading</b>: same method name, different parameter list, same class</td><td><b>Overriding</b>: child redefines a parent method with the same signature</td></tr>
+<tr><td>Decided by</td><td>The compiler, using <b>declared (reference) types</b></td><td>The JVM, using the <b>actual object</b> created with <code>new</code></td></tr>
+<tr><td>Return type alone different?</td><td>Not allowed (compile error)</td><td>Must be same or a subtype (covariant)</td></tr>
+<tr><td>Also called</td><td>Early binding</td><td>Late binding, dynamic method dispatch</td></tr></table>
+</div>
+
+<div class="box formula"><span class="bt">The two golden rules (memorise)</span>
+<p><code>Animal a = new Dog();</code> → <b>Animal</b> is the <b>reference type</b> (left), <b>Dog</b> is the <b>object type</b> (right).</p>
+<ol>
+<li><b>CAN I CALL IT?</b> The compiler looks only at the <b>reference type</b>. If <code>Animal</code> has no <code>wagTail()</code>, then <code>a.wagTail()</code> is a <b>compile-time error</b>, even though the object is a Dog. Fix: cast, <code>((Dog) a).wagTail()</code>.</li>
+<li><b>WHICH VERSION RUNS?</b> For an overridden instance method, the JVM uses the <b>object type</b>. <code>a.sound()</code> prints the Dog version.</li>
+</ol>
+<p>Extra rules: <b>fields are not polymorphic</b> (<code>a.name</code> uses Animal's field); <b>static methods are not overridden</b> (they are hidden; the reference type decides); <b>private methods are not overridden</b>.</p>
+</div>
+
+<div class="box recipe"><span class="bt">Overloading + overriding together (mid-sem Q20)</span>
+<pre>class Animal { void sound(){print("Animal");}  void sound(Animal a){print("Animal-Arg");} }
+class Dog extends Animal { void sound(){print("Dog");}  void sound(Animal a){print("Dog-Arg");} }
+Animal a = new Dog();  Dog d = new Dog();
+a.sound();   a.sound(d);   d.sound(a);</pre>
+<p>Two steps for every call. <b>Step 1 (compile time):</b> pick the overload from the reference type and the argument's declared type. <b>Step 2 (run time):</b> run that signature's version in the actual object.</p>
+<ul>
+<li><code>a.sound()</code> → signature sound() → object is Dog → <b>Dog</b></li>
+<li><code>a.sound(d)</code> → Animal has <code>sound(Animal)</code>, a Dog fits → object is Dog → <b>Dog-Arg</b></li>
+<li><code>d.sound(a)</code> → <code>sound(Animal)</code> → <b>Dog-Arg</b></li>
+</ul>
+<p class="ans">Output: Dog, Dog-Arg, Dog-Arg</p>
+</div>
+
+<div class="box mcq"><span class="bt">Output drills (cover the answer, then check)</span>
+<p class="q">1. <code>String a = "Hello"; String b = new String("Hello"); System.out.println((a == b) + ", " + a.equals(b));</code></p>
+<div class="sol"><span class="ans">false, true.</span> <code>==</code> compares references (two different objects); <code>equals</code> compares content. Two literals <code>"Hello" == "Hello"</code> would be <b>true</b> (string pool).</div>
+<p class="q">2. <code>class A { static void hi(){print("A");} }  class B extends A { static void hi(){print("B");} }  A x = new B(); x.hi();</code></p>
+<div class="sol"><span class="ans">A.</span> Static methods are hidden, not overridden: the reference type decides.</div>
+<p class="q">3. <code>class P { String n = "P"; }  class C extends P { String n = "C"; }  P o = new C(); print(o.n);</code></p>
+<div class="sol"><span class="ans">P.</span> Fields use the reference type.</div>
+<p class="q">4. <code>class P { P(){print("P");} }  class C extends P { C(){print("C");} }  new C();</code></p>
+<div class="sol"><span class="ans">P then C.</span> Parent constructor runs first.</div>
+<p class="q">5. <code>Payment p = new UPIPayment(); p = new CardPayment(); p.process();</code> (both override <code>process()</code>)</p>
+<div class="sol"><span class="ans">CardPayment's process().</span> The object the reference points to <b>at the time of the call</b> decides.</div>
+<p class="q">6. Shared object (demo Q1): <code>Coach c = new Coach();</code> (strategy = "defensive") <code>Team a = new Team(c), b = new Team(c); a.coach.strategy = "attacking"; print(b.coach.strategy);</code></p>
+<div class="sol"><span class="ans">attacking.</span> Both Team objects hold a reference to the <b>same</b> Coach object, so a change through one is seen through the other. Assigning or passing an object copies the reference, never the object.</div>
+<p class="q">6b. <code>String a = "Java"; String b = "Ja" + "va"; String c = "Ja"; String d = c + "va"; print(a == b); print(a == d);</code> (re-exam)</p>
+<div class="sol"><span class="ans">true, false.</span> <code>"Ja" + "va"</code> is two literals, joined at <b>compile time</b> → the same pooled "Java". <code>c + "va"</code> uses a variable, so it is built at <b>run time</b> → a new object. Two equal literals (<code>x = "hello"; y = "hello"</code>) share one pool object → <code>==</code> true.</div>
+<p class="q">6c. <code>class Base { Base(){ init(); } void init(){print("Base init");} }  class Derived extends Base { int x = 10; void init(){ print("Derived init x=" + x); } }  new Derived();</code></p>
+<div class="sol"><span class="ans">Derived init x=0.</span> The Base constructor runs first and calls the <b>overridden</b> init() (dynamic dispatch works even inside a constructor), but Derived's field initialiser <code>x = 10</code> has not run yet, so x is still the default 0.</div>
+<p class="q">6d. <code>Object o = "hello"; o.length();</code> vs <code>((String) o).length();</code></p>
+<div class="sol"><span class="ans">Line 1 compile error, line 2 prints 5.</span> Rule 1 again: Object has no length(). The cast is legal because the object really is a String.</div>
+<p class="q">6e. <code>print(int)</code>, <code>print(double)</code>, <code>print(String)</code> overloads; call <code>p.print(10)</code></p>
+<div class="sol"><span class="ans">int: 10.</span> The exact-match overload wins at compile time.</div>
+<p class="q">7. <code>int x; System.out.println(x);</code> inside <code>main</code></p>
+<div class="sol"><span class="ans">Compile error.</span> Local variable not initialised. (As a field it would print 0.)</div>
+<p class="q">8. <code>Animal a = new Dog(); a.wagTail();</code> where only Dog has <code>wagTail()</code></p>
+<div class="sol"><span class="ans">Compile-time error</span> (not a runtime exception). Rule 1.</div>
+</div>
+
+<h2>1.6 Abstract class vs interface</h2>
+<div class="box idea"><span class="bt">Analogy</span>
+<p><b>Abstract class</b> = a half-built house: some rooms finished (concrete methods, fields, constructor), some left for you (abstract methods). <b>Interface</b> = a job contract: "whoever signs must be able to do X, Y" — a <b>can-do</b> capability (<code>Flyable</code>, <code>Payable</code>).</p>
+</div>
+<table>
+<tr><th>Point</th><th>Abstract class</th><th>Interface</th></tr>
+<tr><td>Keyword</td><td><code>abstract class A</code>; child uses <code>extends</code></td><td><code>interface I</code>; class uses <code>implements</code></td></tr>
+<tr><td>How many?</td><td>A class extends only <b>one</b></td><td>A class implements <b>many</b>; an interface can <code>extends</code> many interfaces</td></tr>
+<tr><td>Fields</td><td>Any (instance state allowed)</td><td>Only constants: automatically <code>public static final</code></td></tr>
+<tr><td>Methods</td><td>Abstract and concrete, any access</td><td>Abstract by default (<code>public abstract</code>); <code>default</code> and <code>static</code> methods with a body since Java 8; <code>private</code> methods since Java 9</td></tr>
+<tr><td>Constructor</td><td>Yes (runs via <code>super()</code>), but you cannot <code>new</code> it</td><td>No</td></tr>
+<tr><td>Use when</td><td>Related classes share code and state (is-a)</td><td>Unrelated classes share a capability (can-do), or you want to swap implementations</td></tr>
+</table>
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li><code>new Shape()</code> on an abstract class → compile error. <code>Shape s = new Circle();</code> is fine.</li>
+<li>A concrete class that does not implement every abstract method must itself be declared <code>abstract</code>, else compile error.</li>
+<li>Implementing an interface method with weaker access (no <code>public</code>) → compile error. Always write <code>public</code> when implementing.</li>
+<li>An abstract class can have zero abstract methods. A class with one abstract method must be abstract.</li>
+<li>"Interface variable can be changed by the implementing class" → false (it is final).</li>
+</ul></div>
+
+<h2>1.7 Composition vs inheritance</h2>
+<div class="box compare"><span class="bt">Has-a beats is-a</span>
+<p><b>Inheritance</b> (is-a): <code>Car extends Vehicle</code>. Tight coupling; the child is fixed at compile time; a change in the parent can break every child ("fragile base class").</p>
+<p><b>Composition</b> (has-a): <code>Car</code> holds an <code>Engine</code> field. Loose coupling; you can swap the part at run time (<code>car.setEngine(new ElectricEngine())</code>). This is the basis of Strategy, Decorator and DIP.</p>
+<p><b>Rule:</b> "Favour composition over inheritance." Use inheritance only for a true, permanent is-a that passes the LSP test (LLD 2).</p>
+</div>
+<div class="take">Takeaway: compile time checks the left side (reference type); run time runs the right side (object type) — for overridden instance methods only.</div>

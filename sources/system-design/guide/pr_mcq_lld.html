@@ -1,0 +1,327 @@
+<h1>Part A · MCQ patterns — learn the idea, see a real question, solve the rest</h1>
+<div class="map">Every MCQ from the mid-sem, the demo end-sem contest and the portal quizzes was sorted into the <b>question patterns</b> below. For each pattern you get: (1) the idea taught from zero, (2) the forms in which it has been asked, (3) one real question with full text and options, solved, including why each wrong option is wrong. If you understand the pattern you can solve any new story built on it. <b>Source labels:</b> <b>Mid-sem</b>, <b>Demo</b> (demo end-sem contest) and <b>Portal</b> (course quizzes).</div>
+
+<h2>LLD 1 · OOP and Java</h2>
+
+<h3>A.1 "What does this print?" — reference type vs object type</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>In <code>Animal a = new Dog();</code> there are two types. The <b>reference type</b> (left, <code>Animal</code>) is the label on the remote control. The <b>object type</b> (right, <code>Dog</code>) is the actual TV. Java answers every such question in two steps:</p>
+<ol><li><b>Compile time — look only at the remote (reference type).</b> Does <code>Animal</code> have this method? If not → <b>compile error</b>, even if the Dog object has it. Overload choice (which parameter list) is also fixed here.</li>
+<li><b>Run time — look at the TV (object type).</b> If the object's class <b>overrides</b> the method, the object's version runs. This is <b>runtime polymorphism</b> (dynamic dispatch).</li></ol>
+<p>Two things never do step 2: <b>fields</b> and <b>static methods</b>. They stay with the reference type.</p></div>
+<p><b>Other forms it has been asked in:</b></p>
+<ul><li>Parent method <code>greet()</code> calls <code>name()</code>; child overrides only <code>name()</code>; <code>new B().greet()</code> → <b>B's name() runs</b> (calls inside a parent method still dispatch on the object).</li>
+<li><code>Payment p = new CreditCard(); p.process();</code> → method <b>chosen by object type at runtime</b> (Demo).</li>
+<li><code>A obj = new B(); obj.who()</code> where <code>who()</code> is <b>static</b> in both → prints <b>A</b>.</li>
+<li><code>Object o = "hello"; o.length();</code> → <b>compile error</b> (Object has no length()); <code>((String) o).length()</code> → 5.</li>
+<li><code>Animal[]</code> holding a Dog and a Cat, loop calls <code>speak()</code> → <b>each prints its own</b> (barks, meows).</li>
+<li>"Overriding gives which polymorphism?" → <b>runtime</b>, not static (Mid-sem Q6, commonly missed).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q19 (6 marks)</span>
+<pre>class Animal {
+    void sound() { System.out.println("Animal sound"); }
+}
+class Dog extends Animal {
+    void sound() { System.out.println("Bark"); }
+    void wagTail() { System.out.println("Wagging tail"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Animal a = new Dog();
+        a.sound();
+        // a.wagTail(); // Line X
+    }
+}</pre>
+<p class="q">Assume Line X (<code>a.wagTail()</code>) is uncommented. Which statement is TRUE?</p>
+<p>A. It compiles and invokes wagTail() on the Dog object at runtime, printing "Wagging tail"<br>B. It compiles but the call is ignored because wagTail() is specific to Dog<br>C. It causes a compile-time error because wagTail() is not defined in Animal<br>D. It compiles but throws NoSuchMethodException at runtime</p>
+<div class="sol"><span class="ans">Answer: C.</span> Step 1 looks at the reference type <code>Animal</code>; Animal has no wagTail(), so the compiler stops. Step 2 never happens. <b>Why not A:</b> the object really is a Dog, but the compiler only reads the label. <b>B and D:</b> Java never silently ignores a call or fails later for this; it fails at compile time.</div></div>
+
+<h3>A.2 Overloading vs overriding</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Overloading</b> = same method name, <b>different parameter list</b>, usually in the same class (<code>print(int)</code>, <code>print(String)</code>). Like a coffee machine with "small", "medium" and "large" buttons: the button you press (the argument types) decides, and that is known <b>before running</b> → <b>compile-time</b> (static) polymorphism. The best exact match wins: <code>print(10)</code> picks <code>print(int)</code>, not <code>print(double)</code>.</p>
+<p><b>Overriding</b> = a child class redefines a parent method with the <b>same signature</b>. Decided by the object at <b>runtime</b>. Summary sentence the exam loves: <i>"Overloading is resolved by the compile-time reference type; overriding by the runtime object type."</i></p></div>
+<p><b>Other forms:</b> <code>speak()</code>, <code>speak(String)</code>, <code>speak(int)</code>, call <code>speak(3)</code> → <b>matches the signature at compile time</b>. "Subclass method with the parent's exact signature is called?" → <b>overriding</b>. A Cat that does not override <code>speak()</code> → the <b>inherited Animal version</b> runs (no error).</p>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q20 (6 marks)</span>
+<pre>class Animal {
+    void sound()          { System.out.println("Animal"); }
+    void sound(Animal a)  { System.out.println("Animal-Arg"); }
+}
+class Dog extends Animal {
+    @Override void sound()         { System.out.println("Dog"); }
+    @Override void sound(Animal a) { System.out.println("Dog-Arg"); }
+}
+class Main {
+    public static void main(String[] args) {
+        Animal a = new Dog();
+        Dog d = new Dog();
+        a.sound();
+        a.sound(d);
+        d.sound(a);
+    }
+}</pre>
+<p>A. Dog / Dog-Arg / Dog-Arg<br>B. Dog / Animal-Arg / Dog-Arg<br>C. Animal / Animal-Arg / Dog-Arg<br>D. Dog / Dog-Arg / Animal-Arg</p>
+<div class="sol"><span class="ans">Answer: A.</span> Every call has an object that is a Dog. Compile time picks <i>which</i> method shape (no-arg or one Animal argument; a Dog argument fits <code>Animal a</code>). Run time picks the Dog version of that shape, because Dog overrides both. <b>B and D</b> mix up the argument's type with the object's type. <b>C</b> uses the reference type at runtime.</div></div>
+
+<h3>A.3 Strings and == vs equals()</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><code>==</code> on objects asks "<b>is it the same object</b>?" (same address). <code>equals()</code> asks "<b>same content</b>?". Java keeps a <b>String pool</b>: equal <b>literals</b> written in code share one object. Analogy: two people pointing at the same printed notice vs two photocopies of it.</p>
+<ul><li><code>"Hello" == "Hello"</code> → true (same pooled object).</li>
+<li><code>new String("Hello")</code> <b>always</b> creates a new object → <code>==</code> false, <code>equals</code> true.</li>
+<li><code>"Ja" + "va"</code> (two literals) is joined by the compiler → the pooled "Java" → <code>==</code> true. <code>c + "va"</code> where <code>c</code> is a variable is joined at run time → a new object → <code>==</code> false.</li></ul></div>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem re-exam Q8</span>
+<pre>String a = "Java";
+String b = "Ja" + "va";
+String c = "Ja";
+String d = c + "va";
+System.out.println(a == b);
+System.out.println(a == d);</pre>
+<p>A. true, true &nbsp; B. true, false &nbsp; C. false, true &nbsp; D. false, false</p>
+<div class="sol"><span class="ans">Answer: B.</span> <code>b</code> is a compile-time constant, so it is the same pooled object as <code>a</code> → true. <code>d</code> is built at run time from a variable → new object → false. (Mid-sem Q1 is the simpler version: <code>"Hello" == new String("Hello")</code>, then <code>equals</code> → <b>false, true</b>.)</div></div>
+
+<h3>A.4 Default values, initialisation order and shared objects</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<ul><li><b>Fields</b> (instance variables) get defaults: <code>int</code> 0, <code>boolean</code> false, objects <code>null</code>. <b>Local variables</b> (inside a method) get <b>nothing</b>: using one before assigning is a <b>compile error</b>.</li>
+<li><code>byte</code> holds −128 to 127; <code>127 + 1</code> wraps to <b>−128</b>.</li>
+<li>Object creation order: parent constructor first, then the child's field initialisers (<code>int x = 10</code>), then the rest of the child constructor. If the parent constructor calls an overridden method, the child's version runs but sees <b>x = 0</b>.</li>
+<li>Assigning an object to a second variable copies the <b>reference</b>, not the object: two teams given the same Coach share <b>one</b> coach.</li></ul></div>
+<p><b>Other forms:</b> default of an <code>int</code> field → <b>0</b> (Mid-sem Q9, commonly missed: not "undefined"); <code>int x; print(x);</code> in main → <b>compilation error</b>; default boolean field → <b>false</b>; <code>byte b=127; b++;</code> → <b>−128</b>; Demo Q1: two Teams built with the same Coach, one changes strategy → the other prints <b>attacking</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem re-exam Q19</span>
+<pre>class Base {
+    Base() { init(); }
+    void init() { System.out.println("Base init"); }
+}
+class Derived extends Base {
+    int x = 10;
+    @Override void init() { System.out.println("Derived init x=" + x); }
+}
+new Derived();</pre>
+<p>A. Base init &nbsp; B. Derived init x=10 &nbsp; C. Derived init x=0 &nbsp; D. Compilation error</p>
+<div class="sol"><span class="ans">Answer: C.</span> <code>new Derived()</code> first runs <code>Base()</code>. It calls <code>init()</code>, and because the object is a Derived, the overridden version runs (A is wrong). But <code>x = 10</code> is only assigned after the Base constructor finishes, so x still holds the default 0 (B is wrong). The code is legal (D is wrong).</div></div>
+
+<h3>A.5 Constructors and inheritance rules</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A <b>constructor</b> runs <b>exactly once</b>, when <code>new</code> creates the object. Use it to demand valid data: if "seatNumber must never be empty", <b>validate in the constructor</b>. Constructors are <b>not inherited</b>. Every child constructor must call a parent constructor first: if you don't write <code>super(...)</code>, Java silently inserts <code>super()</code> (no arguments). If the parent has <b>no</b> no-argument constructor → <b>compile error</b>. Inheritance uses <code>extends</code> and models <b>is-a</b>; private methods cannot be overridden.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (SDSE Contest 1)</span>
+<pre>class Animal {
+    String name;
+    Animal(String name) { this.name = name; }
+}
+class Dog extends Animal {
+    Dog(String name) {
+        // No explicit super(...) call
+        System.out.println("Dog constructor");
+    }
+}
+Dog d = new Dog("Bruno");</pre>
+<p>A. Compilation fails<br>B. Compiles; Java passes a default name to the parent constructor<br>C. Compiles; a subclass never needs to call its parent's constructor<br>D. Runs, but the Animal part stays uninitialised until super() is called by hand</p>
+<div class="sol"><span class="ans">Answer: A.</span> Java inserts <code>super()</code>, but Animal only has <code>Animal(String)</code>, so there is nothing to call. B, C and D all assume Java is lenient; it is not. Fix: <code>super(name);</code> as the first line.</div></div>
+
+<h3>A.6 Encapsulation and access modifiers</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Encapsulation</b> = keep data <code>private</code> and let others touch it only through methods that check the rules. Analogy: an ATM: you can't open the cash box, you can only call <code>withdraw()</code>, which checks your balance.</p>
+<table><tr><th>Modifier</th><th>Who can use it</th></tr>
+<tr><td><code>private</code></td><td>only the same class</td></tr>
+<tr><td>(none) default</td><td>+ same package</td></tr>
+<tr><td><code>protected</code></td><td>+ subclasses, even in other packages</td></tr>
+<tr><td><code>public</code></td><td>everyone</td></tr></table>
+<p>Read-only data → private field + getter, <b>no setter</b>. A plain getter and setter for every field with no checks "<b>recreates public fields</b>" (a pitfall). <code>static</code> = one copy for the whole class; <code>final</code> = cannot be reassigned; <code>static final int MAX = 100</code> = one shared constant.</p></div>
+<p><b>Other forms:</b> "Encapsulation is about?" → <b>hiding internal state, access through methods</b> (Mid-sem Q11; the wrong pick was the abstract-class definition). BankAccount balance readable but not changeable → <b>getter, no public setter</b>. <code>- salary : double</code> with only a getter → <b>others can read but not change it</b>. Player with <code>private Weapon</code> read through its own <code>getWeapon()</code> → prints <b>Pistol</b> (legal).</p>
+<div class="box mcq"><span class="bt">Solved example · Portal (SDSE Contest 1)</span>
+<p class="q">A stock-trading app has a <code>Stock</code> class with a field <code>sharePrice</code>. The class itself and any subclass such as <code>TechStock</code> should access <code>sharePrice</code> directly. Unrelated classes outside the package should not. Which access modifier?</p>
+<p>A. protected &nbsp; B. public &nbsp; C. private &nbsp; D. None of the above</p>
+<div class="sol"><span class="ans">Answer: A.</span> "Class + subclasses, not strangers" is the definition of protected. Public lets everyone in; private blocks the subclass too.</div></div>
+
+<h3>A.7 Abstraction, abstract class vs interface</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Abstraction</b> = show <b>what</b> something does, hide <b>how</b>. Car pedals: you press "brake" without knowing about the hydraulics. Facebook's Like button: <code>like()</code> hides whether a SQL row, a cache or a counter changes.</p>
+<table><tr><th></th><th>Abstract class</th><th>Interface</th></tr>
+<tr><td>Purpose</td><td>shared <b>code and state</b> for closely related classes</td><td>a <b>contract / capability</b> for possibly unrelated classes</td></tr>
+<tr><td>Fields</td><td>any instance fields</td><td>only constants</td></tr>
+<tr><td>Methods</td><td>abstract + concrete mixed</td><td>abstract; <code>default</code>, <code>static</code>, <code>private</code> (Java 9+) allowed; <b>never protected</b></td></tr>
+<tr><td>Constructor</td><td>yes (can't call <code>new</code> on it)</td><td>no</td></tr>
+<tr><td>How many</td><td>extend one</td><td>implement many</td></tr></table>
+<p>A concrete method in an abstract class can call an abstract one: the concrete subclass supplies it at runtime. A new class implementing an existing interface works in existing loops with <b>no change</b> to the loop (Drone implements Movable).</p></div>
+<p><b>Other forms:</b> Checkout talks only to a <code>PaymentProcessor</code> interface → <b>hides implementation details</b> (Demo Q2). Can a class implement several interfaces? → <b>yes</b>. Child extends Base (which has a public <code>hello()</code>) and implements Greeter (which declares <code>hello()</code>) → compiles, prints Base's value: the inherited method satisfies the interface (Mid-sem Q14).</p>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem re-exam Q15</span>
+<p class="q">Which of the following is NOT allowed inside a Java interface?</p>
+<p>A. A default method with a body<br>B. A static method with a body<br>C. A private helper method<br>D. A protected instance method</p>
+<div class="sol"><span class="ans">Answer: D.</span> Interface members are public by design (a contract is for everyone). Default methods (Java 8), static methods (Java 8) and private helpers (Java 9) are all allowed.</div></div>
+
+<h3>A.8 Class vs object; state, behaviour, identity; Java platform basics</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A <b>class</b> is the blueprint; each <code>new</code> makes a separate <b>object</b> with its own memory. Every object has <b>state</b> (field values now), <b>behaviour</b> (methods) and <b>identity</b> (which object it is). Two bottles with 500 ml each have the <b>same state but different identities</b>. A phone's IMEI survives a factory reset: it is the phone's <b>identity</b>.</p>
+<p><b>Java platform:</b> <code>javac</code> compiles to <b>bytecode</b>, which is the same on every OS. The <b>JVM</b> runs bytecode and is different for each OS. JRE = JVM + libraries; <b>JDK = JRE + development tools</b>. So "Java is platform-independent, the JVM is platform-dependent" is <b>true</b>. Typical speed: C++ &gt; Java &gt; Python.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (SDSE Contest 1)</span>
+<pre>Character cj = new Character();
+Character franklin = new Character();</pre>
+<p>A. cj and franklin are two classes created from the same object<br>B. cj and franklin are two objects created from the same class<br>C. cj and franklin share the same memory and are the same object<br>D. Only one object is created, and franklin is another name for cj</p>
+<div class="sol"><span class="ans">Answer: B.</span> Two <code>new</code> calls = two objects. A reverses class and object. C and D would be true only for <code>franklin = cj;</code> (copying a reference).</div></div>
+
+<h3>A.9 Inheritance or composition?</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Say it as a sentence. "Car <b>is a</b> Vehicle" sounds right → inheritance (<code>extends</code>). "Engine is a Car" sounds wrong; "Car <b>has an</b> Engine" sounds right → composition (a field). When in doubt, prefer composition: you can swap the part later.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (System Design Milestone)</span>
+<p class="q">Which example shows a weak use of inheritance?</p>
+<p>A. Car is a Vehicle &nbsp; B. Dog is an Animal &nbsp; C. Engine is a Car &nbsp; D. Bicycle is a Vehicle</p>
+<div class="sol"><span class="ans">Answer: C.</span> An engine is a <i>part</i> of a car, not a kind of car → use composition. The other three pass the is-a test.</div></div>
+
+<h2>LLD 1 · UML, sequence and ER diagrams</h2>
+
+<h3>A.10 Class-diagram relationships: which line, which end</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Ask these in order and stop at the first yes:</p>
+<ol><li>"<b>is a</b> kind of" → <b>inheritance</b>: solid line, hollow triangle at the parent. (Implementing an interface: same but <b>dashed</b> = realization.)</li>
+<li>"<b>part of</b>, dies with the whole" (house–rooms, human–heart, book–chapters) → <b>composition</b>: <b>filled</b> diamond at the whole.</li>
+<li>"<b>has</b>, but the part survives alone" (college–students, department–professors, restaurant–drivers) → <b>aggregation</b>: <b>hollow</b> diamond at the whole (the owner).</li>
+<li>"uses it <b>temporarily</b>", e.g. as a method parameter, no stored field → <b>dependency</b>: dashed arrow.</li>
+<li>Otherwise "knows about" → <b>association</b>: plain line.</li></ol>
+<p>The diamond always sits on the <b>whole / owner</b> side.</p></div>
+<p><b>Other forms:</b> College and Students → <b>aggregation</b>; Department–Professor who can move departments → <b>aggregation</b> (Demo Q5); hollow diamond at the Order end of Order–Product → <b>Order has-a Product</b>; OrderProcessor uses PaymentGateway for one transaction → <b>dependency, dashed arrow</b>; Car and Bike with a hollow triangle to Vehicle → <b>Car is-a Vehicle</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q3</span>
+<p class="q">A Restaurant has Drivers. If a restaurant shuts down, the drivers still exist in the platform's overall fleet. Which relationship is this, and where does the diamond sit?</p>
+<p>A. Composition — filled diamond on the Driver side<br>B. Aggregation — hollow diamond on the Restaurant side<br>C. Dependency — dashed arrow from Restaurant to Driver<br>D. Association — plain solid line, no diamond</p>
+<div class="sol"><span class="ans">Answer: B.</span> Drivers survive the restaurant → aggregation → hollow diamond on the owner (Restaurant). A is wrong twice (filled = composition, and on the wrong side). C is for temporary use. D ignores the "has" relationship.</div></div>
+
+<h3>A.11 Reading a class box: visibility, compartments, multiplicity</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A class box has three compartments, top to bottom: <b>name → attributes → methods</b>. The symbol before a member is its <b>visibility</b>: <code>+</code> public, <code>-</code> private, <code>#</code> protected, <code>~</code> package. An abstract class has its name in <i>italics</i> (or <code>«abstract»</code>); an interface is marked <code>«interface»</code>; a static member is <u>underlined</u>.</p>
+<p><b>Multiplicity</b> = how many objects on that end: <code>1</code> exactly one, <code>0..1</code> optional, <code>*</code> or <code>0..*</code> zero or more, <code>1..*</code> one or more. The number is written <b>next to the class it counts</b>.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (UML class diagram revision)</span>
+<p class="q">A Customer can place zero or many Orders, and each Order belongs to exactly one Customer. Which multiplicity labels the Order end and the Customer end respectively?</p>
+<p>A. * on the Order end, 1 on the Customer end<br>B. 1 on the Order end, * on the Customer end<br>C. 0..1 on both ends<br>D. 1..* on the Order end, 0..1 on the Customer end</p>
+<div class="sol"><span class="ans">Answer: A.</span> "How many orders per customer?" zero or many → <code>*</code> beside Order. "How many customers per order?" one → <code>1</code> beside Customer. B is the common mistake of writing the number at the wrong end. D says an order might have no customer.</div></div>
+
+<h3>A.12 Sequence diagrams</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A sequence diagram is a comic strip of one scenario: objects across the top, <b>time flowing down</b>.</p>
+<ul><li><b>Lifeline</b>: the vertical dashed line under each object.</li>
+<li><b>Activation bar</b>: thin rectangle on a lifeline = the object is <b>busy processing</b> a message.</li>
+<li><b>Synchronous message</b>: solid line, <b>filled</b> arrowhead; the caller <b>waits</b> (pay and wait for confirmation).</li>
+<li><b>Asynchronous message</b>: solid line, <b>open</b> arrowhead; the caller carries on (background notification).</li>
+<li><b>Return message</b>: <b>dashed</b> line, open arrowhead, back to the caller.</li>
+<li><b>Self message</b>: an arrow that loops back to the same lifeline = the object calls its own method.</li></ul>
+<p>Use case diagram = <b>what</b> the system does for which actor; sequence diagram = <b>how</b> one of those use cases happens step by step.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q7</span>
+<p class="q">In an ATM sequence diagram, the arrow from <code>Account</code> back to <code>Bank</code> labelled "active" is a dashed line with an open arrowhead, and <code>ATM</code> has an arrow looping back to itself for <code>dispenseCash()</code>. Which statement interprets both notations correctly?</p>
+<p>A. The dashed arrow is an asynchronous message, and the self-loop creates a new ATM object<br>B. The dashed arrow is a return message, and the self-loop shows ATM invoking its own method<br>C. The dashed arrow shows object destruction, and the self-loop shows ATM calling the Bank object<br>D. The dashed arrow shows inheritance, and the self-loop shows ATM inheriting from itself</p>
+<div class="sol"><span class="ans">Answer: B.</span> Dashed + open head = return; loop = self message. A: async is <i>solid</i> with an open head. C: destruction is an X at the end of a lifeline. D: inheritance belongs to class diagrams, not sequence diagrams.</div></div>
+
+<h3>A.13 ER diagrams (Chen notation) and keys</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<table><tr><th>Shape</th><th>Meaning</th></tr>
+<tr><td>Rectangle / <b>double</b> rectangle</td><td>entity / <b>weak</b> entity (can't be identified without its owner)</td></tr>
+<tr><td>Diamond / double diamond</td><td>relationship / identifying relationship of a weak entity</td></tr>
+<tr><td>Oval, <u>underlined</u> name</td><td>attribute, <u>primary key</u></td></tr>
+<tr><td>Double oval</td><td>multivalued (several phone numbers)</td></tr>
+<tr><td><b>Dashed</b> oval</td><td><b>derived</b> (age from date of birth)</td></tr>
+<tr><td>1, N, M on the lines</td><td>cardinality: 1:1, 1:N, M:N</td></tr></table>
+<p>A <b>weak entity</b> has only a partial key that is unique <i>within</i> its owner (OrderItem's lineNumber is unique only inside one Order). An attribute that describes the <i>pair</i> (a student's grade in a course) belongs on the <b>relationship</b>. A <b>foreign key</b> is a column that points to another table's primary key; it enforces <b>referential integrity</b> (every TRIP.driver_id must be a real driver).</p>
+<p><b>Read cardinality as two sentences:</b> "one customer places <b>many</b> orders; each order is placed by <b>one</b> customer" → 1:N. Student–Course (both sides many) → <b>M:N</b> (Demo Q6).</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (ER revision)</span>
+<p class="q">An <code>OrderItem</code> cannot exist without its parent <code>Order</code>, and its <code>lineNumber</code> is only unique within a specific Order. How should OrderItem be modelled?</p>
+<p>A. As a strong entity with a single rectangle<br>B. As a weak entity with an identifying relationship<br>C. As a multivalued attribute belonging to Order<br>D. As a derived attribute calculated from Order</p>
+<div class="sol"><span class="ans">Answer: B.</span> Both clues ("cannot exist without", "unique only within") define a weak entity: double rectangle + double diamond. It has its own attributes (product, quantity), so it is not just an attribute (C, D).</div></div>
+
+<h2>LLD 2 · SOLID</h2>
+<div class="box formula"><span class="bt">Spot the principle from the code smell</span>
+<table><tr><th>You see…</th><th>Violates</th><th>Fix</th></tr>
+<tr><td>One class does several unrelated jobs (calculate + print + save)</td><td>SRP (Single Responsibility)</td><td>split into focused classes</td></tr>
+<tr><td><code>if / else if</code> on a type string; a new type means editing tested code</td><td>OCP (Open/Closed)</td><td>interface + one class per type</td></tr>
+<tr><td>Child overrides a method to throw an exception or do nothing</td><td>LSP (Liskov Substitution)</td><td>fix the hierarchy (move the method to a smaller interface)</td></tr>
+<tr><td>Class forced to implement methods it doesn't need (even if left empty)</td><td>ISP (Interface Segregation)</td><td>split the fat interface</td></tr>
+<tr><td><code>new MySQLDatabase()</code> inside a service</td><td>DIP (Dependency Inversion)</td><td>depend on an interface, inject it in the constructor</td></tr></table></div>
+
+<h3>A.14 SRP — one reason to change</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A class should have <b>one reason to change</b>, meaning one job owned by one kind of change request. It may have many methods. Analogy: a chef who cooks, takes cash and cleans: a change in billing rules shouldn't touch the cooking code. Benefit of splitting: each class can be tested alone and a change stays in one place. SRP is <b>not</b> "one method per class" and <b>not</b> "one class per file".</p></div>
+<div class="box mcq"><span class="bt">Solved example · Demo Q8</span>
+<p class="q">An OrderService has placeOrder(), calculateDiscount(), generateInvoice() and sendNotification(). The team proposes extracting calculateDiscount() and generateInvoice() into separate classes, but both still need order data and business rules. Which consideration is most important when deciding whether this genuinely improves SRP?</p>
+<p>A. Whether each class has a single, cohesive reason to change.<br>B. Whether every class contains an equal number of methods.<br>C. Whether all extracted classes implement a common interface.<br>D. Whether the original service has fewer dependencies.</p>
+<div class="sol"><span class="ans">Answer: A.</span> SRP is measured in reasons to change, not method counts (B), interfaces (C) or dependency counts (D).</div></div>
+
+<h3>A.15 OCP — add new classes, don't edit old code</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>"Open for extension, closed for modification." Analogy: a power strip: you plug in a new device without rewiring the house. In code: an interface (<code>Shape</code>, <code>Notification</code>, <code>Payment</code>) and one class per type. Adding UPI = <b>adding</b> a UpiPayment class; the loop <code>for (Shape s : shapes) sum += s.area();</code> never changes.</p></div>
+<p><b>Other forms:</b> Shape class with if/else for circle, square, triangle → <b>OCP, adding a shape forces editing working code</b>. Developer adds a new <code>if</code> to PaymentProcessor → <b>OCP</b>. NotificationService with else-if for EMAIL/SMS/PUSH, future WHATSAPP → <b>Notification interface + one implementation per type</b> (Mid-sem Q17).</p>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem re-exam Q2</span>
+<pre>double fee(String type, double amt) {
+    if (type.equals("CARD")) return amt * 0.02;
+    else if (type.equals("UPI")) return amt * 0.005;
+    return 0;
+}</pre>
+<p class="q">Adding a new payment type requires editing this already-tested code. Which principle is violated, and why?</p>
+<p>A. LSP — subtypes cannot substitute the base type<br>B. SRP — the method performs more than one responsibility<br>C. OCP — the code is not closed against modification when new behaviour is added<br>D. DIP — the method depends on a concrete class</p>
+<div class="sol"><span class="ans">Answer: C.</span> The question itself says "requires editing existing code": that is the OCP signal. There are no subclasses (A), and computing a fee is one job (B). No concrete class is created here (D).</div></div>
+
+<h3>A.16 LSP vs ISP — the Penguin family</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>LSP</b>: a child must work <b>anywhere the parent is expected</b>, without surprises. A toy duck that needs batteries isn't a drop-in duck. If a method receives a <code>Bird</code> and calls <code>fly()</code>, a Penguin that throws breaks it → <b>LSP</b>. <b>ISP</b>: don't force a class to implement methods it doesn't use. A Robot forced to implement <code>eat()</code> and <code>sleep()</code> → <b>ISP</b>, even if it leaves them empty.</p>
+<p>How to tell them apart: the question describes a <b>caller breaking</b> when given the child → LSP. It describes a class <b>forced to write useless methods</b> → ISP. The cleanest <b>fix</b> for the Penguin is ISP-style: move <code>fly()</code> into a separate <code>Flyable</code> interface. "ISP is SRP applied to interfaces."</p></div>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q16 (commonly missed)</span>
+<pre>class Bird { void fly() { System.out.println("Flying"); } }
+class Penguin extends Bird {
+    @Override void fly() { throw new UnsupportedOperationException(); }
+}</pre>
+<p class="q">A method receives a Bird object and calls fly() on it. Which SOLID principle is violated?</p>
+<p>A. SRP, because Bird contains behaviour that should be separated<br>B. OCP, because Bird cannot support additional types of birds<br>C. LSP, because Penguin cannot safely substitute a Bird that is expected to fly<br>D. ISP, because Penguin is forced to depend on behaviour that belongs to another interface</p>
+<div class="sol"><span class="ans">Answer: C.</span> The key phrase is "a method receives a Bird": a caller breaks on substitution. D sounds right but there is no interface here, just a class hierarchy. Same pattern: <code>ReadOnlyList extends MyList</code> whose <code>add()</code> throws → <b>LSP</b> (re-exam Q16).</div></div>
+
+<h3>A.17 DIP — depend on an interface, inject it</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>"High-level and low-level modules should <b>both depend on abstractions</b>." Analogy: a lamp has a plug that fits a socket; it isn't soldered to the power plant. Smell: <code>private MySQLDatabase db = new MySQLDatabase();</code> inside OrderService. Fix: a <code>Database</code> interface, each database implements it, and OrderService receives one through its constructor. DIP makes OCP possible: new implementations plug in without editing the high-level class.</p></div>
+<p><b>Other forms:</b> definition question → <b>both depend on abstractions</b> (Demo Q7). AlertService receives a <code>MessageSender</code> in its constructor → <b>DIP</b>. Airline booking must add payment providers without editing the booking service → <b>depend on a PaymentGateway interface; providers implement it</b> (Demo Q9).</p>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q18 (6 marks)</span>
+<pre>class MySQLDatabase { void save(String data) { System.out.println("Saved to MySQL"); } }
+class OrderService {
+    private MySQLDatabase db = new MySQLDatabase();
+    void placeOrder(String order) { db.save(order); }
+}</pre>
+<p class="q">The app must support MySQL, MongoDB and PostgreSQL without modifying OrderService whenever a new database is introduced. Which change best fixes the SOLID violation?</p>
+<p>A. MongoDB and PostgreSQL classes extend MySQLDatabase and one is selected with conditional logic<br>B. Create a Database interface, make each database implement it, and inject Database into OrderService<br>C. Add saveMySQL(), saveMongoDB() and savePostgreSQL() inside OrderService<br>D. Make MySQLDatabase a singleton with configuration to switch implementations</p>
+<div class="sol"><span class="ans">Answer: B.</span> Abstraction + injection is DIP. A and C bring back the if-else and edits (OCP). D keeps the concrete dependency and adds global state.</div></div>
+
+<h2>LLD 3 · Design patterns</h2>
+<div class="box formula"><span class="bt">Underline the verb in the question</span>
+<p><b>only one</b> instance → Singleton · <b>create</b> objects, hide <code>new</code> → Factory · <b>convert</b> an incompatible / old interface → Adapter · <b>tree</b>, group of groups → Composite · <b>swap</b> an algorithm → Strategy · <b>notify</b> subscribers → Observer · <b>add</b> behaviour on top → Decorator · <b>fixed steps</b>, some overridden → Template Method.</p></div>
+
+<h3>A.18 Creational: Singleton and Factory</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Singleton</b> = exactly one instance with a global access point (one printer queue for the office). Recipe: <b>private</b> constructor + <code>private static</code> instance + <code>static getInstance()</code>. <b>Factory</b> = one place that decides which concrete class to create and hides <code>new</code> from the client (a restaurant kitchen: you order "pizza", you don't build it). The client depends only on the <b>abstract product type</b>. GoF "Factory Method" = a superclass method calls an abstract <code>createX()</code> and <b>subclasses decide</b> which class to return (HtmlDialog returns HtmlButton). Scattered <code>new</code> calls in many unrelated classes = "<b>creation not centralised</b>" → use a factory.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q13 (commonly missed)</span>
+<pre>interface Payment { void pay(); }
+class Card implements Payment { public void pay() { System.out.println("Card"); } }
+class UPI  implements Payment { public void pay() { System.out.println("UPI"); } }
+class PaymentFactory {
+    static Payment create(String type) {
+        if (type.equals("CARD")) return new Card();
+        return new UPI();
+    }
+}</pre>
+<p class="q">What is the primary design-pattern purpose of PaymentFactory?</p>
+<p>A. It ensures that only one Payment object exists<br>B. It hides the creation logic of concrete Payment objects from the client code<br>C. It lets Payment objects notify each other when state changes<br>D. It lets additional behaviour be attached dynamically to Payment objects</p>
+<div class="sol"><span class="ans">Answer: B.</span> A = Singleton, C = Observer, D = Decorator. The method creates and returns objects → Factory.</div></div>
+
+<h3>A.19 Structural: Adapter and Composite</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Adapter</b> = a travel plug converter. The app expects interface <code>X.read()</code>; an old class you can't change offers <code>loadImage()</code>. The adapter <b>implements</b> the expected interface, <b>holds a reference to the old object</b> (the adaptee), and translates each call: <code>read()</code> → <code>old.loadImage()</code>.</p>
+<p><b>Composite</b> = folders and files. A single item (leaf) and a group (composite) implement the <b>same interface</b>, so a group can contain items and other groups, and the client treats both alike. Structure: <b>Component → Leaf and Composite</b>. <code>Team.getSalary()</code> loops over members and sums, whether they are Developers or other Teams.</p></div>
+<p><b>Other forms:</b> PaymentGateway.makePayment() vs expected processPayment() → <b>Adapter</b>; SMSAdapter.send() should → <b>call sendSMS() on the wrapped LegacySMS</b>; "Adapter is used to?" → <b>make incompatible interfaces work together</b> (Mid-sem Q10, commonly missed); shapes and nested groups move together → <b>common component interface</b> (Demo Q12).</p>
+<div class="box mcq"><span class="bt">Solved example · Demo Q11</span>
+<p class="q">A photo-editing application expects images through an ImageReader interface with a read() method. An old image library provides only a loadImage() method, and its source code cannot be modified. What should the developer introduce?</p>
+<p>A. A Factory &nbsp; B. An Adapter &nbsp; C. A Decorator &nbsp; D. A Singleton</p>
+<div class="sol"><span class="ans">Answer: B.</span> Two incompatible method names, and you can't edit the old one: that is the Adapter. A Decorator keeps the <i>same</i> interface and adds behaviour; a Factory only creates objects.</div></div>
+
+<h3>A.20 Behavioural: Strategy (and its look-alikes)</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Strategy</b> = choosing a route in Google Maps (car, bike, walk): same goal, interchangeable algorithms. Shape in code: an interface (<code>Discount</code>), several implementations, and a context class that <b>holds one through a field</b> and calls it. Holding <b>one</b> object in a field does not make it a Singleton. <b>Observer</b> = YouTube subscribe: one subject notifies many listeners. <b>Decorator</b> = adding toppings: wraps an object of the same interface to add behaviour.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q12 (commonly missed)</span>
+<pre>interface Discount { double calculate(double price); }
+class RegularDiscount implements Discount { public double calculate(double p) { return p * 0.9; } }
+class PremiumDiscount implements Discount { public double calculate(double p) { return p * 0.8; } }
+class Order {
+    private Discount discount;
+    Order(Discount discount) { this.discount = discount; }
+    double finalPrice(double price) { return discount.calculate(price); }
+}</pre>
+<p class="q">Which statement best describes the design?</p>
+<p>A. Factory, because Order creates different Discount objects based on customer type<br>B. Singleton, because a single Discount object is kept inside the order<br>C. Strategy, because different discount algorithms can be supplied without changing Order<br>D. Observer, because Order receives updates from discount implementations</p>
+<div class="sol"><span class="ans">Answer: C.</span> Order never calls <code>new</code> (not A), anyone can create many Discounts (not B), and nothing subscribes or notifies (not D).</div></div>

@@ -1,0 +1,347 @@
+<h1>HLD 11 · End-to-end design problems (diagram question)</h1>
+<div class="map">This is the biggest single question on the HLD side. The syllabus names six systems: Instagram-style photo sharing, an online bookstore, flash-sale e-commerce, live sports scores, a global news app and movie ticket booking. Each is solved below in exactly the format the exam uses. Read 11.0 first: it teaches how to attack <b>any</b> design question, even a system you have never seen.</div>
+
+<h2>11.0 What this question looks like and how to answer it</h2>
+<div class="box idea"><span class="bt">What you are given</span>
+<p>A short <b>story</b> (what the product does, how many users, a few numbers), usually a <b>high-level diagram</b> (boxes = components, arrows = how a request travels), and <b>5 numbered parts</b>. The answer is <b>evaluated by AI</b>: it checks that each part is answered, that you use the correct terms, that requirements have <b>numbers</b>, and that every choice has a <b>reason</b>. A clever design with no numbers and no reasons scores low.</p></div>
+<table><tr><th>Part</th><th>What it really asks</th><th>What a full-mark answer contains</th></tr>
+<tr><td>1. Functional requirements (FR)</td><td>What can a <b>user do</b>? Features, not technology.</td><td>5 lines starting "User can …". Then pick the <b>2 for version 1</b>: the smallest set that makes the product useful (Instagram: upload + feed), with one line why.</td></tr>
+<tr><td>2. Non-functional requirements (NFR)</td><td>How <b>well</b> must it work?</td><td>4 qualities, each with a number: <b>availability</b> (99.9% / 99.99%), <b>latency</b> (p99 &lt; 200 ms), <b>scale</b> (DAU, requests/s at peak), <b>durability / consistency</b> (no data loss, "visible within 5 s"). Get the numbers from the story: requests/s = daily actions ÷ 86,400; peak ≈ 2–3× average.</td></tr>
+<tr><td>3. Consistency vs availability</td><td>For each named feature: if the network splits, refuse (C) or answer with maybe-stale data (A)?</td><td>One word + one reason per feature. Rule: <b>money, stock, seats, login/security → C</b>; <b>feeds, counts, display, browsing → A</b>.</td></tr>
+<tr><td>4. Database choice</td><td>Which store for <b>each kind of data</b>?</td><td>Relational with transactions → <b>SQL</b>. Huge write stream, timeline by user → <b>wide-column</b> (Cassandra). Photos/videos → <b>object storage + CDN</b> (DB keeps only the URL). Hot or pre-computed data → <b>Redis</b>. Text search → <b>search index</b>. One reason each.</td></tr>
+<tr><td>5. The hard problem</td><td>The one thing that breaks this particular system at scale.</td><td>What goes wrong (with a number) → the fix → its trade-off. See the map below.</td></tr></table>
+<div class="box formula"><span class="bt">The hard problem of each syllabus system</span>
+<table><tr><th>System</th><th>What breaks</th><th>Key fix</th></tr>
+<tr><td>Instagram</td><td>Celebrity posts → 100M feed writes</td><td>Hybrid fan-out (push for normal users, pull for celebrities)</td></tr>
+<tr><td>Bookstore</td><td>Read flood melts the DB; hot key expiry → stampede</td><td>CDN + cache-aside + read replicas; lock / jitter on hot keys</td></tr>
+<tr><td>Flash sale</td><td>50× spike in one second; overselling; double charge</td><td>Rate limit + queue; atomic stock decrement; idempotency key</td></tr>
+<tr><td>Live scores</td><td>Millions polling every second</td><td>Publish once → pub/sub → push servers (SSE / WebSocket)</td></tr>
+<tr><td>News app</td><td>Far-away readers are slow; corrections stay stale in caches</td><td>CDN edges + GeoDNS; purge / versioned URLs on correction</td></tr>
+<tr><td>Movie tickets</td><td>Two users book the same seat</td><td>Atomic seat hold with expiry + unique constraint in SQL</td></tr></table></div>
+<div class="box recipe"><span class="bt">Exam method (about 25 minutes)</span>
+<ol><li><b>Read the story twice.</b> Underline the numbers (users, uploads, spike) and the verbs (upload, follow, book, pay); the verbs become your FRs.</li>
+<li><b>Do the maths</b> in one line: e.g. 500M DAU × 20 feed views ÷ 86,400 ≈ 115k reads/s.</li>
+<li><b>Trace the diagram:</b> follow the <b>write path</b> (what happens when a user creates something) and the <b>read path</b> (what happens when a user views something). Use the box names in your answers.</li>
+<li><b>Write under the numbers 1–5</b>, in the order asked. Never merge parts.</li>
+<li>Put <b>"because …"</b> after every choice, and a number on every NFR.</li>
+<li>In part 5, finish with the <b>trade-off</b> of your fix: it shows judgement.</li></ol></div>
+
+<h2>11.1 Photo-sharing app (Instagram-style) — full worked answer</h2>
+<div class="box trap"><span class="bt">The question (demo end-sem, exact text)</span>
+<p>You are the backend engineer at a startup building a photo-sharing app like Instagram. Users can sign up, follow other users, upload photos and short videos with a caption, like and comment on posts, and scroll a home feed of recent posts from people they follow. The app has 500M daily active users and 100M new photos a day. Feed views far outnumber uploads.</p>
+<p>Study the high-level design diagram given above and answer the following:</p>
+<ol><li>Functional requirements: list 5, and pick 2 for a first version.</li>
+<li>Non-functional requirements: list 4, each with a target number.</li>
+<li>Consistency vs availability: choose one and explain why for the feed, like counts, login and deleting a post.</li>
+<li>Database choice: pick and justify a database for users and follows, post details, media, and the home feed.</li>
+<li>Celebrity problem: what goes wrong when someone with 100M followers posts, and how to change the design.</li></ol></div>
+<svg class="uml" width="680" height="300" viewBox="0 0 680 300" font-family="Helvetica, Arial" font-size="11">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<g fill="#fff" stroke="#888" stroke-width="1.1">
+<rect x="10" y="20" width="140" height="44" rx="6"/><rect x="180" y="20" width="140" height="44" rx="6"/><rect x="350" y="20" width="140" height="44" rx="6"/><rect x="520" y="20" width="150" height="44" rx="6"/>
+<rect x="10" y="125" width="140" height="44" rx="6"/><rect x="180" y="125" width="140" height="44" rx="6"/><rect x="350" y="125" width="140" height="44" rx="6"/><rect x="520" y="125" width="150" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<rect x="10" y="230" width="140" height="44" rx="6"/><rect x="180" y="230" width="140" height="44" rx="6"/><rect x="350" y="230" width="140" height="44" rx="6"/><rect x="520" y="230" width="150" height="44" rx="6"/>
+</g>
+<g stroke="#666" stroke-width="1.1" fill="none" marker-end="url(#ar)">
+<line x1="150" y1="42" x2="178" y2="42"/><line x1="320" y1="42" x2="348" y2="42"/><line x1="490" y1="42" x2="518" y2="42"/>
+<line x1="80" y1="64" x2="80" y2="123"/><line x1="80" y1="169" x2="80" y2="228"/>
+<line x1="250" y1="64" x2="250" y2="123"/><line x1="250" y1="169" x2="250" y2="228"/>
+<line x1="420" y1="64" x2="420" y2="123"/><line x1="490" y1="147" x2="518" y2="147"/><line x1="595" y1="169" x2="595" y2="228"/>
+<path d="M300 64 V95 H335 V252 H348"/><line x1="490" y1="252" x2="518" y2="252"/>
+</g>
+<g text-anchor="middle" fill="#222">
+<text x="80" y="38" font-weight="bold">Client</text><text x="80" y="54">mobile / web app</text>
+<text x="250" y="38" font-weight="bold">API gateway</text><text x="250" y="54">auth, rate limits</text>
+<text x="420" y="38" font-weight="bold">Post service</text><text x="420" y="54">create posts, likes</text>
+<text x="595" y="38" font-weight="bold">Posts DB</text><text x="595" y="54">Cassandra: post rows</text>
+<text x="80" y="143" font-weight="bold">CDN</text><text x="80" y="159">serves media nearby</text>
+<text x="250" y="143" font-weight="bold">User service</text><text x="250" y="159">profiles, follows</text>
+<text x="420" y="143" font-weight="bold">Queue (Kafka)</text><text x="420" y="159">new-post events</text>
+<text x="595" y="143" font-weight="bold">Fan-out workers</text><text x="595" y="159">feed per follower</text>
+<text x="80" y="248" font-weight="bold">Object storage</text><text x="80" y="264">S3: photos, videos</text>
+<text x="250" y="248" font-weight="bold">Users DB</text><text x="250" y="264">PostgreSQL</text>
+<text x="420" y="248" font-weight="bold">Feed service</text><text x="420" y="264">builds home feed</text>
+<text x="595" y="248" font-weight="bold">Feed cache</text><text x="595" y="264">Redis: post IDs</text>
+</g>
+<g fill="#666" font-size="10"><text x="86" y="100">media</text><text x="86" y="205">on miss</text><text x="244" y="100" text-anchor="end">profile, follows</text><text x="426" y="100">new post</text><text x="600" y="205">push to followers</text><text x="340" y="110">GET /feed</text></g>
+</svg>
+<p class="small"><b>How to read it:</b> the demo's diagram, redrawn. Write path: Post service → Posts DB + event on Kafka → fan-out workers write the post ID into each follower's feed list in Redis. Read path: Feed service reads the user's list from Redis, then post details; media comes from the CDN, which pulls from S3 on a miss.</p>
+
+<div class="box mcq"><span class="bt">1. Functional requirements (list 5, pick 2 for v1)</span>
+<p>(1) Sign up / log in. (2) Upload a photo or short video with a caption. (3) Follow / unfollow users. (4) View a home feed of recent posts from people I follow. (5) Like and comment on posts. (Extras: search users, notifications, profile page.)</p>
+<p><b>V1 (first version) = upload a post + view the home feed</b> (together with follow, which the feed needs). Without upload there is no content; without the feed nobody consumes it. Likes and comments are engagement features that can follow.</p></div>
+<div class="box mcq"><span class="bt">2. Non-functional requirements with targets</span>
+<ul><li><b>Availability</b> 99.99% for feed reads (~52 min downtime per year).</li>
+<li><b>Latency:</b> home feed p99 &lt; 200 ms; first image visible &lt; 500 ms; upload acknowledged &lt; 2 s.</li>
+<li><b>Scale:</b> 500M DAU → ~60k feed reads/s average, ~150k/s peak; 100M uploads/day ≈ 1,200 writes/s; read:write ≈ 50:1.</li>
+<li><b>Durability:</b> uploaded media never lost: 99.999999999% (S3 "11 nines"), ~200 TB new media per day at 2 MB/photo.</li>
+<li><b>Consistency:</b> a new post appears in followers' feeds within ~5 s (eventual).</li></ul></div>
+<div class="box mcq"><span class="bt">3. Consistency vs availability, per feature</span>
+<table><tr><th>Feature</th><th>Choose</th><th>Why</th></tr>
+<tr><td>Home feed</td><td><b>Availability</b></td><td>A feed that is a few seconds old is fine; an error page is not. Serve from cache/replicas even during a partition.</td></tr>
+<tr><td>Like counts</td><td><b>Availability</b></td><td>1,203 vs 1,205 harms nobody; counters can be aggregated asynchronously (write-back) and converge.</td></tr>
+<tr><td>Login</td><td><b>Consistency</b></td><td>A changed password, revoked session or banned account must be enforced everywhere at once; security beats uptime.</td></tr>
+<tr><td>Deleting a post</td><td><b>Consistency</b> (strong on the delete)</td><td>The user expects it gone everywhere, and it may be sensitive. Delete in the Posts DB, then invalidate feed caches and purge the CDN copy.</td></tr></table></div>
+<div class="box mcq"><span class="bt">4. Database choice</span>
+<table><tr><th>Data</th><th>Store</th><th>Why</th></tr>
+<tr><td>Users and follows</td><td><b>PostgreSQL</b> (SQL) + read replicas; shard by user_id later</td><td>Structured, relational (who follows whom), needs uniqueness (username) and transactions; moderate size</td></tr>
+<tr><td>Post details (caption, owner, time, like count)</td><td><b>Cassandra</b> (wide-column NoSQL), partition key = user_id, sorted by time</td><td>Huge write volume (1,200+/s), horizontal scale, fast "posts of user X, newest first" queries; eventual consistency is fine</td></tr>
+<tr><td>Media (photos, videos)</td><td><b>Object storage (S3 = Amazon Simple Storage Service)</b> + <b>CDN</b>; DB stores only the URL</td><td>Big binary blobs, ~200 TB/day; cheap, durable; CDN serves them near users</td></tr>
+<tr><td>Home feed</td><td><b>Redis</b> list of post IDs per user (last ~500), TTL / trimmed</td><td>Read-heavy, must be &lt; 200 ms; in-memory pre-computed feed; rebuildable from DB if lost</td></tr></table></div>
+<div class="box mcq"><span class="bt">5. The celebrity problem</span>
+<p><b>What goes wrong:</b> the design uses <b>fan-out on write</b> (push): each new post is written into every follower's feed. A celebrity with 100M followers creates <b>100M Redis writes for one post</b>. The Kafka queue backs up, fan-out workers saturate, followers see the post minutes or hours late, normal users' posts are delayed behind it (hot partition), and the cost is enormous (most followers aren't even online).</p>
+<p><b>Fix: hybrid fan-out.</b> Normal users (say &lt; 10k followers) → push on write as now. Celebrities → <b>fan-out on read (pull)</b>: don't push; when a user opens the feed, the Feed service merges their precomputed feed with the latest posts of the few celebrities they follow (fetched from a heavily <b>cached</b> "celebrity recent posts" list). Also: push only to <b>active</b> followers, process celebrity posts in a separate queue, and cache the celebrity's post object at the CDN/cache.</p></div>
+<div class="box compare"><span class="bt">Push vs pull feed (know both)</span><p><b>Fan-out on write (push):</b> fast reads, slow and costly writes, breaks for celebrities. <b>Fan-out on read (pull):</b> cheap writes, slow reads (merge many users' posts at read time). <b>Hybrid</b> = push for most, pull for celebrities.</p></div>
+
+<h2>11.2 The other five syllabus problems</h2>
+<p class="small">Each is laid out like the exam: the question, the diagram you would draw (highlighted box = the heart of the hard problem), then the answer under the same five numbers.</p>
+<h3>11.2.1 Online bookstore catalog under peak load</h3>
+<div class="box trap"><span class="bt">The question (written in the demo's format)</span>
+<p>You are designing the catalog of an online bookstore. Users browse categories, search books by title or author, open a book page (price, stock, reviews) and place orders. Normal traffic is 2,000 page views per second; during a festival sale it rises 10× to 20,000/s, and 95% of requests are reads. Last year the database crashed at the start of the sale.</p>
+<ol><li>Functional requirements: list 5, and pick 2 for a first version.</li><li>Non-functional requirements: list 4, each with a target number.</li><li>Consistency vs availability: choose for browsing/search, displayed stock, and checkout.</li><li>Database choice: books and orders, hot book pages, search, cover images.</li><li>Hard problem: why does the database melt at peak, and what happens when a bestseller's cache entry expires? How do you fix both?</li></ol></div>
+<svg class="uml" width="680" height="305" viewBox="0 0 680 305" font-family="Helvetica, Arial" font-size="11">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<rect x="10" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Client</text><text x="80.0" y="54" text-anchor="middle" fill="#222">web / mobile</text>
+<rect x="180" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">API gateway</text><text x="250.0" y="54" text-anchor="middle" fill="#222">rate limit, routing</text>
+<rect x="350" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Catalog service</text><text x="420.0" y="54" text-anchor="middle" fill="#222">stateless, autoscaled</text>
+<rect x="520" y="20" width="150" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<text x="595.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Redis cache</text><text x="595.0" y="54" text-anchor="middle" fill="#222">hot books, TTL + jitter</text>
+<rect x="10" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">CDN</text><text x="80.0" y="159" text-anchor="middle" fill="#222">covers, static pages</text>
+<rect x="180" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Order service</text><text x="250.0" y="159" text-anchor="middle" fill="#222">cart, checkout</text>
+<rect x="350" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Search service</text><text x="420.0" y="159" text-anchor="middle" fill="#222">title / author</text>
+<rect x="520" y="125" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">SQL read replicas</text><text x="595.0" y="159" text-anchor="middle" fill="#222">catalog reads</text>
+<rect x="10" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Object storage</text><text x="80.0" y="264" text-anchor="middle" fill="#222">cover images</text>
+<rect x="180" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">SQL leader</text><text x="250.0" y="264" text-anchor="middle" fill="#222">stock, orders (ACID)</text>
+<rect x="350" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Search index</text><text x="420.0" y="264" text-anchor="middle" fill="#222">Elasticsearch</text>
+<rect x="520" y="230" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Queue + workers</text><text x="595.0" y="264" text-anchor="middle" fill="#222">email, invoice</text>
+<line x1="150" y1="42.0" x2="178" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="320" y1="42.0" x2="348" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="490" y1="42.0" x2="518" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="595.0" y1="64" x2="595.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="80.0" y1="64" x2="80.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="80.0" y1="169" x2="80.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="250.0" y1="64" x2="250.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="250.0" y1="169" x2="250.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="420.0" y1="64" x2="420.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<line x1="420.0" y1="169" x2="420.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a1)"/>
+<path d="M250 274 V284 H595 V276" stroke="#666" stroke-width="1.1" fill="none" marker-end="url(#a1)"/>
+<g fill="#666" font-size="10"><text x="601.0" y="97.5">on miss</text><text x="86.0" y="97.5">images</text><text x="86.0" y="202.5">on miss</text><text x="256.0" y="97.5">checkout</text><text x="256.0" y="202.5">stock txn</text><text x="426.0" y="97.5">search</text><text x="420" y="296">order placed event</text></g></svg>
+<p class="small"><b>How to read it:</b> Most of the load is reads, so the answer is to keep reads away from the database. The bestseller key expiring sends every request to the database at once (stampede).</p>
+<div class="box mcq"><span class="bt">1. Functional requirements</span><p>browse categories, search by title/author, view book details (price, stock, reviews), add to cart, place order. <b>V1:</b> search + view details (a catalog first must be findable and readable).</p></div>
+<div class="box mcq"><span class="bt">2. Non-functional requirements</span><p>99.95% availability; catalog page p99 &lt; 300 ms; handle 10× normal load at peak (e.g. 20k reads/s); cache hit ratio &gt; 90%; price and stock shown no more than 60 s stale.</p></div>
+<div class="box mcq"><span class="bt">3. Consistency vs availability</span><p>browsing/search → <b>A</b> (slightly old reviews fine); displayed stock → A with short TTL; <b>checkout stock and price → C</b> (re-read from the leader inside the order transaction).</p></div>
+<div class="box mcq"><span class="bt">4. Database choice</span><p>books, prices, stock, orders → <b>SQL</b> (relational, transactions) with read replicas; hot book details → <b>Redis</b> cache-aside with TTL; full-text search → <b>search index</b>; cover images → object storage + CDN.</p></div>
+<div class="box mcq"><span class="bt">5. The hard problem</span><p><b>DB melts at peak, and a bestseller key expires:</b> read-heavy load handled by CDN + cache + replicas + autoscaled stateless servers; <b>cache stampede</b> on a hot key → lock/single-flight, TTL jitter, refresh hot keys early; price update → invalidate the key on write.</p></div>
+<h3>11.2.2 E-commerce sale traffic (flash sale)</h3>
+<div class="box trap"><span class="bt">The question (written in the demo's format)</span>
+<p>An e-commerce site runs a 12:00 pm flash sale: 1,000 phones at a huge discount. Normal traffic is 2,000 requests/s; at 12:00 it jumps to 100,000 requests/s. Users view the product, add it to the cart, pay, and get a confirmation.</p>
+<ol><li>Functional requirements: list 5, and pick 2 for a first version.</li><li>Non-functional requirements: list 4, each with a target number.</li><li>Consistency vs availability: product page, price display, inventory, payment, order status.</li><li>Database choice: inventory/orders/payments, carts, product pages.</li><li>Hard problem: how do you survive the spike, never sell more than 1,000 phones, and never charge anyone twice?</li></ol></div>
+<svg class="uml" width="680" height="290" viewBox="0 0 680 290" font-family="Helvetica, Arial" font-size="11">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<rect x="10" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Client</text><text x="80.0" y="54" text-anchor="middle" fill="#222">app / web</text>
+<rect x="180" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">API gateway</text><text x="250.0" y="54" text-anchor="middle" fill="#222">rate limit 429, queue room</text>
+<rect x="350" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Order service</text><text x="420.0" y="54" text-anchor="middle" fill="#222">validate, enqueue</text>
+<rect x="520" y="20" width="150" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<text x="595.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Queue (Kafka)</text><text x="595.0" y="54" text-anchor="middle" fill="#222">absorbs the burst</text>
+<rect x="10" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">CDN</text><text x="80.0" y="159" text-anchor="middle" fill="#222">product pages, images</text>
+<rect x="180" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Product service</text><text x="250.0" y="159" text-anchor="middle" fill="#222">cached details</text>
+<rect x="350" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Payment service</text><text x="420.0" y="159" text-anchor="middle" fill="#222">idempotency key</text>
+<rect x="520" y="125" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Order workers</text><text x="595.0" y="159" text-anchor="middle" fill="#222">steady rate</text>
+<rect x="10" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Object storage</text><text x="80.0" y="264" text-anchor="middle" fill="#222">images</text>
+<rect x="180" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Redis</text><text x="250.0" y="264" text-anchor="middle" fill="#222">product cache, carts</text>
+<rect x="350" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Notification</text><text x="420.0" y="264" text-anchor="middle" fill="#222">SMS / email</text>
+<rect x="520" y="230" width="150" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<text x="595.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Inventory + orders DB</text><text x="595.0" y="264" text-anchor="middle" fill="#222">SQL, atomic decrement</text>
+<line x1="150" y1="42.0" x2="178" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="320" y1="42.0" x2="348" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="490" y1="42.0" x2="518" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="595.0" y1="64" x2="595.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="595.0" y1="169" x2="595.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="520" y1="147.0" x2="492" y2="147.0" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="420.0" y1="169" x2="420.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="80.0" y1="64" x2="80.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="80.0" y1="169" x2="80.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="250.0" y1="64" x2="250.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<line x1="250.0" y1="169" x2="250.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a2)"/>
+<g fill="#666" font-size="10"><text x="601.0" y="202.5">qty−1 if qty>0</text><text x="426.0" y="202.5">confirm</text><text x="86.0" y="97.5">static</text><text x="86.0" y="202.5">on miss</text><text x="256.0" y="97.5">browse</text><text x="256.0" y="202.5">cache</text></g></svg>
+<p class="small"><b>How to read it:</b> The spike hits in one second, and stock and money must stay exact, so the queue (highlighted) and the atomic stock decrement are the two key boxes.</p>
+<div class="box mcq"><span class="bt">1. Functional requirements</span><p>view sale products, add to cart, checkout and pay, see order status, get confirmation. <b>V1:</b> view product + checkout/pay.</p></div>
+<div class="box mcq"><span class="bt">2. Non-functional requirements</span><p>survive 50× spike at sale start (e.g. 100k req/s) with no downtime; <b>zero overselling</b>; order acknowledged p99 &lt; 1 s (processed within 30 s); 99.99% availability for browsing; no double charge.</p></div>
+<div class="box mcq"><span class="bt">3. Consistency vs availability</span><p>product page, price display → <b>A</b> (cached); <b>inventory decrement and payment → C</b>; order status → eventual (pending → confirmed).</p></div>
+<div class="box mcq"><span class="bt">4. Database choice</span><p>inventory, orders, payments → <b>SQL</b> (ACID; <code>UPDATE stock SET qty=qty-1 WHERE id=? AND qty&gt;0</code>) or Redis atomic DECR as a fast gate then SQL; carts/sessions → Redis; product pages → CDN + cache.</p></div>
+<div class="box mcq"><span class="bt">5. The hard problem</span><p><b>spike + overselling:</b> pre-scale before the sale, autoscale, CDN for static; gateway <b>rate limiting</b> (429) and a virtual waiting room against bots; <b>queue</b> absorbs order bursts so the DB sees a steady rate; atomic stock update prevents overselling; <b>idempotency keys</b> stop double charges on retries; payment service failure isolated (circuit breaker) so browsing still works.</p></div>
+<h3>11.2.3 Live sports score updates</h3>
+<div class="box trap"><span class="bt">The question (written in the demo's format)</span>
+<p>Design live score updates for a cricket app. During a final, 10 million people follow the same match. The official scorer enters each ball (one event every few seconds). Viewers must see a new score within 2 seconds.</p>
+<ol><li>Functional requirements: list 5, and pick 2 for a first version.</li><li>Non-functional requirements: list 4, each with a target number.</li><li>Consistency vs availability: the score viewers see, the official record, notifications.</li><li>Database choice: match events, latest score, distributing updates.</li><li>Hard problem: why does "poll every second" fail at 10M viewers, and how do you push updates instead?</li></ol></div>
+<svg class="uml" width="680" height="290" viewBox="0 0 680 290" font-family="Helvetica, Arial" font-size="11">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<rect x="10" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Scorer app</text><text x="80.0" y="54" text-anchor="middle" fill="#222">official input</text>
+<rect x="180" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Score service</text><text x="250.0" y="54" text-anchor="middle" fill="#222">validates each ball</text>
+<rect x="350" y="20" width="140" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<text x="420.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Pub/sub topic</text><text x="420.0" y="54" text-anchor="middle" fill="#222">Kafka / Redis pub-sub</text>
+<rect x="520" y="20" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Push servers</text><text x="595.0" y="54" text-anchor="middle" fill="#222">SSE / WebSocket</text>
+<rect x="180" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Score DB</text><text x="250.0" y="159" text-anchor="middle" fill="#222">SQL, source of truth</text>
+<rect x="350" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Redis</text><text x="420.0" y="159" text-anchor="middle" fill="#222">latest score per match</text>
+<rect x="520" y="125" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Load balancer</text><text x="595.0" y="159" text-anchor="middle" fill="#222">least connections</text>
+<rect x="350" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">CDN</text><text x="420.0" y="264" text-anchor="middle" fill="#222">static match page</text>
+<rect x="520" y="230" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Viewers</text><text x="595.0" y="264" text-anchor="middle" fill="#222">10M connected clients</text>
+<line x1="150" y1="42.0" x2="178" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a3)"/>
+<line x1="320" y1="42.0" x2="348" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a3)"/>
+<line x1="490" y1="42.0" x2="518" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a3)"/>
+<line x1="250.0" y1="64" x2="250.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a3)"/>
+<line x1="595.0" y1="64" x2="595.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a3)"/>
+<line x1="595.0" y1="169" x2="595.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a3)"/>
+<line x1="520" y1="252.0" x2="492" y2="252.0" stroke="#666" stroke-width="1.1" marker-end="url(#a3)"/>
+<path d="M300 64 V95 H420 V123" stroke="#666" stroke-width="1.1" fill="none" marker-end="url(#a3)"/>
+<g fill="#666" font-size="10"><text x="256.0" y="97.5">save</text><text x="601.0" y="97.5">push</text><text x="601.0" y="202.5">new score</text><text x="336" y="90">latest</text></g></svg>
+<p class="small"><b>How to read it:</b> One writer, millions of readers: publish each score once, and let the push servers fan it out to the connected viewers.</p>
+<div class="box mcq"><span class="bt">1. Functional requirements</span><p>see live score, ball-by-ball commentary, match list and schedule, notifications for key events (wicket, goal), scorecard history. <b>V1:</b> live score + match list.</p></div>
+<div class="box mcq"><span class="bt">2. Non-functional requirements</span><p>update reaches viewers within 2 s; 10M concurrent viewers during a final; 99.99% availability during matches; scorer writes are tiny (≈1/s per match) → extremely read/fan-out heavy.</p></div>
+<div class="box mcq"><span class="bt">3. Consistency vs availability</span><p>viewer score → <b>A</b> (a second-old score is fine, never show an error); the scorer's official record → <b>C</b> (single writer, stored in SQL); notifications → eventual.</p></div>
+<div class="box mcq"><span class="bt">4. Database choice</span><p>official match events → <b>SQL</b>; latest score per match → <b>Redis</b> (served on page load); events → <b>pub/sub</b>; static assets → CDN.</p></div>
+<div class="box mcq"><span class="bt">5. The hard problem</span><p><b>pushing to millions:</b> short polling every second from 10M clients = 10M req/s of mostly empty responses → use <b>server push: SSE</b> (one-way, auto-reconnect) or WebSockets; one score event published once, every push server subscribed to the topic forwards it to its connected clients; scale push servers horizontally, balance with <b>least connections</b> (long-lived connections); on reconnect the client reads the latest score from Redis.</p></div>
+<h3>11.2.4 News app serving a global audience</h3>
+<div class="box trap"><span class="bt">The question (written in the demo's format)</span>
+<p>A news app serves readers in India, the US, Europe and Australia. Editors publish from one office, and the origin servers are in Mumbai. Breaking news causes a 20× traffic spike within minutes, and corrections must reach every reader quickly.</p>
+<ol><li>Functional requirements: list 5, and pick 2 for a first version.</li><li>Non-functional requirements: list 4, each with a target number.</li><li>Consistency vs availability: reading articles, publishing/corrections, user subscriptions.</li><li>Database choice: articles, rendered pages and images, headlines.</li><li>Hard problem: how do you keep page load under 1 s in Sydney, and how does a correction reach readers who already have a cached copy?</li></ol></div>
+<svg class="uml" width="680" height="290" viewBox="0 0 680 290" font-family="Helvetica, Arial" font-size="11">
+<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<rect x="10" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Reader</text><text x="80.0" y="54" text-anchor="middle" fill="#222">app / browser</text>
+<rect x="180" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">GeoDNS</text><text x="250.0" y="54" text-anchor="middle" fill="#222">nearest region</text>
+<rect x="350" y="20" width="140" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<text x="420.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">CDN edge</text><text x="420.0" y="54" text-anchor="middle" fill="#222">articles, images</text>
+<rect x="520" y="20" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Origin LB</text><text x="595.0" y="54" text-anchor="middle" fill="#222">only on CDN miss</text>
+<rect x="10" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Push service</text><text x="80.0" y="159" text-anchor="middle" fill="#222">breaking news</text>
+<rect x="180" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Event queue</text><text x="250.0" y="159" text-anchor="middle" fill="#222">publish events</text>
+<rect x="350" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Redis cache</text><text x="420.0" y="159" text-anchor="middle" fill="#222">hot headlines</text>
+<rect x="520" y="125" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Article service</text><text x="595.0" y="159" text-anchor="middle" fill="#222">renders pages</text>
+<rect x="10" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Editor CMS</text><text x="80.0" y="264" text-anchor="middle" fill="#222">publish, correct</text>
+<rect x="180" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Articles DB leader</text><text x="250.0" y="264" text-anchor="middle" fill="#222">origin region</text>
+<rect x="350" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Read replicas</text><text x="420.0" y="264" text-anchor="middle" fill="#222">one per region</text>
+<rect x="520" y="230" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Object storage</text><text x="595.0" y="264" text-anchor="middle" fill="#222">images, video</text>
+<line x1="150" y1="42.0" x2="178" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="320" y1="42.0" x2="348" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="490" y1="42.0" x2="518" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="595.0" y1="64" x2="595.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="520" y1="147.0" x2="492" y2="147.0" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="420.0" y1="169" x2="420.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="595.0" y1="169" x2="595.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="150" y1="252.0" x2="178" y2="252.0" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="320" y1="252.0" x2="348" y2="252.0" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="250.0" y1="230" x2="250.0" y2="171" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="180" y1="147.0" x2="152" y2="147.0" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<line x1="80.0" y1="125" x2="80.0" y2="66" stroke="#666" stroke-width="1.1" marker-end="url(#a4)"/>
+<path d="M290 125 V95 H420 V66" stroke="#666" stroke-width="1.1" fill="none" marker-end="url(#a4)"/>
+<g fill="#666" font-size="10"><text x="426.0" y="202.5">on miss</text><text x="601.0" y="202.5">media</text><text x="256.0" y="204.5">event</text><text x="86.0" y="99.5">notify</text><text x="296" y="108">purge</text></g></svg>
+<p class="small"><b>How to read it:</b> Readers are far from the origin, so the CDN edge (highlighted) does almost all the work; a correction must purge the CDN copies.</p>
+<div class="box mcq"><span class="bt">1. Functional requirements</span><p>read top headlines, read an article, browse by category/region, search, breaking-news push notification. <b>V1:</b> headlines + read article.</p></div>
+<div class="box mcq"><span class="bt">2. Non-functional requirements</span><p>page load &lt; 1 s in every region (edge p99 &lt; 100 ms); 99.99% availability; handle a 20× breaking-news spike; an article correction visible worldwide within 1 minute; CDN hit ratio &gt; 95%.</p></div>
+<div class="box mcq"><span class="bt">3. Consistency vs availability</span><p>reading articles and headlines → <b>A</b> (stale by seconds/minutes is fine); <b>editor publishing/corrections → C</b> at the origin, then propagate fast; user accounts/subscriptions → C.</p></div>
+<div class="box mcq"><span class="bt">4. Database choice</span><p>articles → document store or SQL at origin with <b>read replicas in each region</b>; rendered articles and images → <b>CDN</b>; hot headlines → Redis; media → object storage.</p></div>
+<div class="box mcq"><span class="bt">5. The hard problem</span><p><b>geographic latency and stale corrections:</b> serve from <b>CDN edges</b> near readers (one round trip to Sydney instead of to the US); TTL by type (old articles hours, headlines ~1–5 min); a correction triggers a <b>CDN purge / invalidation</b> or uses <b>versioned URLs</b>; breaking-news spike is absorbed by the CDN, origin protected by cache + autoscaling.</p></div>
+<h3>11.2.5 Movie ticket booking (concurrency and double-booking)</h3>
+<div class="box trap"><span class="bt">The question (written in the demo's format)</span>
+<p>Design ticket booking for a cinema chain. Users browse movies and show times, see a seat map, select seats, pay, and get a ticket. When a big movie opens, 5,000 bookings per second arrive and many users try to grab the same seats.</p>
+<ol><li>Functional requirements: list 5, and pick 2 for a first version.</li><li>Non-functional requirements: list 4, each with a target number.</li><li>Consistency vs availability: movie list, seat map display, seat hold / booking / payment.</li><li>Database choice: shows, seats, bookings, payments, seat holds, catalog.</li><li>Hard problem: two users click seat 14C at the same moment: how do you make sure only one gets it? What if payment fails after the seat is held?</li></ol></div>
+<svg class="uml" width="680" height="290" viewBox="0 0 680 290" font-family="Helvetica, Arial" font-size="11">
+<defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<rect x="10" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Client</text><text x="80.0" y="54" text-anchor="middle" fill="#222">app / web</text>
+<rect x="180" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">API gateway</text><text x="250.0" y="54" text-anchor="middle" fill="#222">auth, rate limit</text>
+<rect x="350" y="20" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Booking service</text><text x="420.0" y="54" text-anchor="middle" fill="#222">hold → pay → confirm</text>
+<rect x="520" y="20" width="150" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<text x="595.0" y="38" text-anchor="middle" font-weight="bold" fill="#222">Redis seat holds</text><text x="595.0" y="54" text-anchor="middle" fill="#222">SET NX EX 600</text>
+<rect x="10" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="80.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">CDN</text><text x="80.0" y="159" text-anchor="middle" fill="#222">posters, trailers</text>
+<rect x="180" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Show service</text><text x="250.0" y="159" text-anchor="middle" fill="#222">movies, show times</text>
+<rect x="350" y="125" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Payment service</text><text x="420.0" y="159" text-anchor="middle" fill="#222">idempotency key</text>
+<rect x="520" y="125" width="150" height="44" rx="6" fill="#e8eef8" stroke="#1f4e8c" stroke-width="2"/>
+<text x="595.0" y="143" text-anchor="middle" font-weight="bold" fill="#222">Bookings DB</text><text x="595.0" y="159" text-anchor="middle" fill="#222">SQL, unique(show, seat)</text>
+<rect x="180" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="250.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Cache</text><text x="250.0" y="264" text-anchor="middle" fill="#222">show list, seat map</text>
+<rect x="350" y="230" width="140" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="420.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Queue</text><text x="420.0" y="264" text-anchor="middle" fill="#222">booking confirmed</text>
+<rect x="520" y="230" width="150" height="44" rx="6" fill="#fff" stroke="#888" stroke-width="1.1"/>
+<text x="595.0" y="248" text-anchor="middle" font-weight="bold" fill="#222">Notification</text><text x="595.0" y="264" text-anchor="middle" fill="#222">ticket SMS / email</text>
+<line x1="150" y1="42.0" x2="178" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="320" y1="42.0" x2="348" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="490" y1="42.0" x2="518" y2="42.0" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="80.0" y1="64" x2="80.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="250.0" y1="64" x2="250.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="250.0" y1="169" x2="250.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="420.0" y1="64" x2="420.0" y2="123" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="420.0" y1="169" x2="420.0" y2="228" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<line x1="490" y1="252.0" x2="518" y2="252.0" stroke="#666" stroke-width="1.1" marker-end="url(#a5)"/>
+<path d="M460 64 V95 H595 V123" stroke="#666" stroke-width="1.1" fill="none" marker-end="url(#a5)"/>
+<g fill="#666" font-size="10"><text x="86.0" y="97.5">posters</text><text x="256.0" y="97.5">browse</text><text x="256.0" y="202.5">cached</text><text x="426.0" y="97.5">pay</text><text x="426.0" y="202.5">paid</text><text x="466" y="90">confirm (transaction)</text></g></svg>
+<p class="small"><b>How to read it:</b> Everything is cached except the seat: the seat hold in Redis and the unique constraint in SQL (highlighted) make sure one seat is sold once.</p>
+<div class="box mcq"><span class="bt">1. Functional requirements</span><p>browse movies and shows, view seat map, select and hold seats, pay and confirm booking, get ticket / cancel. <b>V1:</b> view seat map + book (hold → pay → confirm).</p></div>
+<div class="box mcq"><span class="bt">2. Non-functional requirements</span><p><b>zero double-booking</b>; seat hold lasts 10 min; booking confirmed p99 &lt; 2 s after payment; handle a big-release rush (e.g. 5k bookings/s); 99.95% availability; no double charge.</p></div>
+<div class="box mcq"><span class="bt">3. Consistency vs availability</span><p>movie list, show times → <b>A</b> (cached); seat map display → A (may be a few seconds old, re-checked on select); <b>seat hold, booking and payment → C</b> (refuse rather than sell a seat twice).</p></div>
+<div class="box mcq"><span class="bt">4. Database choice</span><p>shows, seats, bookings, payments → <b>SQL</b> (transactions, unique constraint on (show_id, seat_id)); seat holds → <b>Redis</b> with TTL; movie catalog → cache + CDN.</p></div>
+<div class="box mcq"><span class="bt">5. The hard problem</span><p><b>two users pick seat 14C at once:</b> atomic hold: pessimistic lock (<code>SELECT … FOR UPDATE</code>), optimistic lock (version column, 0 rows updated = lost), or Redis <code>SET seat:14C user NX EX 600</code>; unique constraint as the last defence. <b>Payment failure:</b> hold expires and the seat is released; if charged but booking failed → refund (compensation). Timeout → status "pending", confirm via webhook; idempotency key stops double charge. Notifications async via queue.</p></div>
+<div class="take">Takeaway: CDN + cache for reads, queue for spikes and fan-out, SQL + locks for money and seats, push for live data, hybrid fan-out for celebrities.</div>
+
+<h1>How to write a written answer (the 10 short questions)</h1>
+<div class="map">The written section has <b>10 short questions</b>, each on one HLD 1–10 concept you have already read. Use the same 4-step shape for every answer, 5–8 lines: <b>definition → how it works → example → trade-off</b>. If the question says "two benefits and one problem", give exactly two and one, labelled. Two answers are worked in full below to show the shape. <b>Model answers for all 10 demo questions and 15 likely variants are in Part B of the Practice Bank PDF.</b></div>
+<div class="box idea"><span class="bt">The demo's 10 written questions (numbered as on the portal and in the Practice Bank) and where each concept is taught</span>
+<ol><li>Vertical vs horizontal scaling; one limitation of each (HLD 2)</li>
+<li>When least-connections beats round-robin (HLD 3)</li>
+<li>What a CDN is; which content benefits most (HLD 5)</li>
+<li>Cache-aside (lazy loading); what happens on a miss (HLD 4)</li>
+<li>Why app servers should be stateless; where sessions go (HLD 2)</li>
+<li>Write-through vs write-back; which risks data loss, when (HLD 4)</li>
+<li>Database replication; replication lag and a user-visible bug (HLD 6)</li>
+<li>CAP theorem; banking ledger vs likes counter (HLD 7) — <i>worked below</i></li>
+<li>Consistent hashing vs hash mod N; virtual nodes (HLD 7)</li>
+<li>Message queue between services; two benefits, one problem (HLD 8) — <i>worked below</i></li></ol></div>
+
+<p class="q"><span class="tag likely">DEMO</span> Example: Q10. Why put a message queue (Kafka, RabbitMQ, SQS) between two services? Two benefits and one new problem.</p>
+<div class="write">A message queue lets the producer service put a message in a durable buffer and continue, while the consumer processes it at its own pace. Benefit 1, decoupling: the producer doesn't wait for or even know the consumer; if the consumer (e.g. Email service) is down, messages wait in the queue and nothing is lost. Benefit 2, absorbing spikes: a burst of orders during a sale just grows the queue, and workers drain it steadily instead of the downstream service or DB crashing (also gives retries and independent scaling). New problem: duplicates. Delivery is at-least-once, so a consumer that crashes before acknowledging gets the message again and could charge or email twice; consumers must be idempotent (track processed message IDs). Ordering can also break across partitions, so use the entity ID as the partition key.</div>
+<p class="q"><span class="tag likely">DEMO</span> Example: Q8. State the CAP theorem. For a banking ledger and a social media "likes" counter, which two would you prioritise and why?</p>
+<div class="write">CAP: a distributed data store can guarantee at most two of Consistency (every read sees the latest write), Availability (every request gets a non-error response) and Partition tolerance (keeps working when the network splits nodes). Partitions are unavoidable, so in practice the choice during a partition is C or A. Banking ledger → CP: balances must never be wrong or double-spent, so during a partition it is better to reject or delay a transaction than to show stale data. Likes counter → AP: the app must stay up and a count off by a few for some seconds harms no one; replicas converge later (eventual consistency).</div>

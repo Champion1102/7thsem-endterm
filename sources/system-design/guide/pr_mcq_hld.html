@@ -1,0 +1,151 @@
+<h2>HLD 1 · Fundamentals: how the web works, speed and capacity</h2>
+
+<h3>A.21 What happens when you open a URL; HTTP, REST and status codes</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Opening <code>chaichain.in/menu</code> is like posting a letter: first find the address, then send. (1) <b>DNS</b> (Domain Name System, the internet's phone book) turns the name into an <b>IP address</b>, the network address of the destination. (2) The browser opens a TCP connection to that IP (plus a TLS handshake for HTTPS). (3) It sends the HTTP request <code>GET /menu</code>. (4) The server returns the HTTP response. The <b>client</b> is whoever sends the request. An <b>API</b> is the documented contract: endpoints, parameters, response format.</p>
+<p><b>DNS caching:</b> resolvers keep answers until their TTL (time to live) expires, so after a DNS change some users still reach the old server for a while. <b>HTTPS:</b> an observer without the keys can neither read nor secretly modify the data; the certificate check proves the <b>server's identity</b> for that domain. It does not hide everything: the observer still sees which IP you talk to.</p>
+<p><b>REST:</b> URLs name resources (nouns), the method is the verb: <code>GET /books/815</code> read, <code>POST /books</code> create, <code>PUT</code> replace, <b><code>PATCH</code> partial update</b> (just the title), <code>DELETE</code>. <b>Status codes:</b> 200 OK · 201 Created · 400 bad request · 401 not logged in · 403 forbidden · 404 not found · 429 too many requests · 500 server bug · <b>502 bad gateway</b> (a gateway got an invalid reply from the service behind it) · 503 unavailable.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (SDSE Quiz Contest)</span>
+<p class="q">A student navigates to <code>chaichain.in/menu</code>. The DNS cache is empty, the domain has a single A record, and the browser has no cached copy. In what order do the main network steps occur?</p>
+<p>A. The browser sends an HTTP request to the domain name, the server resolves DNS, and the browser receives an IP address.<br>B. The browser resolves the domain using DNS, connects to the server's IP address, sends an HTTP request, and receives an HTTP response.<br>C. The browser connects to the server first, receives an IP address, and then asks DNS to retrieve the menu.<br>D. The browser downloads the menu from DNS, then contacts the server to verify the page.</p>
+<div class="sol"><span class="ans">Answer: B.</span> You can't connect to a server before you know its IP, so DNS comes first (A and C are out of order). DNS only returns addresses, never page content (D).</div></div>
+
+<h3>A.22 Latency, throughput and "how many servers?"</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A highway: <b>latency</b> = how long one car takes to cross (time per request). <b>Throughput</b> = how many cars cross per hour (requests per second). Adding lanes (more workers) raises throughput but each car still takes the same time. <b>Little's law:</b> workers busy at once = <b>arrival rate × time per request</b>. Always convert to per second first.</p></div>
+<p><b>Other forms:</b> more workers process twice as many documents per second, each still 100 ms → <b>throughput doubled</b>, latency unchanged. "Latency means?" → <b>time taken for a response</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Demo Q20</span>
+<p class="q">A payment service must handle 7,200 requests per hour. Each worker processes one request at a time, takes exactly 5 seconds per request, and runs continuously. What is the minimum number of workers for this average load?</p>
+<p>A. 5 &nbsp; B. 8 &nbsp; C. 10 &nbsp; D. 12</p>
+<div class="sol"><span class="ans">Answer: C.</span> 7,200 ÷ 3,600 = <b>2 requests/second</b>. Little's law: 2 × 5 s = <b>10 workers</b>. Check: one worker does 720 per hour (3,600 ÷ 5); 10 × 720 = 7,200. ✓</div></div>
+
+<h2>HLD 2–3 · Scaling and load balancing</h2>
+
+<h3>A.23 Vertical vs horizontal scaling, stateless servers, sticky sessions</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Vertical scaling</b> = a bigger machine (more CPU/RAM): quick, no code change, but has a ceiling and is still one machine. <b>Horizontal scaling</b> = more machines behind a load balancer. That only works if servers are <b>stateless</b>: they keep no user data in their own memory, and sessions and carts go to a <b>shared store</b> (Redis or the database). Think of a bank where any counter can serve you because your file is in a shared cabinet.</p>
+<p><b>Sticky sessions</b> pin a user to one server. If that server dies, everything in its memory (the cart) is <b>lost</b>. A <b>SPOF</b> (single point of failure) is one component whose crash stops the whole system, e.g. four app servers all depending on one database with no replica.</p></div>
+<p><b>Other forms:</b> one server at 95% CPU, quick fix, no high availability needed → <b>upgrade the server (vertical)</b>. Next request may reach any of three servers → <b>shared session store</b>. Four app servers, one DB without replica → <b>the database is a SPOF</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Portal (Contest Placement)</span>
+<p class="q">Priya's cart is kept in Server A's memory, and sticky sessions pin her to Server A. Server A crashes. What happens?</p>
+<p>A. Her cart is lost<br>B. The load balancer rebuilds her cart from its own memory<br>C. Her cart moves to Server B<br>D. DNS restores the cart</p>
+<div class="sol"><span class="ans">Answer: A.</span> The only copy was in A's memory. A load balancer only routes traffic and stores no carts (B); nothing copied the cart anywhere (C); DNS only maps names to IPs (D).</div></div>
+
+<h3>A.24 Load balancers and API gateways</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A <b>load balancer</b> is the host at a restaurant door seating guests at free tables. Algorithms: <b>round robin</b> (in turn), <b>weighted</b> (in proportion to capacity), <b>least connections</b> (whoever is least busy, best when requests take different times), <b>IP hash</b> (same user → same server). <b>Health checks</b> ping servers and stop sending traffic to dead ones. <b>L4</b> load balancers route on IP addresses and ports only; <b>L7</b> ones read HTTP (URL, headers, cookies).</p>
+<p>An <b>API gateway</b> is the reception desk of an office building: <b>one entry point</b> for all clients. It does authentication, rate limiting, routing to the right microservice and logging once, so each service doesn't repeat it.</p></div>
+<p><b>Other forms:</b> a crashed server still gets requests → <b>health checks</b>. L4 routes on → <b>IP and ports</b>. Every request authenticated without repeating logic in each service → <b>centralised auth at the API gateway</b>. Entry point for many backend services → <b>API gateway</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Portal (Load balancer revision)</span>
+<p class="q">Server A can handle 1,000 requests/s and Server B 500 requests/s. Incoming traffic is 900 requests/s and should be split in proportion to capacity. Which allocation fits?</p>
+<p>A. A 450, B 450 &nbsp; B. A 300, B 600 &nbsp; C. A 900, B 0 &nbsp; D. A 600, B 300</p>
+<div class="sol"><span class="ans">Answer: D.</span> Capacity ratio 1,000 : 500 = 2 : 1 → A gets ⅔ × 900 = 600, B gets ⅓ × 900 = 300. A is plain round robin; B is reversed; C wastes B.</div></div>
+
+<h3>A.25 Consistent hashing</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Problem: with <code>server = hash(key) % N</code>, going from N to N+1 servers changes the answer for <b>almost every key</b>, so the cache empties at once. <b>Consistent hashing</b> places servers and keys on a <b>ring</b>; each key belongs to the <b>first server clockwise</b>. Add a server → it takes only the keys just before it. Remove server C → <b>only C's keys</b> move, to the next server clockwise; everyone else's keys stay. If one server gets an unfairly big arc, give each physical server many <b>virtual nodes</b> (many positions on the ring) to even it out. It is also used to route sessions so players stay on their server when servers are added (Demo Q17).</p></div>
+<p><b>Other forms:</b> main advantage → <b>minimises key redistribution</b>. <code>hash % N</code> and a node added → <b>nearly all keys remapped</b>. One ring server gets too many keys → <b>virtual nodes</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Demo Q18</span>
+<p class="q">A distributed cache has servers A, B, C and D. Each key goes to the first server clockwise from its hash. Server C is removed; no replication; positions of A, B and D are unchanged. Which statement is correct?</p>
+<p>A. Every key must be reassigned because membership changed.<br>B. Only keys previously owned by C need reassignment; they move to the next clockwise server.<br>C. All keys owned by B move to D, regardless of their hash positions.<br>D. Keys previously owned by C are permanently lost from the ring and cannot be reassigned.</p>
+<div class="sol"><span class="ans">Answer: B.</span> A describes <code>hash % N</code>, the problem consistent hashing solves. B's keys did not change owner (C). The keys are not lost (D): they get a new owner, and only their cached <i>values</i> must be fetched again from the database.</div></div>
+
+<h2>HLD 4–5 · Caching and CDN</h2>
+
+<h3>A.26 Cache hit, miss and eviction (LRU, LFU)</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A cache is the notes on your desk instead of a trip to the library: it <b>reduces response time and load on the backend</b>. Found in cache = <b>hit</b>; not found = <b>miss</b> (go to the DB, then store the result). An older value served after the data changed = <b>stale data</b>. When the cache is full it <b>evicts</b> an item: <b>LRU</b> removes the one <b>not used for the longest time</b>; <b>LFU</b> removes the one <b>used the fewest times</b>; FIFO removes the oldest inserted.</p>
+<p><b>How to trace LRU:</b> keep a list from oldest-used to newest-used. On every access (insert or hit), move the item to the newest end. When full, remove from the oldest end.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (Contest Placement)</span>
+<p class="q">An LRU cache holds 3 items. Requests arrive in order: Chai, Samosa, Maggi, Chai, Poha. Which item is evicted when Poha arrives?</p>
+<p>A. Chai &nbsp; B. Samosa &nbsp; C. Maggi &nbsp; D. Nothing is evicted</p>
+<div class="sol"><span class="ans">Answer: B.</span> After Chai, Samosa, Maggi: [Chai, Samosa, Maggi] (oldest first). Chai is used again → [Samosa, Maggi, Chai]. Poha needs space → remove the oldest-used: <b>Samosa</b>. A is the FIFO answer (first inserted). D is wrong because the cache is full.</div></div>
+
+<h3>A.27 Cache stampede and other cache problems</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>When a <b>hot key expires</b>, thousands of requests miss at the same moment and all hit the database together. This is a <b>cache stampede</b> (thundering herd); it repeats every TTL. Fix the cause: <b>request coalescing / a lock</b>, so one request rebuilds the key while the others wait or get the old value. Other options: refresh hot keys before they expire, and add random jitter to TTLs. More servers or a different eviction policy do not stop the herd.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (Contest Placement)</span>
+<p class="q">A popular menu key has a 60-second TTL. At peak, database CPU spikes for a few seconds every minute. Which change targets the cause most directly?</p>
+<p>A. Let one request rebuild the key while others wait<br>B. Double the number of app servers behind the load balancer<br>C. Switch eviction to FIFO<br>D. Shorten the TTL to 10 s</p>
+<div class="sol"><span class="ans">Answer: A.</span> "Spike every minute" with "60-second TTL" = stampede on expiry. B adds more callers, not fewer. C changes which key is evicted when full, which is unrelated. D makes the stampede happen every 10 s.</div></div>
+
+<h3>A.28 CDN (content delivery network)</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A CDN is a chain of local warehouses: copies of <b>static files</b> (images, videos, JS) sit on <b>edge servers</b> near users, so a user in Chennai doesn't fetch every image from Delhi. <b>Pull CDN:</b> on a miss the edge fetches from the origin, caches the file, and serves it; later users get it from the edge. <b>Push CDN:</b> you upload files to the edges in advance. If a file changes but users still get the old one, the edges hold a stale copy until TTL → <b>invalidate (purge) the CDN cache</b> or use versioned file names (<code>logo.v2.png</code>).</p></div>
+<p><b>Other forms:</b> Delhi origin, slow images in Chennai → <b>serve from a nearby edge</b>. Pull CDN, file not at the edge → <b>fetch from origin, cache, serve</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Demo Q16</span>
+<p class="q">A video platform stores popular video segments on CDN edge servers. After a video is replaced with a newer version, some users keep receiving the old version even though the origin has the updated file. Which action most directly solves this?</p>
+<p>A. Increase the origin server capacity &nbsp; B. Invalidate the cached CDN content &nbsp; C. Add more application servers &nbsp; D. Enable database replication</p>
+<div class="sol"><span class="ans">Answer: B.</span> The origin is already correct; the problem is stale copies at the edge. A, C and D add capacity in places that are not the cause.</div></div>
+
+<h2>HLD 6 · Databases</h2>
+
+<h3>A.29 Indexes and choosing a database</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>An <b>index</b> is the index at the back of a textbook. A <b>B-tree</b> index finds one row in 50 million by stepping down a few levels, instead of scanning the whole table. Cost: <b>every insert, update and delete must also update every index</b>, so too many indexes slow a write-heavy table and use extra disk. A <b>composite index</b> <code>(status, created_at)</code> is sorted by status first, then by date within each status. It helps "status = X <b>and</b> date range" but not "date alone" (like a phone book sorted by surname then first name).</p>
+<p><b>Which database:</b> money, orders, seats → <b>SQL</b> (transactions, joins). Huge simple lookups, sessions → <b>key-value</b> (Redis). Massive write streams, feeds → <b>wide-column</b> (Cassandra). Flexible documents (catalogue) → <b>document</b> (MongoDB). "Friends of friends" → <b>graph</b> (Neo4j).</p></div>
+<p><b>Other forms:</b> B-tree finds a row by → <b>stepping down a few index levels</b>. Composite (status, created_at) helps most → <b>filter by status, then by date</b>. "Which users follow people who follow Rahul?" → <b>graph database</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Demo Q13</span>
+<p class="q">Why can too many indexes hurt a write-heavy table?</p>
+<p>A. Every insert must also update each index<br>B. They make the table unreadable to queries<br>C. They stop the table from ever being cached<br>D. They force all reads to scan the full table first</p>
+<div class="sol"><span class="ans">Answer: A.</span> Indexes speed up reads and tax writes. B, C and D describe effects indexes do not have (D is the opposite of what an index does).</div></div>
+
+<h3>A.30 Replication and replication lag</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Leader–follower replication:</b> <b>all writes go to the leader</b>; it copies changes to followers, which serve reads. Like a teacher's notes photocopied for the class: the copies are a little behind. <b>Asynchronous</b> copying = fast writes, but followers lag and a leader crash can <b>lose the last writes</b>. <b>Synchronous</b> = no loss, slower writes. Symptom of lag: "I updated it, refreshed, and saw the old value for a second" → the read went to a lagging follower. Fix: <b>read-your-own-writes</b> (read your recent changes from the leader).</p></div>
+<p><b>Other forms:</b> writes accepted by → <b>the leader</b>. Wishlist item missing for a second after reload → <b>a lagging follower served the read</b>. Sync → async replication → <b>writes get faster, but a leader crash can lose recent writes</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Portal (Contest Placement)</span>
+<p class="q">Reads go to followers. A user updates her profile, refreshes, and briefly sees the old value. Which fix addresses this?</p>
+<p>A. Shard the table by user ID<br>B. Add a second index on the profile table's primary key<br>C. Read the user's own recent writes from the leader<br>D. Lower the cache TTL</p>
+<div class="sol"><span class="ans">Answer: C.</span> The cause is replication lag. Sharding (A) and indexing (B) do not change lag. There is no cache in the story (D).</div></div>
+
+<h3>A.31 Partitioning and sharding</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Partitioning</b> = splitting a big table into smaller parts. <b>Sharding</b> = putting those parts on <b>different database servers</b>, like splitting a library's books across branches. The <b>shard key</b> decides placement. <b>Range sharding</b> (IDs 1–1M on shard 1…) keeps range queries cheap, but with auto-increment IDs <b>every new write goes to the last shard</b>. <b>Hash sharding</b> spreads writes evenly, but a range query must ask <b>every shard</b>. A shard that gets far more traffic than the others (a celebrity, a busy key) is a <b>hot partition</b>.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Portal (Contest Placement)</span>
+<p class="q">Orders are sharded by ranges of an auto-incrementing order ID. One shard is overloaded with writes while the others sit idle. Which change fixes the imbalance, and what does it cost?</p>
+<p>A. Add read replicas; replication lag appears<br>B. Add an index on order ID; every write becomes slightly slower<br>C. Hash the key; range queries now hit every shard<br>D. Use LRU eviction; hit ratio drops</p>
+<div class="sol"><span class="ans">Answer: C.</span> The problem is <i>writes</i> piling onto the newest range. Replicas only help reads (A), an index doesn't move data (B), and LRU is for caches (D).</div></div>
+
+<h2>HLD 7 · Distributed-systems theory</h2>
+
+<h3>A.32 CAP theorem: CP or AP?</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>When the network <b>splits</b> replicas (a partition), each side must choose: <b>C</b>onsistency (refuse or wait rather than give a possibly wrong answer) or <b>A</b>vailability (keep answering, maybe with stale data). Partition tolerance is not optional in a distributed system, so the real choice is <b>CP or AP</b>. Money, stock, seats → <b>CP</b>. Likes, views, feeds → <b>AP</b>.</p>
+<ul><li>Both sides keep accepting writes during the split → that is <b>AP</b>.</li>
+<li>A wallet refuses transactions during the split → <b>CP</b>.</li>
+<li><b>Majority quorum:</b> 5 replicas need 3 to agree; a 3 | 2 split → the group of 3 keeps working and the group of 2 refuses.</li>
+<li>One server with one database has no network between replicas → <b>no partition, no CAP trade-off</b>.</li></ul></div>
+<div class="box mcq"><span class="bt">Solved example · Demo Q19</span>
+<p class="q">Stock is stored on replicas A, B and C, all showing 1 item. A partition separates C from A and B. During the partition A and B process a purchase (stock → 0). C receives another purchase and still shows 1. The system must never confirm more purchases than actual stock. Which decision correctly prioritises consistency?</p>
+<p>A. Allow C to process its purchase independently<br>B. Queue C's purchase until connectivity returns<br>C. Accept the purchase and reconcile stock later<br>D. Replicate C's purchase asynchronously to A and B</p>
+<div class="sol"><span class="ans">Answer: B.</span> C's data may be stale, so it must not confirm (that is CP: give up availability on C for a while). A, C and D all confirm the sale first and fix it later, which oversells.</div></div>
+
+<h3>A.33 ACID vs BASE</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>ACID</b> (SQL transactions): <b>A</b>tomicity = all or nothing (a transfer debits and credits, or neither); <b>C</b>onsistency = rules always hold; <b>I</b>solation = concurrent transactions don't see each other's half-done work; <b>D</b>urability = once committed, it survives a crash. <b>BASE</b> (many NoSQL systems): <b>B</b>asically <b>A</b>vailable, <b>S</b>oft state, <b>E</b>ventually consistent → answer now, let the replicas agree later.</p></div>
+<p><b>Other forms:</b> "transaction fully completed or completely rolled back" → <b>atomicity</b>. A system that chooses availability during a failure → <b>may return stale data</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Demo Q14</span>
+<p class="q">BASE, the relaxed cousin of ACID, deliberately favours:</p>
+<p>A. Strict, immediate consistency on every single read<br>B. Locking all rows until each write fully finishes<br>C. Availability now, with replicas converging later<br>D. Blocking any request that might return slightly stale data</p>
+<div class="sol"><span class="ans">Answer: C.</span> A, B and D describe strong consistency, which is what BASE gives up.</div></div>
+
+<h2>HLD 8–10 · Architecture and real-time communication</h2>
+
+<h3>A.34 Microservices: fault isolation and database per service</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A <b>monolith</b> is one deployable app; one bad bug can take everything down. <b>Microservices</b> split it into small services (orders, payments, delivery), each deployed and scaled separately and <b>owning its own database</b> (others go through its API). Like watertight compartments in a ship: if payments floods, browsing still floats. That property is <b>fault isolation</b>. The price is more network calls, harder debugging, and data spread across services.</p></div>
+<div class="box mcq"><span class="bt">Solved example · Demo Q15</span>
+<p class="q">A food delivery app has separate services for orders, payments and delivery tracking. During a festival the payment service becomes unavailable, but users can still browse restaurants and add items to their carts. Which property does this demonstrate?</p>
+<p>A. Data normalization &nbsp; B. Fault isolation &nbsp; C. Strong consistency &nbsp; D. Centralized processing</p>
+<div class="sol"><span class="ans">Answer: B.</span> One service failed and the others kept working. A is a schema-design term; C is about data agreement; D is the opposite of microservices.</div></div>
+
+<h3>A.35 Real-time updates: polling, long polling, SSE, WebSocket</h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Asking "are we there yet?": <b>short polling</b> = ask every few seconds (simple, wasteful). <b>Long polling</b> = ask, and the <b>server holds the request open</b> until there is news or a timeout, then you ask again. <b>SSE</b> (server-sent events) = a one-way stream from server to client (live scores, news). <b>WebSocket</b> = a persistent <b>two-way</b> channel (chat, multiplayer games).</p></div>
+<p><b>Other forms:</b> "Long polling is where…" → <b>servers hold requests until there is an update</b>.</p>
+<div class="box mcq"><span class="bt">Solved example · Portal (Contest Placement)</span>
+<p class="q">Which technique gives a persistent, two-way channel between client and server?</p>
+<p>A. Short polling &nbsp; B. Long polling &nbsp; C. WebSocket &nbsp; D. Server-sent events</p>
+<div class="sol"><span class="ans">Answer: C.</span> Both polling types are repeated one-off requests; SSE is persistent but one-way (server → client). Only WebSocket is both persistent and two-way.</div></div>
+<div class="take">If you can explain the "Learn it" box of each pattern to a friend, you can answer any new story the exam wraps around it.</div>

@@ -1,0 +1,5466 @@
+{
+  "version": 2,
+  "title": "Architecture and communication",
+  "glossary": {
+    "service": "A program that does one job for other programs or for users and answers their requests over the network.",
+    "database": "The system that stores the app's data permanently and answers queries about it.",
+    "load balancer": "A machine or program that spreads incoming requests across several servers (block 07).",
+    "publish/subscribe": "Messaging where one published event is delivered to every subscriber as its own copy (block 12).",
+    "message queue": "A durable buffer between services: a producer puts messages in, a consumer takes them out at its own pace (block 12).",
+    "monolith": "One codebase built and deployed as one unit, usually with one database. Simple and fast, but one bug can crash all of it.",
+    "microservice": "A small, independently deployed and scaled service that owns one business job and its own data, and talks to others over the network.",
+    "database per service": "Each microservice is the only owner of its data; other services reach it only through its API or events, never its tables.",
+    "modular monolith": "One deployable with strict internal modules and clear interfaces. The usual best first step; modules can be split out later.",
+    "distributed transaction": "An all-or-nothing change that spans several services and their separate databases. Hard to do; a key cost of microservices.",
+    "API gateway": "The single entry point in front of backend services: routing, authentication, rate limiting, TLS termination, aggregation, caching, logging.",
+    "authentication": "Checking who the caller is, for example by validating a signed login token. At the gateway it is done once for every service.",
+    "rate limiting": "Capping how many requests a client may make in a time window; the excess is rejected with HTTP 429 Too Many Requests.",
+    "routing": "Sending each request to the right backend service, for example by its path (/posts → Posts service).",
+    "TLS termination": "Decrypting the encrypted connection once at the gateway, so services behind it need not do it.",
+    "aggregation": "The gateway calling several services for one client request and returning one combined response.",
+    "single point of failure": "A part whose failure stops the whole system. A single gateway copy is one, so gateways are replicated.",
+    "fault isolation": "A failure in one part does not sink the whole system; the other parts keep working (Demo Q15).",
+    "timeout": "A time limit on a remote call; after it the caller gives up and answers with an error or a fallback.",
+    "bulkhead": "Separate pools of workers or resources per dependency, so one sick service cannot use them all up.",
+    "circuit breaker": "After repeated failures it stops calling the sick service for a while (open), fails fast or shows a fallback, then tests one call (half-open).",
+    "exponential backoff": "Waiting longer before each retry, doubling each time: 1 s, 2 s, 4 s.",
+    "jitter": "A small random extra added to each retry wait, so many clients do not retry at the same instant.",
+    "graceful degradation": "Hiding or simplifying one broken feature (such as recommendations) instead of failing the whole page.",
+    "short polling": "The client asks the server every N seconds whether there is anything new. Simple, but many empty requests and up to N s delay.",
+    "long polling": "The client asks; the server holds the request open until there is data or a timeout; then the client asks again.",
+    "WebSocket": "One persistent, two-way (full-duplex) TCP connection, made by upgrading an HTTP request. For chat, games, live trading.",
+    "full-duplex": "Both sides can send at any time, even at the same moment.",
+    "SSE": "Server-Sent Events: one long HTTP connection carrying events from server to client only, with automatic reconnect. For live scores, tickers.",
+    "API": "Application Programming Interface: the set of requests a service accepts, such as GET /users/42/address.",
+    "HTTP": "HyperText Transfer Protocol: the request-and-response protocol of the web.",
+    "TCP": "Transmission Control Protocol: the reliable connection that HTTP and WebSockets run on.",
+    "TLS": "Transport Layer Security: the encryption behind https.",
+    "SPOF": "Single point of failure: a part whose failure stops the whole system."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "The monolith",
+      "examLine": "A monolith is one codebase, one deploy, one database: simple and fast, but one bug can take everything down and you scale all of it or nothing.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "One program, one bug, everything down",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "web",
+                "type": "chip",
+                "text": "web",
+                "x": 360,
+                "y": 70
+              },
+              {
+                "id": "phone",
+                "type": "chip",
+                "text": "phone",
+                "x": 640,
+                "y": 70
+              },
+              {
+                "id": "app",
+                "type": "box",
+                "text": "Orders + Payments + Users",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "app-l",
+                "type": "label",
+                "text": "one program",
+                "x": 820,
+                "y": 210
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "Database",
+                "x": 500,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Picture the first version of a food delivery app. Orders, payments and user accounts all live in ==one program==. One team writes it, and one command puts it on the server.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "web",
+                  "to": "app"
+                },
+                {
+                  "do": "arrow",
+                  "from": "phone",
+                  "to": "app"
+                },
+                {
+                  "do": "arrow",
+                  "from": "app",
+                  "to": "db"
+                }
+              ]
+            },
+            {
+              "text": "It is simple and quick to build. But on festival night a bug in the payment code crashes that one program. ++Now nobody can even browse restaurants++, although browsing had nothing to do with the bug.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "app"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "app-l",
+                  "text": "one bug: all down"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "app-l"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1"
+        },
+        {
+          "id": "c01-picture",
+          "kind": "picture",
+          "title": "Picture it: one big shop",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "shop",
+                "type": "box",
+                "text": "One big shop",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "g",
+                "type": "chip",
+                "text": "groceries",
+                "x": 260,
+                "y": 300
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "medicine",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "p",
+                "type": "chip",
+                "text": "phones",
+                "x": 740,
+                "y": 300
+              },
+              {
+                "id": "bill",
+                "type": "box",
+                "text": "one billing counter",
+                "x": 500,
+                "y": 460
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think of one big shop that sells groceries, medicine and phones under one roof, with ==one billing counter==. One owner, one set of keys, one light switch. It is easy to run.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "shop",
+                  "to": "m"
+                },
+                {
+                  "do": "arrow",
+                  "from": "m",
+                  "to": "bill"
+                }
+              ]
+            },
+            {
+              "text": "But if the billing counter's power fails, every section stops selling, even the groceries that had nothing to do with the fault. ++Everything shares one fate.++",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "bill",
+                    "g",
+                    "m",
+                    "p"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "Build it: one codebase, one deploy, one database",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "chip",
+                "text": "Orders",
+                "x": 260,
+                "y": 170
+              },
+              {
+                "id": "pay",
+                "type": "chip",
+                "text": "Payments",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "u",
+                "type": "chip",
+                "text": "Users",
+                "x": 740,
+                "y": 170
+              },
+              {
+                "id": "run",
+                "type": "box",
+                "text": "one running program",
+                "x": 500,
+                "y": 300,
+                "w": 600
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "one database",
+                "x": 500,
+                "y": 450
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Inside, the code has parts: orders, payments, users. But they ==run as one program==, so orders calls payments with a plain, very fast function call.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "o",
+                  "to": "run"
+                },
+                {
+                  "do": "arrow",
+                  "from": "pay",
+                  "to": "run"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u",
+                  "to": "run"
+                }
+              ]
+            },
+            {
+              "text": "All parts share one database. Placing an order and taking the payment can sit in one transaction: both happen, or neither does. Easy.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "run",
+                  "to": "db"
+                }
+              ]
+            },
+            {
+              "text": "Now a bug in payments eats all the memory. The program crashes, taking orders and users with it. ++To fix one line, you redeploy everything.++",
+              "hinglish": "Yaad rakho: ek program, ek deploy, ek database: ek bug, sab band.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "pay"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "run"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "run",
+                  "text": "crashed: every feature down"
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: monolith",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "def",
+                "type": "code",
+                "text": "1 codebase + 1 deploy + 1 database",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "pro",
+                "type": "text",
+                "text": "Pros: simple, fast in-process calls, easy transactions",
+                "x": 500,
+                "y": 260,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "con",
+                "type": "text",
+                "text": "Cons: scale all or nothing, one bug crashes all",
+                "x": 500,
+                "y": 340,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "big",
+                "type": "text",
+                "text": "Big team: everyone's changes collide in one deploy",
+                "x": 500,
+                "y": 420,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This style is a **monolith**: one codebase, built and deployed as one unit, usually with one database."
+            },
+            {
+              "text": "Its pros: ++simple to build, test and deploy++, fast calls inside one memory, and easy transactions.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pro"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Its cons: you must scale all of it or none of it, one bug can crash everything, and in a big team everyone's changes collide in a single deploy.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "con",
+                    "big"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1 table"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: the monolith",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "one deployable",
+                "x": 330,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "one bug, all down",
+                "x": 670,
+                "y": 200
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "fits: startup, small team",
+                "x": 500,
+                "y": 350
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[An MCQ that says 'one deployable app, one bad bug can take everything down' is describing a monolith.]]"
+            },
+            {
+              "text": "In a written comparison the monolith is the starting point. Say what it is good for: a startup or a small team with an early product, where simple beats scalable."
+            }
+          ],
+          "source": "Practice Bank A.34"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Microservices and database per service",
+      "examLine": "Microservices are small services deployed and scaled on their own, each owning its data; other services reach that data only through its API (Placement Q3).",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "Why split the program?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "app",
+                "type": "box",
+                "text": "the whole food app",
+                "x": 500,
+                "y": 130,
+                "tone": "trap"
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "payments ships daily: redeploy all",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "search is busy: copy all",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "one team's bug breaks every team",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The app grows. The payments team wants to release every day, but each release means ==redeploying the whole program==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Search gets far more traffic than everything else, yet the only way to add capacity is to copy the whole program.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fifty developers now share one codebase, and ++one team's mistake keeps breaking everyone else's work++. Time to cut it into pieces.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1"
+        },
+        {
+          "id": "c02-picture",
+          "kind": "picture",
+          "title": "Picture it: a food court",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "box",
+                "text": "Dosa stall",
+                "x": 200,
+                "y": 200
+              },
+              {
+                "id": "pz",
+                "type": "box",
+                "text": "Pizza stall",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "j",
+                "type": "box",
+                "text": "Juice stall",
+                "x": 800,
+                "y": 200
+              },
+              {
+                "id": "dk",
+                "type": "label",
+                "text": "own kitchen",
+                "x": 200,
+                "y": 290
+              },
+              {
+                "id": "pk",
+                "type": "label",
+                "text": "own kitchen",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "jk",
+                "type": "label",
+                "text": "own kitchen",
+                "x": 800,
+                "y": 290
+              },
+              {
+                "id": "x",
+                "type": "label",
+                "text": "oven broken",
+                "x": 500,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A food court has separate stalls: dosa, pizza, juice. Each has ==its own kitchen==, its own store room and its own staff."
+            },
+            {
+              "text": "If the pizza oven breaks, you can still buy a dosa. And no stall walks into another stall's store room to take things; ++it asks at the counter++.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "pz"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c02-build1",
+          "kind": "build",
+          "title": "Build it: cut along business lines",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders",
+                "x": 200,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Payments",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "u",
+                "type": "box",
+                "text": "Users",
+                "x": 800,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "od",
+                "type": "box",
+                "text": "orders data",
+                "x": 200,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "pd",
+                "type": "box",
+                "text": "payments data",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "ud",
+                "type": "box",
+                "text": "users data",
+                "x": 800,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Cut the program along business lines. Orders, payments and users each become ==a small separate program==, running on its own servers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "o",
+                    "p",
+                    "u"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each one gets its own database. Only the orders program touches the orders data; only payments touches the payments data.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "od",
+                    "pd",
+                    "ud"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "o",
+                  "to": "od"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p",
+                  "to": "pd"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u",
+                  "to": "ud"
+                }
+              ]
+            },
+            {
+              "text": "Each one is deployed on its own: payments can ship ten times a day without touching orders. If users is busy, ++add copies of users only++.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "p",
+                    "u"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1"
+        },
+        {
+          "id": "c02-build2",
+          "kind": "build",
+          "title": "Build it: ask, never peek",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders",
+                "x": 180,
+                "y": 150
+              },
+              {
+                "id": "u",
+                "type": "box",
+                "text": "Users",
+                "x": 560,
+                "y": 150
+              },
+              {
+                "id": "ud",
+                "type": "box",
+                "text": "users data",
+                "x": 560,
+                "y": 420
+              },
+              {
+                "id": "bad",
+                "type": "label",
+                "text": "shortcut: reads its tables",
+                "x": 220,
+                "y": 300,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "good",
+                "type": "label",
+                "text": "GET /users/42/address",
+                "x": 860,
+                "y": 300,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Orders needs a customer's address. The tempting shortcut: open the users database and read its tables directly. ++Now any change to the users table silently breaks orders.++",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "o",
+                  "to": "ud"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bad"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The rule: orders ==asks the users program== through its API (Application Programming Interface), for example GET /users/42/address. Users stays the only owner of its data and can change its tables freely.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "o",
+                  "to": "u"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u",
+                  "to": "ud"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1 (database per service)"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: microservice, database per service",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders",
+                "x": 200,
+                "y": 200
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Payments",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "u",
+                "type": "box",
+                "text": "Users",
+                "x": 800,
+                "y": 200
+              },
+              {
+                "id": "rule",
+                "type": "code",
+                "text": "own data · others ask via API",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "pros",
+                "type": "text",
+                "text": "independent deploys and scaling · team autonomy · tech freedom",
+                "x": 500,
+                "y": 480,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each small, independently deployed program that owns one business job is a **microservice**. Microservices talk to each other over the network."
+            },
+            {
+              "text": "Each service owning its own data, with others reaching it only through its API or its events, is called **database per service**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rule"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The wins: independent deploys and scaling, teams that work on their own, ++a crash that stays in one service++, and freedom to pick different tech per service.",
+              "hinglish": "Yaad rakho: microservice = apni dukaan, apna data; doosre sirf API se poochte hain.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pros"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank A.34"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: one shared database is not 'per service'",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "bad",
+                "type": "code",
+                "text": "all services share one big database",
+                "x": 500,
+                "y": 180,
+                "tone": "trap"
+              },
+              {
+                "id": "good",
+                "type": "code",
+                "text": "each service owns its own data",
+                "x": 500,
+                "y": 340,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "why",
+                "type": "label",
+                "text": "others go through its API or events",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A distractor you will see: 'all services share one large database to keep queries simple'. That sounds tidy, but !!a shared database ties every service together again!!. One schema change breaks many teams."
+            },
+            {
+              "text": "Database per service means ==each service owns its own data==. Others go through its API or listen to its events. Each service may even pick a different kind of database.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good",
+                    "why"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Contest Placement Q3"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: database per service",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders",
+                "x": 200,
+                "y": 250
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Payments",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "u",
+                "type": "box",
+                "text": "Users",
+                "x": 800,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is a real portal question. Think of who may touch the users data."
+            }
+          ],
+          "check": {
+            "prompt": "In microservices, database per service means…",
+            "options": [
+              "All services share one large database to keep queries simple",
+              "Each service is deployed to every region",
+              "Every service uses the same schema",
+              "Each service owns its own data"
+            ],
+            "answer": 3,
+            "why": "Each service is the only owner of its data. Other services reach that data through the owning service's API or its events, never by reading its tables. This keeps services independent: one service can change its tables without breaking the others.",
+            "wrong": {
+              "0": "One shared database is the opposite: every service would depend on the same tables, so a change for one breaks others.",
+              "1": "Deploying to every region is about geography and latency, not about who owns the data.",
+              "2": "A shared schema again couples the services. Per service, each one chooses its own schema."
+            }
+          },
+          "source": "Portal: Contest Placement Q3"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: microservices",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "database per service = own data",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "others: API or events",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Placement Q3: 'database per service' means each service owns its own data.]] Other services ask through its API or listen to its events; they never read its tables."
+            },
+            {
+              "text": "In a written answer list the wins (independent deploys and scaling, team autonomy, a failure stays local) and always pair them with the costs you will meet next."
+            }
+          ],
+          "source": "Portal: Contest Placement Q3; Practice Bank A.34"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Modular monolith and choosing a style",
+      "examLine": "Start with a modular monolith; move to microservices for a large organisation, very uneven load, or independent releases. Microservices cost network latency, distributed transactions and heavy operations work.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Splitting is not free",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "function call → network call",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "one transaction → two databases",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "type": "code",
+                "text": "1 program to watch → 30 programs",
+                "x": 500,
+                "y": 370,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Splitting has a price. A function call that took a millionth of a second becomes ==a network call== that can be slow, or fail halfway."
+            },
+            {
+              "text": "An order and its payment now live in two databases. ++'Both happen or neither' is now hard++, because no single database controls both.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "And instead of one program, you must monitor, trace and deploy thirty. For a small team that is a lot of extra work.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1 (cons of microservices)"
+        },
+        {
+          "id": "c03-build",
+          "kind": "build",
+          "title": "Build it: walls inside one program",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "run",
+                "type": "box",
+                "text": "one deploy",
+                "x": 500,
+                "y": 120,
+                "w": 700
+              },
+              {
+                "id": "o",
+                "type": "box",
+                "text": "orders",
+                "x": 230,
+                "y": 300
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "payments",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "u",
+                "type": "box",
+                "text": "users",
+                "x": 770,
+                "y": 300
+              },
+              {
+                "id": "if",
+                "type": "label",
+                "text": "public interface only",
+                "x": 365,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "weak",
+                "type": "label",
+                "text": "one process: can still crash all",
+                "x": 500,
+                "y": 520,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "There is a middle path. Keep ==one program and one deploy==, but build strict walls inside it. Orders may call payments only through payments' public interface, never its internal code or tables.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "run",
+                  "to": "o"
+                },
+                {
+                  "do": "arrow",
+                  "from": "run",
+                  "to": "p"
+                },
+                {
+                  "do": "arrow",
+                  "from": "run",
+                  "to": "u"
+                },
+                {
+                  "do": "arrow",
+                  "from": "o",
+                  "to": "p"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "if"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "You keep the simple parts: one deploy and fast in-memory calls. You gain clean boundaries, so ++later you can lift one module out++ into its own service with little pain.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "p"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The weakness stays: it is still one deploy, and one process can still crash everything.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "weak"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: modular monolith, distributed transaction",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "mm",
+                "type": "box",
+                "text": "one deploy, walled modules",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "dt",
+                "type": "code",
+                "text": "order ✓ + payment ✗ = ?",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "One deployable with strict internal modules and clear interfaces is a **modular monolith**. The guide calls it the usual best first step for a growing product and a medium team."
+            },
+            {
+              "text": "A single 'all or nothing' change that has to span several services and their separate databases is a **distributed transaction**. It is one of the hardest costs of microservices, along with network latency and heavy operations work.",
+              "hinglish": "Yaad rakho: pehle modular monolith; zaroorat ho tabhi microservices.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "dt"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1; Takeaway"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: microservices are not the default",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "bad",
+                "type": "code",
+                "text": "3-person startup → 30 services",
+                "x": 500,
+                "y": 180,
+                "tone": "trap"
+              },
+              {
+                "id": "good",
+                "type": "code",
+                "text": "start modular, split when needed",
+                "x": 500,
+                "y": 340,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A common wrong instinct: 'microservices are modern, so always use them'. !!A three-person startup with thirty services!! pays every cost and gets few of the wins."
+            },
+            {
+              "text": "The guide's advice: ==start with a modular monolith==. Split out services when the organisation is large, when parts have very different load, or when teams need independent releases.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1 (choose when); Takeaway"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: which style fits?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s",
+                "type": "code",
+                "text": "40 teams · search ≫ checkout · own releases",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Read the story and match it to the 'choose when' row."
+            }
+          ],
+          "check": {
+            "prompt": "A large company has 40 teams. Its search feature gets far more traffic than checkout, and each team wants to release on its own schedule. Which architecture fits best?",
+            "options": [
+              "A monolith",
+              "A modular monolith",
+              "Microservices",
+              "One much bigger server running the same monolith"
+            ],
+            "answer": 2,
+            "why": "All three 'choose when' signals for microservices are here: a large organisation, parts with very different load (search much busier than checkout), and teams that need independent releases. Microservices let search scale on its own and let each team deploy without waiting for others.",
+            "wrong": {
+              "0": "A monolith fits a startup or small team. Here 40 teams would collide in one deploy, and search could not scale on its own.",
+              "1": "A modular monolith is the right first step for a growing product, but it is still one deploy, so 40 teams cannot release independently.",
+              "3": "A bigger server only adds capacity to the whole program. It does not give independent releases or separate scaling for search."
+            }
+          },
+          "source": "new (pattern of Practice Bank A.34)"
+        },
+        {
+          "id": "c03-exam1",
+          "kind": "exam",
+          "title": "Exam table: three styles side by side",
+          "stage": {
+            "kind": "table",
+            "ref": "styles"
+          },
+          "reveals": [
+            {
+              "text": "[[Learn this table row by row: shape, deploy, what a crash does, the main cost, and when to choose each.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "shape:Monolith",
+                    "shape:Modular monolith",
+                    "shape:Microservices"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The middle column is the guide's favourite answer for 'what would you start with?'. The last row is how a story question tells you which one it wants.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "choose when:Modular monolith"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.1 table"
+        },
+        {
+          "id": "c03-exam2",
+          "kind": "exam",
+          "title": "Written answer: monolith vs microservices",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "text",
+                "text": "1. Monolith = one codebase, one deploy",
+                "x": 500,
+                "y": 60,
+                "tone": "exam"
+              },
+              {
+                "id": "d2",
+                "type": "text",
+                "text": "Microservices = small services, each owning its data",
+                "x": 500,
+                "y": 120,
+                "tone": "exam"
+              },
+              {
+                "id": "h",
+                "type": "text",
+                "text": "2. How: in-process calls vs network calls through APIs",
+                "x": 500,
+                "y": 200,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "x",
+                "type": "text",
+                "text": "3. Example: food app; payments down, browsing still works (microservices)",
+                "x": 500,
+                "y": 290,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "type": "text",
+                "text": "4. Trade-off: services cost latency, distributed transactions, ops",
+                "x": 500,
+                "y": 390,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "m",
+                "type": "text",
+                "text": "Middle step: modular monolith",
+                "x": 500,
+                "y": 490,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written variant: 'Monolith vs microservices?' Use the 4-step shape.]] Step 1, the definitions: one codebase deployed as one unit, versus small independently deployed services that each own their data."
+            },
+            {
+              "text": "Step 2, how they work: in-process calls and easy transactions, versus network calls through APIs.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "h"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Step 3, an example. Step 4, the trade-off: microservices give independent scaling, team autonomy and contained failures, at the cost of latency, distributed transactions and operations work. End with the modular monolith as the middle step.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x",
+                    "t",
+                    "m"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank Part B, variant 'Monolith vs microservices?'"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "The API gateway",
+      "examLine": "The API gateway is the single entry point: authentication, rate limiting and routing done once, plus TLS termination, aggregation, caching, logging; no business logic; replicate it.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "Many services, many doors",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ph",
+                "type": "chip",
+                "text": "phone",
+                "x": 110,
+                "y": 300
+              },
+              {
+                "id": "ps",
+                "type": "box",
+                "text": "Posts service",
+                "x": 600,
+                "y": 160
+              },
+              {
+                "id": "us",
+                "type": "box",
+                "text": "Users service",
+                "x": 600,
+                "y": 300
+              },
+              {
+                "id": "pay",
+                "type": "box",
+                "text": "Payments service",
+                "x": 600,
+                "y": 440
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "own login check",
+                "x": 870,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "own login check",
+                "x": 870,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "forgot it!",
+                "x": 870,
+                "y": 440,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "With microservices, a phone app would need to know ==the address of every service==. Move one service and every app version breaks.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "ph",
+                  "to": "ps"
+                },
+                {
+                  "do": "arrow",
+                  "from": "ph",
+                  "to": "us"
+                },
+                {
+                  "do": "arrow",
+                  "from": "ph",
+                  "to": "pay"
+                }
+              ]
+            },
+            {
+              "text": "Worse, each service must check the login token, count requests per user and decrypt traffic on its own. The same code is written three times, ++and one team forgets++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l1",
+                    "l2",
+                    "l3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.2"
+        },
+        {
+          "id": "c04-picture",
+          "kind": "picture",
+          "title": "Picture it: the reception desk",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "desk",
+                "type": "box",
+                "text": "Reception desk",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "f1",
+                "type": "chip",
+                "text": "floor 1",
+                "x": 250,
+                "y": 330
+              },
+              {
+                "id": "f2",
+                "type": "chip",
+                "text": "floor 2",
+                "x": 500,
+                "y": 330
+              },
+              {
+                "id": "f3",
+                "type": "chip",
+                "text": "floor 3",
+                "x": 750,
+                "y": 330
+              },
+              {
+                "id": "badge",
+                "type": "label",
+                "text": "show your pass once, get a badge",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "An office building has one reception desk. Every visitor shows a pass ==once, at the desk==, gets a badge and is sent to the right floor.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "badge"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "desk",
+                  "to": "f2"
+                }
+              ]
+            },
+            {
+              "text": "The departments upstairs never check passes themselves. And the desk does no department's real work: ++it checks, counts and directs++, nothing more.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "desk"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.2 (analogy)"
+        },
+        {
+          "id": "c04-build1",
+          "kind": "build",
+          "title": "Build it: one front door does the checks",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ph",
+                "type": "chip",
+                "text": "phone",
+                "x": 110,
+                "y": 300
+              },
+              {
+                "id": "door",
+                "type": "box",
+                "text": "front door",
+                "x": 400,
+                "y": 300
+              },
+              {
+                "id": "ps",
+                "type": "box",
+                "text": "Posts service",
+                "x": 800,
+                "y": 160
+              },
+              {
+                "id": "us",
+                "type": "box",
+                "text": "Users service",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "pay",
+                "type": "box",
+                "text": "Payments service",
+                "x": 800,
+                "y": 440
+              },
+              {
+                "id": "k1",
+                "type": "text",
+                "text": "1. login token valid?",
+                "x": 400,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "type": "text",
+                "text": "2. under the limit?",
+                "x": 400,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "type": "text",
+                "text": "3. which service?",
+                "x": 400,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Put one front door in front of all services. The phone sends every request, such as GET /posts, ==to this one address==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "ph",
+                  "to": "door",
+                  "label": "GET /posts"
+                }
+              ]
+            },
+            {
+              "text": "Check 1: is the signed login token valid? If not, stop here. ++The services behind never repeat this check.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k1"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "k1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Check 2: has this user sent too many requests this minute? If so, reject now with status 429 'Too Many Requests', before any service does work.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Check 3: the path /posts belongs to the posts service, so forward the request there. Three checks, done once, in one place.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "door",
+                  "to": "ps"
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.2"
+        },
+        {
+          "id": "c04-build2",
+          "kind": "build",
+          "title": "Build it: more jobs at the front door",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "door",
+                "type": "box",
+                "text": "front door",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "j1",
+                "type": "chip",
+                "text": "decrypt once",
+                "x": 220,
+                "y": 130,
+                "hidden": true
+              },
+              {
+                "id": "j2",
+                "type": "chip",
+                "text": "1 call → 3",
+                "x": 780,
+                "y": 130,
+                "hidden": true
+              },
+              {
+                "id": "j3",
+                "type": "chip",
+                "text": "cache",
+                "x": 200,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "j4",
+                "type": "chip",
+                "text": "logs",
+                "x": 800,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "j5",
+                "type": "chip",
+                "text": "/v1 /v2",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              },
+              {
+                "id": "no",
+                "type": "label",
+                "text": "no business logic · run several copies",
+                "x": 500,
+                "y": 560,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The door can also decrypt the secure connection once, for all services. For a phone screen it can ==turn one call into three== service calls and return one combined answer.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "j1",
+                    "j2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It can cache common answers, log requests, collect metrics, and keep old app versions working with paths like /v1 and /v2.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "j3",
+                    "j4",
+                    "j5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Two rules. It must not hold business logic, such as how to price an order. And since everything passes through it, ++if its only copy dies, nothing gets in++: run several copies.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "no"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.2"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: API gateway, authentication, rate limiting, routing",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "gw",
+                "type": "box",
+                "text": "API gateway",
+                "x": 400,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "type": "text",
+                "text": "authentication",
+                "x": 400,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "type": "text",
+                "text": "rate limiting → 429",
+                "x": 400,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "type": "text",
+                "text": "routing",
+                "x": 400,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "entry",
+                "type": "label",
+                "text": "single entry point for all clients",
+                "x": 400,
+                "y": 180,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The front door is an **API gateway**: a single entry point in front of the services, for every kind of client.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "gw"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Checking who the caller is, here by validating the signed token once, is **authentication**. Capping requests per client and rejecting the rest with 429 is **rate limiting** (block 14 goes deeper).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k1",
+                    "k2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Sending each request to the right service by its path is **routing**. Gateway = auth + rate limit + routing, done once.",
+              "hinglish": "Yaad rakho: gateway = reception desk: pehchaan, ginti, rasta. Business logic nahi.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.2; Portal: Milestone Q17, Q19"
+        },
+        {
+          "id": "c04-name2",
+          "kind": "name",
+          "title": "Name it: TLS termination, aggregation, single point of failure",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "gw",
+                "type": "box",
+                "text": "API gateway",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "j1",
+                "type": "chip",
+                "text": "TLS termination",
+                "x": 220,
+                "y": 130,
+                "hidden": true
+              },
+              {
+                "id": "j2",
+                "type": "chip",
+                "text": "aggregation",
+                "x": 780,
+                "y": 130,
+                "hidden": true
+              },
+              {
+                "id": "spof",
+                "type": "label",
+                "text": "only one copy = SPOF",
+                "x": 500,
+                "y": 460,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Decrypting the encrypted connection once at the gateway is **TLS termination** (TLS = Transport Layer Security, the lock behind https).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "j1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Calling several services and returning one combined answer is **aggregation**. A phone screen that needs posts, profile and likes gets them in one round trip.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "j2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A part whose failure stops the whole system is a **single point of failure** (SPOF). A gateway with one copy is a SPOF and a bottleneck, so it is always replicated.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "spof"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.2"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: an entry point is not an index or a queue",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "API Gateway: one entry point",
+                "x": 500,
+                "y": 120,
+                "tone": "reason"
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "Database Index",
+                "x": 270,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "Message Queue",
+                "x": 730,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "replaces databases",
+                "x": 270,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "type": "code",
+                "text": "stores data centrally",
+                "x": 730,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Portal questions ask for 'the entry point for multiple backend services' and offer near misses. !!A database index!! speeds up lookups inside one database. A message queue carries work between services; clients do not enter through it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1",
+                    "t2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "And the gateway's advantage is ==one entry point for clients==. It does not replace databases, store data centrally, or remove service-to-service calls.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t3",
+                    "t4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Milestone Q17, Q19"
+        },
+        {
+          "id": "c04-watch2",
+          "kind": "watchout",
+          "title": "Watch out: 502 Bad Gateway",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "chip",
+                "text": "client",
+                "x": 130,
+                "y": 300
+              },
+              {
+                "id": "gw",
+                "type": "box",
+                "text": "API gateway",
+                "x": 450,
+                "y": 300
+              },
+              {
+                "id": "up",
+                "type": "box",
+                "text": "Posts service",
+                "x": 820,
+                "y": 300,
+                "tone": "trap"
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "502 Bad Gateway",
+                "x": 450,
+                "y": 460,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "n",
+                "type": "label",
+                "text": "400 = client's fault · 201, 204 = success",
+                "x": 450,
+                "y": 540,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The gateway forwards a request upstream, to the service behind it, and gets back ==an invalid response==. Which HTTP (HyperText Transfer Protocol) status should the client see?",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "cl",
+                  "to": "gw"
+                },
+                {
+                  "do": "arrow",
+                  "from": "gw",
+                  "to": "up"
+                }
+              ]
+            },
+            {
+              "text": "502 Bad Gateway: the gateway itself is fine, the server behind it failed. Near misses: !!400 Bad Request!! blames the client's request; 201 Created and 204 No Content are successes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "n"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Post-class Quiz HLD Introduction Q7"
+        },
+        {
+          "id": "c04-check",
+          "kind": "check",
+          "title": "Check: one place to authenticate",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "gw",
+                "type": "box",
+                "text": "API Gateway",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "a",
+                "type": "box",
+                "text": "service A",
+                "x": 250,
+                "y": 400
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "service B",
+                "x": 750,
+                "y": 400
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal question. Where should the shared login check live?"
+            }
+          ],
+          "check": {
+            "prompt": "A company wants every incoming API request to be authenticated before reaching its backend services. The same validation logic should not need to be independently implemented in every service. Which approach best fits this requirement?",
+            "options": [
+              "Configure centralized authentication at the API Gateway.",
+              "Use Round Robin across all application instances.",
+              "Increase the database connection pool size.",
+              "Assign each user a permanent backend server."
+            ],
+            "answer": 0,
+            "why": "Every request already passes through the API gateway, so checking the token there authenticates each request once, before it reaches any service, and no service has to repeat the logic. This is the gateway's 'auth + rate limit + routing, done once' job.",
+            "wrong": {
+              "1": "Round robin only spreads requests across servers; it checks nothing about who is calling.",
+              "2": "A bigger connection pool lets the database take more connections; it does not authenticate anyone.",
+              "3": "Pinning a user to one server is sticky sessions, a load-balancing choice, not a shared login check."
+            }
+          },
+          "source": "Portal: Traffic Distribution, Load Balancers, API Gateways Revision Q4"
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Written answer: responsibilities of an API gateway",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "text",
+                "text": "1. Definition: single entry point in front of backend services",
+                "x": 500,
+                "y": 90,
+                "tone": "exam"
+              },
+              {
+                "id": "h",
+                "type": "text",
+                "text": "2. Jobs: routing, authentication, rate limiting (429), TLS termination",
+                "x": 500,
+                "y": 190,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "h2",
+                "type": "text",
+                "text": "aggregation, caching, logging and metrics, API versioning",
+                "x": 500,
+                "y": 260,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "x",
+                "type": "text",
+                "text": "3. Example: GET /posts → token checked → Posts service",
+                "x": 500,
+                "y": 360,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "type": "text",
+                "text": "4. Trade-off: no business logic; replicate it (else a SPOF)",
+                "x": 500,
+                "y": 460,
+                "tone": "exam",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written variant: 'Responsibilities of an API gateway?']] Step 1, define it: the single entry point in front of the backend services."
+            },
+            {
+              "text": "Step 2, list its jobs: routing, authentication, rate limiting with 429, TLS termination, aggregation, caching, logging and metrics, and API versioning.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "h",
+                    "h2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Step 3, a one-line example. Step 4, the trade-off: clients need one endpoint and services stay simpler, but the gateway must hold no business logic and must be replicated, or it becomes a single point of failure and a bottleneck.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x",
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank Part B, variant 'Responsibilities of an API gateway?'"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Fault isolation",
+      "examLine": "Fault isolation: a failure in one part does not sink the whole system (Demo Q15: payments down, browsing and carts still work).",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "When one part fails, what happens to the rest?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "mono",
+                "type": "box",
+                "text": "one program",
+                "x": 250,
+                "y": 250,
+                "tone": "trap"
+              },
+              {
+                "id": "ml",
+                "type": "label",
+                "text": "payment bug: all down",
+                "x": 250,
+                "y": 340,
+                "tone": "trap"
+              },
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders",
+                "x": 650,
+                "y": 150
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Payments",
+                "x": 650,
+                "y": 300
+              },
+              {
+                "id": "d",
+                "type": "box",
+                "text": "Delivery",
+                "x": 650,
+                "y": 450
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "only payments?",
+                "x": 860,
+                "y": 300,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In the monolith, one payment bug took the whole app down. With separate services we hope ==a failure stays where it started==.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "p"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "But separate boxes on a diagram are not enough. The design has to make sure the rest keeps working when one service is sick. ++That is a property we design for, on purpose.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3"
+        },
+        {
+          "id": "c05-picture",
+          "kind": "picture",
+          "title": "Picture it: watertight compartments",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "box",
+                "text": "room 1",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "s2",
+                "type": "box",
+                "text": "room 2",
+                "x": 400,
+                "y": 300,
+                "tone": "trap"
+              },
+              {
+                "id": "s3",
+                "type": "box",
+                "text": "room 3",
+                "x": 600,
+                "y": 300
+              },
+              {
+                "id": "s4",
+                "type": "box",
+                "text": "room 4",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "w",
+                "type": "label",
+                "text": "water stays in room 2",
+                "x": 400,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "f",
+                "type": "label",
+                "text": "ship floats",
+                "x": 700,
+                "y": 400,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A big ship's hull is split into ==watertight compartments==. If the hull is holed, water fills one room.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The walls stop the water from spreading, so the ship keeps floating and reaches port. ++One flooded room does not sink the ship.++ Software can be built the same way.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3 (analogy)"
+        },
+        {
+          "id": "c05-build",
+          "kind": "build",
+          "title": "Build it: festival night, payments goes down",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "browse restaurants",
+                "x": 200,
+                "y": 120
+              },
+              {
+                "id": "c",
+                "type": "chip",
+                "text": "add to cart",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "pay",
+                "type": "chip",
+                "text": "pay",
+                "x": 200,
+                "y": 470
+              },
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders service",
+                "x": 700,
+                "y": 120
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Payments service",
+                "x": 700,
+                "y": 470
+              },
+              {
+                "id": "d",
+                "type": "box",
+                "text": "Delivery tracking",
+                "x": 700,
+                "y": 300
+              },
+              {
+                "id": "ok",
+                "type": "label",
+                "text": "still works ✓",
+                "x": 200,
+                "y": 210,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "msg",
+                "type": "label",
+                "text": "'payment unavailable, try later'",
+                "x": 450,
+                "y": 560,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A food delivery app has separate services for orders, payments and delivery tracking. Users browse restaurants, add items to a cart, and pay.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "b",
+                  "to": "o"
+                },
+                {
+                  "do": "arrow",
+                  "from": "c",
+                  "to": "o"
+                },
+                {
+                  "do": "arrow",
+                  "from": "pay",
+                  "to": "p"
+                }
+              ]
+            },
+            {
+              "text": "Festival night. ==The payment service becomes unavailable.==",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "p"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "p",
+                  "text": "Payments: down"
+                }
+              ]
+            },
+            {
+              "text": "Users can still browse restaurants and fill their carts: those requests never touch payments. Only the pay button shows a polite message. ++One service failed; the others kept working.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok",
+                    "msg"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "b",
+                    "c"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Demo Q15"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: fault isolation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Payments: down",
+                "x": 500,
+                "y": 160,
+                "tone": "trap"
+              },
+              {
+                "id": "fi",
+                "type": "code",
+                "text": "failure stays inside one part",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "v",
+                "type": "label",
+                "text": "the rest keeps serving users",
+                "x": 500,
+                "y": 420,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A failure in one part that does not sink the whole system is **fault isolation**. It is the main reliability win of microservices, and the answer to Demo Q15."
+            },
+            {
+              "text": "It is not automatic. Next you will see the tools that make it real: time limits on calls, separate worker pools, and switching off calls to a sick service.",
+              "hinglish": "Yaad rakho: ek service gira, baaki chalte rahe: yahi fault isolation hai."
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3; Practice Bank A.34"
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: the three distractors",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "Fault isolation",
+                "x": 500,
+                "y": 100,
+                "tone": "reason"
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "Data normalization: table design",
+                "x": 500,
+                "y": 230,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "Strong consistency: data agreement",
+                "x": 500,
+                "y": 340,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "Centralized processing: opposite",
+                "x": 500,
+                "y": 450,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Demo Q15's wrong options each belong to another topic. !!Data normalization!! is about splitting tables in schema design, not about failures.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Strong consistency is about replicas agreeing on data (block 11). Centralized processing is ==the opposite== of separate services. Ask yourself: did one part fail while the rest kept going? Then it is fault isolation.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2",
+                    "t3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo Q15; Practice Bank A.34"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: the festival question",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "box",
+                "text": "orders",
+                "x": 200,
+                "y": 250
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "payments",
+                "x": 500,
+                "y": 250,
+                "tone": "trap"
+              },
+              {
+                "id": "d",
+                "type": "box",
+                "text": "delivery",
+                "x": 800,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is Demo Q15, word for word. Name the property."
+            }
+          ],
+          "check": {
+            "prompt": "A food delivery application has separate services for order management, payments, and delivery tracking. During a festival, the payment service becomes unavailable, but users can still browse restaurants and add items to their carts. Which property of a distributed system does this architecture demonstrate?",
+            "options": [
+              "Data normalization",
+              "Fault isolation",
+              "Strong consistency",
+              "Centralized processing"
+            ],
+            "answer": 1,
+            "why": "One service (payments) failed, and the other independent services kept serving users: browsing and carts still worked. A failure that stays inside one part instead of bringing down the whole application is fault isolation, the watertight-compartment property of microservices.",
+            "wrong": {
+              "0": "Normalization is a schema-design idea about splitting tables to avoid repeated data. It says nothing about surviving failures.",
+              "2": "Strong consistency means every read sees the latest write. The story is about staying up, not about data agreement.",
+              "3": "Centralized processing is the opposite of separate services; with one central part, a payment failure would stop everything."
+            }
+          },
+          "source": "Demo Q15"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: fault isolation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e",
+                "type": "code",
+                "text": "one part fails, the rest keeps working",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "→ fault isolation",
+                "x": 500,
+                "y": 340,
+                "tone": "exam"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Any story where one service is down but users can still do other things is asking for fault isolation.]]"
+            },
+            {
+              "text": "In a design answer, name it as a reason for separate services, then name the tools that make it real. Those tools are the next concept."
+            }
+          ],
+          "source": "Demo Q15"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Tools for fault isolation",
+      "examLine": "Fault isolation tools: timeouts, bulkheads, circuit breaker with fallback, retries with exponential backoff and jitter, graceful degradation, queues between services.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "A slow service can still drown you",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders service",
+                "x": 250,
+                "y": 130
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "Payments: very slow",
+                "x": 750,
+                "y": 130,
+                "tone": "trap"
+              },
+              {
+                "id": "w1",
+                "type": "chip",
+                "text": "worker",
+                "x": 130,
+                "y": 330
+              },
+              {
+                "id": "w2",
+                "type": "chip",
+                "text": "worker",
+                "x": 300,
+                "y": 330
+              },
+              {
+                "id": "w3",
+                "type": "chip",
+                "text": "worker",
+                "x": 470,
+                "y": 330
+              },
+              {
+                "id": "w4",
+                "type": "chip",
+                "text": "worker",
+                "x": 640,
+                "y": 330
+              },
+              {
+                "id": "stuck",
+                "type": "label",
+                "text": "all workers waiting: orders stops too",
+                "x": 400,
+                "y": 450,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Payments does not crash this time. It just becomes ==very slow==. Every orders worker that calls payments waits, and waits.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "o",
+                  "to": "p"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "w1",
+                    "w2"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Soon all of orders' workers are stuck waiting on payments. New orders find no free worker, so orders stops too. ++One sick service has spread its sickness.++",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "w3",
+                    "w4"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "stuck"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3"
+        },
+        {
+          "id": "c06-build1",
+          "kind": "build",
+          "title": "Build it: a time limit and separate pools",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "box",
+                "text": "Orders service",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "lim",
+                "type": "chip",
+                "text": "wait at most 2 s",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "pp",
+                "type": "box",
+                "text": "4 workers: payment calls",
+                "x": 280,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "rp",
+                "type": "box",
+                "text": "16 workers: everything else",
+                "x": 730,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "pl",
+                "type": "label",
+                "text": "full? fail fast",
+                "x": 280,
+                "y": 470,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "rl",
+                "type": "label",
+                "text": "still free ✓",
+                "x": 730,
+                "y": 470,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fix 1: never wait forever. Every call to another service gets a time limit, say ==2 seconds==. After that, give up and answer the user with an error or a fallback.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lim"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fix 2: keep separate worker pools. Of 20 workers, only 4 may call payments. If payments hangs, those 4 fill up, but ++the other 16 keep serving browsing and carts++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pp",
+                    "rp",
+                    "pl",
+                    "rl"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3 (new example numbers)"
+        },
+        {
+          "id": "c06-build2",
+          "kind": "build",
+          "title": "Build it: stop calling a sick service",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "chip",
+                "text": "closed",
+                "x": 170,
+                "y": 250
+              },
+              {
+                "id": "op",
+                "type": "chip",
+                "text": "open",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "ho",
+                "type": "chip",
+                "text": "half-open",
+                "x": 830,
+                "y": 250
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "calls go through",
+                "x": 170,
+                "y": 340
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "fail fast + fallback",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "try one call",
+                "x": 830,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "type": "label",
+                "text": "5 failures in a row",
+                "x": 335,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "label",
+                "text": "after 30 s",
+                "x": 665,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "label",
+                "text": "it worked → closed",
+                "x": 500,
+                "y": 470,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fix 3 works like the trip switch in your home's fuse box. Normally the switch is ==closed==: like a closed circuit that lets current flow, calls to payments go through.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "cl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "After 5 failures in a row it trips to open. For a while, calls are not even sent: we fail fast and show a fallback, like 'pay on delivery'. Payments can recover.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n1",
+                    "l2"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "cl",
+                  "to": "op"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "op"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "After 30 seconds it goes half-open and lets one test call through. If it works, back to closed. If not, open again. ++No more hammering a sick service.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "l3",
+                    "n3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "op",
+                  "to": "ho"
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3 (new example numbers)"
+        },
+        {
+          "id": "c06-build3",
+          "kind": "build",
+          "title": "Build it: retry politely, hide what is broken",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "chip",
+                "text": "wait 1 s",
+                "x": 200,
+                "y": 150
+              },
+              {
+                "id": "t2",
+                "type": "chip",
+                "text": "wait 2 s",
+                "x": 500,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "chip",
+                "text": "wait 4 s",
+                "x": 800,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "rnd",
+                "type": "label",
+                "text": "+ a random extra",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "page",
+                "type": "box",
+                "text": "product page",
+                "x": 500,
+                "y": 380
+              },
+              {
+                "id": "rec",
+                "type": "label",
+                "text": "recommendations hidden",
+                "x": 500,
+                "y": 470,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fix 4: when a call fails for a passing reason, retry, but wait longer each time: ==1 s, then 2 s, then 4 s==, and stop after a few tries.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2",
+                    "t3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "t2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "t3"
+                }
+              ]
+            },
+            {
+              "text": "Add a small random extra to each wait, so a thousand clients do not all retry at the same instant.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rnd"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fix 5: if the recommendations service is down, show the product page ++without recommendations++ instead of an error page. And put a queue between services where the work can wait.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rec"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: timeout, bulkhead, circuit breaker",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "timeout: wait at most 2 s",
+                "x": 500,
+                "y": 140,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "bulkhead: separate pools",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "circuit breaker: closed/open",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The time limit on a remote call is a **timeout**. Every remote call should have one.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Separate pools of workers or resources, so one service cannot use them all up, are **bulkhead** pools, named after a ship's compartment walls.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The trip switch that stops calls to a failing service for a while, then tests it, is a **circuit breaker**. While open, it fails fast or shows a fallback.",
+              "hinglish": "Yaad rakho: circuit breaker = ghar ka trip switch: baar baar fail ho to call band.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3"
+        },
+        {
+          "id": "c06-name2",
+          "kind": "name",
+          "title": "Name it: exponential backoff, jitter, graceful degradation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "exponential backoff: 1 s, 2 s, 4 s",
+                "x": 500,
+                "y": 140,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "jitter: random extra wait",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "graceful degradation",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Doubling the wait before each retry is **exponential backoff**. The small random extra added to each wait is **jitter**. Together they stop clients from retrying in sync.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a",
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Hiding one broken feature, such as recommendations, instead of failing the whole page is **graceful degradation**. The user gets a slightly smaller page, not an error.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3"
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: instant retries make it worse",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "bad",
+                "type": "code",
+                "text": "1,000 clients retry at once",
+                "x": 500,
+                "y": 170,
+                "tone": "trap"
+              },
+              {
+                "id": "good",
+                "type": "code",
+                "text": "backoff + jitter + max tries",
+                "x": 500,
+                "y": 330,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "When a service is struggling, !!every client retrying instantly!!, all together, multiplies its load just when it is weakest. A small blip turns into an outage."
+            },
+            {
+              "text": "Retry ==only for passing errors== such as a timeout, with exponential backoff, jitter and a maximum count. For a payment, retry only with a unique request key, so a retry cannot charge twice (block 14).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3; §10.2"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: name the technique",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "page",
+                "type": "box",
+                "text": "product page",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "rec",
+                "type": "box",
+                "text": "Recommendations",
+                "x": 500,
+                "y": 400,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Read what the page does after the failures, then name it."
+            }
+          ],
+          "check": {
+            "prompt": "A recommendations service keeps failing. After 5 failures in a row, the product page stops calling it for 30 seconds and shows the page without recommendations. Which technique stops the calls?",
+            "options": [
+              "Circuit breaker",
+              "Sticky sessions",
+              "Database per service",
+              "Vertical scaling"
+            ],
+            "answer": 0,
+            "why": "Counting failures and then refusing to call the sick service for a while is a circuit breaker going from closed to open. Showing the page without recommendations is its fallback, an example of graceful degradation. After 30 seconds it goes half-open and tests one call.",
+            "wrong": {
+              "1": "Sticky sessions pin a user to one server for load balancing; they do not stop calls to a failing service.",
+              "2": "Database per service is about data ownership. It does not decide when to stop calling another service.",
+              "3": "Vertical scaling makes one machine bigger. It would not stop calls after repeated failures."
+            }
+          },
+          "source": "new (pattern of guide §9.3)"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: tools for fault isolation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e",
+                "type": "code",
+                "text": "timeouts · bulkheads · circuit breaker",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "backoff + jitter · graceful degradation",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[When asked how to keep one failure from spreading, list: timeouts on every remote call, bulkheads, a circuit breaker with a fallback, retries with exponential backoff and jitter, graceful degradation, and queues between services.]]"
+            },
+            {
+              "text": "One sentence on each is enough. The circuit breaker is the one examiners like most."
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.3"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Short polling and long polling",
+      "examLine": "Short polling = the client asks every N seconds; long polling = the server holds the request open until there is news or a timeout (Milestone Q12).",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "How does the app hear about news?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "chip",
+                "text": "client",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "sv",
+                "type": "chip",
+                "text": "server",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "client asks, server answers",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "n",
+                "type": "label",
+                "text": "new message on the server: who tells the client?",
+                "x": 500,
+                "y": 420,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In normal HTTP the client asks and the server answers. ==The server cannot start the conversation==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "cl",
+                  "to": "sv"
+                }
+              ]
+            },
+            {
+              "text": "So how does your app learn that a new chat message, or a new cricket score, has just arrived on the server? There are four classic answers. Two of them keep the normal ask-and-answer style.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4"
+        },
+        {
+          "id": "c07-picture",
+          "kind": "picture",
+          "title": "Picture it: are we there yet?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "k",
+                "type": "chip",
+                "text": "kid",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "p",
+                "type": "chip",
+                "text": "parent",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "a",
+                "type": "label",
+                "text": "every minute: 'are we there yet?'",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "b",
+                "type": "label",
+                "text": "'no' · 'no' · 'no' · 'yes!'",
+                "x": 500,
+                "y": 240
+              },
+              {
+                "id": "c",
+                "type": "label",
+                "text": "or: ask once, phone stays on hold",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A kid in the back seat asks ==every minute==, 'Are we there yet?' Most answers are 'no'. Lots of asking, little news.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "k",
+                  "to": "p"
+                }
+              ]
+            },
+            {
+              "text": "A smarter kid asks once and the parent says, 'I'll tell you when we arrive.' It is like waiting on the phone until the shop has news, then calling again.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4 (analogies)"
+        },
+        {
+          "id": "c07-build1",
+          "kind": "build",
+          "title": "Build it: ask every 5 seconds",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "label",
+                "text": "client",
+                "x": 80,
+                "y": 160
+              },
+              {
+                "id": "sv",
+                "type": "label",
+                "text": "server",
+                "x": 80,
+                "y": 400
+              },
+              {
+                "id": "a0",
+                "type": "chip",
+                "text": "?",
+                "x": 220,
+                "y": 160
+              },
+              {
+                "id": "a5",
+                "type": "chip",
+                "text": "?",
+                "x": 340,
+                "y": 160
+              },
+              {
+                "id": "a10",
+                "type": "chip",
+                "text": "?",
+                "x": 460,
+                "y": 160
+              },
+              {
+                "id": "a15",
+                "type": "chip",
+                "text": "?",
+                "x": 580,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "a20",
+                "type": "chip",
+                "text": "?",
+                "x": 700,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "a25",
+                "type": "chip",
+                "text": "?",
+                "x": 820,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "r0",
+                "type": "chip",
+                "text": "–",
+                "x": 220,
+                "y": 400,
+                "hidden": false
+              },
+              {
+                "id": "r5",
+                "type": "chip",
+                "text": "–",
+                "x": 340,
+                "y": 400,
+                "hidden": false
+              },
+              {
+                "id": "r10",
+                "type": "chip",
+                "text": "–",
+                "x": 460,
+                "y": 400,
+                "hidden": false
+              },
+              {
+                "id": "r15",
+                "type": "chip",
+                "text": "msg",
+                "x": 580,
+                "y": 400,
+                "hidden": true,
+                "tone": "look"
+              },
+              {
+                "id": "r20",
+                "type": "chip",
+                "text": "–",
+                "x": 700,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "r25",
+                "type": "chip",
+                "text": "–",
+                "x": 820,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "t0",
+                "type": "label",
+                "text": "0 s",
+                "x": 220,
+                "y": 480
+              },
+              {
+                "id": "t5",
+                "type": "label",
+                "text": "5 s",
+                "x": 340,
+                "y": 480
+              },
+              {
+                "id": "t10",
+                "type": "label",
+                "text": "10 s",
+                "x": 460,
+                "y": 480
+              },
+              {
+                "id": "t15",
+                "type": "label",
+                "text": "15 s",
+                "x": 580,
+                "y": 480
+              },
+              {
+                "id": "t20",
+                "type": "label",
+                "text": "20 s",
+                "x": 700,
+                "y": 480
+              },
+              {
+                "id": "t25",
+                "type": "label",
+                "text": "25 s",
+                "x": 820,
+                "y": 480
+              },
+              {
+                "id": "news",
+                "type": "label",
+                "text": "news arrives at 12 s",
+                "x": 508,
+                "y": 540,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "sum",
+                "type": "label",
+                "text": "6 asks in 30 s, 5 empty",
+                "x": 560,
+                "y": 60,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The client asks the server ==every 5 seconds==: 'anything new?' At 0 s, 5 s and 10 s the answer is empty.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "a0",
+                  "to": "r0"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a5",
+                  "to": "r5"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a10",
+                  "to": "r10"
+                }
+              ]
+            },
+            {
+              "text": "A message reaches the server at 12 s. Nobody is asking right then, so it waits. The ask at 15 s finally gets it: 3 seconds late, and it could be up to 5.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "news",
+                    "a15",
+                    "r15"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "a15",
+                  "to": "r15"
+                }
+              ]
+            },
+            {
+              "text": "The asking goes on: 20 s, 25 s, empty again. ++Six requests in 30 seconds, five of them empty.++ Simple, but wasteful and always a little late.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a20",
+                    "r20",
+                    "a25",
+                    "r25",
+                    "sum"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "a20",
+                  "to": "r20"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a25",
+                  "to": "r25"
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4"
+        },
+        {
+          "id": "c07-build2",
+          "kind": "build",
+          "title": "Build it: ask once, the server holds",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "label",
+                "text": "client",
+                "x": 80,
+                "y": 160
+              },
+              {
+                "id": "sv",
+                "type": "label",
+                "text": "server",
+                "x": 80,
+                "y": 400
+              },
+              {
+                "id": "q1",
+                "type": "chip",
+                "text": "?",
+                "x": 220,
+                "y": 160
+              },
+              {
+                "id": "h1",
+                "type": "chip",
+                "text": "hold",
+                "x": 220,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "w1",
+                "type": "box",
+                "text": "waiting",
+                "x": 370,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "ms",
+                "type": "chip",
+                "text": "msg",
+                "x": 508,
+                "y": 400,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "mc",
+                "type": "chip",
+                "text": "msg",
+                "x": 508,
+                "y": 160,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "q2",
+                "type": "chip",
+                "text": "?",
+                "x": 640,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "h2",
+                "type": "chip",
+                "text": "hold",
+                "x": 640,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "w2",
+                "type": "box",
+                "text": "waiting",
+                "x": 790,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "tl",
+                "type": "label",
+                "text": "until news or a time limit",
+                "x": 790,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "news",
+                "type": "label",
+                "text": "news arrives at 12 s",
+                "x": 508,
+                "y": 540,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Now the client asks once at 0 s, and the server ==does not answer yet==. It holds the request open and waits.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "h1",
+                    "w1"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "q1",
+                  "to": "h1"
+                }
+              ]
+            },
+            {
+              "text": "The message arrives at 12 s. The server answers the held request at once: no 3-second delay, and no empty replies before it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "news",
+                    "ms",
+                    "mc"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "ms",
+                  "to": "mc"
+                }
+              ]
+            },
+            {
+              "text": "The client immediately asks again, and that request is held too, until the next news or a time limit, after which the client simply asks again. ++One held request per message instead of many empty ones.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q2",
+                    "h2",
+                    "w2",
+                    "tl"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "q2",
+                  "to": "h2"
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4"
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: short polling, long polling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sp",
+                "type": "code",
+                "text": "short polling: ask every N s",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "lp",
+                "type": "code",
+                "text": "long polling: server holds the request",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "label",
+                "text": "both: client starts every exchange",
+                "x": 500,
+                "y": 440,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Asking every N seconds is **short polling**. It suits simple, rare updates, such as checking an email inbox every 60 seconds. Its costs: many empty requests and a delay of up to N seconds.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sp"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Asking once and letting the server hold the request until there is data or a timeout, then asking again, is **long polling**. It gives moderate real time where newer options are blocked, but connections are held and re-made after each message.",
+              "hinglish": "Yaad rakho: short = baar baar poochho; long = server request pakad ke rakhta hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lp"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4 table"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: 'clients repeatedly send requests'",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "clients repeatedly send requests",
+                "x": 500,
+                "y": 180,
+                "tone": "trap"
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "servers hold requests for updates",
+                "x": 500,
+                "y": 340,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The portal's question on long polling offers !!'clients repeatedly send requests'!!. That is the description of short polling. In long polling the client also asks again, but only after each answer."
+            },
+            {
+              "text": "The defining feature of long polling is on the server side: the server ==holds the request open== until it has news or the time runs out.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: System Design Milestone Q12; Practice Bank A.35"
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: long polling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "chip",
+                "text": "?",
+                "x": 300,
+                "y": 250
+              },
+              {
+                "id": "w",
+                "type": "box",
+                "text": "waiting",
+                "x": 600,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal question. Which side does the special work?"
+            }
+          ],
+          "check": {
+            "prompt": "Long polling is a technique where:",
+            "options": [
+              "Clients repeatedly send requests",
+              "Data remains stored on clients",
+              "Servers hold requests for updates",
+              "Databases directly notify users"
+            ],
+            "answer": 2,
+            "why": "In long polling the client sends a request and the server keeps it open until new data is available or a timeout occurs; then the client sends the next request. The holding on the server side is what makes it 'long', and it removes the empty replies of short polling.",
+            "wrong": {
+              "0": "Repeated requests on a fixed timer is short polling, the near miss this question is built around.",
+              "1": "Where the data is stored has nothing to do with polling; the data comes from the server.",
+              "3": "Databases do not talk to users directly; the server answers the held request."
+            }
+          },
+          "source": "Portal: System Design Milestone Q12"
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam line: polling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e",
+                "type": "code",
+                "text": "short: ask every N s",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "long: server holds until news",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[['Long polling is where servers hold requests until there is an update.']] Short polling is the client asking on a timer."
+            },
+            {
+              "text": "If a story says 'millions of empty requests' or 'updates arrive late', the problem is short polling, and the fix is one of the next two techniques."
+            }
+          ],
+          "source": "Practice Bank A.35"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "WebSockets and Server-Sent Events",
+      "examLine": "WebSocket = one persistent two-way (full-duplex) connection, for chat and games; SSE = one long HTTP connection, server to client only, for live scores and tickers (Placement Q4).",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "Chat needs both sides to talk at any time",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "Riya",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "Arjun",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "messages both ways, many per second",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "p",
+                "type": "label",
+                "text": "polling: a new request every time",
+                "x": 500,
+                "y": 420,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In a chat, ==both sides send==, many times a minute, and replies should appear instantly.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "a",
+                  "to": "b"
+                },
+                {
+                  "do": "arrow",
+                  "from": "b",
+                  "to": "a"
+                }
+              ]
+            },
+            {
+              "text": "Polling still makes the client start every exchange with a fresh request. That adds delay and overhead to each message. We want a line that stays open, where either side can speak first.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4"
+        },
+        {
+          "id": "c08-build1",
+          "kind": "build",
+          "title": "Build it: one open line, both directions",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "label",
+                "text": "client",
+                "x": 70,
+                "y": 150
+              },
+              {
+                "id": "sv",
+                "type": "label",
+                "text": "server",
+                "x": 70,
+                "y": 430
+              },
+              {
+                "id": "up",
+                "type": "chip",
+                "text": "upgrade",
+                "x": 230,
+                "y": 150
+              },
+              {
+                "id": "ok",
+                "type": "chip",
+                "text": "ok",
+                "x": 230,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "type": "chip",
+                "text": "hi",
+                "x": 420,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "type": "chip",
+                "text": "hi",
+                "x": 470,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "chip",
+                "text": "hey",
+                "x": 610,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "type": "chip",
+                "text": "hey",
+                "x": 660,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "type": "chip",
+                "text": "typing",
+                "x": 820,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "chip",
+                "text": "typing",
+                "x": 870,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "one",
+                "type": "label",
+                "text": "one TCP connection stays open",
+                "x": 550,
+                "y": 540,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The client starts with a normal HTTP request asking to ==upgrade== the connection. The server agrees.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "up",
+                  "to": "ok"
+                }
+              ]
+            },
+            {
+              "text": "Now the same connection stays open, a single TCP (Transmission Control Protocol) connection. The client sends 'hi'; the server can send 'hey' without being asked.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c1",
+                    "s1",
+                    "s2",
+                    "c2",
+                    "one"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "c1",
+                  "to": "s1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "s2",
+                  "to": "c2"
+                }
+              ]
+            },
+            {
+              "text": "Both sides can send at any moment, even at the same time. ++No new request per message.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c3",
+                    "s3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "c3",
+                  "to": "s3"
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4"
+        },
+        {
+          "id": "c08-build2",
+          "kind": "build",
+          "title": "Build it: a one-way stream of scores",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "label",
+                "text": "client",
+                "x": 70,
+                "y": 150
+              },
+              {
+                "id": "sv",
+                "type": "label",
+                "text": "server",
+                "x": 70,
+                "y": 430
+              },
+              {
+                "id": "g",
+                "type": "chip",
+                "text": "GET /score",
+                "x": 230,
+                "y": 150
+              },
+              {
+                "id": "s",
+                "type": "chip",
+                "text": "stream",
+                "x": 230,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "e1",
+                "type": "chip",
+                "text": "45/1",
+                "x": 420,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "f1",
+                "type": "chip",
+                "text": "45/1",
+                "x": 470,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "e2",
+                "type": "chip",
+                "text": "52/1",
+                "x": 610,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "type": "chip",
+                "text": "52/1",
+                "x": 660,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "chip",
+                "text": "52/2",
+                "x": 800,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "type": "chip",
+                "text": "52/2",
+                "x": 850,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "rc",
+                "type": "label",
+                "text": "dropped? reconnects by itself",
+                "x": 550,
+                "y": 540,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A cricket score page only reads. The client makes one ordinary HTTP request, and the server ==keeps the response open== as a stream.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "g",
+                  "to": "s"
+                }
+              ]
+            },
+            {
+              "text": "Each time the score changes, the server pushes a small text event down the same connection: 45/1, then 52/1, then 52/2.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e1",
+                    "f1",
+                    "e2",
+                    "f2",
+                    "e3",
+                    "f3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "e1",
+                  "to": "f1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "e2",
+                  "to": "f2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "e3",
+                  "to": "f3"
+                }
+              ]
+            },
+            {
+              "text": "The client never sends anything back on it. ++If the connection drops, the browser reconnects by itself.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rc"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: WebSocket, full-duplex, SSE",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ws",
+                "type": "code",
+                "text": "WebSocket: two-way, stays open",
+                "x": 500,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "sse",
+                "type": "code",
+                "text": "SSE: server → client, stays open",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "ws-l",
+                "type": "label",
+                "text": "chat · games · shared editing · trading",
+                "x": 500,
+                "y": 220,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "sse-l",
+                "type": "label",
+                "text": "live scores · tickers · notifications",
+                "x": 500,
+                "y": 390,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The upgraded two-way connection is a **WebSocket**. Both sides sending at any time, even at once, is called **full-duplex**. Use it for chat, multiplayer games, shared editing and live trading.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ws",
+                    "ws-l"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The one-way stream is **SSE** (Server-Sent Events): one long HTTP connection, server to client only, with automatic reconnect built in. Use it for live scores, news tickers, notifications and stock prices.",
+              "hinglish": "Yaad rakho: WebSocket = phone call (dono bolte); SSE = radio (sirf server bolta).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sse",
+                    "sse-l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4 table; Practice Bank A.35"
+        },
+        {
+          "id": "c08-watch",
+          "kind": "watchout",
+          "title": "Watch out: persistent is not the same as two-way",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "SSE: persistent, but one-way",
+                "x": 500,
+                "y": 120,
+                "tone": "trap"
+              },
+              {
+                "id": "m",
+                "type": "code",
+                "text": "10 million viewers × 1 poll/s",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "f",
+                "type": "code",
+                "text": "SSE + pub/sub fan-out",
+                "x": 500,
+                "y": 440,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Trap 1: !!SSE keeps a connection open!!, so it looks like the answer to 'persistent, two-way channel'. But it is one-way. Only a WebSocket is both persistent and two-way."
+            },
+            {
+              "text": "Trap 2: a live cricket score for 10 million viewers, refreshed by short polling every second, is ==10 million requests every second==, almost all empty.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "m"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Viewers only read, so use SSE (or WebSockets), with a publish/subscribe fan-out behind it. Chat, where both sides send, needs WebSockets.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Contest Placement Q4; guide §9.4 trap box"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: persistent and two-way",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cl",
+                "type": "chip",
+                "text": "client",
+                "x": 250,
+                "y": 250
+              },
+              {
+                "id": "sv",
+                "type": "chip",
+                "text": "server",
+                "x": 750,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal question. Both words matter: persistent, and two-way."
+            }
+          ],
+          "check": {
+            "prompt": "Which technique gives a persistent, two-way channel between client and server?",
+            "options": [
+              "Short polling",
+              "Long polling",
+              "WebSocket",
+              "Server-sent events"
+            ],
+            "answer": 2,
+            "why": "A WebSocket upgrades an HTTP connection into a full-duplex channel that stays open, so either side can send a message at any time. Both polling types are repeated one-off requests, and server-sent events stay open but carry data from server to client only.",
+            "wrong": {
+              "0": "Short polling opens a new request every few seconds. Nothing stays open, and the server cannot speak first.",
+              "1": "Long polling holds one request, but each answer ends it and the client must ask again. It is not a lasting two-way channel.",
+              "3": "Server-sent events are persistent but one-way, server to client only. That is the near miss here."
+            }
+          },
+          "source": "Portal: Contest Placement Q4"
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam line: WebSocket vs SSE",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e",
+                "type": "code",
+                "text": "two-way → WebSocket",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "one-way live → SSE",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Persistent and two-way → WebSocket. Persistent, one-way, server to client → SSE.]]"
+            },
+            {
+              "text": "In a design answer for live sports scores or a news ticker, write SSE with a pub/sub fan-out behind it, and say why short polling would waste millions of empty requests."
+            }
+          ],
+          "source": "Practice Bank A.35; guide §9.4"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Choosing a real-time technique",
+      "examLine": "Two-way → WebSocket; one-way live feed → SSE; rare updates → short polling; WebSockets blocked → long polling. Write all four with their cost.",
+      "scenes": [
+        {
+          "id": "c09-why",
+          "kind": "why",
+          "title": "Four tools, one question to ask",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "inbox",
+                "x": 200,
+                "y": 200
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "cricket",
+                "x": 400,
+                "y": 200
+              },
+              {
+                "id": "c",
+                "type": "chip",
+                "text": "chat",
+                "x": 600,
+                "y": 200
+              },
+              {
+                "id": "d",
+                "type": "chip",
+                "text": "old firewall",
+                "x": 800,
+                "y": 200
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "who sends, and how often?",
+                "x": 500,
+                "y": 380,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "You now know four ways to get news from the server. A design question gives you a story, an email inbox, a cricket score, a chat, and asks which one fits."
+            },
+            {
+              "text": "You do not need to memorise stories. Ask two questions: ==who needs to send==, one side or both? And how often does news arrive, rarely or constantly?"
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4"
+        },
+        {
+          "id": "c09-build",
+          "kind": "build",
+          "title": "Build it: the comparison table",
+          "stage": {
+            "kind": "table",
+            "ref": "rt",
+            "hidden": [
+              "Long polling:direction",
+              "Long polling:connection",
+              "Long polling:good for",
+              "Long polling:cost",
+              "WebSocket:direction",
+              "WebSocket:connection",
+              "WebSocket:good for",
+              "WebSocket:cost",
+              "SSE:direction",
+              "SSE:connection",
+              "SSE:good for",
+              "SSE:cost"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Short polling: the client asks on a timer. Fine for rare updates like an inbox checked every 60 seconds. ++Cost: empty replies and delay.++",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "Short polling:good for"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Long polling: the request is held until news. Useful when WebSockets are blocked, for example by an old network.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Long polling:direction",
+                    "Long polling:connection",
+                    "Long polling:good for",
+                    "Long polling:cost"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "WebSocket: one open line, ==both ways==. Chat and games. It is stateful, so the load balancer must support long connections.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "WebSocket:direction",
+                    "WebSocket:connection",
+                    "WebSocket:good for",
+                    "WebSocket:cost"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "SSE: one open line, server to client only. Live scores and tickers. One direction, text only.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "SSE:direction",
+                    "SSE:connection",
+                    "SSE:good for",
+                    "SSE:cost"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4 table"
+        },
+        {
+          "id": "c09-name",
+          "kind": "name",
+          "title": "Name it: the choosing rule",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "both sides send → WebSocket",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "server only, live → SSE",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "rare updates → short polling",
+                "x": 500,
+                "y": 340
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "WebSockets blocked → long polling",
+                "x": 500,
+                "y": 450
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The rule in four lines. If both sides send, use a WebSocket. If only the server sends, constantly, use SSE."
+            },
+            {
+              "text": "If updates are rare and simple is best, short polling is fine. If you need near real time but WebSockets are blocked, fall back to long polling.",
+              "hinglish": "Yaad rakho: pehle poochho: kaun bolta hai? dono → WebSocket, sirf server → SSE."
+            }
+          ],
+          "source": "Guide p7 HLD 9 §9.4; Takeaway"
+        },
+        {
+          "id": "c09-check",
+          "kind": "check",
+          "title": "Check: a stock ticker",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "chip",
+                "text": "ticker",
+                "x": 250,
+                "y": 250
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "many viewers, read only",
+                "x": 650,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Apply the rule: who sends, and how often?"
+            }
+          ],
+          "check": {
+            "prompt": "A website shows live stock prices to many viewers. Prices change several times a second and viewers never send anything back. Which is the simplest good fit, with automatic reconnect built in?",
+            "options": [
+              "Short polling every second",
+              "Long polling",
+              "Server-Sent Events",
+              "A new HTTP request per price change, started by the client"
+            ],
+            "answer": 2,
+            "why": "Only the server sends, and it sends constantly, so a one-way stream fits: SSE keeps one long HTTP connection open, pushes each price as a text event, and reconnects by itself. A WebSocket would also work but its two-way channel is not needed here.",
+            "wrong": {
+              "0": "Polling every second floods the server with requests from every viewer and still shows prices up to a second late.",
+              "1": "Long polling ends the request after each price, so with several changes a second the client is constantly reconnecting.",
+              "3": "The client cannot know when a price changes, so it cannot ask at the right moment; this is just polling again."
+            }
+          },
+          "source": "new (pattern of Practice Bank A.35)"
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Written answer: polling vs long polling vs WebSockets vs SSE",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "text",
+                "text": "Short polling: client asks every few s; simple, wasteful, delayed",
+                "x": 500,
+                "y": 110,
+                "tone": "exam"
+              },
+              {
+                "id": "b",
+                "type": "text",
+                "text": "Long polling: server holds until data, client reconnects",
+                "x": 500,
+                "y": 210,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "text",
+                "text": "WebSocket: one persistent full-duplex connection; chat, games",
+                "x": 500,
+                "y": 310,
+                "tone": "exam",
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "text",
+                "text": "SSE: persistent one-way stream, auto-reconnect; scores",
+                "x": 500,
+                "y": 410,
+                "tone": "exam",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written variant: 'Polling vs long polling vs WebSockets vs SSE?']] Give one line per technique: how it works, then what it is good for."
+            },
+            {
+              "text": "Short polling first, then long polling: fewer empty responses, but a reconnect after every message.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then WebSockets for two-way real time, and SSE for one-way live feeds. Finish with the rule and an example: chat → WebSockets, live cricket → SSE.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "d"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank Part B, variant 'Polling vs long polling vs WebSockets vs SSE?'"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "title": "Recap and the exam card",
+      "examLine": "Monolith → modular monolith → microservices; gateway = auth + rate limit + routing; fault isolation and its tools; polling, long polling, WebSocket, SSE.",
+      "scenes": [
+        {
+          "id": "c10-recap1",
+          "kind": "recap",
+          "title": "Recap: architecture styles and the gateway",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "monolith: 1 codebase, 1 deploy",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "modular monolith: walls inside",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "microservices: own data, own deploys",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "gateway: auth + rate limit + routing",
+                "x": 500,
+                "y": 360
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "502: the service behind failed",
+                "x": 500,
+                "y": 450
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A monolith is one codebase and one deploy: simple, but one bug sinks all. A modular monolith keeps one deploy with walls inside: the usual first step. Microservices each own their data and deploy alone, at the cost of network calls, distributed transactions and operations work. The API gateway is the single entry point: authentication, rate limiting and routing done once. Replicate it, keep business logic out."
+            }
+          ]
+        },
+        {
+          "id": "c10-recap2",
+          "kind": "recap",
+          "title": "Recap: failures and real-time updates",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "fault isolation: one fails, rest works",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "timeout · bulkhead · circuit breaker",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "short polling · long polling",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "WebSocket two-way · SSE one-way",
+                "x": 500,
+                "y": 360
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fault isolation means one failure does not sink the system; timeouts, bulkheads, circuit breakers, backoff with jitter and graceful degradation make it real. For news from the server: short polling asks on a timer, long polling lets the server hold the request, a WebSocket is a persistent two-way line, and SSE is a persistent one-way stream. All three PDFs are linked on the finish screen; this block's Practice Bank patterns are A.34 and A.35."
+            }
+          ]
+        },
+        {
+          "id": "c10-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from this block",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "MCQ: fault isolation (Demo Q15)",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "MCQ: database per service",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "MCQ: WebSocket, long polling",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "MCQ: gateway = entry point, 502",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "e",
+                "type": "code",
+                "text": "Written: 4-step answers",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQ: 'one service down, the rest works' → fault isolation.]] That was Demo Q15, pattern A.34."
+            },
+            {
+              "text": "[[MCQ: database per service, persistent two-way → WebSocket, long polling → server holds the request.]] Pattern A.35 covers the real-time ones.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b",
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Also: the gateway is the single entry point; 502 means the service behind it failed.]] Written variants use the 4-step shape: monolith vs microservices, gateway duties, the four real-time techniques.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d",
+                    "e"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank A.34, A.35; Part B variants"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "styles": {
+        "cols": [
+          "Monolith",
+          "Modular monolith",
+          "Microservices"
+        ],
+        "rows": [
+          {
+            "head": "shape",
+            "cells": [
+              "1 app,\n1 database",
+              "1 app, walled\nmodules",
+              "services,\nown data"
+            ]
+          },
+          {
+            "head": "deploy",
+            "cells": [
+              "all at once",
+              "all at once",
+              "each alone"
+            ]
+          },
+          {
+            "head": "a crash",
+            "cells": [
+              "takes all\ndown",
+              "can take\nall down",
+              "stays in\none service"
+            ]
+          },
+          {
+            "head": "main cost",
+            "cells": [
+              "scale all\nor none",
+              "still one\ndeploy",
+              "network,\ndata, ops"
+            ]
+          },
+          {
+            "head": "choose when",
+            "cells": [
+              "startup,\nsmall team",
+              "growing\nproduct",
+              "large org,\nuneven load"
+            ]
+          }
+        ]
+      },
+      "rt": {
+        "cols": [
+          "direction",
+          "connection",
+          "good for",
+          "cost"
+        ],
+        "rows": [
+          {
+            "head": "Short polling",
+            "cells": [
+              "client asks",
+              "new ask\nevery N s",
+              "inbox,\nevery 60 s",
+              "many empty\nreplies, delay"
+            ]
+          },
+          {
+            "head": "Long polling",
+            "cells": [
+              "client asks",
+              "held until\nnews",
+              "WebSockets\nblocked",
+              "held, then\nreconnect"
+            ]
+          },
+          {
+            "head": "WebSocket",
+            "cells": [
+              "both ways",
+              "one, stays\nopen",
+              "chat,\ngames",
+              "stateful,\nharder to scale"
+            ]
+          },
+          {
+            "head": "SSE",
+            "cells": [
+              "server →\nclient",
+              "one, stays\nopen",
+              "live scores,\ntickers",
+              "one-way,\ntext only"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/SESD_Practice_Bank.pdf",
+      "note": "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers"
+    },
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/SESD_Coding_Guide.pdf",
+      "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
+    },
+    {
+      "label": "High-Scoring Guide PDF",
+      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "note": "The full theory in one book, with all six design problems and the last-hour sheet"
+    }
+  ]
+}

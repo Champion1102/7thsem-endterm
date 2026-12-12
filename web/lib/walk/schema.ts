@@ -134,6 +134,8 @@ export const walkSchema = z.strictObject({
   glossary: z.record(z.string(), z.string().min(1)),
   concepts: z.array(concept).min(1),
   data: walkDataSchema.optional(),
+  /** Further study material shown on the finish screen, e.g. a PDF under public/pdf/. */
+  links: z.array(z.strictObject({ label: z.string().min(1), href: z.string().min(1), note: z.string().optional() })).optional(),
 });
 
 // ---------------------------------------------------------------- errors

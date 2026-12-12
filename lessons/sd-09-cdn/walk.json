@@ -1,0 +1,4195 @@
+{
+  "version": 2,
+  "title": "HLD 5 · CDN",
+  "glossary": {
+    "latency": "The time one request takes to get its response (block 05).",
+    "cache": "A fast store that keeps copies of data so later requests need not go to the slow source (block 08).",
+    "cache hit": "The requested item is already in the cache, so it is served at once (block 08).",
+    "cache miss": "The requested item is not in the cache, so it must be fetched from the source (block 08).",
+    "TTL": "Time to live: how long a cached copy is kept before it expires (block 08).",
+    "stale data": "A copy that is older than the latest version at the source (block 08).",
+    "cache invalidation": "Removing or marking a cached copy as out of date so the next read fetches fresh data (block 08).",
+    "ms": "Milliseconds: 1,000 ms make one second.",
+    "API": "Application programming interface: the set of requests a service accepts from programs.",
+    "URL": "Uniform Resource Locator: the web address of a file or page.",
+    "MCQ": "Multiple-choice question.",
+    "origin server": "The server that holds the master copy of a site's files; the CDN copies from it.",
+    "round trip": "A request going out and its reply coming back. A page needs many round trips.",
+    "geographic latency": "Extra delay caused only by the distance between the user and the server.",
+    "CDN": "Content Delivery Network: servers spread across the world that keep copies of content near users.",
+    "edge server": "A CDN server in a city near users that keeps copies and answers their requests (an edge).",
+    "PoP": "Point of presence: one CDN site in a city; another name for where the edge servers sit.",
+    "static content": "Files that are the same for everyone and change rarely: images, video segments, JavaScript, CSS, fonts, downloads, public articles. Ideal for a CDN.",
+    "dynamic content": "Data that is personalised, private or changes fast: feed, cart, balance, payment status, live stock. Not for a CDN.",
+    "offload": "To take work away from a server; a CDN offloads the origin because most requests stop at the edges.",
+    "DDoS": "Distributed denial-of-service: floods of fake requests from many machines meant to knock a site offline. Edges absorb them.",
+    "pull CDN": "A CDN whose edge fetches a file from the origin on the first miss, caches it with a TTL and serves it.",
+    "push CDN": "A CDN to which you upload content in advance, before users ask. Best for big files known to be popular.",
+    "purge": "Deleting the edge copies of a path on demand through the CDN's API (invalidation), so the next request fetches fresh content.",
+    "versioned file name": "A file name that carries a version (logo.v2.png, app.3f9a.js); a new version has a new URL, so it is a guaranteed miss."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "Distance is delay",
+      "examLine": "A far server means long round trips; the MCQ cure for 'slow far away' is a copy near the user.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "A page that loads slowly far away",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "user",
+                "type": "box",
+                "text": "Mumbai reader",
+                "x": 150,
+                "y": 300
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "Server · US",
+                "x": 830,
+                "y": 300
+              },
+              {
+                "id": "far",
+                "type": "label",
+                "text": "other side of the world",
+                "x": 490,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "1 photo: 300 ms",
+                "x": 490,
+                "y": 460,
+                "hidden": true
+              },
+              {
+                "id": "t10",
+                "type": "code",
+                "text": "10 photos: 10 × 300 = 3,000 ms",
+                "x": 490,
+                "y": 540,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "You open a news site in Mumbai. The page has 10 photos. The computer that stores them sits in the US, on the other side of the world. Every photo request must travel there and back.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "user",
+                  "to": "srv",
+                  "label": "there and back"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "far"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "One trip takes about ==300 ms== (milliseconds; 1,000 ms make one second). If the photos come one after another, 10 photos cost 10 × 300 = 3,000 ms. That is three full seconds of waiting.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1",
+                    "t10"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "t10"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): worksheet maths, 10 photos × 300 ms"
+        },
+        {
+          "id": "c01-picture",
+          "kind": "picture",
+          "title": "Picture it: one factory, many local warehouses",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "fac",
+                "type": "box",
+                "text": "Factory",
+                "x": 850,
+                "y": 300
+              },
+              {
+                "id": "s1",
+                "type": "chip",
+                "text": "Pune shop",
+                "x": 150,
+                "y": 170
+              },
+              {
+                "id": "s2",
+                "type": "chip",
+                "text": "Delhi shop",
+                "x": 150,
+                "y": 430
+              },
+              {
+                "id": "w1",
+                "type": "box",
+                "text": "Warehouse",
+                "x": 470,
+                "y": 80,
+                "hidden": true
+              },
+              {
+                "id": "w2",
+                "type": "box",
+                "text": "Warehouse",
+                "x": 470,
+                "y": 520,
+                "hidden": true
+              },
+              {
+                "id": "slow",
+                "type": "label",
+                "text": "far: a week",
+                "x": 850,
+                "y": 380
+              },
+              {
+                "id": "fast",
+                "type": "label",
+                "text": "near: next day",
+                "x": 230,
+                "y": 300,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A biscuit company has one factory. Every shop in the country orders from it, and each delivery takes a week. The factory is far from most shops.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "s1",
+                  "to": "fac"
+                },
+                {
+                  "do": "arrow",
+                  "from": "s2",
+                  "to": "fac"
+                }
+              ]
+            },
+            {
+              "text": "So the company builds ==local warehouses== and stocks them with the popular biscuits. A shop now gets them the next day from the warehouse nearby.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w1",
+                    "w2",
+                    "fast"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "s1",
+                  "to": "w1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "s2",
+                  "to": "w2"
+                }
+              ]
+            },
+            {
+              "text": "The factory still makes everything and still sends rare items. ++The warehouses only keep copies++ of what sells a lot. Hold this picture: the next idea works the same way.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "w1",
+                    "w2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Analogy: a chain of local warehouses instead of one factory\""
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "Build it: the same photos from nearby",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "far1",
+                "type": "code",
+                "text": "far server: 300 ms per photo",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "far10",
+                "type": "code",
+                "text": "10 × 300 = 3,000 ms",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "near1",
+                "type": "code",
+                "text": "nearby copy: 20 ms per photo",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "near10",
+                "type": "code",
+                "text": "10 × 20 = 200 ms",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "gain",
+                "type": "label",
+                "text": "15 times faster, same photos",
+                "x": 500,
+                "y": 480,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Start with the slow case. Each photo travels to the far server and back: 300 ms. Ten photos cost 3,000 ms.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "far10"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now put a copy of the photos on a computer in Mumbai. One trip is now about 20 ms. Ten photos cost 10 × 20 = 200 ms.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "near1",
+                    "near10"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Nothing about the photos changed. Only the distance did. ++Light in a fibre cable needs about 100 ms or more to cross the world and come back++, and no upgrade can make light faster. So we move the copy, not the wire.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "gain"
+                  ]
+                },
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "far10"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "near10"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"10 photos × 300 ms = 3,000 ms; from a nearby edge 10 × 20 ms = 200 ms\""
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: origin, round trip, geographic latency",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "org",
+                "type": "box",
+                "text": "origin server",
+                "x": 780,
+                "y": 200
+              },
+              {
+                "id": "rt",
+                "type": "code",
+                "text": "request out + reply back",
+                "x": 330,
+                "y": 200
+              },
+              {
+                "id": "gl",
+                "type": "code",
+                "text": "far away → slow, every time",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The computer that holds the true, master copy of the files is the **origin server**. In our story it is the server in the US.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "org"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A request going out and its reply coming back is one **round trip**. The 300 ms was one round trip.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "rt"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The extra delay caused only by distance is **geographic latency**. Latency (block 05) is the time a response takes. Distance adds to it on every single trip.",
+              "hinglish": "Yaad rakho: door ka server = har trip mein der. Copy paas rakho.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "gl"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Distance = latency: light in fibre needs ~100+ ms for a round trip\""
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: slow far away",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "text",
+                "text": "\"Origin in Delhi. Users in Chennai see slow images.\"",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "a",
+                "type": "code",
+                "text": "cause: distance → fix: a copy near Chennai",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The paper describes this as a story: the origin is in one city, and users in a far city see slow images. The data is fine; ++only the distance hurts++.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[When an MCQ (multiple-choice question) says users far from the origin are slow, pick the option that serves a copy from near them.]] The next concept names the service that does this.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Caching and CDN Revision Q1"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "What a CDN is",
+      "examLine": "A CDN is servers spread across the world that keep copies of content near users; each user is served by the nearest edge.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "Copies in every city, but who runs them?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "u1",
+                "type": "chip",
+                "text": "Mumbai user",
+                "x": 140,
+                "y": 120
+              },
+              {
+                "id": "u2",
+                "type": "chip",
+                "text": "London user",
+                "x": 140,
+                "y": 300
+              },
+              {
+                "id": "u3",
+                "type": "chip",
+                "text": "Sydney user",
+                "x": 140,
+                "y": 480
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 840,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Users are everywhere: Mumbai, London, Sydney. If every one of them talks to the origin in the US, every one of them pays the long round trip.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "u1",
+                  "to": "org"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u2",
+                  "to": "org"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u3",
+                  "to": "org"
+                }
+              ]
+            },
+            {
+              "text": "Building your own copy servers in a hundred cities is too much work for one company. ++You want a service that already has servers in those cities++ and keeps your copies for you. That service exists, and almost every big site uses one.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "org"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7)"
+        },
+        {
+          "id": "c02-build",
+          "kind": "build",
+          "title": "Build it: copies near every user",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "u1",
+                "type": "chip",
+                "text": "Mumbai user",
+                "x": 140,
+                "y": 120
+              },
+              {
+                "id": "u2",
+                "type": "chip",
+                "text": "London user",
+                "x": 140,
+                "y": 300
+              },
+              {
+                "id": "u3",
+                "type": "chip",
+                "text": "Sydney user",
+                "x": 140,
+                "y": 480
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 840,
+                "y": 300
+              },
+              {
+                "id": "e1",
+                "type": "box",
+                "text": "Mumbai copy",
+                "x": 470,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "e2",
+                "type": "box",
+                "text": "London copy",
+                "x": 470,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "box",
+                "text": "Sydney copy",
+                "x": 470,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Step 1: servers are placed in many cities around the world. Each one keeps copies of the origin's files.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e1",
+                    "e2",
+                    "e3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "org",
+                  "to": "e1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "org",
+                  "to": "e2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "org",
+                  "to": "e3"
+                }
+              ]
+            },
+            {
+              "text": "Step 2: each user is sent to the ==nearest copy==, not to the US. The Mumbai user talks to Mumbai, the London user to London.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "u1",
+                  "to": "e1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u2",
+                  "to": "e2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u3",
+                  "to": "e3"
+                }
+              ]
+            },
+            {
+              "text": "Step 3: the origin is still the master. ++Most requests now stop at a nearby copy++, so each user waits about 20 ms per trip instead of 300 ms.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "e1",
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"A user in Mumbai gets the file from a Mumbai edge, not from the origin server in the US\""
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: CDN, edge server, PoP",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cdn",
+                "type": "code",
+                "text": "CDN = Content Delivery Network",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "edge server",
+                "x": 300,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "pop",
+                "type": "box",
+                "text": "PoP: point of presence",
+                "x": 680,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "def",
+                "type": "text",
+                "text": "servers spread across the world, keeping copies near users",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This whole service is a **CDN**, a Content Delivery Network. ==It is a set of servers spread across the world that keep copies of content near users.==",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "cdn"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "def"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each nearby copy server is an **edge server** (an edge, for short): it sits at the edge of the network, close to users.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "edge"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A CDN site in one city is a **PoP**, a point of presence. Edge and PoP name the same idea: the place near you that answers.",
+              "hinglish": "Yaad rakho: CDN = duniya bhar mein copies; edge = tumhare shehar wala server.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pop"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"edges, also called PoPs, points of presence\""
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: what a CDN does not do",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ok",
+                "type": "box",
+                "text": "edge serves a copy",
+                "x": 260,
+                "y": 130,
+                "tone": "reason"
+              },
+              {
+                "id": "t1",
+                "type": "box",
+                "text": "move the database",
+                "x": 740,
+                "y": 130,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "type": "box",
+                "text": "bigger browser cache",
+                "x": 260,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "box",
+                "text": "send all to origin",
+                "x": 740,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A CDN fixes distance by ==serving a copy from an edge==. Three wrong answers sound close. Moving the origin database to Chennai only helps Chennai, and !!makes every other city far instead!!.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A bigger browser cache helps only a person who already saw the image. The first visit is still slow. And !!sending every request to the origin!! is the exact problem we started with.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2",
+                    "t3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Caching and CDN Revision Q1 (its options)"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: Delhi origin, Chennai users",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · Delhi",
+                "x": 760,
+                "y": 250
+              },
+              {
+                "id": "u",
+                "type": "chip",
+                "text": "Chennai users",
+                "x": 220,
+                "y": 250
+              },
+              {
+                "id": "s",
+                "type": "label",
+                "text": "slow image loading",
+                "x": 220,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is a real portal question. Think about where the delay comes from."
+            }
+          ],
+          "check": {
+            "prompt": "A news website has its origin server located in Delhi. Users accessing the website from Chennai experience slow image loading. How can a CDN help?",
+            "options": [
+              "By moving the origin database to Chennai",
+              "By serving images from a nearby CDN edge server",
+              "By increasing the size of the user's browser cache",
+              "By sending every image request to the origin server"
+            ],
+            "answer": 1,
+            "why": "The delay is distance: every image travels from Delhi to Chennai and back. A CDN keeps copies of the images on an edge server near Chennai, so most requests are answered nearby and never reach Delhi. The origin stays where it is.",
+            "wrong": {
+              "0": "Moving the database is not what a CDN does, and it would make Delhi users far instead. The images are files, not database rows.",
+              "2": "A browser cache helps only repeat visits by the same person; the first load is still slow, and the CDN is not involved.",
+              "3": "That is the slow situation already described. A CDN exists so most requests do not go to the origin."
+            }
+          },
+          "source": "Portal: Caching and CDN Revision Q1"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: define a CDN",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "code",
+                "text": "edges near users + copies of content",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e",
+                "type": "code",
+                "text": "nearest edge answers → low latency",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Written answer, first line: a CDN is a geographically distributed set of edge servers that cache copies of content close to users.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then say why it helps: a request is served by the nearest edge instead of the far origin, so it ++cuts the long round trips++. Every marked answer in this block starts here.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo written Q3 (model answer, Practice Bank Part B)"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Which content suits a CDN",
+      "examLine": "Static, read-many, same-for-everyone content goes on a CDN; personalised, private, fast-changing data and writes do not.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Can everything be copied to the edges?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "logo",
+                "type": "chip",
+                "text": "logo.png",
+                "x": 300,
+                "y": 200
+              },
+              {
+                "id": "bal",
+                "type": "chip",
+                "text": "your balance",
+                "x": 700,
+                "y": 200
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "same for 10 million people",
+                "x": 300,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "different for each person",
+                "x": 700,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "changes every minute",
+                "x": 700,
+                "y": 340,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A copy is useful only if many people can use the same copy. The site logo is the same for 10 million visitors, and it almost never changes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l1"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "logo"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Your bank balance is different for every person and changes all day. ++A copy made a minute ago may already be wrong++, and showing it to anyone else would be a privacy leak.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l2",
+                    "l3"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "bal"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7)"
+        },
+        {
+          "id": "c03-build",
+          "kind": "build",
+          "title": "Build it: sort the content",
+          "stage": {
+            "kind": "table",
+            "ref": "fit",
+            "hidden": [
+              "logo, fonts:on the CDN?",
+              "video segments:on the CDN?",
+              "JavaScript, CSS:on the CDN?",
+              "public article:on the CDN?",
+              "your feed:on the CDN?",
+              "your cart:on the CDN?",
+              "bank balance:on the CDN?",
+              "live stock count:on the CDN?",
+              "logo, fonts:same for all?",
+              "video segments:same for all?",
+              "JavaScript, CSS:same for all?",
+              "public article:same for all?",
+              "your feed:same for all?",
+              "your cart:same for all?",
+              "bank balance:same for all?",
+              "live stock count:same for all?",
+              "logo, fonts:changes often?",
+              "video segments:changes often?",
+              "JavaScript, CSS:changes often?",
+              "public article:changes often?",
+              "your feed:changes often?",
+              "your cart:changes often?",
+              "bank balance:changes often?",
+              "live stock count:changes often?"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Ask two questions. Is it the same for everyone? Does it change often? The logo, fonts and video segments: same for all, rarely changing.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "logo, fonts:same for all?",
+                    "logo, fonts:changes often?",
+                    "video segments:same for all?",
+                    "video segments:changes often?"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So they go on the CDN. So do JavaScript files, CSS (Cascading Style Sheets) files and a public news article.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "logo, fonts:on the CDN?",
+                    "video segments:on the CDN?",
+                    "JavaScript, CSS:same for all?",
+                    "JavaScript, CSS:changes often?",
+                    "JavaScript, CSS:on the CDN?",
+                    "public article:same for all?",
+                    "public article:changes often?",
+                    "public article:on the CDN?"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "logo, fonts:on the CDN?",
+                    "video segments:on the CDN?",
+                    "JavaScript, CSS:on the CDN?",
+                    "public article:on the CDN?"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "Now your feed, your cart and your balance. ==Each is different per person== and changes often, so they stay with the origin.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "your feed:same for all?",
+                    "your feed:changes often?",
+                    "your feed:on the CDN?",
+                    "your cart:same for all?",
+                    "your cart:changes often?",
+                    "your cart:on the CDN?",
+                    "bank balance:same for all?",
+                    "bank balance:changes often?",
+                    "bank balance:on the CDN?"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "your feed:on the CDN?",
+                    "your cart:on the CDN?",
+                    "bank balance:on the CDN?"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Last, the live stock count. It is the same for everyone, but ++it changes with every sale++, so it stays off the CDN too.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "live stock count:same for all?",
+                    "live stock count:changes often?",
+                    "live stock count:on the CDN?"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "live stock count:on the CDN?"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): table \"Suits a CDN / Does not suit a CDN\""
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: static and dynamic content",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s",
+                "type": "box",
+                "text": "static content",
+                "x": 260,
+                "y": 120
+              },
+              {
+                "id": "d",
+                "type": "box",
+                "text": "dynamic content",
+                "x": 740,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "type": "text",
+                "text": "images, video, JavaScript, CSS,",
+                "x": 260,
+                "y": 210
+              },
+              {
+                "id": "s2",
+                "type": "text",
+                "text": "fonts, downloads, updates",
+                "x": 260,
+                "y": 260
+              },
+              {
+                "id": "d1",
+                "type": "text",
+                "text": "feed, cart, balance,",
+                "x": 740,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "text",
+                "text": "payment status, live stock",
+                "x": 740,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "w",
+                "type": "label",
+                "text": "writes (uploads, orders) always go to the origin",
+                "x": 500,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Files that are the same for everyone and change rarely are **static content**: images, video segments, JavaScript, CSS, fonts, downloads, software updates and public articles. These suit a CDN.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "s"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Data that is personalised, private or changing fast is **dynamic content**: your feed, cart, balance, payment status, live stock. The origin must build it fresh.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d",
+                    "d1",
+                    "d2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "One more rule: ==a CDN serves reads==. !!Writes, such as an upload or an order, always go to the origin!!.",
+              "hinglish": "Yaad rakho: sabke liye same aur kam badalta = CDN. Mera wala data = origin.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Static, read-many, same for everyone\" vs \"Personalised or private data … writes\""
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: popular is not the same as cacheable",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cart",
+                "type": "chip",
+                "text": "your cart",
+                "x": 260,
+                "y": 200
+              },
+              {
+                "id": "pop",
+                "type": "label",
+                "text": "opened by millions every day",
+                "x": 260,
+                "y": 280
+              },
+              {
+                "id": "vid",
+                "type": "chip",
+                "text": "trailer video",
+                "x": 740,
+                "y": 200
+              },
+              {
+                "id": "same",
+                "type": "label",
+                "text": "one file, same for everyone",
+                "x": 740,
+                "y": 280
+              },
+              {
+                "id": "rule",
+                "type": "code",
+                "text": "test: one copy, many users?",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A cart page is opened by millions of people every day, so it feels like a CDN job. But !!each cart is private and different!!. One copy can serve only one person, so copying helps nobody.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "cart"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A trailer is one file watched by millions. One edge copy serves all of them. ==Ask: can one copy serve many users?== That decides it, not how busy the page is.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rule"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "vid"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Does not suit a CDN: personalised or private data\""
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: the worst fit",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "text",
+                "text": "An online shop wants to put content on a CDN.",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Use the two questions: same for everyone? changes often?"
+            }
+          ],
+          "check": {
+            "prompt": "An online shop is choosing what to serve from its CDN. Which of these is the worst fit for a CDN?",
+            "options": [
+              "Product photos",
+              "The JavaScript file of the site",
+              "Each user's cart total",
+              "A public blog post about a sale"
+            ],
+            "answer": 2,
+            "why": "A cart total is personal and changes whenever the user adds or removes an item, so one cached copy cannot serve other users and quickly goes stale. Photos, the JavaScript file and a public post are the same for every visitor and change rarely: static content, ideal for a CDN.",
+            "wrong": {
+              "0": "Product photos are the same for every visitor and rarely change: classic static content.",
+              "1": "The site's JavaScript file is identical for everyone until the next release: a perfect CDN file.",
+              "3": "A public post is the same for every reader and changes rarely, so it suits a CDN well."
+            }
+          },
+          "source": "new (pattern A.28; guide HLD 5 table)"
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: which content benefits",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "y",
+                "type": "code",
+                "text": "suits: static, large, same for all",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "n",
+                "type": "code",
+                "text": "not: personal, private, fast-changing",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Second half of written Q3: content that benefits most is static, large and the same for everyone: images, video segments, audio, JavaScript, CSS, fonts, downloads, public pages.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "y"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Add the contrast for full marks: personalised, private or ++rapidly changing data does not suit++ a CDN, such as a cart, a balance or live inventory.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo written Q3 (model answer)"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Four benefits of a CDN",
+      "examLine": "Benefits to list: lower latency, offloading the origin, absorbing spikes and DDoS attacks, and higher availability.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "One origin, one viral video",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "n",
+                "type": "code",
+                "text": "1,000,000 viewers in one hour",
+                "x": 400,
+                "y": 120
+              },
+              {
+                "id": "hot",
+                "type": "label",
+                "text": "one machine, one network link",
+                "x": 800,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A video goes viral. A million people press play in the same hour. Without copies, ==every one of those requests reaches the origin==.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "n"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The origin is one place with one network link. ++It can be swamped by honest viewers++, and an attacker can swamp it on purpose. Copies at the edges change this.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "hot"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "org"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7)"
+        },
+        {
+          "id": "c04-build",
+          "kind": "build",
+          "title": "Build it: count what reaches the origin",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "u1",
+                "type": "chip",
+                "text": "U1",
+                "x": 110,
+                "y": 100
+              },
+              {
+                "id": "u2",
+                "type": "chip",
+                "text": "U2",
+                "x": 110,
+                "y": 200
+              },
+              {
+                "id": "u3",
+                "type": "chip",
+                "text": "U3",
+                "x": 110,
+                "y": 300
+              },
+              {
+                "id": "u4",
+                "type": "chip",
+                "text": "U4",
+                "x": 110,
+                "y": 400
+              },
+              {
+                "id": "u5",
+                "type": "chip",
+                "text": "U5",
+                "x": 110,
+                "y": 500
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 470,
+                "y": 300
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 830,
+                "y": 300
+              },
+              {
+                "id": "cnt",
+                "type": "label",
+                "text": "origin asked: 0 times",
+                "x": 830,
+                "y": 400
+              },
+              {
+                "id": "down",
+                "type": "label",
+                "text": "origin down: edge still answers",
+                "x": 640,
+                "y": 520,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Five users in Mumbai ask for the same video. U1 is first. The edge has no copy yet, so it asks the origin once and keeps the copy.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "u1",
+                  "to": "edge"
+                },
+                {
+                  "do": "arrow",
+                  "from": "edge",
+                  "to": "org"
+                },
+                {
+                  "do": "set",
+                  "id": "cnt",
+                  "text": "origin asked: 1 time"
+                }
+              ]
+            },
+            {
+              "text": "U2 to U5 get the edge's copy. ==The origin was asked once for five viewers.== With a million viewers per region, it is still asked about once per edge.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "u2",
+                  "to": "edge"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u3",
+                  "to": "edge"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u4",
+                  "to": "edge"
+                },
+                {
+                  "do": "arrow",
+                  "from": "u5",
+                  "to": "edge"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "cnt"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now the origin crashes. The edge still has its copy, so ++viewers keep watching++ while the origin is repaired.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "org"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "org",
+                  "text": "Origin · down"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "down"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"most requests never reach it\"; \"serves cached copies if origin is down\""
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: the four benefits",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "1. lower latency for far users",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "2. offload the origin",
+                "x": 500,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "type": "code",
+                "text": "3. absorb spikes and DDoS",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "b4",
+                "type": "code",
+                "text": "4. higher availability",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Benefit 1: lower latency, because the copy is near. Benefit 2: to **offload** the origin, taking most of its work away.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Benefit 3: a crowd is spread over hundreds of edges, including a **DDoS** attack (distributed denial-of-service): floods of fake requests from many machines, meant to knock a site offline.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Benefit 4: higher availability. Edges can serve cached copies even if the origin is down.",
+              "hinglish": "Yaad rakho: CDN ke chaar fayde: tez, origin halka, spike/DDoS jhel le, origin gira tab bhi chale.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b4"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Benefits: lower latency …; offloads the origin …; absorbs traffic spikes and DDoS …; higher availability\""
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: list the benefits",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l",
+                "type": "code",
+                "text": "latency · offload · spikes/DDoS · availability",
+                "x": 500,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[In written Q3, after the definition, list the benefits: lower latency, offloading the origin, absorbing traffic spikes and DDoS attacks, and higher availability.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Four short reasons, each tied to the edge copy, show the marker you know ++why++ a CDN helps, not just what it is. Keep them in this order so none is forgotten."
+            }
+          ],
+          "source": "Demo written Q3 (model answer)"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Pull CDN: fetch on the first miss",
+      "examLine": "Pull CDN: on a miss the edge fetches from the origin, caches the file with a TTL and serves it; later users in that region get a hit.",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "How does a copy reach the edge?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 300,
+                "y": 250
+              },
+              {
+                "id": "sl",
+                "type": "slot",
+                "text": "",
+                "x": 300,
+                "y": 350
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 760,
+                "y": 250
+              },
+              {
+                "id": "f",
+                "type": "chip",
+                "text": "logo.png",
+                "x": 760,
+                "y": 350
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "empty at the start",
+                "x": 300,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A new edge server starts empty. The origin has every file. Someone has to move a copy from the origin to the edge.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "sl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "There are only two ways. ++Either the edge fetches the file itself when somebody first asks for it, or you send it there before anybody asks.++ We build the first way now.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "f"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7)"
+        },
+        {
+          "id": "c05-build1",
+          "kind": "build",
+          "title": "Build it: the first request in a region",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ua",
+                "type": "chip",
+                "text": "User A",
+                "x": 120,
+                "y": 250
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 470,
+                "y": 250
+              },
+              {
+                "id": "sl",
+                "type": "slot",
+                "text": "",
+                "x": 470,
+                "y": 350
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 830,
+                "y": 250
+              },
+              {
+                "id": "f",
+                "type": "chip",
+                "text": "logo.png",
+                "x": 830,
+                "y": 350
+              },
+              {
+                "id": "ttl",
+                "type": "label",
+                "text": "kept for its TTL: 1 day",
+                "x": 470,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "slow",
+                "type": "label",
+                "text": "User A waited for the far trip",
+                "x": 300,
+                "y": 520,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "User A in Mumbai asks for `logo.png`. The request goes to the Mumbai edge. The edge looks in its store: nothing there. That is a cache miss (block 08).",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "ua",
+                  "to": "edge",
+                  "label": "ask"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "sl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the edge itself ==fetches the file from the origin==, making the long round trip once.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "edge",
+                  "to": "org",
+                  "label": "fetch"
+                }
+              ]
+            },
+            {
+              "text": "It keeps a copy for a while, set by its TTL (time to live, block 08), here one day.",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "f",
+                  "to": "sl",
+                  "as": "fc"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ttl"
+                  ]
+                },
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "sl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then it serves the file to User A. ++User A waited for the far trip++, because the copy was not there yet.",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "fc",
+                  "to": [
+                    120,
+                    350
+                  ],
+                  "as": "ga"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "slow"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Pull CDN: edge fetches from origin on the first miss, then caches with a TTL. First user in a region is slow.\""
+        },
+        {
+          "id": "c05-build2",
+          "kind": "build",
+          "title": "Build it: the next users",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ub",
+                "type": "chip",
+                "text": "User B · Mumbai",
+                "x": 160,
+                "y": 160
+              },
+              {
+                "id": "e1",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 520,
+                "y": 160
+              },
+              {
+                "id": "c1",
+                "type": "chip",
+                "text": "logo.png",
+                "x": 520,
+                "y": 250
+              },
+              {
+                "id": "uc",
+                "type": "chip",
+                "text": "User C · London",
+                "x": 160,
+                "y": 420
+              },
+              {
+                "id": "e2",
+                "type": "box",
+                "text": "London edge",
+                "x": 520,
+                "y": 420
+              },
+              {
+                "id": "s2",
+                "type": "slot",
+                "text": "",
+                "x": 520,
+                "y": 510
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 850,
+                "y": 300
+              },
+              {
+                "id": "f",
+                "type": "chip",
+                "text": "logo.png",
+                "x": 850,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "cnt",
+                "type": "label",
+                "text": "origin asked: 0",
+                "x": 850,
+                "y": 210
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "User B in Mumbai asks for the same logo a minute later. The Mumbai edge has it: a cache hit. ==The origin is not asked at all.==",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "ub",
+                  "to": "e1",
+                  "label": "hit"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "c1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "User C is in London. The London edge has its own store, and it is empty. So London misses and fetches once, just like Mumbai did.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "uc",
+                  "to": "e2"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "e2",
+                  "to": "org",
+                  "label": "fetch"
+                },
+                {
+                  "do": "set",
+                  "id": "cnt",
+                  "text": "origin asked: 1"
+                }
+              ]
+            },
+            {
+              "text": "++The first user in each region pays the far trip; everyone after is fast.++",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "f",
+                  "to": "s2",
+                  "as": "fc2"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"First user in a region is slow.\""
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: pull CDN",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "1. miss at the edge",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "p2",
+                "type": "code",
+                "text": "2. fetch from the origin",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "p3",
+                "type": "code",
+                "text": "3. cache it (with a TTL)",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "p4",
+                "type": "code",
+                "text": "4. serve it",
+                "x": 500,
+                "y": 420
+              },
+              {
+                "id": "good",
+                "type": "label",
+                "text": "good for: many files, each viewed rarely",
+                "x": 500,
+                "y": 510,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A CDN that waits for a miss and then copies the file itself is a **pull CDN**: the edge pulls the file from the origin when it is first needed.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "p1",
+                    "p2",
+                    "p3",
+                    "p4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Its recipe has three verbs after the miss: ==fetch, cache, serve==. It needs no work from you, and only files someone actually asked for take up edge space.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "p2",
+                    "p3",
+                    "p4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "That makes it good for a site with many files, each viewed rarely, like a large photo library.",
+              "hinglish": "Yaad rakho: pull = pehli baar miss, phir fetch, cache, serve.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "good"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Good for many rarely viewed files.\""
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: forwarding is not caching",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ok",
+                "type": "box",
+                "text": "fetch, cache, serve",
+                "x": 500,
+                "y": 110,
+                "tone": "reason"
+              },
+              {
+                "id": "t1",
+                "type": "box",
+                "text": "forward it to the origin for processing",
+                "x": 500,
+                "y": 250,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "type": "box",
+                "text": "redirect every request to the origin",
+                "x": 500,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "box",
+                "text": "clean expired files, then respond",
+                "x": 500,
+                "y": 490,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The portal's wrong options sound like CDN words. !!Forwarding the request to the origin for processing!! skips the copy, so the next user also waits. A CDN keeps the file.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Redirecting every request to the origin is the slow world again. And clearing expired files is housekeeping, not an answer to a missing file. ==Look for the option with all three: fetch, cache, serve.==",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2",
+                    "t3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal: Caching and CDN Revision Q4 (its options)"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: the pull CDN miss",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "u",
+                "type": "chip",
+                "text": "user",
+                "x": 150,
+                "y": 250
+              },
+              {
+                "id": "e",
+                "type": "box",
+                "text": "nearest edge",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "s",
+                "type": "slot",
+                "text": "",
+                "x": 500,
+                "y": 350
+              },
+              {
+                "id": "o",
+                "type": "box",
+                "text": "origin",
+                "x": 830,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal question. The image is not at the nearest edge yet."
+            }
+          ],
+          "check": {
+            "prompt": "A website uses a pull-based CDN. A user requests an image that is not currently available at the nearest CDN edge server. What happens next?",
+            "options": [
+              "The CDN retrieves the image from the origin server, caches it, and serves it.",
+              "The CDN receives the request and forwards it to the origin server for processing.",
+              "The CDN checks its cache and removes expired image files before responding.",
+              "The CDN redirects the user's request to the origin server for every image request."
+            ],
+            "answer": 0,
+            "why": "That is the pull recipe: on a miss the edge fetches the image from the origin, stores a copy (with a TTL) and serves it. The next user in that region gets a hit from the edge, and the origin is not asked again until the copy expires.",
+            "wrong": {
+              "1": "Forwarding without keeping a copy is plain proxying. The next user would miss again, so nothing is cached at the edge.",
+              "2": "Removing expired files is housekeeping. It does not get the missing image to the user.",
+              "3": "Sending every request to the origin defeats the CDN; a pull CDN goes to the origin only on a miss."
+            }
+          },
+          "source": "Portal: Caching and CDN Revision Q4"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: describe a pull CDN",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "miss → fetch → cache (TTL) → serve",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Pull CDN in one line: on a miss the edge fetches the file from the origin, caches it with a TTL and serves it; later users in that region get a hit.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For a written answer, add the cost: ++the first user in each region is slow++, because the copy is not there yet. That trade-off is what the next idea fixes."
+            }
+          ],
+          "source": "Practice Bank A.28"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Push CDN: upload before anyone asks",
+      "examLine": "Push CDN: you upload content to the edges in advance; best for big files known to be popular. Pull: fetched on first miss.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "Launch night: everyone misses at once",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 470,
+                "y": 110
+              },
+              {
+                "id": "e2",
+                "type": "box",
+                "text": "London edge",
+                "x": 470,
+                "y": 300
+              },
+              {
+                "id": "e3",
+                "type": "box",
+                "text": "Sydney edge",
+                "x": 470,
+                "y": 490
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 840,
+                "y": 300
+              },
+              {
+                "id": "g",
+                "type": "code",
+                "text": "game.zip · 2 GB",
+                "x": 840,
+                "y": 400
+              },
+              {
+                "id": "t",
+                "type": "label",
+                "text": "00:00 launch, millions at once",
+                "x": 160,
+                "y": 300,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A game studio releases a 2 GB (gigabyte) update at midnight. Millions of players will download it in the first hour, in every region.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "g"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "With a pull CDN, every edge is empty at 00:00. ==Every edge misses at the same moment== and fetches 2 GB from the origin together. ++The slow first request now happens everywhere at once++, at the worst time.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "e1",
+                  "to": "org"
+                },
+                {
+                  "do": "arrow",
+                  "from": "e2",
+                  "to": "org"
+                },
+                {
+                  "do": "arrow",
+                  "from": "e3",
+                  "to": "org"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "org"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"a 2 GB release expected to get millions of views\""
+        },
+        {
+          "id": "c06-build",
+          "kind": "build",
+          "title": "Build it: copy first, launch later",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 470,
+                "y": 110
+              },
+              {
+                "id": "e2",
+                "type": "box",
+                "text": "London edge",
+                "x": 470,
+                "y": 300
+              },
+              {
+                "id": "e3",
+                "type": "box",
+                "text": "Sydney edge",
+                "x": 470,
+                "y": 490
+              },
+              {
+                "id": "s1",
+                "type": "slot",
+                "text": "",
+                "x": 470,
+                "y": 190
+              },
+              {
+                "id": "s2",
+                "type": "slot",
+                "text": "",
+                "x": 470,
+                "y": 380
+              },
+              {
+                "id": "s3",
+                "type": "slot",
+                "text": "",
+                "x": 470,
+                "y": 570
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin · US",
+                "x": 840,
+                "y": 300
+              },
+              {
+                "id": "g",
+                "type": "chip",
+                "text": "game.zip",
+                "x": 840,
+                "y": 400
+              },
+              {
+                "id": "clock",
+                "type": "label",
+                "text": "23:00: one hour before launch",
+                "x": 160,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "At 23:00, before launch, ==you upload the file to every edge yourself==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "org",
+                  "to": "e1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "org",
+                  "to": "e2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "org",
+                  "to": "e3"
+                }
+              ]
+            },
+            {
+              "text": "Each edge now holds the full copy. Nobody has asked for it yet.",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "g",
+                  "to": "s1",
+                  "as": "g1"
+                },
+                {
+                  "do": "copy",
+                  "id": "g",
+                  "to": "s2",
+                  "as": "g2"
+                },
+                {
+                  "do": "copy",
+                  "id": "g",
+                  "to": "s3",
+                  "as": "g3"
+                }
+              ]
+            },
+            {
+              "text": "At midnight, the very first player in every region gets a hit. ++The origin does no work at launch.++ You did the copying early, when it was quiet.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "clock",
+                  "text": "00:00: all first requests hit"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "g1",
+                    "g2",
+                    "g3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Push CDN: you upload content to the edges in advance.\""
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: push CDN, and the comparison",
+          "stage": {
+            "kind": "table",
+            "ref": "pp",
+            "hidden": [
+              "who copies:Push CDN",
+              "first request:Push CDN",
+              "best for:Push CDN",
+              "example:Push CDN"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Copying files to the edges before any user asks is a **push CDN**: you push the content out. A pull CDN waits for a miss.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "who copies:Push CDN"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Compare the first request. In a pull CDN it is a slow miss. In a push CDN the copy is already there, so it is fast.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "first request:Push CDN"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "first request:Pull CDN",
+                    "first request:Push CDN"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Use push for ==big files known to be popular==, like the 2 GB release. Use pull for many files that are each viewed rarely.",
+              "hinglish": "Yaad rakho: pull = edge khud laata hai; push = hum pehle se rakh dete hain.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "best for:Push CDN",
+                    "example:Push CDN"
+                  ]
+                },
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "first request:Pull CDN",
+                    "first request:Push CDN"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"Benefits, push vs pull\""
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: pick the CDN type",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "g",
+                "type": "code",
+                "text": "2 GB update · millions on launch night",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think about what happens to the first request in every region."
+            }
+          ],
+          "check": {
+            "prompt": "A studio will release a 2 GB update that millions of players are expected to download on launch night, in every region. Which CDN approach fits best?",
+            "options": [
+              "A pull CDN, so each edge fetches the file on its first miss",
+              "A push CDN: upload the file to the edges before the launch",
+              "No CDN: serve everything from a bigger origin server",
+              "Rely on each player's browser cache"
+            ],
+            "answer": 1,
+            "why": "The file is big and known in advance to be popular. Pushing it to every edge before launch means even the first request in each region is a hit, and the origin is not hit by every edge missing at midnight together.",
+            "wrong": {
+              "0": "Pull works, but every edge would miss at launch together and fetch 2 GB from the origin at the worst moment.",
+              "2": "A bigger origin is still far from most players and still one place for millions of downloads.",
+              "3": "A browser cache is empty for a brand-new file, so it cannot help the first download."
+            }
+          },
+          "source": "new (guide HLD 5: push CDN example)"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: pull vs push",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "pl",
+                "type": "code",
+                "text": "pull: fetched on first miss",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "ps",
+                "type": "code",
+                "text": "push: uploaded in advance",
+                "x": 500,
+                "y": 320
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Pull CDN: the edge fetches on the first miss, so the first user in a region is slow. Push CDN: you upload to the edges in advance.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "pl",
+                    "ps"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then choose by the content. Push suits big, known-popular files; pull suits a huge library of rarely viewed files. ++Always give the reason with the choice++."
+            }
+          ],
+          "source": "Practice Bank A.28; guide HLD 5"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Edge cache purge and invalidation",
+      "examLine": "Stale edge copy after an update → purge (invalidate) the path on the CDN, or use a versioned file name; more servers do not help.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "The new video that nobody sees",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin",
+                "x": 830,
+                "y": 160
+              },
+              {
+                "id": "ov",
+                "type": "chip",
+                "text": "video v1",
+                "x": 830,
+                "y": 260
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 470,
+                "y": 160
+              },
+              {
+                "id": "ev",
+                "type": "chip",
+                "text": "video v1",
+                "x": 470,
+                "y": 260
+              },
+              {
+                "id": "vw",
+                "type": "chip",
+                "text": "Viewer",
+                "x": 130,
+                "y": 160
+              },
+              {
+                "id": "ttl",
+                "type": "label",
+                "text": "TTL left: 20 hours",
+                "x": 470,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A streaming site replaces a video with a fixed version. The origin now holds version 2. ==Viewers in Mumbai still get version 1.==",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "ov",
+                  "text": "video v2"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "ov"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "arrow",
+                  "from": "vw",
+                  "to": "edge"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "ev"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Why? The Mumbai edge kept version 1 with a TTL of one day. ++The edge does not know the origin changed++. It will keep serving its old copy for 20 more hours.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "ttl"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo Q16 (stale CDN video)"
+        },
+        {
+          "id": "c07-build1",
+          "kind": "build",
+          "title": "Build it: the edge serves a stale copy",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "vw",
+                "type": "chip",
+                "text": "Viewer",
+                "x": 130,
+                "y": 160
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 470,
+                "y": 160
+              },
+              {
+                "id": "ev",
+                "type": "chip",
+                "text": "video v1",
+                "x": 470,
+                "y": 260
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin",
+                "x": 830,
+                "y": 160
+              },
+              {
+                "id": "ov",
+                "type": "chip",
+                "text": "video v2",
+                "x": 830,
+                "y": 260,
+                "tone": "reason"
+              },
+              {
+                "id": "hit",
+                "type": "label",
+                "text": "hit, but the wrong version",
+                "x": 300,
+                "y": 450,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Trace one request. The viewer asks the Mumbai edge for the video. The edge finds a copy in its store: a cache hit.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "vw",
+                  "to": "edge",
+                  "label": "ask"
+                }
+              ]
+            },
+            {
+              "text": "It serves that copy at once. The viewer gets version 1.",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "ev",
+                  "to": [
+                    130,
+                    350
+                  ],
+                  "as": "got"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "got"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "hit"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Notice what did not happen. ==The edge never asked the origin==. On a hit it has no reason to. So the fix cannot be at the origin; ++the old copy at the edge must go++.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "ev"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"edges keep serving the old copy until their TTL ends\""
+        },
+        {
+          "id": "c07-build2",
+          "kind": "build",
+          "title": "Build it: delete the old copies",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "api",
+                "type": "code",
+                "text": "delete /video at all edges",
+                "x": 470,
+                "y": 60,
+                "hidden": true
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 470,
+                "y": 160
+              },
+              {
+                "id": "ev",
+                "type": "chip",
+                "text": "video v1",
+                "x": 470,
+                "y": 260
+              },
+              {
+                "id": "es",
+                "type": "slot",
+                "text": "",
+                "x": 470,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin",
+                "x": 830,
+                "y": 160
+              },
+              {
+                "id": "ov",
+                "type": "chip",
+                "text": "video v2",
+                "x": 830,
+                "y": 260,
+                "tone": "reason"
+              },
+              {
+                "id": "vw",
+                "type": "chip",
+                "text": "Viewer",
+                "x": 130,
+                "y": 160
+              },
+              {
+                "id": "st",
+                "type": "label",
+                "text": "store: has video v1",
+                "x": 470,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "After updating the origin, the team calls the CDN's API (application programming interface): ==remove the copy of this path from every edge==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "api"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "api",
+                  "to": "edge"
+                }
+              ]
+            },
+            {
+              "text": "Each edge deletes its old copy at once. It does not wait for the TTL.",
+              "moves": [
+                {
+                  "do": "hide",
+                  "ids": [
+                    "ev"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "es"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "st",
+                  "text": "store: empty"
+                }
+              ]
+            },
+            {
+              "text": "The next request misses. The edge fetches version 2 from the origin, caches it and serves it. ++Everyone now gets the new video.++",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "vw",
+                  "to": "edge",
+                  "label": "miss"
+                },
+                {
+                  "do": "arrow",
+                  "from": "edge",
+                  "to": "org",
+                  "label": "fetch"
+                },
+                {
+                  "do": "copy",
+                  "id": "ov",
+                  "to": "es",
+                  "as": "nv"
+                },
+                {
+                  "do": "set",
+                  "id": "st",
+                  "text": "store: has video v2"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"purge / invalidate the path on the CDN through its API after updating\""
+        },
+        {
+          "id": "c07-build3",
+          "kind": "build",
+          "title": "Build it: give the new file a new name",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "req",
+                "type": "code",
+                "text": "page asks for logo.v1.png",
+                "x": 500,
+                "y": 70
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Mumbai edge",
+                "x": 300,
+                "y": 200
+              },
+              {
+                "id": "c1",
+                "type": "chip",
+                "text": "logo.v1.png",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin",
+                "x": 760,
+                "y": 200
+              },
+              {
+                "id": "o2",
+                "type": "chip",
+                "text": "logo.v2.png",
+                "x": 760,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "slot",
+                "text": "",
+                "x": 300,
+                "y": 400
+              },
+              {
+                "id": "old",
+                "type": "label",
+                "text": "old copy: nobody asks any more",
+                "x": 300,
+                "y": 470,
+                "tone": "muted",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A second fix: never change a file under the same name. The page asks for `logo.v1.png`, and the edge has that copy.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "c1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For a new logo, upload it as `logo.v2.png` and change the page to ask for the new name.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "o2"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "req",
+                  "text": "page asks for logo.v2.png"
+                },
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "c1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The edge has never seen that name, so ==it is a sure miss==. It fetches the new file. ++The old copy is simply never asked for again++.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "edge",
+                  "to": "org",
+                  "label": "fetch"
+                },
+                {
+                  "do": "copy",
+                  "id": "o2",
+                  "to": "s2",
+                  "as": "c2"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "old"
+                  ]
+                },
+                {
+                  "do": "dim",
+                  "ids": [
+                    "c1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): \"versioned file names (logo.v2.png, app.3f9a.js) so the new URL is a guaranteed miss\""
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: purge, versioned file name",
+          "stage": {
+            "kind": "table",
+            "ref": "fix",
+            "hidden": [
+              "purge the path:works?",
+              "versioned name:works?",
+              "shorter TTL:works?",
+              "bigger origin:works?",
+              "more app servers:works?",
+              "DB replication:works?",
+              "purge the path:why",
+              "versioned name:why",
+              "shorter TTL:why",
+              "bigger origin:why",
+              "more app servers:why",
+              "DB replication:why"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Deleting edge copies of a path on demand is a **purge**, also called invalidation (block 08). It is the most direct fix for a stale edge copy.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "purge the path:works?",
+                    "purge the path:why"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Putting a version in the name, like `logo.v2.png` or `app.3f9a.js`, is a **versioned file name**. ==The new URL (Uniform Resource Locator, the web address) is a sure miss==, so it is the cleanest fix.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "versioned name:works?",
+                    "versioned name:why"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A shorter TTL helps for files that change often, but old copies live until it runs out.",
+              "hinglish": "Yaad rakho: update ke baad stale? purge karo ya naam badlo (v2).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "shorter TTL:works?",
+                    "shorter TTL:why"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 5 (p6_hld5_7): 5.1 \"Fixes: (1) purge … (2) versioned file names … (3) shorter TTL\""
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: more servers do not remove old copies",
+          "stage": {
+            "kind": "table",
+            "ref": "fix",
+            "hidden": [
+              "bigger origin:works?",
+              "bigger origin:why",
+              "more app servers:works?",
+              "more app servers:why",
+              "DB replication:works?",
+              "DB replication:why"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The demo MCQ adds three tempting options: a bigger origin, more application servers, database replication. !!They all add capacity somewhere!!, and that feels like progress.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bigger origin:works?",
+                    "more app servers:works?",
+                    "DB replication:works?"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "bigger origin:works?",
+                    "more app servers:works?",
+                    "DB replication:works?"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "But ==the origin already has the new file==, and the old copy sits at the edge. Capacity added anywhere else leaves that copy in place. Pick the fix aimed at the stated cause.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bigger origin:why",
+                    "more app servers:why",
+                    "DB replication:why"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo Q16 (its options); guide p9 elimination rule \"most directly solves\""
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: the stale video",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "org",
+                "type": "box",
+                "text": "Origin: new video",
+                "x": 780,
+                "y": 250
+              },
+              {
+                "id": "edge",
+                "type": "box",
+                "text": "Edge: old video",
+                "x": 300,
+                "y": 250
+              },
+              {
+                "id": "s",
+                "type": "label",
+                "text": "some users still get the old one",
+                "x": 300,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real demo question from your instructor's mock paper."
+            }
+          ],
+          "check": {
+            "prompt": "A video streaming platform serves users across multiple countries. It stores popular video segments on CDN edge servers. After a video is replaced with a newer version, some users continue receiving the old version even though the origin server has the updated file. Which action would most directly solve this issue?",
+            "options": [
+              "Increase the origin server capacity",
+              "Invalidate the cached CDN content",
+              "Add more application servers",
+              "Enable database replication"
+            ],
+            "answer": 1,
+            "why": "The origin is already correct; the stale copies sit on the edge servers and will be served until their TTL runs out. Invalidating (purging) the cached content removes them, so the next request misses and fetches the new version from the origin.",
+            "wrong": {
+              "0": "The origin already has the new file. More origin capacity does not touch the old copies at the edges.",
+              "2": "Application servers are not where the old video is stored; the edges keep serving it.",
+              "3": "Videos come from the origin's files and the CDN, not from a database replica, so replication changes nothing here."
+            }
+          },
+          "source": "Demo Q16"
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam line: stale after update",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "stale after update → purge or version the URL",
+                "x": 500,
+                "y": 260
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Stale content after an update means stale edge copies: invalidate (purge) the CDN cache, or use versioned file names.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "In a \"most directly solves\" question, ++reject options that add capacity++ (origin, app servers, replicas). They do not remove the old copy at the edge."
+            }
+          ],
+          "source": "Demo Q16; Practice Bank A.28"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Writing the CDN answer",
+      "examLine": "Demo written Q3 in four steps: definition → how it works → which content (with examples) → trade-off and invalidation.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "The question, and how it is marked",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "text",
+                "text": "\"What is a CDN? Which kinds of content benefit most from it?\"",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "m",
+                "type": "label",
+                "text": "short answer, AI-evaluated",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "s",
+                "type": "code",
+                "text": "definition → how → example → trade-off",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Your paper's written section asked exactly this. It is marked by an AI (artificial intelligence) checker that looks for the right terms, a reason for every claim, and concrete examples.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Every written answer in this subject uses the same four steps. ==Definition, how it works, an example, a trade-off.== Five to eight lines are enough.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo written Q3; Practice Bank Part B intro"
+        },
+        {
+          "id": "c08-build",
+          "kind": "build",
+          "title": "Build it: fill the four steps",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "k1",
+                "type": "box",
+                "text": "1 · definition",
+                "x": 180,
+                "y": 110
+              },
+              {
+                "id": "v1",
+                "type": "text",
+                "text": "edges near users keep copies",
+                "x": 620,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "type": "box",
+                "text": "2 · how it works",
+                "x": 180,
+                "y": 230
+              },
+              {
+                "id": "v2",
+                "type": "text",
+                "text": "nearest edge answers; miss → origin",
+                "x": 620,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "type": "box",
+                "text": "3 · what suits",
+                "x": 180,
+                "y": 350
+              },
+              {
+                "id": "v3",
+                "type": "text",
+                "text": "static, large, same for all",
+                "x": 620,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "type": "box",
+                "text": "4 · trade-off",
+                "x": 180,
+                "y": 470
+              },
+              {
+                "id": "v4",
+                "type": "text",
+                "text": "not personal data; purge on change",
+                "x": 620,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Step 1, the definition: edge servers spread across the world keep copies near users.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Step 2, how it works and why it helps: the nearest edge answers, which cuts latency, offloads the origin, absorbs spikes and DDoS, and keeps serving if the origin is down.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Step 3, the content: static, large, the same for everyone, with real examples.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Step 4, the limit: not for personal or fast-changing data, and ++purge or version files when they change++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v4"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "k4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank Part B: DEMO answer on CDN"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: what the checker looks for",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "edge servers · origin · nearest",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "latency · offload · DDoS · availability",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "images, video, JavaScript, CSS",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "t4",
+                "type": "code",
+                "text": "not: cart, balance · purge",
+                "x": 500,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each step has its key words. Step 1: edge servers, origin, nearest. Step 2: latency, offload, DDoS, availability.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "t1",
+                    "t2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Step 3: images, video segments, JavaScript, CSS, fonts, downloads. Step 4: cart, balance, live inventory, purge or versioned names. ==An answer that uses these words, each with its reason, earns the marks.==",
+              "hinglish": "Yaad rakho: har claim ke saath ek reason aur ek example likho.",
+              "moves": [
+                {
+                  "do": "unmark",
+                  "ids": [
+                    "t1",
+                    "t2"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "t3",
+                    "t4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Practice Bank Part B"
+        },
+        {
+          "id": "c08-exam1",
+          "kind": "exam",
+          "title": "Model answer, part 1: definition and how it works",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "A CDN is a geographically distributed set of edge",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "servers that cache copies of content close to users.",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "b1",
+                "type": "text",
+                "text": "Requests go to the nearest edge instead of the far",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "text",
+                "text": "origin: lower latency, origin offloaded, spikes and",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "type": "text",
+                "text": "DDoS absorbed, higher availability.",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[A Content Delivery Network is a geographically distributed set of edge servers that cache copies of content close to users.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "a1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[A request is served from the nearest edge instead of the far origin, which cuts latency, offloads the origin, absorbs traffic spikes and DDoS, and improves availability.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo written Q3; model answer from Practice Bank Part B"
+        },
+        {
+          "id": "c08-exam2",
+          "kind": "exam",
+          "title": "Model answer, part 2: what suits, and the limit",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "text",
+                "text": "Best: static, large, same for everyone: images,",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "c2",
+                "type": "text",
+                "text": "video segments, audio, JavaScript, CSS, fonts.",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "d1",
+                "type": "text",
+                "text": "Not: personal, private or fast-changing data",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "text",
+                "text": "(cart, balance, live stock). On change: purge",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "type": "text",
+                "text": "the edge copies or use versioned file names.",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Content that benefits most is static, large and the same for everyone: images, video segments, audio, JavaScript, CSS, fonts, downloads, public pages.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "c1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Personalised, private or rapidly changing data does not suit it. When content changes, purge it at the edge or use versioned file names.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1",
+                    "d2",
+                    "d3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo written Q3; model answer from Practice Bank Part B"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Recap and the exam card",
+      "examLine": "CDN = edge copies near users; static content only; pull vs push; stale after update → purge or version the URL.",
+      "scenes": [
+        {
+          "id": "c09-recap1",
+          "kind": "recap",
+          "title": "Recap: what a CDN is and what it holds",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "far origin: 10 × 300 = 3,000 ms",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "near edge: 10 × 20 = 200 ms",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "CDN = edge servers (PoPs) with copies",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "static: yes · personal or changing: no",
+                "x": 500,
+                "y": 360
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "latency · offload · DDoS · availability",
+                "x": 500,
+                "y": 450
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Distance is delay: 10 photos from a far origin take 3,000 ms, from a nearby edge 200 ms. A CDN is a set of edge servers, or PoPs, that keep copies near users. Put static, read-many, same-for-everyone content on it; keep personal, private and fast-changing data and all writes at the origin. It buys lower latency, an offloaded origin, protection from spikes and DDoS, and higher availability."
+            }
+          ]
+        },
+        {
+          "id": "c09-recap2",
+          "kind": "recap",
+          "title": "Recap: getting copies there, and fixing stale ones",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "pull: miss → fetch → cache → serve",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "push: upload before launch",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "stale: purge, or logo.v2.png",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "Practice Bank pattern A.28",
+                "x": 500,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A pull CDN fetches on the first miss in each region, caches with a TTL and serves; the first user there is slow. A push CDN gets your upload in advance, best for big known-popular files. After an update, edges serve stale copies until the TTL ends: purge the path or use versioned file names. Practise pattern A.28 in the Practice Bank; the PDFs are linked on the finish screen."
+            }
+          ]
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from this block",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "m1",
+                "type": "code",
+                "text": "MCQ: stale CDN video → invalidate (Demo Q16)",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "m2",
+                "type": "code",
+                "text": "MCQ: far users slow → nearby edge",
+                "x": 500,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "m3",
+                "type": "code",
+                "text": "MCQ: pull miss → fetch, cache, serve",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "w",
+                "type": "code",
+                "text": "Written Q3: define + what suits",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[MCQs: a stale video after an update is fixed by invalidating the CDN cache (Demo Q16).]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "m1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Slow far-away users are fixed by a nearby edge; a pull CDN on a miss fetches, caches and serves.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "m2",
+                    "m3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Written Q3: definition, how it works, the content that suits it with examples, and the limit.]] Rebuild that answer from a blank page once before the exam.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo Q16; demo written Q3; Portal: Caching and CDN Revision Q1, Q4"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "fit": {
+        "corner": "content",
+        "cols": [
+          "same for all?",
+          "changes often?",
+          "on the CDN?"
+        ],
+        "rows": [
+          {
+            "head": "logo, fonts",
+            "cells": [
+              "yes",
+              "rarely",
+              "yes"
+            ]
+          },
+          {
+            "head": "video segments",
+            "cells": [
+              "yes",
+              "rarely",
+              "yes"
+            ]
+          },
+          {
+            "head": "JavaScript, CSS",
+            "cells": [
+              "yes",
+              "rarely",
+              "yes"
+            ]
+          },
+          {
+            "head": "public article",
+            "cells": [
+              "yes",
+              "rarely",
+              "yes"
+            ]
+          },
+          {
+            "head": "your feed",
+            "cells": [
+              "no",
+              "yes",
+              "no"
+            ]
+          },
+          {
+            "head": "your cart",
+            "cells": [
+              "no",
+              "yes",
+              "no"
+            ]
+          },
+          {
+            "head": "bank balance",
+            "cells": [
+              "no",
+              "yes",
+              "no"
+            ]
+          },
+          {
+            "head": "live stock count",
+            "cells": [
+              "yes",
+              "every sale",
+              "no"
+            ]
+          }
+        ]
+      },
+      "pp": {
+        "cols": [
+          "Pull CDN",
+          "Push CDN"
+        ],
+        "rows": [
+          {
+            "head": "who copies",
+            "cells": [
+              "edge, on a miss",
+              "you, in advance"
+            ]
+          },
+          {
+            "head": "first request",
+            "cells": [
+              "slow (a miss)",
+              "fast (already there)"
+            ]
+          },
+          {
+            "head": "best for",
+            "cells": [
+              "many rarely seen files",
+              "big, known-popular files"
+            ]
+          },
+          {
+            "head": "example",
+            "cells": [
+              "a photo library",
+              "a 2 GB game release"
+            ]
+          }
+        ]
+      },
+      "fix": {
+        "corner": "fix",
+        "cols": [
+          "works?",
+          "why"
+        ],
+        "rows": [
+          {
+            "head": "purge the path",
+            "cells": [
+              "yes",
+              "edge copy removed now"
+            ]
+          },
+          {
+            "head": "versioned name",
+            "cells": [
+              "yes",
+              "new URL is a sure miss"
+            ]
+          },
+          {
+            "head": "shorter TTL",
+            "cells": [
+              "partly",
+              "old copy dies sooner"
+            ]
+          },
+          {
+            "head": "bigger origin",
+            "cells": [
+              "no",
+              "origin is already right"
+            ]
+          },
+          {
+            "head": "more app servers",
+            "cells": [
+              "no",
+              "not where the copy is"
+            ]
+          },
+          {
+            "head": "DB replication",
+            "cells": [
+              "no",
+              "database is not involved"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/SESD_Practice_Bank.pdf",
+      "note": "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers"
+    },
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/SESD_Coding_Guide.pdf",
+      "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
+    },
+    {
+      "label": "High-Scoring Guide PDF",
+      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "note": "The full theory in one book, with all six design problems and the last-hour sheet"
+    }
+  ]
+}

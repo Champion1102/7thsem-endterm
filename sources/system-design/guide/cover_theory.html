@@ -1,0 +1,59 @@
+<div class="cover"><h1 class="first">System Design End-Sem<br>High-Scoring Guide</h1>
+<p style="font-size:13pt">Theory · MCQs · Written answers · HLD diagram question</p>
+<p class="small">Built from the official syllabus, the demo contest (all 4 sections), the mid-sem quiz, the lecture and lab worksheets, and every portal quiz: each concept they test is taught here. Companion PDFs: <b>SESD Coding Guide</b> (the 30-mark coding round) and <b>SESD Practice Bank</b> (every past MCQ sorted into patterns, each with a solved real question, + model written answers).</p></div>
+
+<h1>How to use this guide</h1>
+<div class="box idea"><span class="bt">The exam in one look (14 Dec, 10 am – 1 pm)</span>
+<table><tr><th>Part</th><th>Marks</th><th>What the demo asked</th><th>Study</th></tr>
+<tr><td>MCQs</td><td>40</td><td>20 questions, 2 marks each: Java output, UML/sequence/ER symbols, SOLID, patterns, indexing, BASE, fault isolation, CDN, consistent hashing, CAP, capacity maths</td><td>LLD 1–3, HLD 1–10; then test yourself with the Practice Bank</td></tr>
+<tr><td>LLD coding</td><td>30</td><td>Valid Rectangle (invariant), Student Result (SRP), Discount Processing (Strategy + Factory)</td><td>Coding Guide PDF</td></tr>
+<tr><td>HLD written</td><td rowspan="2">30</td><td>10 short answers: queue, consistent hashing, CAP, replication lag, write-through vs write-back, stateless, cache-aside, CDN, least-connections, vertical vs horizontal</td><td>HLD 1–10 + "How to write a written answer"; model answers in the Practice Bank</td></tr>
+<tr><td>HLD diagram</td><td>Instagram diagram, 5 parts: FRs, NFRs with numbers, C vs A per feature, DB choice, celebrity problem (AI-evaluated)</td><td>HLD 11</td></tr></table></div>
+<div class="box recipe"><span class="bt">How each topic is laid out</span>
+<p>Sections follow the syllabus numbering exactly: <b>LLD 1–3</b>, then <b>HLD 1–11</b>. Each topic gives the idea with an analogy, a table or picture, worked examples, and a red <b>Traps</b> box. Every concept behind a mid-sem, demo or portal question is taught in its section, so you can solve new questions of the same pattern. The last pages hold MCQ elimination rules, a syllabus checklist and a one-page revision sheet. Questions to practise on are kept out of this book, in the <b>Practice Bank PDF</b>.</p></div>
+<div class="box formula"><span class="bt">Study plan for today</span>
+<ol>
+<li><b>2.5 h — LLD 1–3</b> (OOP, UML/ER, SOLID, patterns). Do the output drills in 1.5 twice.</li>
+<li><b>2 h — Coding Guide.</b> Type Discount, Payment Gateway and Student Result from memory; then portal problems 3–5.</li>
+<li><b>3 h — HLD 1–10.</b> Say each analogy aloud; redo the worksheet simulations (LB, TTL, LRU, replication lag).</li>
+<li><b>1.5 h — HLD 11 + how to write.</b> Write the Instagram answer and one other design problem by hand without looking.</li>
+<li><b>1 h — Practice Bank PDF</b>: MCQs by topic (cover the answers), then read 5 model written answers.</li>
+<li><b>30 min — Elimination rules + checklist + last-hour sheet.</b> Re-read the last-hour sheet in the morning.</li></ol></div>
+<div class="box trap"><span class="bt">Exam-day tactics</span>
+<ul><li>MCQs: do Step 1 (compile time) then Step 2 (run time) for every Java question; skip anything over 90 s and return.</li>
+<li>Written: definition → how it works → example → trade-off. Answer every sub-part ("two benefits and one problem" = exactly that).</li>
+<li>Diagram: copy the numbering 1–5 and answer under each; put a <b>number</b> on every NFR and a <b>reason</b> on every choice.</li></ul></div>
+<h2>Abbreviations used in this guide</h2>
+<p class="small">Each is also spelled out where it first appears. Everyday web terms (HTTP, API, SQL, URL, CPU, RAM) are assumed known.</p>
+<table>
+<tr><th>Short</th><th>Full form</th><th>Short</th><th>Full form</th></tr>
+<tr><td>LLD / HLD</td><td>Low-Level Design / High-Level Design</td><td>OOP</td><td>Object-Oriented Programming</td></tr>
+<tr><td>UML</td><td>Unified Modeling Language</td><td>ER</td><td>Entity-Relationship (diagram)</td></tr>
+<tr><td>PK / FK</td><td>Primary key / Foreign key</td><td>1:N / M:N</td><td>one-to-many / many-to-many</td></tr>
+<tr><td>SOLID</td><td>the five principles below</td><td>SRP</td><td>Single Responsibility Principle</td></tr>
+<tr><td>OCP</td><td>Open/Closed Principle</td><td>LSP</td><td>Liskov Substitution Principle</td></tr>
+<tr><td>ISP</td><td>Interface Segregation Principle</td><td>DIP</td><td>Dependency Inversion Principle</td></tr>
+<tr><td>JVM</td><td>Java Virtual Machine</td><td>FR / NFR</td><td>Functional / Non-Functional Requirement</td></tr>
+<tr><td>QPS</td><td>Queries (requests) per second</td><td>DAU</td><td>Daily Active Users</td></tr>
+<tr><td>p50 / p99</td><td>50th / 99th percentile latency</td><td>SPOF</td><td>Single Point of Failure</td></tr>
+<tr><td>LB</td><td>Load Balancer</td><td>L4 / L7</td><td>Network layer 4 (transport) / layer 7 (application)</td></tr>
+<tr><td>RR</td><td>Round Robin</td><td>JWT</td><td>JSON Web Token</td></tr>
+<tr><td>TTL</td><td>Time To Live (cache expiry)</td><td>LRU / LFU / FIFO</td><td>Least Recently Used / Least Frequently Used / First In First Out</td></tr>
+<tr><td>CDN</td><td>Content Delivery Network</td><td>PoP</td><td>Point of Presence (one CDN edge location)</td></tr>
+<tr><td>DB</td><td>Database</td><td>NoSQL</td><td>"Not only SQL" (non-relational databases)</td></tr>
+<tr><td>CAP</td><td>Consistency, Availability, Partition tolerance</td><td>CP / AP</td><td>Consistent + Partition-tolerant / Available + Partition-tolerant</td></tr>
+<tr><td>ACID</td><td>Atomicity, Consistency, Isolation, Durability</td><td>BASE</td><td>Basically Available, Soft state, Eventually consistent</td></tr>
+<tr><td>SSE</td><td>Server-Sent Events</td><td>TLS</td><td>Transport Layer Security (the "S" in HTTPS)</td></tr>
+<tr><td>DDoS</td><td>Distributed Denial of Service</td><td>DNS</td><td>Domain Name System</td></tr>
+<tr><td>S3</td><td>Amazon Simple Storage Service (object storage)</td><td>SQS / SNS</td><td>Amazon Simple Queue / Notification Service</td></tr>
+<tr><td>CMS</td><td>Content Management System</td><td>V1</td><td>Version 1 (first release)</td></tr>
+</table>
+<h2>Contents</h2>
+<ol class="toc">
+<li>LLD 1 · OOP (1.1–1.7) and UML, class, sequence, use case, ER diagrams (1.8–1.12)</li>
+<li>LLD 2 · SOLID</li><li>LLD 3 · Design patterns</li>
+<li>HLD 1 · Fundamentals · HLD 2 · Scaling · HLD 3 · Load balancing · HLD 4 · Caching</li>
+<li>HLD 5 · CDN · HLD 6 · Databases · HLD 7 · Distributed theory</li>
+<li>HLD 8 · Messaging · HLD 9 · Architecture · HLD 10 · API protection</li>
+<li>HLD 11 · Design problems: how to answer them, then Instagram + 5 more, each with the question, a diagram and a full answer</li>
+<li>How to write a written answer · MCQ elimination rules · Syllabus checklist · Last-hour sheet</li></ol>

@@ -1,0 +1,5252 @@
+{
+  "version": 2,
+  "title": "HLD 2 · Scaling",
+  "glossary": {
+    "CPU": "Central processing unit: the processor that does a computer's work. \"CPU 95%\" means it is busy 95% of the time.",
+    "RAM": "Random access memory: a computer's fast working memory. It is wiped when the machine crashes or restarts.",
+    "GB": "Gigabyte: a unit of memory or storage, about a billion bytes.",
+    "req/s": "Requests per second: how many requests reach a system each second.",
+    "IP address": "Internet Protocol address: the number that identifies a computer on the network.",
+    "DNS": "Domain Name System: the internet's directory; it turns a name like chaichain.in into an IP address.",
+    "MCQ": "Multiple choice question.",
+    "AI": "Artificial intelligence. The demo paper's written answers are marked by an AI checker.",
+    "HLD": "High-level design: the big boxes of a system (servers, load balancers, caches, databases) and how they connect.",
+    "JSON": "JavaScript Object Notation: a common text format for data, like {\"user\": \"riya\"}.",
+    "Memcached": "A fast in-memory key-value store, like Redis, often used for sessions and caching.",
+    "vertical scaling": "Making one machine bigger: more CPU, RAM or a faster disk. Simple, but it has a hardware ceiling, cost rises faster than power, upgrades need downtime, and it is still one machine.",
+    "scale up": "Another name for vertical scaling: grow the one machine.",
+    "horizontal scaling": "Adding more machines behind a load balancer. Near-unlimited and fault tolerant, but it needs servers that keep no user data and adds complexity.",
+    "scale out": "Another name for horizontal scaling: add more machines.",
+    "load balancer": "LB: the box in front of the servers that spreads requests across them and stops sending to dead ones (block 07).",
+    "fault tolerance": "The system keeps working when one part fails, because other parts take over.",
+    "single point of failure": "SPOF: one component whose failure takes the whole system down, e.g. a lone database with no replica.",
+    "replica": "An up-to-date copy of a database (or other component) on another machine, ready to take over.",
+    "four-step answer": "The shape of every HLD written answer: definition → how it works → example → trade-off.",
+    "session": "The data about one user that must survive from one request to the next: login, cart and so on.",
+    "stateful server": "A server that keeps users' sessions in its own memory or disk, so the user is tied to that one machine.",
+    "sticky sessions": "The load balancer pins a user to one server (by cookie or IP address) so an in-memory session keeps working. If that server dies, the session is lost.",
+    "session affinity": "Another name for sticky sessions.",
+    "stateless server": "A server that keeps no user data in its own memory between requests; the session lives in a shared store, a database or a token, so any server can serve any request.",
+    "session store": "A shared place, usually Redis or Memcached (replicated), where every server reads and writes sessions.",
+    "Redis": "A very fast in-memory key-value store, the usual choice for a shared session store and for caching.",
+    "JWT": "JSON Web Token: a signed token holding the session, which the client sends with every request.",
+    "autoscaling": "Automatically adding servers when a metric crosses a threshold and removing them when it falls, within a min and max count.",
+    "threshold": "The value that triggers an autoscaling action, e.g. average CPU above 70%.",
+    "cooldown": "The wait after an autoscaling change before the next decision, so the group does not flap up and down."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "Vertical scaling (scale up)",
+      "examLine": "Vertical scaling = a bigger machine: simple and no code change, but it has a hardware ceiling, costs rise faster than power, upgrades mean downtime, and it is still one machine.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "One server, too many customers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "u1",
+                "type": "chip",
+                "text": "user",
+                "x": 380,
+                "y": 100
+              },
+              {
+                "id": "u2",
+                "type": "chip",
+                "text": "user",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "u3",
+                "type": "chip",
+                "text": "user",
+                "x": 620,
+                "y": 100
+              },
+              {
+                "id": "u4",
+                "type": "chip",
+                "text": "user",
+                "x": 260,
+                "y": 100,
+                "hidden": true
+              },
+              {
+                "id": "u5",
+                "type": "chip",
+                "text": "user",
+                "x": 740,
+                "y": 100,
+                "hidden": true
+              },
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "Server",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "cpu",
+                "type": "code",
+                "text": "CPU 40%",
+                "x": 500,
+                "y": 370
+              },
+              {
+                "id": "slow",
+                "type": "label",
+                "text": "pages slow, requests time out",
+                "x": 500,
+                "y": 470,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Your college canteen app runs on one server: one computer that answers every request. Its CPU (central processing unit, the processor) does the work. On a normal day the CPU is 40% busy.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "u1",
+                    "srv"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "u3",
+                    "srv"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Sale day: hundreds of students order at once. The CPU sits at ==95%==. Requests wait in line, pages load slowly and some requests time out.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u4",
+                    "u5"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "CPU 95%"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "cpu"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "slow"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "One machine has run out of room. There are only two ways out: make this machine bigger, or add more machines. This block teaches both, and what breaks when you add machines."
+            }
+          ],
+          "source": "Guide HLD 2 2.1"
+        },
+        {
+          "id": "c01-picture",
+          "kind": "picture",
+          "title": "Picture it: a stronger delivery bike",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "small",
+                "type": "box",
+                "text": "one bike: 20 orders/hour",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "big",
+                "type": "box",
+                "text": "bigger bike: 40 orders/hour",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "lim1",
+                "type": "label",
+                "text": "there is a biggest bike on sale",
+                "x": 500,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "lim2",
+                "type": "label",
+                "text": "still one rider: sick day = no deliveries",
+                "x": 500,
+                "y": 460,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think of a food shop with one delivery rider. Orders pile up faster than the rider can carry them. The first idea: buy a ==stronger, faster bike== that carries more on every trip.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "big"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "small",
+                  "to": "big"
+                }
+              ]
+            },
+            {
+              "text": "It works, and nothing else in the shop changes. But there is a biggest bike you can buy. And the shop still depends on one rider: if the rider falls sick, there are no deliveries at all.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lim1",
+                    "lim2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 (analogy: one stronger delivery bike vs more bikes)"
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "Upgrade the one server",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "Server: 4 cores · 16 GB",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "cpu",
+                "type": "code",
+                "text": "CPU 95%",
+                "x": 500,
+                "y": 175,
+                "tone": "trap"
+              },
+              {
+                "id": "ceil",
+                "type": "label",
+                "text": "largest machine on sale: no bigger box",
+                "x": 500,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "cost",
+                "type": "label",
+                "text": "cost grows faster than power",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "down",
+                "type": "label",
+                "text": "swap the machine = restart = downtime",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              },
+              {
+                "id": "one",
+                "type": "code",
+                "text": "1 machine: if it crashes, all down",
+                "x": 500,
+                "y": 510,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "We swap in a bigger machine: 16 cores instead of 4, and 64 GB (gigabytes) of RAM (random access memory). No code changes. The CPU drops to about 95 ÷ 4 ≈ 24%.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "srv",
+                  "text": "Server: 16 cores · 64 GB"
+                },
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "CPU 24%"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "cpu"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "Traffic keeps growing. We upgrade until we own the largest machine on sale. Then there is ==no bigger box==: a hard ceiling.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "srv",
+                  "text": "Server: largest size"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ceil"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Big machines cost far more per bit of power, and a swap needs a restart, so the site goes down for a while.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "cost",
+                    "down"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "And it is still one machine. If it crashes, everyone is stuck.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "one"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 table: limit row"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: vertical scaling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "v",
+                "type": "box",
+                "text": "Vertical scaling = scale up",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "+ simple, no code change",
+                "x": 500,
+                "y": 200,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "m1",
+                "type": "code",
+                "text": "− hardware ceiling",
+                "x": 500,
+                "y": 290,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "m2",
+                "type": "code",
+                "text": "− cost grows faster than power",
+                "x": 500,
+                "y": 360,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "m3",
+                "type": "code",
+                "text": "− downtime to upgrade",
+                "x": 500,
+                "y": 430,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "m4",
+                "type": "code",
+                "text": "− still one machine",
+                "x": 500,
+                "y": 500,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Making one machine bigger (more CPU, more RAM, a faster disk) is called **vertical scaling**. People also say **scale up**: you grow the one machine upwards.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Its plus: it is simple. No code changes, and none of the new problems that come with many machines talking to each other.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Its limits: a hardware ceiling, cost that rises faster than power, downtime to upgrade, and still one machine that can fail.",
+              "hinglish": "Yaad rakho: vertical = ek hi machine ko bada karo, upar ki taraf, ceiling tak.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "m1",
+                    "m2",
+                    "m3",
+                    "m4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1; Practice Bank A.23"
+        },
+        {
+          "id": "c01-watch",
+          "kind": "watchout",
+          "title": "Watch out: bigger is not safer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "small",
+                "type": "box",
+                "text": "4-core server",
+                "x": 270,
+                "y": 200
+              },
+              {
+                "id": "big",
+                "type": "box",
+                "text": "64-core server",
+                "x": 730,
+                "y": 200
+              },
+              {
+                "id": "c1",
+                "type": "label",
+                "text": "crash → site down",
+                "x": 270,
+                "y": 300,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "type": "label",
+                "text": "crash → site down",
+                "x": 730,
+                "y": 300,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "fix",
+                "type": "code",
+                "text": "only extra machines remove this risk",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A common wrong belief: \"we bought the biggest server, so we are safe now\". A bigger machine gives more power. It does not give more safety.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "big"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Crash the small one: the site is down. Crash the big one: the site is down too. !!Scaling up never removes the one-machine risk!!. Only extra machines do that, and that is the next idea.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c1",
+                    "c2"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "small",
+                    "big"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fix"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 (\"still a single point of failure\")"
+        },
+        {
+          "id": "c01-check",
+          "kind": "check",
+          "title": "Check: tonight's quick fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "your only server",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "cpu",
+                "type": "code",
+                "text": "CPU 95%",
+                "x": 500,
+                "y": 330,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Match the fix to what the question really needs: speed of fixing, or surviving a crash?"
+            }
+          ],
+          "check": {
+            "prompt": "Your only server runs at 95% CPU the night before results come out. You need a fix tonight. A few minutes of downtime is fine, and the site does not need to survive a crash. Which is the quickest fix?",
+            "options": [
+              "Upgrade to a bigger machine with more CPU and RAM",
+              "Rebuild the app so it runs on ten machines behind a traffic splitter",
+              "Add more memory to each user's browser",
+              "Ask users to refresh the page more often"
+            ],
+            "answer": 0,
+            "why": "The question wants a quick fix with no code change, and it says surviving a crash does not matter. That is vertical scaling: swap in a bigger machine tonight. Its limits (ceiling, cost, still one machine) are not what this question asks about. Practice Bank A.23 lists this exact shape: 95% CPU, quick fix, no need to survive failure → scale up.",
+            "wrong": {
+              "1": "Spreading the app over many machines is the long-term answer, but it needs design and code changes. It is not tonight's quick fix.",
+              "2": "The server is overloaded, not the browser. Browser memory does nothing for the server's CPU.",
+              "3": "Refreshing sends even more requests and makes the overload worse."
+            }
+          },
+          "source": "new, Practice Bank A.23 other form"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: vertical scaling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "vertical = bigger machine (scale up)",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "+ simple, no code change",
+                "x": 500,
+                "y": 260,
+                "tone": "reason"
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "− ceiling · cost · downtime · 1 machine",
+                "x": 500,
+                "y": 360,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The paper asks about scaling up in a written question that compares the two ways to grow, and as an MCQ (multiple choice question) about a quick fix. [[Vertical scaling: one bigger machine. Simple, but a hardware ceiling, cost, downtime, and still one machine that can fail.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l3"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Horizontal scaling (scale out) and the load balancer",
+      "examLine": "Horizontal scaling = more machines behind a load balancer: near-unlimited growth and fault tolerance, but servers must not keep user data, and it adds complexity.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "When the biggest box is not enough",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "srv",
+                "type": "box",
+                "text": "largest server",
+                "x": 500,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "need",
+                "type": "code",
+                "text": "traffic × 10",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "m1",
+                "type": "box",
+                "text": "server",
+                "x": 200,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "m2",
+                "type": "box",
+                "text": "server",
+                "x": 400,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "m3",
+                "type": "box",
+                "text": "server",
+                "x": 600,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "m4",
+                "type": "box",
+                "text": "server",
+                "x": 800,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Your app goes state-wide and traffic grows ten times. The largest machine on sale cannot keep up. And one crash would still take every user down.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "need"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So we stop growing one machine and start ==adding machines==. Many ordinary servers side by side can do what no single box can, and they cost less per unit of power.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "m1",
+                    "m2",
+                    "m3",
+                    "m4"
+                  ]
+                },
+                {
+                  "do": "dim",
+                  "ids": [
+                    "srv"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 (\"10× traffic, state-wide rollout\")"
+        },
+        {
+          "id": "c02-picture",
+          "kind": "picture",
+          "title": "Picture it: more delivery riders",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "desk",
+                "type": "box",
+                "text": "order desk",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "r1",
+                "type": "chip",
+                "text": "rider 1",
+                "x": 600,
+                "y": 120
+              },
+              {
+                "id": "r2",
+                "type": "chip",
+                "text": "rider 2",
+                "x": 600,
+                "y": 250
+              },
+              {
+                "id": "r3",
+                "type": "chip",
+                "text": "rider 3",
+                "x": 600,
+                "y": 380
+              },
+              {
+                "id": "r4",
+                "type": "chip",
+                "text": "rider 4",
+                "x": 600,
+                "y": 510,
+                "hidden": true
+              },
+              {
+                "id": "sick",
+                "type": "label",
+                "text": "sick today",
+                "x": 800,
+                "y": 250,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Back to the food shop. Instead of one super bike, hire three riders on normal bikes. A person at the order desk hands each new order to the next free rider.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "desk",
+                  "to": "r1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "desk",
+                  "to": "r2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "desk",
+                  "to": "r3"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "desk",
+                    "r1"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "desk",
+                    "r2"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "desk",
+                    "r3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Rider 2 is sick today? Riders 1 and 3 still deliver. Need more? Hire rider 4. ++There is almost no limit++, and no single rider can stop the shop.",
+              "moves": [
+                {
+                  "do": "dim",
+                  "ids": [
+                    "r2"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sick"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r4"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "desk",
+                  "to": "r4"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 (analogy)"
+        },
+        {
+          "id": "c02-build",
+          "kind": "build",
+          "title": "Add servers behind a splitter",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "users",
+                "type": "chip",
+                "text": "users",
+                "x": 90,
+                "y": 300
+              },
+              {
+                "id": "split",
+                "type": "box",
+                "text": "splitter",
+                "x": 280,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 560,
+                "y": 90
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 560,
+                "y": 230
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 560,
+                "y": 370
+              },
+              {
+                "id": "sD",
+                "type": "box",
+                "text": "Server D",
+                "x": 560,
+                "y": 510,
+                "hidden": true
+              },
+              {
+                "id": "shr",
+                "type": "label",
+                "text": "each takes about ⅓",
+                "x": 830,
+                "y": 230,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Put three ordinary servers side by side, with one splitter box in front. Users talk only to the splitter, and it passes each request to one server.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "users",
+                  "to": "split"
+                },
+                {
+                  "do": "arrow",
+                  "from": "split",
+                  "to": "sA"
+                },
+                {
+                  "do": "arrow",
+                  "from": "split",
+                  "to": "sB"
+                },
+                {
+                  "do": "arrow",
+                  "from": "split",
+                  "to": "sC"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "users",
+                    "split",
+                    "sA"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The servers share the work, about one third each, so each one runs at a calm level.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "split",
+                    "sB"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "split",
+                    "sC"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "shr"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now Server B crashes. The splitter stops sending to B, and ==A and C carry on==. Users barely notice.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "sB"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "sB",
+                  "text": "Server B ✗"
+                },
+                {
+                  "do": "dim",
+                  "ids": [
+                    "sB"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "split",
+                    "sA"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "split",
+                    "sC"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Traffic grows again? Add Server D and tell the splitter. Capacity grows one server at a time, ++with no ceiling in sight++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sD"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "split",
+                  "to": "sD"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "split",
+                    "sD"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 table: how and pros rows"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: horizontal scaling, load balancer, fault tolerance",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "h",
+                "type": "box",
+                "text": "Horizontal scaling = scale out",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "load balancer (LB)",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "lbl",
+                "type": "label",
+                "text": "spreads requests, skips dead servers",
+                "x": 500,
+                "y": 285,
+                "hidden": true
+              },
+              {
+                "id": "ft",
+                "type": "code",
+                "text": "one crash ≠ outage → fault tolerance",
+                "x": 500,
+                "y": 420,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Adding more machines is **horizontal scaling**, also called **scale out**: you grow sideways, not upwards.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "h"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The splitter box is a **load balancer**, written LB. It spreads requests across the servers and stops sending to dead ones. Block 07 teaches how it chooses.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lb",
+                    "lbl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "One crash does not stop the service, so horizontal scaling gives **fault tolerance**. Growth is near-unlimited: just add servers.",
+              "hinglish": "Yaad rakho: horizontal = machines ki ginti badhao, side mein. LB sabko kaam baantta hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ft"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1; HLD 3 intro"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: more machines, new problems",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "needs: an LB in front",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "needs: any server can serve any request",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "harder: data consistency",
+                "x": 500,
+                "y": 350,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "harder: network failures, operations",
+                "x": 500,
+                "y": 440,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Scaling out is not free. You need a load balancer. And ++any server must be able to serve any request++. If a server keeps something special about a user in its own memory, the next request may land on a server that has never seen that user.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "You also get the problems of many machines: keeping data the same everywhere, network failures, and more operations work. !!More machines means more moving parts!!.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 table: limit row"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: horizontal scaling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "horizontal = more machines + LB",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "+ near-unlimited, fault tolerant",
+                "x": 500,
+                "y": 260,
+                "tone": "reason"
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "− shared state needed, complexity",
+                "x": 500,
+                "y": 360,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "When the paper says \"10× traffic\" or \"one failure must not take the site down\", the answer is to scale out. [[Horizontal scaling: more machines behind a load balancer. Near-unlimited and fault tolerant, but servers must not keep user data, and it adds complexity.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l2"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Single point of failure (SPOF)",
+      "examLine": "A single point of failure is one part whose crash stops the whole system; find the box that exists only once (often the database) and fix it with a replica or a standby.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Four servers, and still one weak spot",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "users",
+                "type": "chip",
+                "text": "users",
+                "x": 80,
+                "y": 300
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 220,
+                "y": 300
+              },
+              {
+                "id": "a1",
+                "type": "box",
+                "text": "App 1",
+                "x": 450,
+                "y": 90
+              },
+              {
+                "id": "a2",
+                "type": "box",
+                "text": "App 2",
+                "x": 450,
+                "y": 230
+              },
+              {
+                "id": "a3",
+                "type": "box",
+                "text": "App 3",
+                "x": 450,
+                "y": 370
+              },
+              {
+                "id": "a4",
+                "type": "box",
+                "text": "App 4",
+                "x": 450,
+                "y": 510
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "Database",
+                "x": 760,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "An online exam platform runs four app servers behind a load balancer. That looks safe: any one app server can crash and the other three carry on.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "users",
+                  "to": "lb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a3"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a4"
+                }
+              ]
+            },
+            {
+              "text": "But look behind them. All four read and write the ==same single database==, and that database has no copy anywhere. What happens if that one box fails?",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "a1",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a2",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a3",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a4",
+                  "to": "db"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "db"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal Post-class HLD intro Q2"
+        },
+        {
+          "id": "c03-build",
+          "kind": "build",
+          "title": "Crash the database",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "users",
+                "type": "chip",
+                "text": "users",
+                "x": 80,
+                "y": 300
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 220,
+                "y": 300
+              },
+              {
+                "id": "a1",
+                "type": "box",
+                "text": "App 1",
+                "x": 450,
+                "y": 90
+              },
+              {
+                "id": "a2",
+                "type": "box",
+                "text": "App 2",
+                "x": 450,
+                "y": 230
+              },
+              {
+                "id": "a3",
+                "type": "box",
+                "text": "App 3",
+                "x": 450,
+                "y": 370
+              },
+              {
+                "id": "a4",
+                "type": "box",
+                "text": "App 4",
+                "x": 450,
+                "y": 510
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "Database",
+                "x": 760,
+                "y": 300
+              },
+              {
+                "id": "db2",
+                "type": "box",
+                "text": "Database copy",
+                "x": 760,
+                "y": 470,
+                "hidden": true
+              },
+              {
+                "id": "all",
+                "type": "label",
+                "text": "every request fails",
+                "x": 760,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "First crash App 2. The load balancer sends its share to the other three. Students keep writing their exams.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a3"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a4"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a1",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a2",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a3",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a4",
+                  "to": "db"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "a2"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "dim",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Bring App 2 back and crash the database instead. Every app server needs it for every answer, so ==every request fails==. Four healthy app servers, and the whole platform is down.",
+              "moves": [
+                {
+                  "do": "undim",
+                  "ids": [
+                    "a2"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "a2"
+                  ],
+                  "tone": "ink"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "db"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "db",
+                  "text": "Database ✗"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "all"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "a1",
+                    "a3",
+                    "a4"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "The fix: keep a second, always-updated copy of the database on another machine. When the main one dies, ++the copy takes over++ and the apps reconnect to it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "db2"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "db2"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "all"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "a1",
+                    "a2",
+                    "a3",
+                    "a4"
+                  ],
+                  "tone": "ink"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1; Practice Bank A.23"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: single point of failure, replica",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "spof",
+                "type": "box",
+                "text": "single point of failure (SPOF)",
+                "x": 500,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "rep",
+                "type": "box",
+                "text": "replica = up-to-date copy",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "ask: if this one box dies, does all stop?",
+                "x": 500,
+                "y": 420,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A part whose failure takes the whole system down is a **single point of failure**, written SPOF. Here, it was the lone database.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "spof"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The usual fix is a **replica**: an up-to-date copy, ready to take over. Even the load balancer runs as a pair: one active, one on standby.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rep"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "To spot a SPOF, point at each box and ask: if this one dies, does everything stop?",
+              "hinglish": "Yaad rakho: SPOF dhoondo: \"ye ek dabba gira toh sab band?\" Haan, toh SPOF.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 (SPOF definition), HLD 3 intro (LB pair)"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: \"four servers, so we are safe\"",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "users",
+                "type": "chip",
+                "text": "users",
+                "x": 80,
+                "y": 300
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 220,
+                "y": 300
+              },
+              {
+                "id": "a1",
+                "type": "box",
+                "text": "App 1",
+                "x": 450,
+                "y": 90
+              },
+              {
+                "id": "a2",
+                "type": "box",
+                "text": "App 2",
+                "x": 450,
+                "y": 230
+              },
+              {
+                "id": "a3",
+                "type": "box",
+                "text": "App 3",
+                "x": 450,
+                "y": 370
+              },
+              {
+                "id": "a4",
+                "type": "box",
+                "text": "App 4",
+                "x": 450,
+                "y": 510
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "Database",
+                "x": 760,
+                "y": 300
+              },
+              {
+                "id": "ok",
+                "type": "label",
+                "text": "this tier already scales out",
+                "x": 450,
+                "y": 575,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "risk",
+                "type": "label",
+                "text": "exists only once",
+                "x": 760,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In the real question, the wrong options pull your eyes to the app servers: \"cannot use horizontal scaling\", \"each server must process identical requests\". !!The app tier is fine; it already scales out!!.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a3"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "a4"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Look instead for the part that exists only once: one database, ++no replica, no failover++. That box is the risk.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "a1",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a2",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a3",
+                  "to": "db"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a4",
+                  "to": "db"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "risk"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "db"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Portal Post-class HLD intro Q2 (options B and D)"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: the exam platform",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "users",
+                "type": "chip",
+                "text": "users",
+                "x": 80,
+                "y": 300
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 220,
+                "y": 300
+              },
+              {
+                "id": "a1",
+                "type": "box",
+                "text": "App 1",
+                "x": 450,
+                "y": 90
+              },
+              {
+                "id": "a2",
+                "type": "box",
+                "text": "App 2",
+                "x": 450,
+                "y": 230
+              },
+              {
+                "id": "a3",
+                "type": "box",
+                "text": "App 3",
+                "x": 450,
+                "y": 370
+              },
+              {
+                "id": "a4",
+                "type": "box",
+                "text": "App 4",
+                "x": 450,
+                "y": 510
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "Database",
+                "x": 760,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is the real portal question. Point at each box and ask the SPOF question."
+            }
+          ],
+          "check": {
+            "prompt": "An online examination platform runs on four application servers behind a load balancer. All four servers depend on one database instance, which has no replica or failover mechanism. What is the main architectural risk?",
+            "options": [
+              "The database can become a single point of failure.",
+              "The application cannot use horizontal scaling.",
+              "The load balancer must store every user session.",
+              "Each application server must process identical requests."
+            ],
+            "answer": 0,
+            "why": "Four app servers already give the app tier fault tolerance: one can die and the others carry on. But every one of them needs the single database, which has no replica and no failover. If it dies, every request fails, so it is a single point of failure. The fix is a replica that can take over.",
+            "wrong": {
+              "1": "The four app servers behind a load balancer already are horizontal scaling. The risk is the lone box behind them.",
+              "2": "A load balancer only routes requests. Nothing in the setup makes it keep users' login data, and that is not the risk described.",
+              "3": "Servers behind a load balancer handle different requests. Nothing forces them to do identical work."
+            }
+          },
+          "source": "Portal Post-class HLD intro Q2 (portal shows no key; our answer per Practice Bank A.23)"
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: single point of failure",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "SPOF = one box whose crash stops all",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "often: the one database, the one LB",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "fix: replicas, active + standby pair",
+                "x": 500,
+                "y": 370,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "MCQs describe a setup and ask for \"the main risk\". Scan for the part that exists only once. [[Single point of failure: one component whose crash stops everything, often a lone database. Fix it with a replica or a standby pair.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l2"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Written answer: vertical vs horizontal",
+      "examLine": "Demo written Q1: define both, say how each works, give an example of when to pick each, and name one limitation of each.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "The paper asks it in words",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q1",
+                "type": "code",
+                "text": "Demo written Q1:",
+                "x": 500,
+                "y": 110,
+                "tone": "exam"
+              },
+              {
+                "id": "q2",
+                "type": "code",
+                "text": "What is the difference between",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "q3",
+                "type": "code",
+                "text": "vertical and horizontal scaling?",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "q4",
+                "type": "code",
+                "text": "Give one limitation of each.",
+                "x": 500,
+                "y": 340
+              },
+              {
+                "id": "ai",
+                "type": "label",
+                "text": "marked by an AI: terms, reasons, an example",
+                "x": 500,
+                "y": 460,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The demo paper asked this as a short written answer. You already know both ideas. Now you need to write them so a marker gives full marks."
+            },
+            {
+              "text": "The answer is marked by an AI (artificial intelligence) checker. It looks for the right terms, ==a reason for every claim== and an example. A bare list of keywords loses marks.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ai"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo contest Section 3 Q1 (portal/demo-contest-coding-sections.md)"
+        },
+        {
+          "id": "c04-build",
+          "kind": "build",
+          "title": "Build the comparison, row by row",
+          "stage": {
+            "kind": "table",
+            "ref": "vh",
+            "hidden": [
+              "How",
+              "How:Vertical (scale up)",
+              "How:Horizontal (scale out)",
+              "Pros",
+              "Pros:Vertical (scale up)",
+              "Pros:Horizontal (scale out)",
+              "Limit",
+              "Limit:Vertical (scale up)",
+              "Limit:Horizontal (scale out)",
+              "Pick when",
+              "Pick when:Vertical (scale up)",
+              "Pick when:Horizontal (scale out)"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Row 1, how. Vertical: one bigger machine. Horizontal: more machines behind a load balancer.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "How",
+                    "How:Vertical (scale up)",
+                    "How:Horizontal (scale out)"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Row 2, pros. Vertical is simple, with no code change. Horizontal grows almost without limit and survives a crash.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Pros",
+                    "Pros:Vertical (scale up)",
+                    "Pros:Horizontal (scale out)"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Row 3, limits. Vertical: ceiling, cost, downtime, and a SPOF. Horizontal: user data must live in a shared place, and complexity grows.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Limit",
+                    "Limit:Vertical (scale up)",
+                    "Limit:Horizontal (scale out)"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "Limit:Vertical (scale up)",
+                    "Limit:Horizontal (scale out)"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Row 4, pick when. A quick fix tonight, or a database at 90% CPU: scale up. Ten times the traffic, or a must-survive-a-crash site: scale out.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "Pick when",
+                    "Pick when:Vertical (scale up)",
+                    "Pick when:Horizontal (scale out)"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.1 table"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: the four-step answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "1 · definition",
+                "x": 500,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "2 · how it works",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "code",
+                "text": "3 · example",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "code",
+                "text": "4 · trade-off / limitation",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Every HLD (high-level design) written answer in this paper fits one shape, the **four-step answer**: definition, how it works, an example, then the trade-off.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s1",
+                    "s2",
+                    "s3",
+                    "s4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For this question, step 4 is \"one limitation of each\". Write ==one limitation for each side==, by name, with its reason. Five to eight lines in total is enough.",
+              "hinglish": "Yaad rakho: 4 steps: kya hai, kaise chalta hai, example, trade-off. Har answer isi shape mein.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "s4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "pr_written.html (\"definition → how it works → example → trade-off\")"
+        },
+        {
+          "id": "c04-exam1",
+          "kind": "exam",
+          "title": "Model answer, steps 1 and 2",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "code",
+                "text": "1 · vertical: bigger machine",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "a2",
+                "type": "code",
+                "text": "    horizontal: more machines + LB",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "2 · vertical: no code change",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "    horizontal: LB + shared user data",
+                "x": 500,
+                "y": 370,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Step 1, definition: \"Vertical scaling (scale up) makes one machine bigger: more CPU, RAM or a faster disk. Horizontal scaling (scale out) adds more machines behind a load balancer.\""
+            },
+            {
+              "text": "Step 2, how it works: \"Vertical needs no code change. Horizontal needs a load balancer, and servers that keep no user data, so any server can take any request.\" [[Both definitions first, then how each works.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b1",
+                    "b2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "pr_written.html, demo written answer (vertical vs horizontal)"
+        },
+        {
+          "id": "c04-exam2",
+          "kind": "exam",
+          "title": "Model answer, steps 3 and 4",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "3 · 90% CPU tonight → scale up",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "    10× traffic → scale out",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "4 · vertical: ceiling, cost, SPOF",
+                "x": 500,
+                "y": 300,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "    horizontal: complexity",
+                "x": 500,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Step 3, example: \"A database at 90% CPU that needs a fix tonight: upgrade it. Ten times the traffic, or a site that must survive a crash: add servers.\""
+            },
+            {
+              "text": "Step 4, one limitation each: \"Vertical has a hardware ceiling, steep cost, downtime to upgrade, and stays a single point of failure. Horizontal adds complexity: data consistency, network failures, operations work.\" [[Name one limit for each side.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1",
+                    "d2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "pr_written.html, demo written answer (vertical vs horizontal)"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Stateful servers and the session",
+      "examLine": "A stateful server keeps the user's session (login, cart) in its own memory, so the next request must come back to the same server; with taking turns, logins break.",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "Riya's shopping trip",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q1",
+                "type": "chip",
+                "text": "1 login",
+                "x": 110,
+                "y": 80
+              },
+              {
+                "id": "q2",
+                "type": "chip",
+                "text": "2 search",
+                "x": 110,
+                "y": 180
+              },
+              {
+                "id": "q3",
+                "type": "chip",
+                "text": "3 T-shirt",
+                "x": 110,
+                "y": 280
+              },
+              {
+                "id": "q4",
+                "type": "chip",
+                "text": "4 hoodie",
+                "x": 110,
+                "y": 380
+              },
+              {
+                "id": "q5",
+                "type": "chip",
+                "text": "5 cart",
+                "x": 110,
+                "y": 480
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 480,
+                "y": 130
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 480,
+                "y": 300
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 480,
+                "y": 470
+              },
+              {
+                "id": "turns",
+                "type": "label",
+                "text": "LB takes turns: A, B, C, A, B",
+                "x": 480,
+                "y": 568,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Meet Riya on a shopping site with three servers behind a load balancer. She sends five requests: log in, search, add a T-shirt, add a hoodie, view her cart.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sA"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sB"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sC"
+                }
+              ]
+            },
+            {
+              "text": "The load balancer simply ==takes turns==: A, B, C, A, B. Each server works alone and keeps its own memory. Watch what happens to her login.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "turns"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 worksheet trace (Riya)"
+        },
+        {
+          "id": "c05-picture",
+          "kind": "picture",
+          "title": "Picture it: the clerk who remembers you",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "you",
+                "type": "chip",
+                "text": "you",
+                "x": 120,
+                "y": 300
+              },
+              {
+                "id": "k1",
+                "type": "box",
+                "text": "counter 1",
+                "x": 480,
+                "y": 150
+              },
+              {
+                "id": "k2",
+                "type": "box",
+                "text": "counter 2",
+                "x": 480,
+                "y": 300
+              },
+              {
+                "id": "k3",
+                "type": "box",
+                "text": "counter 3",
+                "x": 480,
+                "y": 450
+              },
+              {
+                "id": "d1",
+                "type": "label",
+                "text": "your file is in this drawer",
+                "x": 790,
+                "y": 150,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "label",
+                "text": "\"who are you? fill the form\"",
+                "x": 790,
+                "y": 300,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "At an old-style bank, the clerk at counter 1 keeps your file in his own desk drawer. Only he knows your details.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "you",
+                    "k1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Next visit you are sent to counter 2. That clerk has never seen you: \"please fill the form again\". So you must always queue at counter 1, even when the other counters are free.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "you",
+                    "k2"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 (analogy: a bank with any-counter service)"
+        },
+        {
+          "id": "c05-build",
+          "kind": "build",
+          "title": "Run Riya's five requests",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q1",
+                "type": "chip",
+                "text": "1 login",
+                "x": 110,
+                "y": 80
+              },
+              {
+                "id": "q2",
+                "type": "chip",
+                "text": "2 search",
+                "x": 110,
+                "y": 180
+              },
+              {
+                "id": "q3",
+                "type": "chip",
+                "text": "3 T-shirt",
+                "x": 110,
+                "y": 280
+              },
+              {
+                "id": "q4",
+                "type": "chip",
+                "text": "4 hoodie",
+                "x": 110,
+                "y": 380
+              },
+              {
+                "id": "q5",
+                "type": "chip",
+                "text": "5 cart",
+                "x": 110,
+                "y": 480
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 480,
+                "y": 130
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 480,
+                "y": 300
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 480,
+                "y": 470
+              },
+              {
+                "id": "memlbl",
+                "type": "label",
+                "text": "each server's own memory",
+                "x": 785,
+                "y": 60
+              },
+              {
+                "id": "memA",
+                "type": "stack",
+                "text": "",
+                "x": 785,
+                "y": 130,
+                "w": 400
+              },
+              {
+                "id": "memB",
+                "type": "stack",
+                "text": "",
+                "x": 785,
+                "y": 300,
+                "w": 400
+              },
+              {
+                "id": "memC",
+                "type": "stack",
+                "text": "",
+                "x": 785,
+                "y": 470,
+                "w": 400
+              },
+              {
+                "id": "status",
+                "type": "label",
+                "text": "",
+                "x": 500,
+                "y": 568,
+                "w": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Request 1, log in, goes to A. A writes \"Riya is logged in\" into ==its own memory==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sA"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sB"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sC"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q1",
+                    "lb",
+                    "sA"
+                  ]
+                },
+                {
+                  "do": "push",
+                  "stack": "memA",
+                  "text": "login"
+                }
+              ]
+            },
+            {
+              "text": "Request 2, search, goes to B. B's memory has nothing about Riya, so B replies \"please log in\". The site is broken for her.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "q2",
+                    "lb",
+                    "sB"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "status"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "status",
+                  "text": "B: please log in"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "q2",
+                    "status"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Request 3 lands on C: same problem, so the T-shirt is not added. Request 4 is back on A, which knows her, so the hoodie goes into A's memory.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "q3",
+                    "lb",
+                    "sC"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "q3"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q4",
+                    "lb",
+                    "sA"
+                  ]
+                },
+                {
+                  "do": "push",
+                  "stack": "memA",
+                  "text": "hoodie"
+                }
+              ]
+            },
+            {
+              "text": "Request 5, view cart, lands on B: \"please log in\" again. ++Only the machine holding her data can serve her++.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "q5",
+                    "lb",
+                    "sB"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "q5"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "status",
+                  "text": "B, C, B: please log in"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "memA"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 (\"Stateful, no stickiness: login lands on A. Request 2 goes to B → please log in. Broken.\")"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: session, stateful server",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sess",
+                "type": "box",
+                "text": "session = login + cart + …",
+                "x": 500,
+                "y": 130,
+                "hidden": true
+              },
+              {
+                "id": "sf",
+                "type": "box",
+                "text": "stateful server",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "sfl",
+                "type": "label",
+                "text": "keeps sessions in its own memory or disk",
+                "x": 500,
+                "y": 355,
+                "hidden": true
+              },
+              {
+                "id": "two",
+                "type": "code",
+                "text": "fix: same server, or a shared place",
+                "x": 500,
+                "y": 480,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The \"Riya is logged in\" note, together with her cart, is her **session**: the data about one user that must survive from one request to the next.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sess"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A server that keeps sessions in its own memory or disk is a **stateful server**. It ties each user to that one machine.",
+              "hinglish": "Yaad rakho: stateful server = woh clerk jo file apni drawer mein rakhta hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sf",
+                    "sfl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "With stateful servers, taking turns breaks logins. Two ways out: always send Riya to A, or keep her session where every server can read it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "two"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: stateful servers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "stateful = session in server memory",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "next request elsewhere → \"log in\"",
+                "x": 500,
+                "y": 300,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Questions describe \"the cart is kept in Server A's memory\" or \"the next request may reach any server\". Spot the stateful design first. [[A stateful server keeps the session in its own memory, so another server cannot serve that user.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l1"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Sticky sessions and the crash",
+      "examLine": "Sticky sessions pin a user to one server; if it crashes, the session and cart in its memory are lost, and load becomes uneven.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "Quick fix: always send Riya to A",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "riya",
+                "type": "chip",
+                "text": "Riya",
+                "x": 120,
+                "y": 300
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 320,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 560,
+                "y": 130
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 560,
+                "y": 300
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 560,
+                "y": 470
+              },
+              {
+                "id": "pin",
+                "type": "label",
+                "text": "always A",
+                "x": 750,
+                "y": 130,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The easy patch: tell the load balancer \"Riya always goes to Server A\". Then A's memory always holds her login and her cart, and every request finds them.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "riya",
+                  "to": "lb"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sA"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pin"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "riya",
+                    "lb",
+                    "sA"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Logins work again. Many real sites start this way. It holds up nicely, right until ==something happens to Server A==.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "sA"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 worksheet trace, part 2"
+        },
+        {
+          "id": "c06-build",
+          "kind": "build",
+          "title": "Pin Riya to A, then crash A",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q1",
+                "type": "chip",
+                "text": "1 login",
+                "x": 110,
+                "y": 80
+              },
+              {
+                "id": "q2",
+                "type": "chip",
+                "text": "2 search",
+                "x": 110,
+                "y": 180
+              },
+              {
+                "id": "q3",
+                "type": "chip",
+                "text": "3 T-shirt",
+                "x": 110,
+                "y": 280
+              },
+              {
+                "id": "q4",
+                "type": "chip",
+                "text": "4 hoodie",
+                "x": 110,
+                "y": 380
+              },
+              {
+                "id": "q5",
+                "type": "chip",
+                "text": "5 cart",
+                "x": 110,
+                "y": 480
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 480,
+                "y": 130
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 480,
+                "y": 300
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 480,
+                "y": 470
+              },
+              {
+                "id": "memlbl",
+                "type": "label",
+                "text": "each server's own memory",
+                "x": 785,
+                "y": 60
+              },
+              {
+                "id": "memA",
+                "type": "stack",
+                "text": "",
+                "x": 785,
+                "y": 130,
+                "w": 400
+              },
+              {
+                "id": "memB",
+                "type": "stack",
+                "text": "",
+                "x": 785,
+                "y": 300,
+                "w": 400
+              },
+              {
+                "id": "memC",
+                "type": "stack",
+                "text": "",
+                "x": 785,
+                "y": 470,
+                "w": 400
+              },
+              {
+                "id": "status",
+                "type": "label",
+                "text": "",
+                "x": 500,
+                "y": 568,
+                "w": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Requests 1 to 3 (log in, search, T-shirt) all go to A. A's memory holds her login and the T-shirt.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sA"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q1",
+                    "lb",
+                    "sA"
+                  ]
+                },
+                {
+                  "do": "push",
+                  "stack": "memA",
+                  "text": "login"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q2",
+                    "lb",
+                    "sA"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q3",
+                    "lb",
+                    "sA"
+                  ]
+                },
+                {
+                  "do": "push",
+                  "stack": "memA",
+                  "text": "T-shirt"
+                }
+              ]
+            },
+            {
+              "text": "Right after request 3, ==Server A crashes==. Its memory is wiped, and the login and T-shirt lived only there.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "sA"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "sA",
+                  "text": "A ✗ down"
+                },
+                {
+                  "do": "pop",
+                  "stack": "memA",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "text": "Requests 4 and 5 land on B. B has never seen Riya: \"please log in\". She is logged out, and her T-shirt is gone.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sB"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q4",
+                    "lb",
+                    "sB"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q5",
+                    "lb",
+                    "sB"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "status"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "status",
+                  "text": "logged out, cart lost"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "status",
+                    "q4",
+                    "q5"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "A second cost: A did all of Riya's work while B and C sat idle. Pin thousands of users and ++some servers overflow while others rest++.",
+              "moves": [
+                {
+                  "do": "dim",
+                  "ids": [
+                    "sC"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "status",
+                  "text": "logged out, cart lost · load uneven"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 (\"Sticky sessions, A crashes after request 3: requests 4–5 move to B → logged out, cart lost. Load is also uneven.\")"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: sticky sessions, session affinity",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sticky",
+                "type": "box",
+                "text": "sticky sessions = session affinity",
+                "x": 500,
+                "y": 100,
+                "hidden": true
+              },
+              {
+                "id": "how",
+                "type": "label",
+                "text": "by a cookie, or by the user's IP address",
+                "x": 500,
+                "y": 165,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "server dies → session dies",
+                "x": 500,
+                "y": 290,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "type": "code",
+                "text": "load becomes uneven",
+                "x": 500,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "type": "code",
+                "text": "adding/removing servers is harder",
+                "x": 500,
+                "y": 450,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Pinning a user to one server is called **sticky sessions**, or **session affinity**. The load balancer uses a cookie, or the user's IP address (Internet Protocol address, the computer's number on the network).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sticky",
+                    "how"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The problems: if that server dies, the session dies with it. Load becomes uneven. Adding servers and deploying new code get harder.",
+              "hinglish": "Yaad rakho: sticky = ek server se chipak gaye; server gaya toh cart bhi gaya.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p1",
+                    "p2",
+                    "p3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So use sticky sessions only as a temporary or low-stakes fix, never for carts or logins that matter."
+            }
+          ],
+          "source": "Guide HLD 2 3.1; pr_written \"What are sticky sessions and why are they a problem?\""
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: nobody else has a copy",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A ✗",
+                "x": 160,
+                "y": 300,
+                "tone": "trap"
+              },
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "\"LB rebuilds the cart\" ✗",
+                "x": 590,
+                "y": 150,
+                "hidden": true
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "\"the cart moves to B\" ✗",
+                "x": 590,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "\"DNS restores the cart\" ✗",
+                "x": 590,
+                "y": 370,
+                "hidden": true
+              },
+              {
+                "id": "only",
+                "type": "label",
+                "text": "the only copy was in A's memory",
+                "x": 590,
+                "y": 470,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In the exam the wrong options sound helpful. \"The load balancer rebuilds her cart\": !!a load balancer only routes traffic; it stores no carts!!.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "\"The cart moves to B\": nothing ever copied it there. \"DNS restores it\": DNS (Domain Name System) only turns names into IP addresses. ++The only copy lived in A's memory++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2",
+                    "w3",
+                    "only"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal Contest Placement Q5 (options B, C, D)"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: Priya's cart",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "priya",
+                "type": "chip",
+                "text": "Priya",
+                "x": 140,
+                "y": 300
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 340,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 600,
+                "y": 220
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 600,
+                "y": 400
+              },
+              {
+                "id": "pin",
+                "type": "label",
+                "text": "sticky: always A",
+                "x": 820,
+                "y": 220,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is the real placement question, with the instructor's key. Ask where the cart lived."
+            }
+          ],
+          "check": {
+            "prompt": "Priya's cart is kept in Server A's memory, and sticky sessions pin her to Server A. Server A crashes. What happens?",
+            "options": [
+              "Her cart is lost",
+              "The load balancer rebuilds her cart from its own memory",
+              "Her cart moves to Server B",
+              "DNS restores the cart"
+            ],
+            "answer": 0,
+            "why": "The cart existed only in Server A's memory. Sticky sessions kept sending Priya to A, so no other server ever had a copy. When A dies, its memory and the cart die with it. The fix is to keep the session in a shared place that every server can read.",
+            "wrong": {
+              "1": "A load balancer only routes requests to servers. It stores no carts, so there is nothing for it to rebuild from.",
+              "2": "Nothing copied the cart to Server B. Her next request reaches B, but B has never seen her cart.",
+              "3": "DNS (Domain Name System) only maps names to IP addresses. It knows nothing about carts."
+            }
+          },
+          "source": "Portal Contest Placement Q5 (instructor key: A)"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: sticky sessions",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "sticky = pinned to one server",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "crash → session + cart lost",
+                "x": 500,
+                "y": 270,
+                "tone": "trap"
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "also: uneven load, harder scaling",
+                "x": 500,
+                "y": 370
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "\"Sticky sessions\" plus \"server crashes\" in an MCQ means the data in that server's memory is gone. [[Sticky sessions pin a user to one server; if it dies, the session and cart in its memory are lost, and load becomes uneven.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l2"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Stateless servers and a shared session store",
+      "examLine": "A stateless server keeps no user data between requests; sessions go to a shared store (Redis or Memcached, replicated), a database or a signed JWT, so any server can serve any request.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "Take the data out of the servers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 220,
+                "y": 160
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 780,
+                "y": 160
+              },
+              {
+                "id": "place",
+                "type": "box",
+                "text": "one shared place for user data",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Pinning Riya to one server ties her data to that machine's fate. A better idea: take her session out of the servers entirely."
+            },
+            {
+              "text": "Put it in ==one shared place== that every server can read and write. Then the servers keep nothing about her, and any of them can serve any of her requests.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "place"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "sA",
+                  "to": "place"
+                },
+                {
+                  "do": "arrow",
+                  "from": "sB",
+                  "to": "place"
+                },
+                {
+                  "do": "arrow",
+                  "from": "sC",
+                  "to": "place"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2"
+        },
+        {
+          "id": "c07-picture",
+          "kind": "picture",
+          "title": "Picture it: the shared file cabinet",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "k1",
+                "type": "box",
+                "text": "clerk 1",
+                "x": 220,
+                "y": 130
+              },
+              {
+                "id": "k2",
+                "type": "box",
+                "text": "clerk 2",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "k3",
+                "type": "box",
+                "text": "clerk 3",
+                "x": 780,
+                "y": 130
+              },
+              {
+                "id": "cab",
+                "type": "box",
+                "text": "shared file cabinet",
+                "x": 500,
+                "y": 400
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A modern bank keeps your file in one shared cabinet behind the counters. Any free clerk walks over, reads your file, helps you and puts it back.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "k1",
+                  "to": "cab"
+                },
+                {
+                  "do": "arrow",
+                  "from": "k2",
+                  "to": "cab"
+                },
+                {
+                  "do": "arrow",
+                  "from": "k3",
+                  "to": "cab"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "k2",
+                    "cab"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "If clerk 1 goes home sick, clerk 3 serves you with the very same file. ++The clerks remember nothing; the cabinet remembers everything++.",
+              "moves": [
+                {
+                  "do": "dim",
+                  "ids": [
+                    "k1"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "k3",
+                    "cab"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2; Practice Bank A.23 (\"your file is in a shared cabinet\")"
+        },
+        {
+          "id": "c07-build",
+          "kind": "build",
+          "title": "Run Riya again with a shared store",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q1",
+                "type": "chip",
+                "text": "1 login",
+                "x": 110,
+                "y": 80
+              },
+              {
+                "id": "q2",
+                "type": "chip",
+                "text": "2 search",
+                "x": 110,
+                "y": 180
+              },
+              {
+                "id": "q3",
+                "type": "chip",
+                "text": "3 T-shirt",
+                "x": 110,
+                "y": 280
+              },
+              {
+                "id": "q4",
+                "type": "chip",
+                "text": "4 hoodie",
+                "x": 110,
+                "y": 380
+              },
+              {
+                "id": "q5",
+                "type": "chip",
+                "text": "5 cart",
+                "x": 110,
+                "y": 480
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 480,
+                "y": 130
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 480,
+                "y": 300
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 480,
+                "y": 470
+              },
+              {
+                "id": "store",
+                "type": "box",
+                "text": "shared store",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "cart",
+                "type": "label",
+                "text": "",
+                "x": 855,
+                "y": 460,
+                "w": 270,
+                "hidden": true
+              },
+              {
+                "id": "sess",
+                "type": "stack",
+                "text": "",
+                "x": 795,
+                "y": 555,
+                "w": 390
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Same requests, same turns, but no server keeps Riya's data. Request 1 lands on A, which writes her login into the shared store.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sA"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sB"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lb",
+                  "to": "sC"
+                },
+                {
+                  "do": "arrow",
+                  "from": "sA",
+                  "to": "store"
+                },
+                {
+                  "do": "arrow",
+                  "from": "sB",
+                  "to": "store"
+                },
+                {
+                  "do": "arrow",
+                  "from": "sC",
+                  "to": "store"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q1",
+                    "lb",
+                    "sA",
+                    "store"
+                  ]
+                },
+                {
+                  "do": "push",
+                  "stack": "sess",
+                  "text": "login"
+                }
+              ]
+            },
+            {
+              "text": "Request 2 lands on B, which reads her login from the store. Request 3 lands on C, which adds the T-shirt to the store.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "q2",
+                    "lb",
+                    "sB",
+                    "store"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q3",
+                    "lb",
+                    "sC",
+                    "store"
+                  ]
+                },
+                {
+                  "do": "push",
+                  "stack": "sess",
+                  "text": "T-shirt"
+                }
+              ]
+            },
+            {
+              "text": "Request 4 lands on A and adds the hoodie. Request 5 lands on B and shows ==T-shirt and hoodie==. All five work.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "q4",
+                    "lb",
+                    "sA",
+                    "store"
+                  ]
+                },
+                {
+                  "do": "push",
+                  "stack": "sess",
+                  "text": "hoodie"
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "q5",
+                    "lb",
+                    "sB",
+                    "store"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "cart"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cart",
+                  "text": "cart: T-shirt + hoodie ✓"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "cart"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "Now crash Server A. ++Nothing about Riya is lost++: A held nothing, and B or C read the same store.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "sA"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "sA",
+                  "text": "A ✗ down"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "sess"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 (\"Shared Redis store: every server reads the session from Redis → all 5 requests work, cart shows both items.\")"
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: stateless server, session store, Redis, JWT",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sl",
+                "type": "box",
+                "text": "stateless server: keeps no user data",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "ss",
+                "type": "box",
+                "text": "session store: Redis / Memcached",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "or a database",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "jwt",
+                "type": "box",
+                "text": "or a signed token: JWT",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A server that keeps no user data in its own memory between requests is a **stateless server**. Each request brings or fetches what it needs.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The shared place is a **session store**, usually **Redis** or Memcached: very fast in-memory stores of keys and values. A database also works.",
+              "hinglish": "Yaad rakho: stateless = server bhool jaata hai, store yaad rakhta hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ss",
+                    "db"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A third option: the server signs the session into a token, a **JWT** (JSON Web Token; JSON is JavaScript Object Notation). The client sends it with every request.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "jwt"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 (\"Redis / Memcached, a database, or a signed token (JWT)\")"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: not \"no data\", and the store can fail",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sv",
+                "type": "box",
+                "text": "app server",
+                "x": 220,
+                "y": 160
+              },
+              {
+                "id": "store",
+                "type": "box",
+                "text": "session store",
+                "x": 700,
+                "y": 160
+              },
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "stateless ≠ no data",
+                "x": 460,
+                "y": 300,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "rep",
+                "type": "box",
+                "text": "store replica",
+                "x": 700,
+                "y": 470,
+                "hidden": true
+              },
+              {
+                "id": "spof",
+                "type": "label",
+                "text": "the store is the new SPOF",
+                "x": 700,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "!!Stateless does not mean \"no data\"!!. The data still exists. It simply lives outside the app server: in the session store, a database, or a token the client carries.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "sv",
+                  "to": "store"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now every server depends on the store. It has become the new single point of failure. ++Run it with replicas++, so a copy takes over if the main store dies.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "spof",
+                    "rep"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "store",
+                  "to": "rep"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.2 (\"Stateless does not mean no data\"; \"New single point of failure = Redis → run it with replicas\")"
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: any of three servers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "user",
+                "type": "chip",
+                "text": "user",
+                "x": 120,
+                "y": 300
+              },
+              {
+                "id": "lb",
+                "type": "box",
+                "text": "LB",
+                "x": 320,
+                "y": 300
+              },
+              {
+                "id": "sA",
+                "type": "box",
+                "text": "Server A",
+                "x": 580,
+                "y": 130
+              },
+              {
+                "id": "sB",
+                "type": "box",
+                "text": "Server B",
+                "x": 580,
+                "y": 300
+              },
+              {
+                "id": "sC",
+                "type": "box",
+                "text": "Server C",
+                "x": 580,
+                "y": 470
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "next request: any server",
+                "x": 820,
+                "y": 300,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real portal question. Which design lets any server handle the next request?"
+            }
+          ],
+          "check": {
+            "prompt": "A shopping application has three application servers behind a load balancer. A user's next request may reach any of these servers. Which design allows the application to handle the request without depending on which server handled the previous request?",
+            "options": [
+              "Keep the user's cart only in the memory of the first server.",
+              "Send every request to the server with the highest CPU usage.",
+              "Store the cart in a shared session store accessible to all servers.",
+              "Restart all servers whenever a user submits a new request."
+            ],
+            "answer": 2,
+            "why": "If any server may get the next request, no server can be the only one holding the cart. Put the cart in a shared session store such as Redis, which every server reads and writes. Then the servers are stateless, and the load balancer can send the request anywhere.",
+            "wrong": {
+              "0": "That is the stateful design. The next request may reach a different server, which has no cart.",
+              "1": "Picking the busiest server makes things slower, and it still does not give other servers the cart.",
+              "3": "Restarting wipes server memory and breaks every user. It solves nothing."
+            }
+          },
+          "source": "Portal Post-class HLD intro Q3 (portal shows no key; our answer per Practice Bank A.23)"
+        },
+        {
+          "id": "c07-exam1",
+          "kind": "exam",
+          "title": "Model answer: why stateless? Steps 1 and 2",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "Demo written Q5: why stateless?",
+                "x": 500,
+                "y": 70,
+                "tone": "exam"
+              },
+              {
+                "id": "a1",
+                "type": "code",
+                "text": "1 · keeps no user data between requests",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "2 · any server takes any request:",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "    LB spreads freely, add/remove",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "type": "code",
+                "text": "    servers, a crash loses nothing",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Demo written Q5 asks: why should application servers be stateless, and where does session data go instead? Step 1, definition: \"A stateless app server keeps no user-specific data in its own memory or disk between requests.\""
+            },
+            {
+              "text": "Step 2, why: \"So any server can handle any request. The load balancer spreads traffic freely, servers can be added or removed, and a crash or deploy loses no sessions.\" [[Say what it is, then why it helps.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo contest Section 3 Q5; model answer pr_written.html"
+        },
+        {
+          "id": "c07-exam2",
+          "kind": "exam",
+          "title": "Model answer: where the session goes. Steps 3 and 4",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "3 · stateful: A dies → logged out,",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "    cart lost",
+                "x": 500,
+                "y": 175
+              },
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "4 · Redis/Memcached (replicated),",
+                "x": 500,
+                "y": 300,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "    a database, or a signed JWT",
+                "x": 500,
+                "y": 365,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "type": "code",
+                "text": "    cost: extra hop; replicate store",
+                "x": 500,
+                "y": 430,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Step 3, example: \"With stateful servers, a user is tied to one machine. If Server A dies, she is logged out and loses her cart, and load becomes uneven.\""
+            },
+            {
+              "text": "Step 4, where it goes: \"Session data goes to a shared store such as Redis or Memcached (replicated), a database, or a signed JWT the client sends. Trade-off: an extra network call, and the store must be replicated.\" [[Name the store, and its trade-off.]]",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1",
+                    "d2",
+                    "d3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Demo contest Section 3 Q5; model answer pr_written.html"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Autoscaling under traffic spikes",
+      "examLine": "Autoscaling adds servers when a metric crosses a threshold (CPU > 70%) and removes them when it falls, within a min and max, with a cooldown; it needs stateless servers, an LB with health checks and a fast-booting image; new servers take minutes, so pre-scale for known events, and the database does not autoscale.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "A sale at 12:00",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "usual: 120 req/s",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "12:00 sale: 240 req/s",
+                "x": 500,
+                "y": 220,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "idle",
+                "type": "label",
+                "text": "keep sale-size servers all day? you pay for idle machines",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Your canteen app usually gets 120 requests per second (req/s). Two servers handle that easily. At 12:00 a flash sale starts and traffic ==doubles to 240 req/s==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "You could run enough servers for the sale all day long. But then you pay for idle machines most of the time. You want servers that come and go with the traffic, without a person pressing buttons.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "idle"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.3 (new example numbers)"
+        },
+        {
+          "id": "c08-picture",
+          "kind": "picture",
+          "title": "Picture it: extra waiters on a busy night",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "mgr",
+                "type": "box",
+                "text": "manager watches the queue",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "w1",
+                "type": "chip",
+                "text": "waiter",
+                "x": 260,
+                "y": 280
+              },
+              {
+                "id": "w2",
+                "type": "chip",
+                "text": "waiter",
+                "x": 420,
+                "y": 280
+              },
+              {
+                "id": "w3",
+                "type": "chip",
+                "text": "waiter",
+                "x": 580,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "chip",
+                "text": "waiter",
+                "x": 740,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "rules",
+                "type": "label",
+                "text": "never fewer than 2 · never more than 6 · wait between changes",
+                "x": 500,
+                "y": 430,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A restaurant manager watches the queue at the door. When it grows long, she calls in extra waiters. When the room is quiet, she sends some home.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3",
+                    "w4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "She keeps simple rules: never fewer than 2 waiters, never more than 6. After each change she waits a few minutes before deciding again, so she does not panic at every small rush.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rules"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.3 (analogy)"
+        },
+        {
+          "id": "c08-build1",
+          "kind": "build",
+          "title": "Traffic doubles: servers are added",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "load",
+                "type": "code",
+                "text": "traffic 120 req/s",
+                "x": 500,
+                "y": 70
+              },
+              {
+                "id": "v1",
+                "type": "box",
+                "text": "S1",
+                "x": 150,
+                "y": 200
+              },
+              {
+                "id": "v2",
+                "type": "box",
+                "text": "S2",
+                "x": 290,
+                "y": 200
+              },
+              {
+                "id": "v3",
+                "type": "box",
+                "text": "S3",
+                "x": 430,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "v4",
+                "type": "box",
+                "text": "S4",
+                "x": 570,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "v5",
+                "type": "box",
+                "text": "S5",
+                "x": 710,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "v6",
+                "type": "box",
+                "text": "S6",
+                "x": 850,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "cpu",
+                "type": "code",
+                "text": "average CPU 60%",
+                "x": 500,
+                "y": 330
+              },
+              {
+                "id": "rule",
+                "type": "label",
+                "text": "add above 70% · remove below 35%",
+                "x": 500,
+                "y": 420,
+                "tone": "look"
+              },
+              {
+                "id": "lims",
+                "type": "label",
+                "text": "min 2 · max 6 · 100 req/s per server",
+                "x": 500,
+                "y": 470
+              },
+              {
+                "id": "note",
+                "type": "label",
+                "text": "",
+                "x": 500,
+                "y": 545,
+                "w": 560,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each server handles 100 req/s. Two servers, 120 req/s: average CPU = 120 ÷ 200 = 60%. The rules: add a server above 70%, remove one below 35%, keep between 2 and 6 servers.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "rule"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "12:00: traffic jumps to 240 req/s. Two servers would need 240 ÷ 200 = 120% of their capacity: overloaded. The add rule fires. One server joins: 240 ÷ 300 = 80%.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "load",
+                  "text": "traffic 240 req/s"
+                },
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "demand 120%: overloaded"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "cpu"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v3"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "average CPU 80%"
+                }
+              ]
+            },
+            {
+              "text": "80% is still above 70%. After a short wait, one more server joins: 240 ÷ 400 = ==60%==, under 70%, so adding stops at 4 servers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v4"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "average CPU 60%"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "cpu"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.3 (\"CPU > 70%\"; numbers are a new example)"
+        },
+        {
+          "id": "c08-build2",
+          "kind": "build",
+          "title": "The sale ends: servers are removed",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "load",
+                "type": "code",
+                "text": "traffic 240 req/s",
+                "x": 500,
+                "y": 70
+              },
+              {
+                "id": "v1",
+                "type": "box",
+                "text": "S1",
+                "x": 150,
+                "y": 200
+              },
+              {
+                "id": "v2",
+                "type": "box",
+                "text": "S2",
+                "x": 290,
+                "y": 200
+              },
+              {
+                "id": "v3",
+                "type": "box",
+                "text": "S3",
+                "x": 430,
+                "y": 200
+              },
+              {
+                "id": "v4",
+                "type": "box",
+                "text": "S4",
+                "x": 570,
+                "y": 200
+              },
+              {
+                "id": "v5",
+                "type": "box",
+                "text": "S5",
+                "x": 710,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "v6",
+                "type": "box",
+                "text": "S6",
+                "x": 850,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "cpu",
+                "type": "code",
+                "text": "average CPU 60%",
+                "x": 500,
+                "y": 330
+              },
+              {
+                "id": "rule",
+                "type": "label",
+                "text": "add above 70% · remove below 35%",
+                "x": 500,
+                "y": 420,
+                "tone": "look"
+              },
+              {
+                "id": "lims",
+                "type": "label",
+                "text": "min 2 · max 6 · 100 req/s per server",
+                "x": 500,
+                "y": 470
+              },
+              {
+                "id": "note",
+                "type": "label",
+                "text": "",
+                "x": 500,
+                "y": 545,
+                "w": 560,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The sale ends and traffic falls to 100 req/s. Four servers: 100 ÷ 400 = 25%, below 35%, so one is removed. Three servers: 100 ÷ 300 ≈ 33%, still below 35%, so another goes.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "load",
+                  "text": "traffic 100 req/s"
+                },
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "average CPU 25%"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "v4"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "average CPU 33%"
+                },
+                {
+                  "do": "hide",
+                  "ids": [
+                    "v3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Two servers: 100 ÷ 200 = 50%. That is inside the band, and 2 is the minimum anyway. The group settles. ++You paid for four servers only while the sale needed them++.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "cpu",
+                  "text": "average CPU 50%"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "cpu"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "One catch. Each new server must start up, load the app and pass a quick \"are you alive?\" test before it gets traffic. That takes minutes, not seconds.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "note"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "note",
+                  "text": "new server: boot + load app + alive test = minutes"
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.3 (\"new servers take minutes to boot\")"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: autoscaling, threshold, cooldown",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "as",
+                "type": "box",
+                "text": "autoscaling group: min 2 · max 6",
+                "x": 500,
+                "y": 90,
+                "hidden": true
+              },
+              {
+                "id": "th",
+                "type": "code",
+                "text": "threshold: CPU > 70%, queue, latency",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "cd",
+                "type": "code",
+                "text": "cooldown: wait after each change",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "need",
+                "type": "code",
+                "text": "needs: stateless + LB + fast image",
+                "x": 500,
+                "y": 420,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Adding and removing servers automatically by rule is **autoscaling**. The servers form an autoscaling group with a minimum and a maximum count.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "as"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The trigger value is the **threshold**: CPU above 70%, a long request queue, or high latency. The wait after each change is the **cooldown**, so the group does not flap up and down.",
+              "hinglish": "Yaad rakho: autoscaling = bheed badhi toh waiter bulao, kam hui toh ghar bhejo.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "th",
+                    "cd"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It needs stateless servers, a load balancer that checks new servers are healthy, and a machine image that boots fast.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "need"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.3 (\"You set min, max and a cooldown\"; \"Requires stateless servers, a load balancer with health checks, and a fast-booting image\")"
+        },
+        {
+          "id": "c08-watch",
+          "kind": "watchout",
+          "title": "Watch out: not instant, and the database does not grow",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "spike",
+                "type": "code",
+                "text": "12:00 spike → servers ready 12:03",
+                "x": 500,
+                "y": 110,
+                "tone": "trap"
+              },
+              {
+                "id": "pre",
+                "type": "code",
+                "text": "known event? add servers at 11:50",
+                "x": 500,
+                "y": 210,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "db",
+                "type": "box",
+                "text": "one database",
+                "x": 500,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "next",
+                "type": "label",
+                "text": "next bottleneck: cache, read replicas, sharding",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "!!New servers take minutes to boot!!, so a spike at exactly 12:00 hits before they arrive. For a known event, add servers before it starts (pre-scale). Put a queue in front of slow work.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pre"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Also, autoscaling grows the app servers, not the database. ++The database becomes the next bottleneck++. Fix it with a cache, read replicas or sharding (blocks 08 and 10).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "db",
+                    "next"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Guide HLD 2 2.3 limits"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: the 18:00 ticket rush",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "tickets open 18:00 sharp",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "new server boots in 3 minutes",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "s",
+                "type": "code",
+                "text": "first minutes: very slow",
+                "x": 500,
+                "y": 380,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The rush comes at a known time, and new servers are slow to arrive."
+            }
+          ],
+          "check": {
+            "prompt": "A ticket site's autoscaling adds a server when average CPU passes 70%. Each new server takes 3 minutes to boot. Concert tickets go on sale at exactly 18:00, and every time the site is very slow for the first few minutes. Which change fixes this best?",
+            "options": [
+              "Add servers shortly before 18:00 (pre-scale), because the time is known",
+              "Raise the maximum number of servers in the group",
+              "Switch the load balancer to sticky sessions",
+              "Replace the cooldown with a longer one"
+            ],
+            "answer": 0,
+            "why": "The servers do arrive, just 3 minutes late, because booting takes time and autoscaling only reacts after CPU is already high. The sale time is known, so start the extra servers before 18:00. That is pre-scaling, the guide's fix for known events.",
+            "wrong": {
+              "1": "The group never hits its maximum here. The problem is the boot delay, not the ceiling on server count.",
+              "2": "Sticky sessions pin users to servers. They add no capacity and make load more uneven.",
+              "3": "A longer cooldown makes the group wait even longer before adding the next server."
+            }
+          },
+          "source": "new (guide HLD 2.3 limits)"
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam line: autoscaling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "rule: CPU > 70% → add; low → remove",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "min · max · cooldown",
+                "x": 500,
+                "y": 240
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "needs stateless + LB + health checks",
+                "x": 500,
+                "y": 330,
+                "tone": "reason"
+              },
+              {
+                "id": "l4",
+                "type": "code",
+                "text": "limits: boot minutes; database",
+                "x": 500,
+                "y": 420,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A likely written variant: \"Autoscaling: how, and its limits?\" [[Autoscaling adds servers when a metric such as CPU crosses a threshold. It removes them when load drops, within a min and max. It needs stateless servers behind a load balancer. Limits: boot takes minutes, so pre-scale; the database does not autoscale.]]",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "l4"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Recap and the exam card",
+      "examLine": "Vertical vs horizontal, SPOF, stateful vs stateless, sticky sessions, the shared session store and autoscaling: the standard horizontal tier.",
+      "scenes": [
+        {
+          "id": "c09-recap1",
+          "kind": "recap",
+          "title": "Recap: growing a system",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "scale up: bigger box, ceiling, 1 machine",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "scale out: more boxes + LB",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "SPOF: the box that exists only once",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "fix SPOF: replica, standby pair",
+                "x": 500,
+                "y": 370
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "autoscaling: threshold, min, max, cooldown",
+                "x": 500,
+                "y": 460
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Scale up gives one bigger machine: simple, but it has a ceiling, costs more and more, needs downtime and can still fail alone. Scale out adds machines behind a load balancer: near-unlimited and fault tolerant, but more complex. A single point of failure is the part that exists only once; give it a replica. Autoscaling adds and removes servers by threshold, but new servers take minutes and the database does not grow with them."
+            }
+          ]
+        },
+        {
+          "id": "c09-recap2",
+          "kind": "recap",
+          "title": "Recap: where the session lives",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "stateful: session in server memory",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "sticky: pinned; crash → cart lost",
+                "x": 500,
+                "y": 190,
+                "tone": "trap"
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "stateless: session in a shared store",
+                "x": 500,
+                "y": 280,
+                "tone": "reason"
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "Redis / Memcached / DB / JWT",
+                "x": 500,
+                "y": 370
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "store = new SPOF → replicas",
+                "x": 500,
+                "y": 460
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A stateful server keeps the session in its own memory, so taking turns breaks logins. Sticky sessions pin the user to one server: a crash loses the cart, and load becomes uneven. Stateless servers keep no user data; the session lives in Redis, Memcached, a database or a JWT. Then any server serves any request. Replicate the store. Stateless servers, a shared store, a load balancer and autoscaling make the standard horizontal tier."
+            }
+          ]
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from scaling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "written: vertical vs horizontal + 1 limit each",
+                "x": 500,
+                "y": 90,
+                "tone": "exam"
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "written: why stateless? where do sessions go?",
+                "x": 500,
+                "y": 180,
+                "tone": "exam"
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "MCQ: sticky + crash → cart lost",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "MCQ: one DB, no replica → SPOF",
+                "x": 500,
+                "y": 360
+              },
+              {
+                "id": "e5",
+                "type": "code",
+                "text": "MCQ: any server next → shared store",
+                "x": 500,
+                "y": 440
+              },
+              {
+                "id": "e6",
+                "type": "code",
+                "text": "Practice Bank pattern A.23",
+                "x": 500,
+                "y": 530,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Two of the ten demo written questions come from this block: vertical vs horizontal with one limitation each, and why servers should be stateless. Write both in the four-step shape. [[Expect MCQs on sticky sessions and crashes, the lone database as a SPOF, and the shared session store.]]"
+            },
+            {
+              "text": "For more practice, open the three PDFs linked on the finish screen. In the Practice Bank, this block is pattern A.23, with its solved question. The High-Scoring Guide has the full theory, and the Coding Guide the coding round."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "vh": {
+        "cols": [
+          "Vertical (scale up)",
+          "Horizontal (scale out)"
+        ],
+        "rows": [
+          {
+            "head": "How",
+            "cells": [
+              "bigger machine:\nmore CPU, RAM, disk",
+              "more machines\nbehind an LB"
+            ]
+          },
+          {
+            "head": "Pros",
+            "cells": [
+              "simple,\nno code change",
+              "near-unlimited,\nfault tolerant"
+            ]
+          },
+          {
+            "head": "Limit",
+            "cells": [
+              "ceiling, cost,\ndowntime, SPOF",
+              "needs shared state;\nmore complexity"
+            ]
+          },
+          {
+            "head": "Pick when",
+            "cells": [
+              "quick fix tonight,\ndatabase at 90% CPU",
+              "10× traffic, must\nsurvive a crash"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/SESD_Practice_Bank.pdf",
+      "note": "Every past MCQ sorted into 35 patterns, each with a solved real question, plus model written answers"
+    },
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/SESD_Coding_Guide.pdf",
+      "note": "The 30-mark coding round: syntax cheatsheet, demo solutions in Java and Python, practice list"
+    },
+    {
+      "label": "High-Scoring Guide PDF",
+      "href": "/pdf/SESD_High_Scoring_Guide.pdf",
+      "note": "The full theory in one book, with all six design problems and the last-hour sheet"
+    }
+  ]
+}

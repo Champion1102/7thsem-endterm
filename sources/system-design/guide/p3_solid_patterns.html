@@ -1,0 +1,168 @@
+<h1>LLD 2 · SOLID principles</h1>
+<div class="map">SOLID = five design rules for classes, named by Robert C. Martin; each letter is one principle. Exam weight: 3–4 MCQs ("which principle is violated?", "which refactor best follows DIP?") and usually one coding question (demo: SRP refactor of Student). For each principle learn the <b>smell</b> (how to spot the violation) and the <b>fix</b>.</div>
+
+<table>
+<tr><th>Principle</th><th>One line</th><th>Analogy</th><th>Smell in code</th><th>Fix</th></tr>
+<tr><td><b>S</b> — <b>Single Responsibility</b> Principle (SRP)</td><td>A class should have <b>one reason to change</b> (one job)</td><td>A chef cooks; a cashier bills. One person doing both is chaos.</td><td>One class stores data <b>and</b> calculates <b>and</b> prints / saves to DB / sends email</td><td>Split into Student, ResultCalculator, ResultPrinter; a coordinator calls them</td></tr>
+<tr><td><b>O</b> — <b>Open/Closed</b> Principle (OCP)</td><td><b>Open for extension, closed for modification</b></td><td>A power strip: plug in a new device without rewiring the house.</td><td><code>if (type.equals("EMAIL")) ... else if ("SMS") ...</code> chains you must edit for every new type</td><td>Interface + one class per type (Strategy / polymorphism). New type = new class, old code untouched</td></tr>
+<tr><td><b>L</b> — <b>Liskov Substitution</b> Principle (LSP)</td><td>A child must be <b>usable wherever the parent is</b> without surprises</td><td>A toy duck that needs batteries is not a drop-in duck.</td><td>Child overrides a method to <b>throw</b> <code>UnsupportedOperationException</code> or do nothing (Penguin.fly(), Square.setWidth changes height)</td><td>Re-design the hierarchy: <code>Bird</code> + <code>FlyingBird</code> interface; only flying birds get <code>fly()</code></td></tr>
+<tr><td><b>I</b> — <b>Interface Segregation</b> Principle (ISP)</td><td>Clients should not be forced to depend on methods they <b>don't use</b></td><td>A TV remote with 80 buttons when you only need 5.</td><td>Fat interface <code>Worker {work(); eat(); sleep();}</code>; Robot implements eat() with an empty body or exception</td><td>Split into small role interfaces: <code>Workable</code>, <code>Eatable</code></td></tr>
+<tr><td><b>D</b> — <b>Dependency Inversion</b> Principle (DIP)</td><td>High-level modules depend on <b>abstractions</b>, not concrete classes</td><td>A lamp plugs into a socket (interface), not soldered to the power plant.</td><td><code>private MySQLDatabase db = new MySQLDatabase();</code> inside OrderService</td><td>Depend on an interface <code>Database</code>; <b>inject</b> it through the constructor</td></tr>
+</table>
+
+<div class="box recipe"><span class="bt">DIP the way the exam wants it (constructor injection)</span>
+<pre>interface Database { void save(String data); }
+class MySQLDatabase implements Database { public void save(String d){ ... } }
+class MongoDatabase implements Database { public void save(String d){ ... } }
+
+class UserService {
+    private final Database db;                 // depends on the abstraction
+    UserService(Database db) { this.db = db; } // injected from outside
+    void register(String u) { db.save(u); }
+}
+new UserService(new MongoDatabase());          // swap without editing UserService</pre>
+<p>MCQ cue: "switch MySQL to MongoDB / PostgreSQL <b>without modifying</b> UserService" → introduce an interface and inject it (DIP). "Add a new payment provider without changing the booking service" → BookingService depends on a <code>PaymentProcessor</code> interface (DIP + OCP).</p>
+</div>
+
+<div class="box trap"><span class="bt">Traps between the five</span>
+<ul>
+<li><b>OCP vs DIP:</b> OCP is about <b>adding</b> behaviour without editing (the if-else chain). DIP is about <b>who you depend on</b> (the <code>new ConcreteClass()</code> inside a high-level class). An option saying "depend on an interface injected via constructor" = DIP.</li>
+<li><b>LSP vs ISP:</b> Penguin forced to have <code>fly()</code> — if the question is about the <b>subclass breaking expectations</b> when used through the parent reference → LSP. If it is about a <b>fat interface</b> forcing unused methods → ISP.</li>
+<li><b>SRP is not "one method per class".</b> It is one reason to change (one actor/responsibility). Splitting OrderService (<code>placeOrder</code>, <code>calculateDiscount</code>, <code>generateInvoice</code>, <code>sendNotification</code>) helps <b>only if each resulting class has a single, cohesive reason to change</b> (demo Q8). Extracting methods that still share the same order data and rules can just add coupling. Judge by reason to change, not by method count or fewer dependencies.</li>
+<li><b>Penguin fix:</b> the violation is LSP, and the cleanest fix is ISP-style: move <code>fly()</code> into a separate <code>Flyable</code> interface. Empty bodies for unused methods (Robot.eat(){}) are <b>still</b> an ISP violation. "ISP is SRP applied to interfaces." DIP supports OCP: new implementations plug in without editing high-level code.</li>
+<li>DIP is not the same as "dependency injection" — injection is the <b>technique</b> used to achieve DIP.</li>
+</ul></div>
+
+<h1>LLD 3 · Design patterns</h1>
+<div class="map">Exam weight: 4–5 MCQs ("which pattern fits?", "what is the intent of X?") and one coding question (demo: Strategy + Factory). Learn the <b>keyword cue</b> for each: questions are built around it.</div>
+
+<table>
+<tr><th>Pattern</th><th>Type (creational = how objects are made; structural = how classes are combined; behavioural = how objects talk)</th><th>Intent in one line</th><th>Keyword cue in the question</th></tr>
+<tr><td>Singleton</td><td>Creational</td><td>Exactly <b>one instance</b> + a global access point</td><td>"only one", "shared config / logger / DB connection pool"</td></tr>
+<tr><td>Factory</td><td>Creational</td><td>Create objects <b>without the client naming the concrete class</b></td><td>"based on a type string", "client should not use <code>new</code>", "centralise creation"</td></tr>
+<tr><td>Composite</td><td>Structural</td><td>Treat a <b>single object and a group</b> the same way (tree)</td><td>"group of shapes moved like one shape", "folder and file", "part-whole hierarchy"</td></tr>
+<tr><td>Decorator</td><td>Structural</td><td><b>Add behaviour</b> to an object dynamically by <b>wrapping</b> it</td><td>"add toppings / milk / sugar", "add features at runtime without subclass explosion"</td></tr>
+<tr><td>Adapter</td><td>Structural</td><td>Make an <b>incompatible interface</b> fit the one the client expects</td><td>"legacy / third-party API", "different method name", "cannot change source"</td></tr>
+<tr><td>Observer</td><td>Behavioural</td><td>When one object changes, <b>all subscribers are notified</b> automatically</td><td>"notify", "subscribe", "YouTube channel", "stock price alerts", "event listeners"</td></tr>
+<tr><td>Strategy</td><td>Behavioural</td><td>A family of <b>interchangeable algorithms</b>, chosen at runtime</td><td>"different discount / payment / sorting / routing methods", "switch behaviour at runtime", "remove if-else"</td></tr>
+<tr><td>Template Method</td><td>Behavioural</td><td>A <b>fixed skeleton of steps</b> in a parent; children fill in some steps</td><td>"same steps in the same order, details differ", "data parser: open → parse → close", "<code>final</code> method calling abstract steps"</td></tr>
+</table>
+
+<h2>3.1 Singleton</h2>
+<div class="box idea"><span class="bt">Analogy: the country's one President</span>
+<pre>class Logger {
+    private static Logger instance;            // 1. static holder
+    private Logger() {}                        // 2. PRIVATE constructor: no "new" outside
+    public static synchronized Logger getInstance() {   // 3. global access point
+        if (instance == null) instance = new Logger();   // lazy creation
+        return instance;
+    }
+}
+Logger a = Logger.getInstance(), b = Logger.getInstance();   // a == b  → true</pre>
+<p>Thread safety: <code>synchronized</code> on getInstance, or eager <code>private static final Logger INSTANCE = new Logger();</code>, or double-checked locking with a <code>volatile</code> field. Downsides: global state, hard to unit-test.</p>
+</div>
+
+<h2>3.2 Factory</h2>
+<div class="box idea"><span class="bt">Analogy: a pizza counter — you say "margherita", the kitchen decides how to make it</span>
+<pre>class PaymentFactory {
+    static Payment getPayment(String type) {
+        if (type.equals("CARD")) return new CardPayment();
+        if (type.equals("UPI"))  return new UPIPayment();
+        throw new IllegalArgumentException("Invalid payment type");
+    }
+}
+Payment p = PaymentFactory.getPayment("UPI");   // client never writes "new UPIPayment()"</pre>
+<p><b>Simple factory vs Factory Method:</b> what is above is a <b>simple factory</b> (one class with a switch). The GoF <b>Factory Method</b> = "define an interface for creating an object, but let <b>subclasses</b> decide which class to instantiate": <code>abstract class Dialog { abstract Button createButton(); void render(){ Button b = createButton(); b.onClick(); b.render(); } }</code>, and <code>HtmlDialog</code> returns <code>new HtmlButton()</code>. The client depends only on the abstract product (<code>Button</code>). Both are called "Factory" in MCQs.</p>
+<p><b>Benefit:</b> decouples the client from concrete classes; adding a type changes only the factory. The if-else lives in <b>one</b> place.</p>
+</div>
+
+<h2>3.3 Strategy</h2>
+<div class="box idea"><span class="bt">Analogy: Google Maps — car, bike or walk route; same "get route" button, swappable algorithm</span>
+<pre>interface DiscountStrategy { int applyDiscount(int amount); }
+class FlatDiscount implements DiscountStrategy { public int applyDiscount(int a){ return a - 100; } }
+class DiscountProcessor {                       // the CONTEXT
+    private DiscountStrategy strategy;          // HAS-A strategy (composition)
+    void setStrategy(DiscountStrategy s) { this.strategy = s; }
+    int calculateFinalAmount(int amt) { return strategy.applyDiscount(amt); }   // delegates
+}</pre>
+<p>Strategy + Factory is the classic combo: the factory turns a type string into a strategy object; the context uses it. (Full code in the coding playbook.)</p>
+</div>
+
+<h2>3.4 Observer</h2>
+<div class="box idea"><span class="bt">Analogy: YouTube subscribe + bell icon</span>
+<pre>interface Observer { void update(String msg); }
+class Channel {                                       // SUBJECT
+    private List&lt;Observer&gt; subs = new ArrayList&lt;&gt;();
+    void subscribe(Observer o)   { subs.add(o); }
+    void unsubscribe(Observer o) { subs.remove(o); }
+    void upload(String video)    { for (Observer o : subs) o.update(video); }   // notify all
+}
+class EmailUser implements Observer { public void update(String m){ System.out.println("Email: " + m); } }</pre>
+<p>One-to-many dependency; subject knows only the <code>Observer</code> interface (loose coupling). Same idea as pub/sub in HLD.</p>
+</div>
+
+<h2>3.5 Decorator</h2>
+<div class="box idea"><span class="bt">Analogy: coffee + milk + sugar — each wrapper adds cost and keeps the cup "a coffee"</span>
+<pre>interface Coffee { double cost(); }
+class SimpleCoffee implements Coffee { public double cost(){ return 50; } }
+abstract class CoffeeDecorator implements Coffee {    // IS-A Coffee AND HAS-A Coffee
+    protected Coffee inner;
+    CoffeeDecorator(Coffee c) { inner = c; }
+}
+class Milk extends CoffeeDecorator {
+    Milk(Coffee c){ super(c); }
+    public double cost(){ return inner.cost() + 20; }  // add behaviour, then delegate
+}
+Coffee c = new Milk(new Milk(new SimpleCoffee()));    // 90</pre>
+<p>Avoids a subclass explosion (MilkSugarCoffee, MilkCaramelCoffee...). Respects OCP.</p>
+</div>
+
+<h2>3.6 Adapter</h2>
+<div class="box idea"><span class="bt">Analogy: a travel plug adapter — your charger stays the same, the wall socket stays the same</span>
+<pre>interface PaymentProcessor { void pay(int amount); }       // what our app expects (TARGET)
+class LegacyGateway { void makePayment(double rupees){...} } // can't change (ADAPTEE)
+class GatewayAdapter implements PaymentProcessor {          // ADAPTER
+    private LegacyGateway legacy = new LegacyGateway();
+    public void pay(int amount) { legacy.makePayment(amount); }   // translate the call
+}</pre>
+<p>Adapter <b>changes the interface</b>, adds nothing new. Decorator <b>keeps the interface</b>, adds behaviour.</p>
+</div>
+
+<h2>3.7 Composite</h2>
+<div class="box idea"><span class="bt">Analogy: a folder contains files and folders; "size" works on both</span>
+<pre>interface Shape { void move(int dx, int dy); }              // COMPONENT
+class Circle implements Shape { public void move(int dx,int dy){ ... } }   // LEAF
+class ShapeGroup implements Shape {                          // COMPOSITE
+    private List&lt;Shape&gt; children = new ArrayList&lt;&gt;();
+    void add(Shape s){ children.add(s); }
+    public void move(int dx, int dy){ for (Shape s : children) s.move(dx, dy); }   // recurse
+}</pre>
+<p>Demo MCQ: "a graphics editor lets users group shapes; a group can contain other groups; moving a group moves everything" → <b>Composite</b>.</p>
+</div>
+
+<h2>3.8 Template Method</h2>
+<div class="box idea"><span class="bt">Analogy: making tea vs coffee — boil water, brew, pour, add extras; only brew and extras differ</span>
+<pre>abstract class DataParser {
+    public final void parse() {        // TEMPLATE: final, so the order can't change
+        openFile(); parseData(); closeFile();
+    }
+    void openFile()  { System.out.println("open"); }     // common step
+    abstract void parseData();                             // step for children
+    void closeFile() { System.out.println("close"); }
+}
+class CSVParser extends DataParser { void parseData(){ System.out.println("CSV"); } }</pre>
+<p>Uses <b>inheritance</b>; the parent calls the child ("Hollywood principle: don't call us, we'll call you").</p>
+</div>
+
+<div class="box compare"><span class="bt">Look-alike pairs (most-confused in MCQs)</span>
+<table>
+<tr><th>Pair</th><th>How to tell them apart</th></tr>
+<tr><td>Strategy vs Template Method</td><td>Strategy swaps the <b>whole algorithm</b> by <b>composition</b> (has-a, change at runtime). Template fixes the <b>skeleton</b> and lets children change <b>steps</b> by <b>inheritance</b> (decided at compile time).</td></tr>
+<tr><td>Strategy vs Factory</td><td>Factory <b>creates</b> an object (creational). Strategy <b>uses</b> an interchangeable behaviour (behavioural). They are often combined.</td></tr>
+<tr><td>Strategy vs State</td><td>Strategy: the client picks the algorithm. State: the object changes behaviour itself when its internal state changes.</td></tr>
+<tr><td>Decorator vs Adapter</td><td>Decorator: same interface, <b>extra behaviour</b>, can stack. Adapter: <b>different interface</b> made compatible.</td></tr>
+<tr><td>Decorator vs Composite</td><td>Both wrap/hold components. Decorator has <b>one</b> inner object and adds behaviour; Composite has <b>many children</b> and treats a group as one.</td></tr>
+<tr><td>Observer vs Strategy</td><td>Observer = <b>notify many</b> when something changes. Strategy = <b>pick one</b> algorithm.</td></tr>
+<tr><td>Singleton vs static class</td><td>Singleton is a real object: can implement an interface, be passed around, lazily created.</td></tr>
+</table></div>
+<div class="take">Takeaway: if-else on a type → Strategy (behaviour) or Factory (creation); legacy API → Adapter; toppings → Decorator; tree of groups → Composite; subscribe/notify → Observer; fixed step order → Template; exactly one → Singleton.</div>
