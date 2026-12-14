@@ -1,0 +1,195 @@
+<div class="cover"><h1 class="first">Computer Vision End-Sem<br>Syllabus &amp; Exam Guide</h1>
+<p style="font-size:13pt">Every worksheet (L1–L20) taught from zero · how the exam tests each one</p>
+<p class="small">Built from the instructor's 20 worksheets, the mid-sem, Contest 1, Contest 2 and the revision quizzes. Every numerical was recomputed. Companion PDFs: <b>CV Coding Guide</b> (the 40% coding part: the instructor's CNN practice codes) and <b>CV Practice Bank</b> (past MCQs sorted into patterns, with model written answers).</p>
+<p class="small">End-semester exam: 15 December 2026.</p></div>
+
+<h1>How to use this guide</h1>
+<div class="map">One chapter per block of worksheets, in course order: <b>Chapters 1–6</b> classical vision and training (L1–L6), <b>7–11</b> metrics, detection, tracking, segmentation and real data (L7–L11) plus the L12 mid-sem checkpoint, <b>12–16</b> attention, foundation models, CLIP, multimodal LLMs, SAM, diffusion and deployment (L13–L20), then a last-hour sheet. Each chapter teaches the worksheet in its own order and with its own examples.</div>
+
+<div class="box idea"><span class="bt">What we know about the exam</span>
+<p>The instructor: <i>"40% coding weightage, 60% theory. For coding questions I have collected all the important codes at one place, prepare them well. For theory completely prepare all the worksheets covered in the class, L1 to L20."</i></p>
+<table><tr><th>Part</th><th>Weight</th><th>What to expect</th><th>Study</th></tr>
+<tr><td>Theory</td><td>60%</td><td>Scenario MCQs (2/4/6 marks, about a third numericals), short answers, long answers in (a)(b)(c) parts with numericals</td><td>This guide + Practice Bank</td></tr>
+<tr><td>Coding</td><td>40%</td><td>Write or complete a PyTorch function; predict shapes, parameter counts and trainable counts; find the bug</td><td>Coding Guide</td></tr></table>
+<p><b>The instructor reuses questions.</b> Contest 1 repeated 18 of the 20 mid-sem questions word for word, and the revision quizzes quote the worksheets' DECIDE tables. Anything marked <span class="prio">ASKED</span> appeared on the mid-sem, a contest or a quiz: learn those first.</p></div>
+
+<div class="box formula"><span class="bt">How each chapter is laid out</span>
+<ul>
+<li><b>Idea boxes</b> (blue): plain meaning first, then an everyday analogy, then the exam term or formula. Every abbreviation is spelled out where it first appears, and in the glossary below.</li>
+<li><b>Calculation boxes</b> (dashed blue): the formula, what each symbol means, every step with its intermediate value, why the method works, and the common slip.</li>
+<li><b>DECIDE table</b> (purple): the worksheet's own "situation → what to use" table. Most scenario MCQs are one row of it.</li>
+<li><b>How it is asked</b> (yellow): the MCQ patterns from the portal and what the wrong options look like; then likely theory questions with a model answer in a green <b>✍ Write in the exam</b> box.</li>
+<li><b>Traps</b> (red), <b>In code</b> (one or two lines of OpenCV or PyTorch), and a one-line <b>takeaway</b> (dark blue).</li>
+<li><b>Yaad rakho</b>: a short Hinglish memory cue where one helps.</li></ul></div>
+
+<div class="box recipe"><span class="bt">Plan for tonight</span>
+<ol>
+<li><b>Coding Guide first</b> (40% of marks): type each of the 10 programs once; practise the output-size and parameter-count formulas.</li>
+<li><b>Top-priority chapters:</b> 1 (filters), 2 (colour + CLAHE), 6 (transfer learning, ResNet), 7 (metrics), 12–14 (ViT, CLIP, MLLM, SAM). Redo every calculation box with the answer covered.</li>
+<li><b>Then:</b> 3, 5, 4, 8, 10, 9, 15, 11, 16.</li>
+<li><b>Practice Bank:</b> MCQs by pattern with the answers covered; read the model written answers aloud.</li>
+<li><b>Morning:</b> the last-hour sheet and every red Traps box.</li></ol></div>
+
+<div class="box trap"><span class="bt">Exam-day tactics</span>
+<ul>
+<li>Scenario MCQ: find the row of the DECIDE table it describes, then eliminate options that break a trap you know.</li>
+<li>Numerical: write the formula first, then substitute; check the sign and the units (a probability above 1, or a negative pixel count, means a slip).</li>
+<li>Written answer: definition → how it works → small example or number → trade-off. Answer every sub-part.</li></ul></div>
+
+<h2>Glossary: every abbreviation in the course</h2>
+<p class="small">Grouped by where it first appears. "Ch." = the chapter of this guide that teaches it.</p>
+
+<h3>Images, colour and classical vision (Ch. 1–4)</h3>
+<table><tr><th style="width:16%">Short</th><th style="width:34%">Full form</th><th>Plain meaning</th></tr>
+<tr><td>CV</td><td>Computer Vision</td><td>Getting computers to understand images and video.</td></tr>
+<tr><td>px</td><td>pixel (picture element)</td><td>One tiny square of an image holding a brightness number.</td></tr>
+<tr><td>H × W × C</td><td>Height × Width × Channels</td><td>The shape of an image array; height comes first.</td></tr>
+<tr><td>HWC / CHW</td><td>Height-Width-Channel / Channel-Height-Width</td><td>Channel-last order (OpenCV, NumPy) vs channel-first order (PyTorch).</td></tr>
+<tr><td>RGB / BGR</td><td>Red-Green-Blue / Blue-Green-Red</td><td>Three colour channels; OpenCV stores them in BGR order.</td></tr>
+<tr><td>RGBA</td><td>Red-Green-Blue-Alpha</td><td>RGB plus a transparency channel.</td></tr>
+<tr><td>HSV</td><td>Hue, Saturation, Value</td><td>Colour space separating which colour (H) from vividness (S) and brightness (V).</td></tr>
+<tr><td>LAB (L*a*b*)</td><td>Lightness, a (green–red), b (blue–yellow)</td><td>Colour space with all brightness in L; enhance L without changing colour.</td></tr>
+<tr><td>YCrCb</td><td>Luma (Y), red-difference (Cr), blue-difference (Cb)</td><td>Another space that separates brightness from colour.</td></tr>
+<tr><td>OpenCV</td><td>Open Source Computer Vision library</td><td>The standard library for classical image processing (<code>cv2</code>).</td></tr>
+<tr><td>PIL</td><td>Python Imaging Library (Pillow)</td><td>Python library to open and save images.</td></tr>
+<tr><td>CCTV</td><td>Closed-Circuit Television</td><td>Security camera footage.</td></tr>
+<tr><td>HE / GHE</td><td>(Global) Histogram Equalization</td><td>One mapping that spreads intensities over 0–255.</td></tr>
+<tr><td>CLAHE</td><td>Contrast-Limited Adaptive Histogram Equalization</td><td>Equalization per tile with a clip limit; the low-light workhorse.</td></tr>
+<tr><td>CDF</td><td>Cumulative Distribution Function</td><td>Running count of pixels at or below each value; drives equalization.</td></tr>
+<tr><td>LUT</td><td>Look-Up Table</td><td>A table that maps each old pixel value to a new one.</td></tr>
+<tr><td>NMS (in Canny)</td><td>Non-Maximum Suppression</td><td>Keep only the local maximum: thins edges to 1 pixel (also removes duplicate boxes in detection).</td></tr>
+<tr><td>DOF</td><td>Degrees Of Freedom</td><td>Number of independent numbers in a transform (affine 6, homography 8).</td></tr>
+<tr><td>AR</td><td>Augmented Reality</td><td>Overlaying graphics on a live camera view.</td></tr>
+<tr><td>SIFT</td><td>Scale-Invariant Feature Transform</td><td>Accurate keypoints with 128-number float descriptors.</td></tr>
+<tr><td>DoG</td><td>Difference of Gaussians</td><td>Subtract two blurs to find blobs at many scales (SIFT's detector).</td></tr>
+<tr><td>ORB</td><td>Oriented FAST and Rotated BRIEF</td><td>Fast, free keypoints with 256-bit binary descriptors.</td></tr>
+<tr><td>FAST</td><td>Features from Accelerated Segment Test</td><td>Corner detector that checks a ring of 16 pixels.</td></tr>
+<tr><td>BRIEF</td><td>Binary Robust Independent Elementary Features</td><td>Descriptor made of brightness comparisons, one bit each.</td></tr>
+<tr><td>SSD (distance)</td><td>Sum of Squared Differences</td><td>Distance between float vectors (L2 squared).</td></tr>
+<tr><td>L1 / L2</td><td>L1 (Manhattan) / L2 (Euclidean) norm</td><td>Sum of absolute differences / straight-line distance.</td></tr>
+<tr><td>XOR</td><td>eXclusive OR</td><td>Bit operation that marks differing bits; used for Hamming distance.</td></tr>
+<tr><td>FLANN</td><td>Fast Library for Approximate Nearest Neighbours</td><td>Fast approximate matching for large descriptor sets.</td></tr>
+<tr><td>NN / kNN</td><td>Nearest Neighbour / k Nearest Neighbours</td><td>The closest match(es) in descriptor space.</td></tr>
+<tr><td>RANSAC</td><td>RANdom SAmple Consensus</td><td>Fit to random small samples, keep the model most matches agree with.</td></tr>
+<tr><td>DLT / SVD</td><td>Direct Linear Transform / Singular Value Decomposition</td><td>The linear-algebra used inside <code>findHomography</code> (out of scope).</td></tr>
+<tr><td>HOG</td><td>Histogram of Oriented Gradients</td><td>Classical hand-made feature built from edge directions.</td></tr>
+<tr><td>OCR</td><td>Optical Character Recognition</td><td>Reading text from images.</td></tr>
+</table>
+
+<h3>Learning, CNNs and training (Ch. 5–6, Coding Guide)</h3>
+<table><tr><th style="width:16%">Short</th><th style="width:34%">Full form</th><th>Plain meaning</th></tr>
+<tr><td>AI / ML / DL</td><td>Artificial Intelligence / Machine Learning / Deep Learning</td><td>Smart systems / learning from data / learning with deep neural networks.</td></tr>
+<tr><td>CNN</td><td>Convolutional Neural Network</td><td>A network of learned sliding filters.</td></tr>
+<tr><td>MLP</td><td>Multi-Layer Perceptron</td><td>Stack of fully connected layers.</td></tr>
+<tr><td>FC</td><td>Fully Connected (layer)</td><td>Every input connected to every output (<code>nn.Linear</code>).</td></tr>
+<tr><td>ReLU</td><td>Rectified Linear Unit</td><td>Activation max(0, x); helped AlexNet train deep nets.</td></tr>
+<tr><td>GELU</td><td>Gaussian Error Linear Unit</td><td>Smooth ReLU-like activation used in transformers.</td></tr>
+<tr><td>BN</td><td>Batch Normalization</td><td>Rescale activations per mini-batch to mean 0, variance 1.</td></tr>
+<tr><td>LN</td><td>Layer Normalization</td><td>Normalise across features of one token; used in transformers.</td></tr>
+<tr><td>LR</td><td>Learning Rate</td><td>Step size of each weight update.</td></tr>
+<tr><td>SGD</td><td>Stochastic Gradient Descent</td><td>Update weights using the gradient of a mini-batch.</td></tr>
+<tr><td>Adam / AdamW</td><td>Adaptive Moment Estimation / Adam with decoupled Weight decay</td><td>Optimizers that adapt the step per weight.</td></tr>
+<tr><td>CE / BCE</td><td>Cross-Entropy / Binary Cross-Entropy</td><td>Classification losses (multi-class / yes-no).</td></tr>
+<tr><td>MSE</td><td>Mean Squared Error</td><td>Average of squared differences; regression and diffusion loss.</td></tr>
+<tr><td>KL</td><td>Kullback–Leibler divergence</td><td>How different two probability distributions are (used in distillation).</td></tr>
+<tr><td>NaN</td><td>Not a Number</td><td>What the loss becomes when training diverges.</td></tr>
+<tr><td>EMA</td><td>Exponential Moving Average</td><td>Slowly updated running average (e.g. a teacher's weights).</td></tr>
+<tr><td>VGG</td><td>Visual Geometry Group (Oxford)</td><td>Deep net of stacked 3×3 convs.</td></tr>
+<tr><td>ResNet</td><td>Residual Network</td><td>Net with skip connections, output = F(x) + x.</td></tr>
+<tr><td>GPU / CPU / TPU / NPU</td><td>Graphics / Central / Tensor / Neural Processing Unit</td><td>Chips that run models; GPU, TPU and NPU are built for parallel maths.</td></tr>
+<tr><td>CUDA</td><td>Compute Unified Device Architecture</td><td>NVIDIA's system for running code on the GPU (<code>.to("cuda")</code>).</td></tr>
+<tr><td>CIFAR-10</td><td>Canadian Institute For Advanced Research, 10 classes</td><td>Small 32×32 image dataset with 10 classes.</td></tr>
+<tr><td>MNIST</td><td>Modified National Institute of Standards and Technology</td><td>Handwritten-digit dataset.</td></tr>
+<tr><td>ImageNet</td><td>(name)</td><td>Large labelled photo dataset most backbones are pretrained on.</td></tr>
+<tr><td>MB / GB / TB</td><td>Megabyte / Gigabyte / Terabyte</td><td>Memory sizes; FP32 model MB = params × 4 ÷ 1024².</td></tr>
+<tr><td>Grad-CAM</td><td>Gradient-weighted Class Activation Mapping</td><td>Heat map of which image regions drove a prediction.</td></tr>
+<tr><td>SVM / RF / PCA</td><td>Support Vector Machine / Random Forest / Principal Component Analysis</td><td>Classical ML classifiers / dimension reduction (hybrid pipelines).</td></tr>
+<tr><td>MRI</td><td>Magnetic Resonance Imaging</td><td>A medical scan type used in examples.</td></tr>
+</table>
+
+<h3>Metrics, detection, tracking and segmentation (Ch. 7–11)</h3>
+<table><tr><th style="width:16%">Short</th><th style="width:34%">Full form</th><th>Plain meaning</th></tr>
+<tr><td>TP / FP / FN / TN</td><td>True Positive / False Positive / False Negative / True Negative</td><td>Hit / false alarm / miss / correct rejection.</td></tr>
+<tr><td>TPR / FPR</td><td>True Positive Rate / False Positive Rate</td><td>Recall / fraction of negatives wrongly flagged.</td></tr>
+<tr><td>F1</td><td>F1 score</td><td>Harmonic mean of precision and recall.</td></tr>
+<tr><td>MCC</td><td>Matthews Correlation Coefficient</td><td>Balanced single-number score for imbalanced data.</td></tr>
+<tr><td>IoU</td><td>Intersection over Union</td><td>Overlap ÷ combined area of two boxes or masks.</td></tr>
+<tr><td>mIoU</td><td>mean IoU</td><td>IoU averaged over classes; semantic segmentation metric.</td></tr>
+<tr><td>PR</td><td>Precision–Recall (curve)</td><td>Precision plotted against recall as the threshold moves.</td></tr>
+<tr><td>AP / mAP</td><td>Average Precision / mean Average Precision</td><td>Area under the PR curve for one class / averaged over classes.</td></tr>
+<tr><td>ROC / AUC</td><td>Receiver Operating Characteristic / Area Under the Curve</td><td>TPR-vs-FPR curve and its area; PR-AUC is more honest on imbalance.</td></tr>
+<tr><td>GT</td><td>Ground Truth</td><td>The correct human label.</td></tr>
+<tr><td>NMS</td><td>Non-Maximum Suppression</td><td>Delete duplicate boxes that overlap a higher-scoring box.</td></tr>
+<tr><td>YOLO</td><td>You Only Look Once</td><td>One-stage, real-time detector.</td></tr>
+<tr><td>R-CNN</td><td>Region-based Convolutional Neural Network</td><td>Two-stage detector family (Faster R-CNN, Mask R-CNN).</td></tr>
+<tr><td>RPN</td><td>Region Proposal Network</td><td>Stage 1 of Faster R-CNN: proposes candidate boxes.</td></tr>
+<tr><td>RoI</td><td>Region of Interest</td><td>A proposed box whose features are cropped out.</td></tr>
+<tr><td>RoIPool / RoIAlign</td><td>RoI Pooling / RoI Alignment</td><td>Crop RoI features with rounding / with bilinear interpolation (no rounding).</td></tr>
+<tr><td>FPN</td><td>Feature Pyramid Network</td><td>Multi-scale feature maps for small and large objects.</td></tr>
+<tr><td>FCN</td><td>Fully Convolutional Network</td><td>Segmentation net with no dense layers.</td></tr>
+<tr><td>FCOS</td><td>Fully Convolutional One-Stage detector</td><td>Anchor-free detector.</td></tr>
+<tr><td>DETR</td><td>DEtection TRansformer</td><td>Transformer detector trained with Hungarian set matching.</td></tr>
+<tr><td>PQ</td><td>Panoptic Quality</td><td>Metric for panoptic segmentation.</td></tr>
+<tr><td>COCO / VOC</td><td>Common Objects in COntext / PASCAL Visual Object Classes</td><td>Standard detection and segmentation datasets.</td></tr>
+<tr><td>MOT</td><td>Multi-Object Tracking</td><td>Following many objects with persistent IDs.</td></tr>
+<tr><td>ID / IDSW</td><td>Identity / ID Switch</td><td>A track's label / a track swapping to another object.</td></tr>
+<tr><td>MOTA</td><td>Multiple Object Tracking Accuracy</td><td>1 − (FN + FP + IDSW) ÷ GT.</td></tr>
+<tr><td>SORT</td><td>Simple Online and Realtime Tracking</td><td>Kalman filter + Hungarian on IoU.</td></tr>
+<tr><td>DeepSORT / BoT-SORT</td><td>SORT with deep appearance features / with camera-motion and re-ID tricks</td><td>Trackers that add appearance to cut ID switches.</td></tr>
+<tr><td>FPS</td><td>Frames Per Second</td><td>Video speed / real-time throughput.</td></tr>
+</table>
+
+<h3>Attention, foundation models and generation (Ch. 12–15)</h3>
+<table><tr><th style="width:16%">Short</th><th style="width:34%">Full form</th><th>Plain meaning</th></tr>
+<tr><td>Q / K / V</td><td>Query / Key / Value</td><td>What a token looks for / what it offers / what it contributes.</td></tr>
+<tr><td>d<sub>k</sub></td><td>dimension of the keys</td><td>Scores are divided by √d<sub>k</sub> so softmax does not saturate.</td></tr>
+<tr><td>MSA / MHA</td><td>Multi-head Self-Attention / Multi-Head Attention</td><td>Several attention heads in parallel.</td></tr>
+<tr><td>ViT</td><td>Vision Transformer</td><td>Transformer on a sequence of image patches.</td></tr>
+<tr><td>ViT-B / ViT-L</td><td>ViT-Base / ViT-Large</td><td>Model sizes.</td></tr>
+<tr><td>CLS</td><td>Classification token</td><td>Extra learnable token whose output summarises the image.</td></tr>
+<tr><td>VFM</td><td>Vision Foundation Model</td><td>Huge model pretrained on broad data, adapted to many tasks.</td></tr>
+<tr><td>SSL</td><td>Self-Supervised Learning</td><td>Learning from unlabelled data via a pretext task.</td></tr>
+<tr><td>MAE</td><td>Masked Autoencoder</td><td>Hide ~75% of patches, reconstruct them.</td></tr>
+<tr><td>DINO / DINOv2</td><td>self-DIstillation with NO labels (v2)</td><td>Teacher–student SSL giving strong dense features.</td></tr>
+<tr><td>SimCLR</td><td>Simple framework for Contrastive Learning of visual Representations</td><td>Contrastive SSL with augmented pairs.</td></tr>
+<tr><td>BYOL</td><td>Bootstrap Your Own Latent</td><td>Self-distillation SSL without negatives.</td></tr>
+<tr><td>InfoNCE</td><td>Info Noise-Contrastive Estimation</td><td>The contrastive loss CLIP uses.</td></tr>
+<tr><td>CLIP</td><td>Contrastive Language–Image Pre-training</td><td>Image and text encoders trained to match captions; zero-shot classification.</td></tr>
+<tr><td>LoRA</td><td>Low-Rank Adaptation</td><td>Fine-tune by training small add-on matrices only.</td></tr>
+<tr><td>LLM / LM</td><td>Large Language Model / Language Model</td><td>Text model predicting the next token.</td></tr>
+<tr><td>MLLM / VLM</td><td>Multimodal LLM / Vision-Language Model</td><td>Vision encoder + projector + LLM.</td></tr>
+<tr><td>GPT</td><td>Generative Pre-trained Transformer</td><td>Decoder-only LLM style.</td></tr>
+<tr><td>LLaVA</td><td>Large Language and Vision Assistant</td><td>A well-known open MLLM design.</td></tr>
+<tr><td>Q-Former</td><td>Querying Transformer</td><td>A projector that uses learned queries to compress visual tokens.</td></tr>
+<tr><td>VQA</td><td>Visual Question Answering</td><td>Answering questions about an image.</td></tr>
+<tr><td>KV cache</td><td>Key–Value cache</td><td>Stored keys/values so generation does not recompute them.</td></tr>
+<tr><td>SAM</td><td>Segment Anything Model</td><td>Promptable, class-agnostic mask model.</td></tr>
+<tr><td>SA-1B</td><td>Segment Anything 1-Billion</td><td>SAM's dataset of 1B+ masks.</td></tr>
+<tr><td>GAN</td><td>Generative Adversarial Network</td><td>Older generator vs discriminator image model.</td></tr>
+<tr><td>DDPM</td><td>Denoising Diffusion Probabilistic Model</td><td>Original diffusion sampler, about 1,000 steps.</td></tr>
+<tr><td>DDIM</td><td>Denoising Diffusion Implicit Model</td><td>Faster sampler, 20–50 steps.</td></tr>
+<tr><td>CFG</td><td>Classifier-Free Guidance</td><td>uncond + w × (cond − uncond): push toward the prompt.</td></tr>
+<tr><td>FID</td><td>Fréchet Inception Distance</td><td>Compares feature distributions of real vs generated images.</td></tr>
+</table>
+
+<h3>Deployment (Ch. 16)</h3>
+<table><tr><th style="width:16%">Short</th><th style="width:34%">Full form</th><th>Plain meaning</th></tr>
+<tr><td>FP32 / INT8</td><td>32-bit floating point / 8-bit integer</td><td>Number formats; INT8 is 4× smaller.</td></tr>
+<tr><td>PTQ</td><td>Post-Training Quantization</td><td>Convert a trained model to low precision with a small calibration set.</td></tr>
+<tr><td>QAT</td><td>Quantization-Aware Training</td><td>Simulate quantization while training to keep accuracy.</td></tr>
+<tr><td>KD</td><td>Knowledge Distillation</td><td>Small student learns from a big teacher's soft outputs.</td></tr>
+<tr><td>NAS</td><td>Neural Architecture Search</td><td>Automatic search for an architecture under a budget.</td></tr>
+<tr><td>FLOP(s)</td><td>Floating-Point Operation(s)</td><td>Count of arithmetic operations; rough cost proxy (GFLOP, TFLOP = 10<sup>9</sup>, 10<sup>12</sup>).</td></tr>
+<tr><td>ONNX</td><td>Open Neural Network Exchange</td><td>Portable model file format for runtimes.</td></tr>
+<tr><td>TensorRT / TFLite</td><td>NVIDIA's inference optimizer / TensorFlow Lite</td><td>Runtimes that make models fast on GPU / mobile.</td></tr>
+<tr><td>XLA / TVM</td><td>Accelerated Linear Algebra / Tensor Virtual Machine</td><td>Compilers that optimise model graphs.</td></tr>
+<tr><td>GGUF</td><td>GPT-Generated Unified Format</td><td>File format for on-device LLMs (llama.cpp).</td></tr>
+<tr><td>RAM / VRAM</td><td>Random-Access Memory / Video RAM</td><td>System memory / GPU memory.</td></tr>
+<tr><td>SRAM / DRAM / HBM</td><td>Static RAM / Dynamic RAM / High-Bandwidth Memory</td><td>Memory levels from fast-small to slow-large.</td></tr>
+<tr><td>FPGA</td><td>Field-Programmable Gate Array</td><td>Reconfigurable chip used for edge inference.</td></tr>
+<tr><td>API</td><td>Application Programming Interface</td><td>How software calls a model or service.</td></tr>
+<tr><td>JSON</td><td>JavaScript Object Notation</td><td>Text format for requests and responses.</td></tr>
+<tr><td>PSI</td><td>Population Stability Index</td><td>Label-free measure of input drift in production.</td></tr>
+<tr><td>MLOps</td><td>Machine Learning Operations</td><td>Practices for deploying and monitoring models.</td></tr>
+<tr><td>CVE / MLE / AIE</td><td>CV Engineer / ML (Perception) Engineer / AI Engineer</td><td>Interview-role tags in the L12 checkpoint.</td></tr>
+</table>

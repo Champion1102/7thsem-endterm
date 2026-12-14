@@ -1,0 +1,65 @@
+<div class="cover" style="padding-top:22mm"><h1 class="first">CV Numericals by Pattern</h1>
+<p style="font-size:13pt">Every type of numerical in the course (L1–L20), grouped into 46 patterns · one fully solved example each</p>
+<p class="small">Built from the worked numericals of all 20 worksheets, the worksheet practice and self-check questions, the mid-sem, Contest 1, Contest 2 and the revision quizzes. Every number was recomputed in Python. End-semester exam: 15 December 2026.</p></div>
+
+<h2>How to use this booklet</h2>
+<ol>
+<li><b>Read the Method box</b> (green). It gives the formula, says what every symbol means in plain words, and gives a 2–4 step recipe.</li>
+<li><b>Cover the Solved example</b> (blue, dashed) with your hand and <b>solve it yourself</b> from the question line. Then uncover it and compare every intermediate value. Read the "Why" and the "Common slip" lines: the slip is usually the wrong option in the MCQ.</li>
+<li><b>Check the Variants.</b> Each is "given → answer" with its source. Do two or three in your head, and only check the answer. Same recipe, new numbers.</li>
+<li>A red tag <span class="prio">ASKED · …</span> means the portal (mid-sem, Contest 1, Contest 2 or a revision quiz) asked this pattern. "(idea)" means the portal asked the concept behind it, not the arithmetic. <b>The instructor reuses questions</b>, so do the red ones first.</li>
+</ol>
+<p><b>Source codes:</b> L7 P2 = Lecture 7 worksheet, Practice question 2 · S4 = Self-check 4 · R1 = Reflect 1 · MS = Mid-sem (October) · C1 / C2 = Contest 1 / Contest 2 · Bank = worksheet MCQ bank · RQ = revision quiz. <i>Yaad rakho</i> = "remember this".</p>
+<p><b>Units habit:</b> write the unit at every step (px, ms, MB, img/s). Half of the slips in this course are unit slips: bits vs bytes, per-side vs area, seconds vs hours.</p>
+
+<h2>Index: pattern → block → asked on the portal?</h2>
+<table>
+<tr><th>#</th><th>Pattern</th><th>Block (lecture)</th><th>Asked?</th></tr>
+<tr><td>N.1</td><td>Image shape and number of values</td><td>01 (L1)</td><td><b>MS Q5</b>, C1</td></tr>
+<tr><td>N.2</td><td>Convolution / box &amp; Gaussian kernel (+ Sobel)</td><td>01 (L1)</td><td><b>RQ L1</b> (Gaussian → 40)</td></tr>
+<tr><td>N.3</td><td>Median by hand</td><td>01 (L1)</td><td><b>RQ L1</b>, MS Q1 (idea)</td></tr>
+<tr><td>N.4</td><td>Bilateral weight</td><td>01 (L1–L2)</td><td><b>RQ L2</b> (sigmaColor 5), MS Q7 (idea)</td></tr>
+<tr><td>N.5</td><td>Histogram equalization</td><td>02 (L2)</td><td>RQ L2–3 (idea)</td></tr>
+<tr><td>N.6</td><td>Otsu / threshold (+ Canny hysteresis)</td><td>03 (L3)</td><td>MS Q6, MS Q3 (idea)</td></tr>
+<tr><td>N.7</td><td>Morphology on a grid (+ contour area filter)</td><td>03 (L3)</td><td>MS Q12 (idea)</td></tr>
+<tr><td>N.8</td><td>Rotation / affine (+ pairs needed)</td><td>04 (L4)</td><td>—</td></tr>
+<tr><td>N.9</td><td>Hamming distance</td><td>04 (L4)</td><td><b>RQ L4</b>, MS Q18 (idea)</td></tr>
+<tr><td>N.10</td><td>Lowe ratio test</td><td>04 (L4)</td><td><b>MS Q16</b>, C1</td></tr>
+<tr><td>N.11</td><td>Gradient step</td><td>05 (L5)</td><td><b>MS Q14</b>, C1</td></tr>
+<tr><td>N.12</td><td>Loss at start ln(C) (+ train–val gap)</td><td>05 (L5)</td><td><b>MS Q8</b> (gap), C1</td></tr>
+<tr><td>N.13</td><td>Conv output size (+ U-Net resolution trace)</td><td>06, 10, 17 (L6, L10, codes)</td><td>coding prints</td></tr>
+<tr><td>N.14</td><td>Conv / BN / Linear parameters (+ trainable after freezing)</td><td>06, 17 (L6, codes)</td><td>coding prints</td></tr>
+<tr><td>N.15</td><td>Receptive field / 3×3 vs 5×5</td><td>06 (L6, L13)</td><td><b>MS Q20</b>, C1</td></tr>
+<tr><td>N.16</td><td>Residual factor</td><td>06 (L6)</td><td>MS Q15 (idea)</td></tr>
+<tr><td>N.17</td><td>Cosine LR</td><td>06 (L6)</td><td>—</td></tr>
+<tr><td>N.18</td><td>Precision / recall / F1 from a confusion matrix</td><td>07 (L7)</td><td>MS Q2 (idea)</td></tr>
+<tr><td>N.19</td><td>IoU of two boxes</td><td>07 (L7)</td><td>—</td></tr>
+<tr><td>N.20</td><td>Dice ↔ IoU</td><td>07, 10 (L7, L10)</td><td><b>MS Q9</b>, C1</td></tr>
+<tr><td>N.21</td><td>AP by hand</td><td>07 (L7)</td><td>MS Q10 (idea)</td></tr>
+<tr><td>N.22</td><td>Grid × anchors box count</td><td>08 (L8)</td><td><b>C1 Q2</b></td></tr>
+<tr><td>N.23</td><td>NMS by hand</td><td>08 (L8)</td><td>C1 Q13 (idea)</td></tr>
+<tr><td>N.24</td><td>Hungarian assignment (1 − IoU)</td><td>09 (L9)</td><td><b>C1 Q25</b></td></tr>
+<tr><td>N.25</td><td>Kalman predict and MOTA</td><td>09 (L9)</td><td>C1 Q22 (idea)</td></tr>
+<tr><td>N.26</td><td>RoIPool vs RoIAlign rounding</td><td>10 (L10)</td><td>C1 Q17 (idea)</td></tr>
+<tr><td>N.27</td><td>Class weights and focal loss factor</td><td>11 (L11)</td><td>—</td></tr>
+<tr><td>N.28</td><td>Threshold moving</td><td>11 (L11)</td><td>—</td></tr>
+<tr><td>N.29</td><td>Attention by hand</td><td>12 (L13)</td><td><b>C2 Q22</b></td></tr>
+<tr><td>N.30</td><td>√dk scaling and head size D/h</td><td>12 (L13)</td><td>C2 Q9 (idea)</td></tr>
+<tr><td>N.31</td><td>ViT token count</td><td>12 (L13)</td><td><b>C2 Q11</b></td></tr>
+<tr><td>N.32</td><td>MAE masking count (+ labelling bottleneck)</td><td>13 (L14)</td><td>C2 Q23 (idea)</td></tr>
+<tr><td>N.33</td><td>Linear-probe / LoRA parameter fraction</td><td>13 (L14)</td><td>—</td></tr>
+<tr><td>N.34</td><td>Cosine similarity</td><td>13 (L15)</td><td><b>C2 Q14</b></td></tr>
+<tr><td>N.35</td><td>CLIP N×N batch (+ one-row loss)</td><td>13 (L15)</td><td>C2 Q5 (idea)</td></tr>
+<tr><td>N.36</td><td>Zero-shot softmax with temperature</td><td>13 (L15)</td><td>—</td></tr>
+<tr><td>N.37</td><td>MLLM visual tokens with tiling</td><td>14 (L16)</td><td><b>C2 Q17</b></td></tr>
+<tr><td>N.38</td><td>SAM encode-once timing</td><td>14 (L17)</td><td>C2 Q2 (idea)</td></tr>
+<tr><td>N.39</td><td>Forward diffusion x<sub>t</sub></td><td>15 (L18)</td><td>C2 Q8 (idea)</td></tr>
+<tr><td>N.40</td><td>CFG guidance</td><td>15 (L18)</td><td><b>C2 Q24</b></td></tr>
+<tr><td>N.41</td><td>Sampling time / latent size</td><td>15 (L18)</td><td>—</td></tr>
+<tr><td>N.42</td><td>Throughput vs latency (+ cost per inference)</td><td>16 (L19, L20)</td><td>—</td></tr>
+<tr><td>N.43</td><td>Model size after quantization (+ distillation)</td><td>16 (L19)</td><td>—</td></tr>
+<tr><td>N.44</td><td>Depthwise-separable parameter count</td><td>16 (L19)</td><td>—</td></tr>
+<tr><td>N.45</td><td>Roofline / arithmetic intensity</td><td>16 (L20)</td><td>—</td></tr>
+<tr><td>N.46</td><td>Latency budget (+ fits the device, edge vs cloud, KV cache)</td><td>16 (L19, L20)</td><td>—</td></tr>
+</table>
+<p class="small">L16 = block 16 (deployment) has no portal questions; its numericals come only from the L19–L20 worksheets, so expect them in Section B (long answers with numericals).</p>

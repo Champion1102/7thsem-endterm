@@ -1,0 +1,5862 @@
+{
+  "version": 2,
+  "title": "L6 · Deeper networks and transfer learning",
+  "glossary": {
+    "CNN": "Convolutional neural network: a network built from convolution layers whose filter numbers are learned.",
+    "ReLU": "Rectified linear unit: max(0, x). Turns negatives into 0; no parameters.",
+    "GPU": "Graphics processing unit: hardware that made training big networks fast (AlexNet).",
+    "VGG": "Visual Geometry Group (Oxford): the network that stacked small 3×3 filters.",
+    "ResNet": "Residual network: built from residual blocks with skip connections; 100+ layers.",
+    "BN": "Batch normalization.",
+    "LR": "Learning rate: the step size of each weight update.",
+    "parameter count": "How many numbers a layer learns. Conv: C_out·C_in·k·k + C_out; BatchNorm: 2C; Linear: in·out + out; ReLU and pooling: 0.",
+    "output-size formula": "New side = ⌊(n + 2p − k)/s⌋ + 1 (n input side, p padding, k kernel, s stride). Padding k//2 with stride 1 keeps the size.",
+    "receptive field": "The patch of the input that one output value depends on. Two stacked 3×3 convs: 5×5; three: 7×7.",
+    "degradation problem": "A deeper plain network having HIGHER training error than a shallower one: an optimization failure, not overfitting.",
+    "vanishing gradient": "The gradient shrinking toward 0 as it is multiplied back through many layers (0.5¹⁰ ≈ 0.001), so early layers barely learn.",
+    "batch normalization": "BN: per mini-batch, rescale each channel to mean 0, variance 1, then a learned scale γ and shift β. Stable training, higher LR, mild regularization.",
+    "running statistics": "The stored averages of BN's batch mean and variance, used at test time after model.eval().",
+    "skip connection": "Also residual connection: a path that carries a block's input x around its layers and adds it to their output.",
+    "residual block": "A block whose output is F(x) + x: two 3×3 convs with BN and ReLU, x added before the last ReLU (1×1 conv on the skip if channels differ).",
+    "bottleneck block": "A cheaper residual block for deep ResNets: 1×1 conv shrinks channels, 3×3 conv, 1×1 conv expands.",
+    "transfer learning": "Reusing a model pretrained on a large dataset (ImageNet) as the starting point for a new task.",
+    "pretrained weights": "Weights already learned on a big dataset such as ImageNet, reused instead of random starting values.",
+    "backbone": "The pretrained feature-extracting body of the network, below the task head.",
+    "head": "The task-specific final layer(s) you replace and train, e.g. ResNet's fc.",
+    "freezing": "Locking layers so training never changes them; in PyTorch, requires_grad = False.",
+    "feature extraction": "Freezing the whole backbone and training only a new head.",
+    "fine-tuning": "Continuing to train some or all pretrained layers at a low learning rate.",
+    "discriminative learning rates": "Different learning rates for different parts: e.g. LR/10 for pretrained layer4, full LR for the new head.",
+    "learning-rate schedule": "A rule that changes the learning rate during training: warmup, step decay, cosine annealing.",
+    "warmup": "Ramping the learning rate up from near zero over the first epochs, to avoid early divergence.",
+    "step decay": "Cutting the learning rate by a factor (often 10×) at fixed epoch milestones.",
+    "cosine annealing": "Lowering the learning rate smoothly toward zero along a cosine curve.",
+    "ImageNet": "The large labelled photo dataset (1,000 classes) most CV backbones are pretrained on."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "Conv blocks: parameters and output size",
+      "examLine": "Coding section: predict the printed shape and parameter count. Conv = C_out·C_in·k·k + C_out; side = ⌊(n + 2p − k)/s⌋ + 1.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "Count before you code",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "img",
+                "type": "box",
+                "text": "image 3×224×224",
+                "x": 180,
+                "y": 300
+              },
+              {
+                "id": "layer",
+                "type": "box",
+                "text": "conv layer, 64 filters",
+                "x": 580,
+                "y": 300
+              },
+              {
+                "id": "ch",
+                "type": "label",
+                "text": "colour = 3 channels",
+                "x": 180,
+                "y": 380
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "numbers to learn = ?",
+                "x": 580,
+                "y": 430,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In L1 you slid one 3×3 kernel over a grey image and chose its nine numbers by hand. A CNN (convolutional neural network) layer slides many kernels, called filters, over a colour image, and it learns their numbers itself.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "img",
+                  "to": "layer"
+                }
+              ]
+            },
+            {
+              "text": "The coding paper prints the shape that comes out of such a layer and how many numbers it learns. ==So we count them first==, one piece at a time.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 1; Coding program 1"
+        },
+        {
+          "id": "c01-build1",
+          "kind": "build",
+          "title": "One filter on a colour image",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r",
+                "type": "chip",
+                "text": "R 3×3",
+                "x": 200,
+                "y": 200
+              },
+              {
+                "id": "g",
+                "type": "chip",
+                "text": "G 3×3",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "B 3×3",
+                "x": 200,
+                "y": 400
+              },
+              {
+                "id": "w27",
+                "type": "code",
+                "text": "3 · 3 · 3 = 27 weights",
+                "x": 640,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "bias",
+                "type": "chip",
+                "text": "+1 bias",
+                "x": 640,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "one",
+                "type": "code",
+                "text": "one filter: 27 + 1 = 28",
+                "x": 640,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "all",
+                "type": "code",
+                "text": "64 filters: 64 · 28 = 1,792",
+                "x": 640,
+                "y": 500,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A colour image has three channels: red, green and blue. One filter looks at all three at once, so it is not one 3×3 grid but three: 3 · 3 · 3 = 27 weights.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w27"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "r",
+                    "g",
+                    "b"
+                  ],
+                  "tone": "look"
+                }
+              ]
+            },
+            {
+              "text": "Each filter also adds one extra number to its sum, its bias. So ==one filter learns 27 + 1 = 28 numbers==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bias",
+                    "one"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "This layer has 64 filters, and ++each filter has its own weights and bias++. So the layer learns 64 · 28 = 1,792 numbers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "all"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 1 (conv 64·3·3·3 + 64 = 1,792)"
+        },
+        {
+          "id": "c01-build2",
+          "kind": "build",
+          "title": "Trace the shape through program 1's block",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l0",
+                "type": "code",
+                "text": "input",
+                "x": 290,
+                "y": 80
+              },
+              {
+                "id": "s0",
+                "type": "code",
+                "text": "3×224×224",
+                "x": 690,
+                "y": 80
+              },
+              {
+                "id": "l1",
+                "type": "code",
+                "text": "Conv2d(3, 64, 3, padding=1)",
+                "x": 290,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "64×224×224",
+                "x": 690,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "1,792",
+                "x": 900,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "type": "code",
+                "text": "BatchNorm2d(64)",
+                "x": 290,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "64×224×224",
+                "x": 690,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "type": "code",
+                "text": "128",
+                "x": 900,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "code",
+                "text": "ReLU()",
+                "x": 290,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "code",
+                "text": "64×224×224",
+                "x": 690,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "type": "code",
+                "text": "0",
+                "x": 900,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "type": "code",
+                "text": "MaxPool2d(2)",
+                "x": 290,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "code",
+                "text": "64×112×112",
+                "x": 690,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "p4",
+                "type": "code",
+                "text": "0",
+                "x": 900,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "tot",
+                "type": "code",
+                "text": "output (1, 64, 112, 112) · 1,920",
+                "x": 500,
+                "y": 560,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Program 1 builds this block for a 224×224 colour image. The convolution has 64 filters, kernel 3, padding 1. Padding adds a 1-pixel border, so ==the size stays 224==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l1",
+                    "s1",
+                    "p1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "BatchNorm2d, a normalising layer explained later, learns 2 numbers per channel: 2 · 64 = 128.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l2",
+                    "s2",
+                    "p2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "ReLU (rectified linear unit, which turns negatives into 0) and max pooling learn nothing. Pooling keeps the largest value of each 2×2 window, so ++the side halves to 112++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l3",
+                    "s3",
+                    "p3",
+                    "l4",
+                    "s4",
+                    "p4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Total 1,792 + 128 = 1,920 numbers. The leading 1 in the shape is the batch: one image.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "tot"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 1 (verified output torch.Size([1, 64, 112, 112]), 1,920 params)"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: the two formulas",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "code",
+                "text": "params = C_out · C_in · k · k + C_out",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "f2",
+                "type": "code",
+                "text": "side = ⌊(n + 2p − k) / s⌋ + 1",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "type": "code",
+                "text": "BatchNorm2d: 2·C · ReLU, pool: 0",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "f4",
+                "type": "code",
+                "text": "Linear: in · out + out",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The numbers a layer learns are its parameters; the total is its **parameter count**: C_out · C_in · k · k weights plus C_out biases. C_in = channels in, C_out = filters, k = kernel side."
+            },
+            {
+              "text": "The **output-size formula** gives the new side: n = input side, p = padding, s = stride (how far the filter jumps). ⌊ ⌋ means round down.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "BatchNorm2d has 2·C parameters; ReLU and pooling have none. A Linear layer has in · out + out.",
+              "hinglish": "Yaad rakho: conv = C_out·C_in·k·k + C_out. Padding k//2 aur stride 1 pe size same rehta hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f3",
+                    "f4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "CNN_Practice_Codes formulas"
+        },
+        {
+          "id": "c01-watch",
+          "kind": "watchout",
+          "title": "Watch out: padding, stride and the Linear size",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "padding 0: (224 − 3)/1 + 1 = 222",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "stride 2: ⌊(96 + 2 − 3)/2⌋ + 1 = 48",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "96 → 48 → 24 → 12",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "Linear(64·96·96) ✗   64·12·12 = 9,216 ✓",
+                "x": 500,
+                "y": 480,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "!!Forget the padding!! and a 3×3 conv shrinks 224 to 222. With stride 2 the side roughly halves: 96 becomes 48."
+            },
+            {
+              "text": "Program 4 applies three stride-2 convs to a 96-pixel image: 96 → 48 → 24 → 12. Its find-the-bug variant types the Linear input as 64 · 96 · 96. ++Trace the shape first++: it must be 64 · 12 · 12 = 9,216.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3",
+                    "w4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 4 and practice variation 8"
+        },
+        {
+          "id": "c01-check",
+          "kind": "check",
+          "title": "Check: count a conv layer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "nn.Conv2d(3, 32, kernel_size=5)",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "h",
+                "type": "label",
+                "text": "bias is on by default",
+                "x": 500,
+                "y": 340
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A coding-section style question from the instructor's practice variations. Use the formula, then type the number."
+            }
+          ],
+          "check": {
+            "prompt": "How many parameters does nn.Conv2d(3, 32, kernel_size=5) learn, bias included?",
+            "answer": "2432",
+            "why": "C_out · C_in · k · k + C_out = 32 · 3 · 5 · 5 + 32 = 2,400 + 32 = 2,432. Put BatchNorm2d(32) after it and the block has 2,432 + 64 = 2,496, the instructor's practice answer."
+          },
+          "source": "Coding practice variation 1 (conv_block(3, 32, 5))"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: shapes and counts",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "conv: C_out·C_in·k·k + C_out",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "BatchNorm 2C · ReLU/pool 0",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "side ⌊(n + 2p − k)/s⌋ + 1",
+                "x": 500,
+                "y": 370,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[In the coding section, write the formula, then the number, then the shape after every layer]]. That is how the instructor's print statements are checked.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Program 1's block on 224×224: 1,920 parameters and output (1, 64, 112, 112). Padding k//2 with stride 1 keeps the size; a stride-2 conv or a 2×2 pool halves it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding programs 1 and 4"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Receptive field: two 3×3 layers vs one 5×5",
+      "examLine": "Mid-sem Q20 (6 marks): two stacked 3×3 convs have the same 5×5 receptive field as one 5×5, with 18 instead of 25 weights and an extra ReLU.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "Seeing far without a big kernel",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "k5",
+                "type": "box",
+                "text": "5×5 kernel",
+                "x": 260,
+                "y": 250
+              },
+              {
+                "id": "k3",
+                "type": "box",
+                "text": "3×3 kernel",
+                "x": 740,
+                "y": 250
+              },
+              {
+                "id": "l5",
+                "type": "label",
+                "text": "sees more, 25 weights",
+                "x": 260,
+                "y": 330
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "sees less, 9 weights",
+                "x": 740,
+                "y": 330
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "see 5×5 for less?",
+                "x": 500,
+                "y": 470,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A bigger kernel sees a bigger patch of the image at once, which helps it notice bigger shapes. But a 5×5 kernel has 25 weights for each input–output channel pair, and a 3×3 has only 9."
+            },
+            {
+              "text": "==Can a network see as far without paying for big kernels?== The VGG network, from Oxford's Visual Geometry Group, said yes. Let us see how.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 2"
+        },
+        {
+          "id": "c02-build1",
+          "kind": "build",
+          "title": "Follow one output back to the image",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "i00",
+                "type": "char",
+                "text": "□",
+                "x": 120,
+                "y": 180
+              },
+              {
+                "id": "i01",
+                "type": "char",
+                "text": "□",
+                "x": 168,
+                "y": 180
+              },
+              {
+                "id": "i02",
+                "type": "char",
+                "text": "□",
+                "x": 216,
+                "y": 180
+              },
+              {
+                "id": "i03",
+                "type": "char",
+                "text": "□",
+                "x": 264,
+                "y": 180
+              },
+              {
+                "id": "i04",
+                "type": "char",
+                "text": "□",
+                "x": 312,
+                "y": 180
+              },
+              {
+                "id": "i10",
+                "type": "char",
+                "text": "□",
+                "x": 120,
+                "y": 238
+              },
+              {
+                "id": "i11",
+                "type": "char",
+                "text": "□",
+                "x": 168,
+                "y": 238
+              },
+              {
+                "id": "i12",
+                "type": "char",
+                "text": "□",
+                "x": 216,
+                "y": 238
+              },
+              {
+                "id": "i13",
+                "type": "char",
+                "text": "□",
+                "x": 264,
+                "y": 238
+              },
+              {
+                "id": "i14",
+                "type": "char",
+                "text": "□",
+                "x": 312,
+                "y": 238
+              },
+              {
+                "id": "i20",
+                "type": "char",
+                "text": "□",
+                "x": 120,
+                "y": 296
+              },
+              {
+                "id": "i21",
+                "type": "char",
+                "text": "□",
+                "x": 168,
+                "y": 296
+              },
+              {
+                "id": "i22",
+                "type": "char",
+                "text": "□",
+                "x": 216,
+                "y": 296
+              },
+              {
+                "id": "i23",
+                "type": "char",
+                "text": "□",
+                "x": 264,
+                "y": 296
+              },
+              {
+                "id": "i24",
+                "type": "char",
+                "text": "□",
+                "x": 312,
+                "y": 296
+              },
+              {
+                "id": "i30",
+                "type": "char",
+                "text": "□",
+                "x": 120,
+                "y": 354
+              },
+              {
+                "id": "i31",
+                "type": "char",
+                "text": "□",
+                "x": 168,
+                "y": 354
+              },
+              {
+                "id": "i32",
+                "type": "char",
+                "text": "□",
+                "x": 216,
+                "y": 354
+              },
+              {
+                "id": "i33",
+                "type": "char",
+                "text": "□",
+                "x": 264,
+                "y": 354
+              },
+              {
+                "id": "i34",
+                "type": "char",
+                "text": "□",
+                "x": 312,
+                "y": 354
+              },
+              {
+                "id": "i40",
+                "type": "char",
+                "text": "□",
+                "x": 120,
+                "y": 412
+              },
+              {
+                "id": "i41",
+                "type": "char",
+                "text": "□",
+                "x": 168,
+                "y": 412
+              },
+              {
+                "id": "i42",
+                "type": "char",
+                "text": "□",
+                "x": 216,
+                "y": 412
+              },
+              {
+                "id": "i43",
+                "type": "char",
+                "text": "□",
+                "x": 264,
+                "y": 412
+              },
+              {
+                "id": "i44",
+                "type": "char",
+                "text": "□",
+                "x": 312,
+                "y": 412
+              },
+              {
+                "id": "m00",
+                "type": "char",
+                "text": "□",
+                "x": 480,
+                "y": 238,
+                "hidden": true
+              },
+              {
+                "id": "m01",
+                "type": "char",
+                "text": "□",
+                "x": 528,
+                "y": 238,
+                "hidden": true
+              },
+              {
+                "id": "m02",
+                "type": "char",
+                "text": "□",
+                "x": 576,
+                "y": 238,
+                "hidden": true
+              },
+              {
+                "id": "m10",
+                "type": "char",
+                "text": "□",
+                "x": 480,
+                "y": 296,
+                "hidden": true
+              },
+              {
+                "id": "m11",
+                "type": "char",
+                "text": "□",
+                "x": 528,
+                "y": 296,
+                "hidden": true
+              },
+              {
+                "id": "m12",
+                "type": "char",
+                "text": "□",
+                "x": 576,
+                "y": 296,
+                "hidden": true
+              },
+              {
+                "id": "m20",
+                "type": "char",
+                "text": "□",
+                "x": 480,
+                "y": 354,
+                "hidden": true
+              },
+              {
+                "id": "m21",
+                "type": "char",
+                "text": "□",
+                "x": 528,
+                "y": 354,
+                "hidden": true
+              },
+              {
+                "id": "m22",
+                "type": "char",
+                "text": "□",
+                "x": 576,
+                "y": 354,
+                "hidden": true
+              },
+              {
+                "id": "o",
+                "type": "char",
+                "text": "●",
+                "x": 800,
+                "y": 296,
+                "hidden": true
+              },
+              {
+                "id": "li",
+                "type": "label",
+                "text": "image",
+                "x": 216,
+                "y": 470
+              },
+              {
+                "id": "lm",
+                "type": "label",
+                "text": "layer 1 outputs",
+                "x": 528,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "lo",
+                "type": "label",
+                "text": "layer 2 output",
+                "x": 800,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Start on the right with ==one output value of layer 2==. Its 3×3 filter used a 3×3 patch of layer 1's outputs.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "o",
+                    "lo",
+                    "lm",
+                    "m00",
+                    "m01",
+                    "m02",
+                    "m10",
+                    "m11",
+                    "m12",
+                    "m20",
+                    "m21",
+                    "m22"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "m00",
+                    "m01",
+                    "m02",
+                    "m10",
+                    "m11",
+                    "m12",
+                    "m20",
+                    "m21",
+                    "m22"
+                  ],
+                  "tone": "look"
+                }
+              ]
+            },
+            {
+              "text": "Each of those nine values came from a 3×3 patch of the image. The top-left one saw the top-left 3×3 corner.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "i00",
+                    "i01",
+                    "i02",
+                    "i10",
+                    "i11",
+                    "i12",
+                    "i20",
+                    "i21",
+                    "i22"
+                  ],
+                  "tone": "look"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "m00"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The bottom-right one saw the bottom-right corner. In between, the patches overlap, shifted by one pixel.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "i22",
+                    "i23",
+                    "i24",
+                    "i32",
+                    "i33",
+                    "i34",
+                    "i42",
+                    "i43",
+                    "i44"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "m22"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Together they cover 3 + 2 = 5 pixels each way. ++Two stacked 3×3 layers see the whole 5×5 patch++, like one 5×5 filter.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "i00",
+                    "i01",
+                    "i02",
+                    "i03",
+                    "i04",
+                    "i10",
+                    "i11",
+                    "i12",
+                    "i13",
+                    "i14",
+                    "i20",
+                    "i21",
+                    "i22",
+                    "i23",
+                    "i24",
+                    "i30",
+                    "i31",
+                    "i32",
+                    "i33",
+                    "i34",
+                    "i40",
+                    "i41",
+                    "i42",
+                    "i43",
+                    "i44"
+                  ],
+                  "tone": "look"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 2 KEY INSIGHT; new picture"
+        },
+        {
+          "id": "c02-build2",
+          "kind": "build",
+          "title": "Now count the weights",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "one 5×5: 5 · 5 = 25 weights",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "two 3×3: 2 · 3 · 3 = 18 weights",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "type": "code",
+                "text": "64 → 64 channels: 102,400 vs 73,728",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "c4",
+                "type": "code",
+                "text": "+ a ReLU between the two layers",
+                "x": 500,
+                "y": 450,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The cost, per pair of input and output channels: one 5×5 filter has 25 weights. Two 3×3 filters have 2 · 9 = 18. ==Same view, 18 instead of 25==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "With 64 channels in and out the saving grows: 64 · 64 · 25 = 102,400 weights against 2 · 64 · 64 · 9 = 73,728.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "And a bonus: ++a ReLU sits between the two small layers++, so the stack can bend its response twice. More expressive and cheaper.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 2, Reflect 2-1; Coding program 2 (18,432 vs 25,600 at 32 channels)"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: receptive field",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "one 3×3 layer: 3×3",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "two 3×3: 5×5 · three 3×3: 7×7",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "weights: 18 vs 25 · 27 vs 49",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The patch of the input that one output value depends on is its **receptive field**. One 3×3 layer: 3×3. Each extra 3×3 layer adds 2 more pixels: two give 5×5, three give 7×7.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "That is why VGG stacks small 3×3 filters: three of them see 7×7 with 27 weights instead of 49, and add two extra ReLUs.",
+              "hinglish": "Yaad rakho: do 3×3 = ek 5×5 ka view; 18 vs 25 weights, plus ek extra ReLU free.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Key terms; Part 2"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: 6×6 and 3×3 are both wrong",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "3 + 3 = 6 → 6×6 ✗",
+                "x": 500,
+                "y": 110,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "only 3×3 ✗",
+                "x": 500,
+                "y": 230,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "3 + (3 − 1) = 5 → 5×5 ✓",
+                "x": 500,
+                "y": 370,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "!!Adding the kernel sides (3 + 3 = 6) is wrong!!. The patches overlap, so each extra layer adds only k − 1 = 2 pixels, not 3.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The other near miss says the stack sees only 3×3. That forgets that layer 2 looks at layer 1's outputs, ++and each of those already saw 3×3 of the image++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Mid-sem Q20 distractors"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: two 3×3 vs one 5×5",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "3×3 → 3×3",
+                "x": 300,
+                "y": 280
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "5×5",
+                "x": 700,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the mid-sem paper (Q20, 6 marks), reused in Contest 1. Count, then think about the view."
+            }
+          ],
+          "check": {
+            "prompt": "A design review compares two stacked 3×3 convolution layers with one 5×5 convolution layer (same channels in and out). Which statement is correct?",
+            "options": [
+              "18 vs 25 weights per channel pair, and both have a 5×5 receptive field",
+              "18 vs 25 weights, but the 3×3 stack sees only 3×3",
+              "25 vs 18 weights, and both see 5×5",
+              "The same number of weights, and the stack sees 6×6"
+            ],
+            "answer": 0,
+            "why": "Two layers of 3 · 3 weights give 18; one 5 · 5 gives 25. Each output of the second layer sees 3×3 outputs of the first, each of which saw 3×3 of the image, so the field is 3 + 2 = 5 wide: 5×5. You also gain an extra ReLU.",
+            "wrong": {
+              "1": "Stacking grows the receptive field: the second layer looks through the first.",
+              "2": "The counts are swapped; the 3×3 stack is the cheaper one.",
+              "3": "The counts differ (18 vs 25), and overlapping patches give 5×5, not 6×6."
+            }
+          },
+          "source": "Mid-sem Q20 (also Contest 1)"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: the 6-mark answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "receptive field = input patch one output sees",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "two 3×3: 3 + 2 = 5 → 5×5",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "weights: 2·9 = 18 vs 25",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "+ extra ReLU: cheaper and more expressive",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[A 6-mark answer: define receptive field, show 3 + 2 = 5, count 18 vs 25, and name the extra ReLU]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Finish with the trade-off in one line: the stack is cheaper and more expressive, at the cost of one more layer to run. That is the whole reason VGG used 3×3 filters.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Mid-sem Q20; Reflect 2-1"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "The lineage: LeNet → AlexNet → VGG → Inception → ResNet",
+      "examLine": "Asked as lessons, never layer counts: AlexNet = ReLU, dropout, augmentation, GPUs; VGG = stacked 3×3; Inception = parallel filter sizes; ResNet = skip connections.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Five networks, five fixes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "line",
+                "type": "code",
+                "text": "LeNet → AlexNet → VGG → Inception → ResNet",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "fix",
+                "type": "label",
+                "text": "each fixed a failure of the last",
+                "x": 500,
+                "y": 320,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Between 1998 and 2015, five famous networks each beat the one before: LeNet, AlexNet, VGG, Inception and ResNet (residual network). Students often memorise their layer tables."
+            },
+            {
+              "text": "!!The paper never asks layer counts!!. It asks what each network taught, because ++those lessons are what you reuse++ every time you train a model of your own."
+            }
+          ],
+          "source": "Worksheet L6 Part 2"
+        },
+        {
+          "id": "c03-build",
+          "kind": "build",
+          "title": "Each network and its lesson",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "chip",
+                "text": "LeNet 1998",
+                "x": 180,
+                "y": 80
+              },
+              {
+                "id": "n2",
+                "type": "chip",
+                "text": "AlexNet 2012",
+                "x": 180,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "chip",
+                "text": "VGG 2014",
+                "x": 180,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "chip",
+                "text": "Inception 2014",
+                "x": 180,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "n5",
+                "type": "chip",
+                "text": "ResNet 2015",
+                "x": 180,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "conv + pool can classify",
+                "x": 620,
+                "y": 80
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "ReLU, dropout, augmentation, GPUs",
+                "x": 620,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "stacked small 3×3 filters",
+                "x": 620,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "type": "code",
+                "text": "several filter sizes in parallel",
+                "x": 620,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "type": "code",
+                "text": "input carried around layers",
+                "x": 620,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "LeNet (1998): convolution plus pooling can read digits, but small nets hit a low ceiling. AlexNet (2012) made deep nets trainable on big data with ReLU, dropout, data augmentation and GPUs (graphics processing units).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "t2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "VGG (2014) went deep with stacked small 3×3 filters. Inception (2014) ran several filter sizes side by side in one block, so it ==saw several scales at once==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "t3",
+                    "n4",
+                    "t4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "ResNet (2015) added a path carrying each block's input around it, reaching 100+ layers. You build it in concept 6.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n5",
+                    "t5"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "t2",
+                    "t5"
+                  ],
+                  "tone": "exam"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 2 table"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: the three interview lessons",
+          "stage": {
+            "kind": "table",
+            "ref": "lineage",
+            "hidden": [
+              "LeNet 1998:asked?",
+              "AlexNet 2012:asked?",
+              "VGG 2014:asked?",
+              "Inception 2014:asked?",
+              "ResNet 2015:asked?"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Here is the worksheet's table. The column that matters is the lesson. ==Three lessons are interview gold==: AlexNet's regularizers, a normalising layer you meet in concept 5, and ResNet's carried-around input.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "LeNet 1998:asked?",
+                    "AlexNet 2012:asked?",
+                    "VGG 2014:asked?",
+                    "Inception 2014:asked?",
+                    "ResNet 2015:asked?"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "AlexNet 2012:asked?",
+                    "ResNet 2015:asked?"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For the superseded nets, know one 'why' each: VGG's two 3×3 filters instead of one 5×5, and Inception's parallel filter sizes for many scales. Default today: a ResNet already trained on a big dataset; justify anything heavier.",
+              "hinglish": "Yaad rakho: AlexNet = ReLU + dropout + augmentation + GPU. Layer count mat ratto."
+            }
+          ],
+          "source": "Worksheet L6 Part 2 KEY INSIGHT, DECIDE"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: do not give AlexNet later ideas",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "AlexNet added the around-path ✗",
+                "x": 500,
+                "y": 110,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "AlexNet: ReLU, dropout, augmentation ✓",
+                "x": 500,
+                "y": 230,
+                "tone": "reason"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "overfits + weight decay on → augment + dropout",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A common trap is !!crediting AlexNet with later ideas!!. The path around layers came with ResNet in 2015, and the normalising layer also came after AlexNet."
+            },
+            {
+              "text": "Worksheet P2(c): a model overfits a small image set although weight decay is already on. The AlexNet lesson gives two more ideas: ++data augmentation and dropout++, exactly L5's regularizers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 P2(c); L6 worksheet MCQ 11"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: what AlexNet made practical",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "AlexNet 2012",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ on the lineage. Pick the lesson, not a later invention."
+            }
+          ],
+          "check": {
+            "prompt": "The lineage runs LeNet, AlexNet, VGG, Inception, ResNet. What specific problem did AlexNet address that made deep networks practical on GPUs?",
+            "options": [
+              "Overfitting on large image datasets: it brought dropout and data augmentation (with ReLU) as regularizers",
+              "Degradation: it introduced skip connections",
+              "Slow inference: it introduced depthwise separable filters",
+              "Covariate shift: it introduced batch normalisation"
+            ],
+            "answer": 0,
+            "why": "AlexNet's lesson is its training recipe: ReLU, dropout, data augmentation and GPU training made deep nets trainable on big data without overfitting. These are the same regularizers as L5 Part 4.",
+            "wrong": {
+              "1": "Skip connections and the degradation fix are ResNet's lesson, three years later.",
+              "2": "Depthwise separable filters belong to efficient nets such as MobileNet (L19).",
+              "3": "Batch normalisation came after AlexNet; it is a separate lesson."
+            }
+          },
+          "source": "L6 worksheet MCQ 11"
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: lessons, not layers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "AlexNet → ReLU, dropout, augmentation, GPUs",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "VGG → 3×3 stack: 18 vs 25",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "Inception → several scales at once",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Asked what AlexNet made practical, answer: ReLU, dropout, data augmentation and GPU training made deep nets trainable on big data]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Asked why VGG uses 3×3, answer: same 5×5 view, 18 vs 25 weights, an extra ReLU. Asked about Inception: parallel filter sizes see several scales. Never list layer counts.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 S2"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "The degradation problem",
+      "examLine": "Mid-sem Q15: a deeper plain net with HIGHER training error is the degradation problem (an optimization failure, not overfitting); the fix is skip connections.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "More layers, worse on its own training data",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "20-layer plain net",
+                "x": 260,
+                "y": 220
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "56-layer plain net",
+                "x": 740,
+                "y": 220
+              },
+              {
+                "id": "ea",
+                "type": "code",
+                "text": "training error: lower",
+                "x": 260,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "eb",
+                "type": "code",
+                "text": "training error: HIGHER",
+                "x": 740,
+                "y": 360,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Deeper networks should be at least as good as shallow ones: the extra layers could simply copy their input forward. So researchers stacked more and more ordinary layers."
+            },
+            {
+              "text": "But a 56-layer plain net ==did worse even on its own training images== than a 20-layer one. Adding layers made the network harder to train.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ea",
+                    "eb"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3 hook"
+        },
+        {
+          "id": "c04-build1",
+          "kind": "build",
+          "title": "It is not overfitting: look at training error",
+          "stage": {
+            "kind": "table",
+            "ref": "degr"
+          },
+          "reveals": [
+            {
+              "text": "Recall overfitting from L5: the model memorises, so its training error is low but its validation error is high.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "overfitting (L5):train error",
+                  "text": "low"
+                },
+                {
+                  "do": "set",
+                  "id": "overfitting (L5):val error",
+                  "text": "high"
+                }
+              ]
+            },
+            {
+              "text": "The 56-layer net is different: its training error itself is high, and so is its validation error.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "56-layer plain net:train error",
+                  "text": "HIGH"
+                },
+                {
+                  "do": "set",
+                  "id": "56-layer plain net:val error",
+                  "text": "high"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "56-layer plain net:train error"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "It cannot even fit the images it trains on. ==That is an optimization failure==, not memorising. ++More data or dropout would not help++.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "56-layer plain net:train error"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3, Reflect 3-1"
+        },
+        {
+          "id": "c04-build2",
+          "kind": "build",
+          "title": "Why: the signal fades on its way back",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "L1",
+                "type": "chip",
+                "text": "L1",
+                "x": 60,
+                "y": 200
+              },
+              {
+                "id": "L2",
+                "type": "chip",
+                "text": "L2",
+                "x": 158,
+                "y": 200
+              },
+              {
+                "id": "L3",
+                "type": "chip",
+                "text": "L3",
+                "x": 256,
+                "y": 200
+              },
+              {
+                "id": "L4",
+                "type": "chip",
+                "text": "L4",
+                "x": 354,
+                "y": 200
+              },
+              {
+                "id": "L5",
+                "type": "chip",
+                "text": "L5",
+                "x": 452,
+                "y": 200
+              },
+              {
+                "id": "L6",
+                "type": "chip",
+                "text": "L6",
+                "x": 550,
+                "y": 200
+              },
+              {
+                "id": "L7",
+                "type": "chip",
+                "text": "L7",
+                "x": 648,
+                "y": 200
+              },
+              {
+                "id": "L8",
+                "type": "chip",
+                "text": "L8",
+                "x": 746,
+                "y": 200
+              },
+              {
+                "id": "L9",
+                "type": "chip",
+                "text": "L9",
+                "x": 844,
+                "y": 200
+              },
+              {
+                "id": "L10",
+                "type": "chip",
+                "text": "L10",
+                "x": 942,
+                "y": 200
+              },
+              {
+                "id": "dir",
+                "type": "label",
+                "text": "← gradient travels back from the loss",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "g",
+                "type": "code",
+                "text": "signal at L10: 1",
+                "x": 500,
+                "y": 330
+              },
+              {
+                "id": "f",
+                "type": "label",
+                "text": "each layer passes on × 0.5",
+                "x": 500,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In L5 the backward pass sends a gradient from the loss back to every weight. Suppose each layer passes on only half of what it receives.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "L10"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "After 1 layer the signal is 0.5; after 3 layers 0.5 · 0.5 · 0.5 = 0.125.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "L10",
+                    "L9",
+                    "L8"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "g",
+                  "text": "after 3 layers: 0.125"
+                }
+              ]
+            },
+            {
+              "text": "By the first layer: ==0.5¹⁰ ≈ 0.001==. The first layers get almost no signal, so ++they barely learn++.",
+              "moves": [
+                {
+                  "do": "trace",
+                  "path": [
+                    "L7",
+                    "L6",
+                    "L5",
+                    "L4",
+                    "L3",
+                    "L2",
+                    "L1"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "g",
+                  "text": "at L1: 0.5¹⁰ ≈ 0.001"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "L1",
+                    "L2",
+                    "L3"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3 worked example"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: degradation and vanishing gradient",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "deeper plain net, higher TRAIN error",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "gradient × 0.5 per layer → ≈ 0.001",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A deeper plain network having higher training error than a shallower one is the **degradation problem**. It is an optimization failure, not overfitting."
+            },
+            {
+              "text": "Its cause is the **vanishing gradient**: multiplied back through many layers, the gradient shrinks toward 0, so the early layers hardly change.",
+              "hinglish": "Yaad rakho: deep plain net ka TRAIN error zyada = degradation. Overfitting mein train error kam hota hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Key terms"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: 'overfitting, add dropout'",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "code",
+                "text": "overfitting: train low, val high (gap)",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "degradation: deeper net's TRAIN high",
+                "x": 500,
+                "y": 230,
+                "tone": "look"
+              },
+              {
+                "id": "x",
+                "type": "code",
+                "text": "dropout ✗ · more data ✗",
+                "x": 500,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "y",
+                "type": "code",
+                "text": "fix the optimization ✓",
+                "x": 500,
+                "y": 480,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The paper's near miss is \"the deeper model is overfitting; add dropout\". !!Overfitting has low training error!! and a gap to validation. Here the deeper net's training curve itself sits higher.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the fix must make the network easier to optimise, not harder to memorise. ++Two fixes are coming++: a normalising layer (next concept) and a path around each block (concept 6).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "y"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 P2(a); L6 worksheet MCQ 8"
+        },
+        {
+          "id": "c04-check",
+          "kind": "check",
+          "title": "Check: name the problem and the fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "20 layers",
+                "x": 300,
+                "y": 280
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "56 layers",
+                "x": 700,
+                "y": 280
+              },
+              {
+                "id": "t",
+                "type": "label",
+                "text": "higher training error",
+                "x": 700,
+                "y": 360,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the mid-sem paper (Q15, 4 marks), reused in Contest 1."
+            }
+          ],
+          "check": {
+            "prompt": "A 56-layer plain CNN has HIGHER training error than a 20-layer plain CNN on the same data. What is this, and what fixes it?",
+            "options": [
+              "Overfitting; add dropout and weight decay",
+              "The degradation problem; add skip (residual) connections, as in ResNet",
+              "Too little data; collect more images",
+              "The learning rate is too low; raise it"
+            ],
+            "answer": 1,
+            "why": "The deeper net fails on the training data itself, so it is an optimization failure: gradients vanish through many layers. ResNet's fix carries the input (and the gradient) around each block, so extra layers can at worst do nothing.",
+            "wrong": {
+              "0": "Overfitting means low training error with a gap to validation; here the training error is higher.",
+              "2": "More data cannot help a network that fails to fit the data it already has.",
+              "3": "The 20-layer net trains fine with the same setup; depth is the problem."
+            }
+          },
+          "source": "Mid-sem Q15 (also Contest 1)"
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: degradation in three lines",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "deeper plain net: higher TRAIN error",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "cause: vanishing gradient (0.5¹⁰ ≈ 0.001)",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "fix: a path around each block",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Write: degradation problem; it is an optimization failure, not overfitting, because training error itself is worse]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then the cause, vanishing gradients through many layers, and the fix: the path around each block that you build in concept 6, helped by the normalising layer of concept 5.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 S3"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Batch normalization",
+      "examLine": "BN normalises each layer's activations per mini-batch (mean 0, variance 1, then learned γ, β): stable training, higher LR, mild regularization; batch stats in training, running stats after model.eval().",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "Every layer chases a moving target",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l3",
+                "type": "box",
+                "text": "layer 3",
+                "x": 250,
+                "y": 250
+              },
+              {
+                "id": "l4",
+                "type": "box",
+                "text": "layer 4",
+                "x": 750,
+                "y": 250
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "avg 0.2, spread 1",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "t",
+                "type": "label",
+                "text": "next step",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "While training, every weight changes at every step. So the numbers flowing from layer 3 into layer 4 have a different average and spread each time layer 3 changes.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "l3",
+                  "to": "l4"
+                }
+              ]
+            },
+            {
+              "text": "==Layer 4 is chasing a moving target==. Training becomes slow and touchy: a slightly high learning rate and it blows up. That is worksheet P2(b).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                },
+                {
+                  "do": "set",
+                  "id": "m",
+                  "text": "avg 3.1, spread 7"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "m"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3; P2(b)"
+        },
+        {
+          "id": "c05-build1",
+          "kind": "build",
+          "title": "Normalise one batch by hand",
+          "stage": {
+            "kind": "table",
+            "ref": "bn",
+            "reason": "one channel of layer 3, a batch of 4 images (new example)"
+          },
+          "reveals": [
+            {
+              "text": "Four images pass through layer 3 together. One channel gives 2, 4, 6 and 8. Their mean is 5, so subtract it.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "2:− mean 5",
+                  "text": "−3"
+                },
+                {
+                  "do": "set",
+                  "id": "4:− mean 5",
+                  "text": "−1"
+                },
+                {
+                  "do": "set",
+                  "id": "6:− mean 5",
+                  "text": "1"
+                },
+                {
+                  "do": "set",
+                  "id": "8:− mean 5",
+                  "text": "3"
+                }
+              ]
+            },
+            {
+              "text": "Their standard deviation, the typical distance from the mean, is √5 ≈ 2.24. Divide by it. Now the four values have ==mean 0 and spread 1==.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "2:÷ 2.24",
+                  "text": "−1.34"
+                },
+                {
+                  "do": "set",
+                  "id": "4:÷ 2.24",
+                  "text": "−0.45"
+                },
+                {
+                  "do": "set",
+                  "id": "6:÷ 2.24",
+                  "text": "0.45"
+                },
+                {
+                  "do": "set",
+                  "id": "8:÷ 2.24",
+                  "text": "1.34"
+                }
+              ]
+            },
+            {
+              "text": "Last, two learned numbers rescale: here scale γ = 2 and shift β = 1. ++If the raw values were better, the layer can learn to undo the step++.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "2:× 2 + 1",
+                  "text": "−1.68"
+                },
+                {
+                  "do": "set",
+                  "id": "4:× 2 + 1",
+                  "text": "0.11"
+                },
+                {
+                  "do": "set",
+                  "id": "6:× 2 + 1",
+                  "text": "1.89"
+                },
+                {
+                  "do": "set",
+                  "id": "8:× 2 + 1",
+                  "text": "3.68"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3 (definition); numbers are a new example"
+        },
+        {
+          "id": "c05-build2",
+          "kind": "build",
+          "title": "Training mode vs test mode",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "tr",
+                "type": "box",
+                "text": "training",
+                "x": 200,
+                "y": 140
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "uses this batch's mean, spread",
+                "x": 620,
+                "y": 140
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "updates a stored average",
+                "x": 620,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "te",
+                "type": "box",
+                "text": "test",
+                "x": 200,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "uses the stored average",
+                "x": 620,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "type": "code",
+                "text": "model.eval()",
+                "x": 620,
+                "y": 500,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In training, each batch is normalised with its own mean and spread, as we just did. Meanwhile the layer quietly keeps a moving average of those statistics.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "At test time one image may arrive alone, so there is no batch to average. The layer uses the stored average instead.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "te",
+                    "t3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "In PyTorch, `model.eval()` switches every such layer to test mode. ==Forget it, and predictions depend on the other images in the batch==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3 (BN train vs test)"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: batch normalization",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "x̂ = (x − batch mean) ÷ batch spread",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "out = γ · x̂ + β   (γ, β learned)",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "stable · higher LR · mild regularization",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "train: batch stats · test: running stats",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This layer is **batch normalization** (BN). Per mini-batch it shifts and rescales each channel to mean 0, variance 1, then applies a learned scale γ and shift β."
+            },
+            {
+              "text": "Benefits: stable inputs for every layer, so you can use a higher learning rate (LR); and the batch noise gives mild regularization.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The stored averages are its **running statistics**: used at test time, after `model.eval()`.",
+              "hinglish": "Yaad rakho: BN: training mein batch ke stats, eval mein running stats. model.eval() bhoolna mat.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3, Key terms"
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: predictions that wobble",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "image A + batch 1 → cat",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "image A + batch 2 → dog",
+                "x": 500,
+                "y": 230,
+                "tone": "trap"
+              },
+              {
+                "id": "fix",
+                "type": "code",
+                "text": "fix: model.eval() before predicting",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A team gets different answers for the same image depending on which other images share its batch. !!BN is still in training mode!!, normalising with each batch's own statistics."
+            },
+            {
+              "text": "The fix is one line: call `model.eval()` before predicting, so BN uses its running statistics. ++BN helps training a lot, but it is not the degradation fix++; that is the path around each block, next.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fix"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3; L6 worksheet MCQ 4"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: forgetting model.eval()",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "model(images)   # no model.eval()",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ on BN at inference time."
+            }
+          ],
+          "check": {
+            "prompt": "Batch normalisation is used during training, but model.eval() is never called at inference. What goes wrong and why?",
+            "options": [
+              "The model runs faster but slightly less accurately",
+              "Gradients are computed, wasting memory but not changing predictions",
+              "Skip connections are disabled at test time",
+              "BN keeps using the current mini-batch statistics instead of the stored running averages, so predictions vary with batch composition"
+            ],
+            "answer": 3,
+            "why": "In training mode BN normalises with the live batch mean and variance; eval mode switches to the running averages stored during training. Without model.eval(), an image's prediction depends on which other images are in its batch.",
+            "wrong": {
+              "0": "Speed is not the issue; the outputs become batch-dependent.",
+              "1": "Gradient tracking is controlled by torch.no_grad(), not by the BN mode; the predictions do change.",
+              "2": "Skip connections do not depend on train or eval mode."
+            }
+          },
+          "source": "L6 worksheet MCQ 4"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: BN in four parts",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "what: normalise per mini-batch, then γ, β",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "benefit: stable, higher LR, mild reg.",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "train: batch stats · test: running stats",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "so: call model.eval()",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S5: say what BN does, one benefit, and the train vs test behaviour]]. Build it as four short lines.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Close with the consequence: model.eval() must be called, or predictions wobble with batch composition. Worksheet P2(b), a deep net that trains slowly and is touchy about the learning rate, is answered by BN.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 S5, P2(b)"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Skip connections and the residual block",
+      "examLine": "Residual block: output = F(x) + x; two 3×3 conv + BN + ReLU, add x before the last ReLU; 1×1 conv on the skip if channels differ; gradient 0.5¹⁰ ≈ 0.001 vs 1.5¹⁰ ≈ 58.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "What if a block could pass its input through?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "in",
+                "type": "box",
+                "text": "input",
+                "x": 150,
+                "y": 300
+              },
+              {
+                "id": "blk",
+                "type": "box",
+                "text": "two conv layers",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "out",
+                "type": "box",
+                "text": "output",
+                "x": 850,
+                "y": 300
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "copy x exactly? hard",
+                "x": 500,
+                "y": 400,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The extra layers of a deep net could at least do no harm by copying their input unchanged. But a stack of convolutions and ReLUs ==finds an exact copy surprisingly hard to learn==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "in",
+                  "to": "blk"
+                },
+                {
+                  "do": "arrow",
+                  "from": "blk",
+                  "to": "out"
+                }
+              ]
+            },
+            {
+              "text": "And the gradient fades on its way back through every layer. ResNet's idea fixes both with one move: ++give the input a path around the layers++."
+            }
+          ],
+          "source": "Worksheet L6 Part 3"
+        },
+        {
+          "id": "c06-pic",
+          "kind": "picture",
+          "title": "Picture it: track changes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "doc",
+                "type": "box",
+                "text": "original essay",
+                "x": 250,
+                "y": 260
+              },
+              {
+                "id": "ed",
+                "type": "box",
+                "text": "teacher's edits",
+                "x": 750,
+                "y": 260
+              },
+              {
+                "id": "res",
+                "type": "code",
+                "text": "final = original + edits",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Think of a teacher correcting your essay with track changes. She does not rewrite the whole essay; she keeps your original and writes only the edits."
+            },
+            {
+              "text": "If the essay is already good, she writes nothing and the original passes through. ==Final = original + edits==. Writing only the edits is much easier than rewriting everything.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "res"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c06-build1",
+          "kind": "build",
+          "title": "Build one block",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x",
+                "type": "chip",
+                "text": "x",
+                "x": 90,
+                "y": 330
+              },
+              {
+                "id": "c1",
+                "type": "box",
+                "text": "3×3 conv",
+                "x": 270,
+                "y": 330
+              },
+              {
+                "id": "c2",
+                "type": "box",
+                "text": "3×3 conv",
+                "x": 450,
+                "y": 330
+              },
+              {
+                "id": "fx",
+                "type": "label",
+                "text": "F(x)",
+                "x": 560,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "plus",
+                "type": "char",
+                "text": "+",
+                "x": 620,
+                "y": 330
+              },
+              {
+                "id": "relu",
+                "type": "box",
+                "text": "ReLU",
+                "x": 740,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "out",
+                "type": "chip",
+                "text": "F(x) + x",
+                "x": 900,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "lx",
+                "type": "label",
+                "text": "x carried around",
+                "x": 400,
+                "y": 170,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The input x goes through two 3×3 conv layers. Their output is not the answer. Call it F(x): ==the change to add to x==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "x",
+                  "to": "c1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "c1",
+                  "to": "c2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "c2",
+                  "to": "plus"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fx"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now a copy of x travels over the top, around both layers, untouched.",
+              "moves": [
+                {
+                  "do": "copy",
+                  "id": "x",
+                  "to": [
+                    620,
+                    170
+                  ],
+                  "as": "xc"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lx"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "xc",
+                  "to": "plus"
+                }
+              ]
+            },
+            {
+              "text": "At the + they meet: output = F(x) + x, followed by a last ReLU. ++The layers only learn the change++, not how to rebuild x.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "relu",
+                    "out"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "plus",
+                  "to": "relu"
+                },
+                {
+                  "do": "arrow",
+                  "from": "relu",
+                  "to": "out"
+                }
+              ]
+            },
+            {
+              "text": "If doing nothing is best, the layers push their weights toward 0: F(x) = 0 and the output is just x. Easy.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "fx",
+                  "text": "F(x) = 0"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "xc"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3, Reflect 3-2"
+        },
+        {
+          "id": "c06-build2",
+          "kind": "build",
+          "title": "The gradient highway",
+          "stage": {
+            "kind": "table",
+            "ref": "hw"
+          },
+          "reveals": [
+            {
+              "text": "Back to the fading signal. In a plain stack each layer multiplies the gradient by 0.5: 0.5, then 0.125 after 3 layers, then 0.001 after 10.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "plain: × 0.5:1 layer",
+                  "text": "0.5"
+                },
+                {
+                  "do": "set",
+                  "id": "plain: × 0.5:3 layers",
+                  "text": "0.125"
+                },
+                {
+                  "do": "set",
+                  "id": "plain: × 0.5:10 layers",
+                  "text": "0.001"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "plain: × 0.5:10 layers"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "With the path around each block, the gradient also flows straight through the +. So each layer's factor becomes 0.5 + 1 = 1.5.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "+ x path: × 1.5:1 layer",
+                  "text": "1.5"
+                },
+                {
+                  "do": "set",
+                  "id": "+ x path: × 1.5:3 layers",
+                  "text": "3.375"
+                }
+              ]
+            },
+            {
+              "text": "After 10 layers: 1.5¹⁰ ≈ 58 instead of 0.001. ==The +1 per layer keeps the gradient alive==, so even the first layers learn.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "+ x path: × 1.5:10 layers",
+                  "text": "58"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "+ x path: × 1.5:10 layers"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3 worked example (gradient highway)"
+        },
+        {
+          "id": "c06-name1",
+          "kind": "name",
+          "title": "Name it: skip connection, residual block",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "output = F(x) + x",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "F(x) = residual = the change",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "F(x) = 0 → output = x (easy)",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The path carrying x around the layers is a **skip connection** (also called a residual connection). A block that outputs F(x) + x is a **residual block**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "F(x) is the residual: the change from the input. So extra residual blocks can at worst do nothing, and depth stops hurting. ResNet is a stack of these blocks.",
+              "hinglish": "Yaad rakho: ResNet block = F(x) + x. Kuch nahi seekhna? F(x) = 0, x seedha nikal jaata hai.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3, Key terms"
+        },
+        {
+          "id": "c06-name2",
+          "kind": "name",
+          "title": "Name it: inside the block, and the bottleneck",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "3×3 conv → BN → ReLU",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "3×3 conv → BN",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "b3",
+                "type": "code",
+                "text": "+ x, then ReLU",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "b4",
+                "type": "code",
+                "text": "channels differ: 1×1 conv on the skip",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "b5",
+                "type": "code",
+                "text": "1×1 shrink → 3×3 → 1×1 expand",
+                "x": 500,
+                "y": 510,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Inside a basic ResNet block: two 3×3 convs, each followed by BN, with ReLU after the first; x is added just before the last ReLU."
+            },
+            {
+              "text": "If x and F(x) have different channel counts they cannot be added, so a 1×1 conv on the skip path matches them.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Deep ResNets (50+ layers) use the **bottleneck block**: a 1×1 conv shrinks the channels, a 3×3 works on the slim version, and a 1×1 expands them back. Much cheaper.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 3 (inside the block)"
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: ResNet adds, U-Net concatenates",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r",
+                "type": "code",
+                "text": "ResNet: 64 + 64 → still 64 channels",
+                "x": 500,
+                "y": 130,
+                "tone": "reason"
+              },
+              {
+                "id": "u",
+                "type": "code",
+                "text": "U-Net: [64 | 64] → 128 channels",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "skip ≠ 'skip the loss' ✗",
+                "x": 500,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Contest 1 asked how U-Net's skips differ from ResNet's. ResNet ==adds== x to F(x) element by element, so the channel count stays the same.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "U-Net (L10) !!concatenates!! encoder maps onto decoder maps, stacking channels. Also, a skip connection skips layers, not the loss or the backward pass: ++it is exactly what keeps the backward pass alive++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Contest 1 (U-Net vs ResNet skip); worksheet L10"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: why identity is easy",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "output = F(x) + x",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ on the residual block's key property."
+            }
+          ],
+          "check": {
+            "prompt": "Why is learning the identity mapping (output = input) easy with a skip connection but hard for a plain block of the same depth?",
+            "options": [
+              "A residual block only needs F(x) = 0, because the skip adds x automatically; a plain block must build the identity from scratch",
+              "A plain block receives a stronger gradient, so it converges to the identity faster",
+              "Skip connections multiply x by a learnable scalar initialised to 1",
+              "Plain layers cannot represent the identity because ReLU clips negatives"
+            ],
+            "answer": 0,
+            "why": "With output = F(x) + x, pushing the block's weights toward zero gives F(x) = 0 and the output is exactly x. A plain stack of convs and ReLUs has to construct an exact copy, which is hard to optimise.",
+            "wrong": {
+              "1": "It is the plain block whose gradient vanishes, not the residual one.",
+              "2": "ResNet adds x unchanged (or through a 1×1 conv when channels differ); there is no learnable scalar.",
+              "3": "Plain blocks can represent it in principle; the problem is that it is hard to learn."
+            }
+          },
+          "source": "L6 worksheet MCQ 14"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: the residual block answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "output = F(x) + x",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "2 × 3×3 conv + BN (+ ReLU), add before last ReLU",
+                "x": 500,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "1×1 conv on skip if channels differ",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "0.5¹⁰ ≈ 0.001 vs 1.5¹⁰ ≈ 58",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "e5",
+                "type": "code",
+                "text": "solves degradation → 100+ layers",
+                "x": 500,
+                "y": 530,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S4: write output = F(x) + x, say what is inside, and why the gradient does not vanish]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Interview phrasing: \"two convs, BN and ReLU on each, add the input before the last activation\". Then the numbers: the skip adds 1 to each layer's factor, 0.001 becomes 58. End with: it solves degradation.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4",
+                    "e5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 S4"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Transfer learning: reuse, don't start from scratch",
+      "examLine": "Transfer learning reuses ImageNet-pretrained weights: early layers = general edges/textures (keep), late layers = task-specific (replace the head). Feature extraction freezes the backbone; fine-tuning trains some layers at a low LR.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "600 images and a Friday deadline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "box",
+                "text": "600 defect images",
+                "x": 250,
+                "y": 220
+              },
+              {
+                "id": "f",
+                "type": "box",
+                "text": "deadline: Friday",
+                "x": 750,
+                "y": 220
+              },
+              {
+                "id": "s",
+                "type": "code",
+                "text": "train from zero → memorises",
+                "x": 500,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Your job: classify manufacturing defects. You have only 600 labelled images and a deadline on Friday. In L5 a network trained from zero needed many epochs on a big dataset."
+            },
+            {
+              "text": "==With 600 images it cannot learn good filters from zero==: it would simply memorise them. ++Someone has already learned good filters for us++, on millions of photos.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 1 hook"
+        },
+        {
+          "id": "c07-pic",
+          "kind": "picture",
+          "title": "Picture it: an experienced photographer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ph",
+                "type": "box",
+                "text": "experienced photographer",
+                "x": 300,
+                "y": 260
+              },
+              {
+                "id": "job",
+                "type": "box",
+                "text": "new job: factory parts",
+                "x": 720,
+                "y": 260
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "teach only the new job",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "You hire an experienced photographer for a new job: shooting factory parts. You do not teach them what light, edges or focus are. They already know.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "ph",
+                  "to": "job"
+                }
+              ]
+            },
+            {
+              "text": "You only teach what is new: which parts matter and how to label them. If the job is very different, you also retrain a few of their later habits. ==Keep the general skill, retrain the specific part==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c07-build",
+          "kind": "build",
+          "title": "Keep the early layers, swap the last",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "edges",
+                "x": 300,
+                "y": 80,
+                "w": 330
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "textures",
+                "x": 300,
+                "y": 180,
+                "w": 330
+              },
+              {
+                "id": "c",
+                "type": "box",
+                "text": "shapes",
+                "x": 300,
+                "y": 280,
+                "w": 330
+              },
+              {
+                "id": "d",
+                "type": "box",
+                "text": "object parts",
+                "x": 300,
+                "y": 380,
+                "w": 330
+              },
+              {
+                "id": "e",
+                "type": "box",
+                "text": "1,000 ImageNet classes",
+                "x": 300,
+                "y": 480,
+                "w": 330
+              },
+              {
+                "id": "n",
+                "type": "box",
+                "text": "3 defect classes",
+                "x": 760,
+                "y": 480,
+                "w": 230,
+                "hidden": true
+              },
+              {
+                "id": "g",
+                "type": "label",
+                "text": "general",
+                "x": 640,
+                "y": 130
+              },
+              {
+                "id": "s",
+                "type": "label",
+                "text": "specific",
+                "x": 640,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Start from a network already trained on ImageNet, over a million labelled photos in 1,000 classes. ==Its early layers learned edges and textures==; middle layers, shapes and parts."
+            },
+            {
+              "text": "Edges and textures look the same in a factory photo, so keep them. Only the last layer is tied to ImageNet's classes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "e"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "So swap it for a new layer with 3 outputs, one per defect.",
+              "moves": [
+                {
+                  "do": "hide",
+                  "ids": [
+                    "e"
+                  ]
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Lock the old layers (grey) and train only the new one. ++600 images can fit one small layer++.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "a",
+                    "b",
+                    "c",
+                    "d"
+                  ],
+                  "tone": "muted"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "n"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "Very different images? Also unlock the later layers, gently.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "c",
+                    "d"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 1"
+        },
+        {
+          "id": "c07-name1",
+          "kind": "name",
+          "title": "Name it: transfer learning, backbone, head",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "pretrained on ImageNet",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "backbone = reused body",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "head = new task-specific end",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Reusing a model trained on a big dataset as the start for a new task is **transfer learning**. The reused numbers are **pretrained weights**; ImageNet is the usual source."
+            },
+            {
+              "text": "The reused feature-extracting body is the **backbone**. The new task-specific end you replace and train is the **head**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Key terms"
+        },
+        {
+          "id": "c07-name2",
+          "kind": "name",
+          "title": "Name it: freezing, feature extraction, fine-tuning",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "code",
+                "text": "freeze: weights never change",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "f2",
+                "type": "code",
+                "text": "feature extraction: freeze all, train head",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "type": "code",
+                "text": "fine-tuning: train some layers, low LR",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Locking a layer so training never changes it is **freezing**. Freezing the whole backbone and training only a new head is **feature extraction**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Continuing to train some or all pretrained layers is **fine-tuning**, always at a low learning rate (LR) so the inherited filters are nudged, not wrecked.",
+              "hinglish": "Yaad rakho: feature extraction = poora backbone freeze, sirf head train. Fine-tuning = kuch layers bhi train, par chhote LR se.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 1, Key terms"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: fine-tuning at the from-scratch LR",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "unfreeze all + from-scratch LR",
+                "x": 500,
+                "y": 110,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "val worse than frozen baseline",
+                "x": 500,
+                "y": 220,
+                "tone": "trap"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "less data → freeze more",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "fine-tune → low LR",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Worksheet MCQ 7: a team unfreezes every layer on a small satellite set and uses the from-scratch learning rate. !!Validation ends up worse than the frozen baseline!!. Two mistakes at once.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3",
+                    "w4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "First, every unfrozen weight must be constrained by data, so ++less data means freeze more++. Second, the pretrained weights already sit near a good solution; big steps blow them away in the first updates."
+            }
+          ],
+          "source": "Worksheet L6 Reflect 1-1, 1-2; L6 worksheet MCQ 7"
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam line: the transfer vocabulary",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "early layers general · late layers specific",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "feature extraction vs fine-tuning (low LR)",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Say why it works: early layers learn general edges and textures that transfer; late layers are task-specific, so the head is replaced]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then name the two strategies: feature extraction freezes the backbone; fine-tuning trains some layers at a low LR. Almost nobody trains from scratch on a few hundred images."
+            }
+          ],
+          "source": "Worksheet L6 Part 1 TAKEAWAY"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Choosing what to freeze: size × similarity",
+      "examLine": "Mid-sem Q13: 600 images unlike ImageNet → freeze early layers, fine-tune later layers + new head at a low LR. Less data → freeze more; more different → fine-tune deeper.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "Two questions decide everything",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q1",
+                "type": "code",
+                "text": "1. How much labelled data?",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "q2",
+                "type": "code",
+                "text": "2. How similar to ImageNet?",
+                "x": 500,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "How much of the backbone should you freeze? The worksheet answers with just two questions about your data."
+            },
+            {
+              "text": "First: how much labelled data do you have, a few hundred or tens of thousands? Second: ==do your images look like ImageNet photos==, or are they medical scans, satellite views or factory defects? ++Each answer moves the line between frozen and trained layers++."
+            }
+          ],
+          "source": "Worksheet L6 Part 1 table"
+        },
+        {
+          "id": "c08-build1",
+          "kind": "build",
+          "title": "Fill the decision table",
+          "stage": {
+            "kind": "table",
+            "ref": "tl"
+          },
+          "reveals": [
+            {
+              "text": "Small and similar: ImageNet features already fit. Freeze the backbone and train a new head.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "small + similar:what to do",
+                  "text": "freeze backbone, train new head"
+                }
+              ]
+            },
+            {
+              "text": "Small and different: early edges and textures still help, but later layers must adapt. ==Freeze early, fine-tune later layers + head, low LR==.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "small + different:what to do",
+                  "text": "freeze early, fine-tune later + head, low LR"
+                }
+              ]
+            },
+            {
+              "text": "Large and similar: enough data to adjust everything safely. Fine-tune all layers at a low LR.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "large + similar:what to do",
+                  "text": "fine-tune all layers, low LR"
+                }
+              ]
+            },
+            {
+              "text": "Large and different: fine-tune all, or ++train from scratch only if the data are truly huge and truly unlike ImageNet++.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "large + different:what to do",
+                  "text": "fine-tune all, or from scratch if huge"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 1 table"
+        },
+        {
+          "id": "c08-build2",
+          "kind": "build",
+          "title": "Three cases from the worksheet",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "600 defects, unlike ImageNet",
+                "x": 300,
+                "y": 110
+              },
+              {
+                "id": "ra",
+                "type": "chip",
+                "text": "small + different",
+                "x": 780,
+                "y": 110,
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "50,000 food photos",
+                "x": 300,
+                "y": 250
+              },
+              {
+                "id": "rb",
+                "type": "chip",
+                "text": "large + similar",
+                "x": 780,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "300 cats vs dogs",
+                "x": 300,
+                "y": 390
+              },
+              {
+                "id": "rc",
+                "type": "chip",
+                "text": "small + similar",
+                "x": 780,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "ans",
+                "type": "code",
+                "text": "fine-tune later + head · all · head only",
+                "x": 500,
+                "y": 520,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Practice P1(a): 600 defect images, nothing like ImageNet. That is small and different.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ra"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "P1(b): 50,000 food photos, close to ImageNet's categories: large and similar. P1(c): 300 cat and dog photos, both already ImageNet classes: small and similar.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "rb",
+                    "rc"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So: (a) freeze early, fine-tune later layers and head; (b) fine-tune all at a low LR; (c) freeze everything, train only the head.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ans"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 P1"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: the two rules and one gotcha",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "less data → freeze more",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "more different → fine-tune deeper",
+                "x": 500,
+                "y": 240
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "small data: keep BN running stats fixed",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The worksheet's KEY INSIGHT in two rules. Less data means freeze more, because each unfrozen weight needs examples to pin it down. More different from ImageNet means the fine-tuning must reach deeper."
+            },
+            {
+              "text": "And one gotcha: when fine-tuning on a small set, also keep the BN running statistics fixed, or a few odd batches shift them and hurt accuracy.",
+              "hinglish": "Yaad rakho: kam data → zyada freeze. Alag domain → gehra fine-tune. Hamesha low LR.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 1 KEY INSIGHT; L6 worksheet MCQ 9"
+        },
+        {
+          "id": "c08-watch",
+          "kind": "watchout",
+          "title": "Watch out: 'freeze everything' for a different domain",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "600 X-rays: freeze everything ✗",
+                "x": 500,
+                "y": 120,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "late ImageNet features ≠ X-ray features",
+                "x": 500,
+                "y": 240
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "600 X-rays: unfreeze all at high LR ✗",
+                "x": 500,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The tempting wrong answer for a small, different domain is !!freeze everything and train only the head!!. That is the small-and-similar recipe. The later ImageNet features (dog ears, car wheels) do not describe X-rays.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The opposite mistake, unfreezing everything at a high LR, overfits 600 images and wrecks the filters. ++The right answer sits in between++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Mid-sem Q13 distractors"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: 600 images, unlike ImageNet",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "600 images",
+                "x": 300,
+                "y": 280
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "unlike ImageNet",
+                "x": 700,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the mid-sem paper (Q13, 4 marks), reused in Contest 1."
+            }
+          ],
+          "check": {
+            "prompt": "You have only 600 labelled images from a domain very unlike ImageNet. How should you use an ImageNet-pretrained CNN?",
+            "options": [
+              "Freeze the whole backbone and train only a new head",
+              "Freeze the early layers; fine-tune the later layers and a new head at a low learning rate",
+              "Fine-tune every layer at the learning rate used for training from scratch",
+              "Discard the pretrained weights and train from scratch"
+            ],
+            "answer": 1,
+            "why": "Small and different. Early layers hold general edges and textures that still help, so keep them frozen. Later layers are ImageNet-specific and must adapt, gently, at a low learning rate, together with a new head.",
+            "wrong": {
+              "0": "That is the small-and-similar recipe; the later ImageNet features do not fit a very different domain.",
+              "2": "600 images cannot constrain every weight, and a high learning rate wrecks the pretrained filters.",
+              "3": "600 images are far too few to learn good filters from zero."
+            }
+          },
+          "source": "Mid-sem Q13 (also Contest 1)"
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam line: the 400 X-ray answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "400 images: too few to learn filters",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "small + different → freeze early",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "fine-tune later layers + new head",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "low LR · keep BN stats fixed",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S1: 400 X-rays. Say why pretrained beats scratch, classify the case, and name what you freeze]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Model answer: 400 images are far too few to learn good filters, and pretrained early layers already detect edges and textures. Small and different, so freeze early layers, fine-tune later layers and a new head at a low LR, and keep BN statistics fixed.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 S1"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Freezing and swapping the head in PyTorch",
+      "examLine": "Coding: freeze FIRST (requires_grad = False), THEN swap the head; trainable = in·out + out (512·7 + 7 = 3,591). Swap before freezing → 0 trainable. Partial fine-tuning: unfreeze layer4, two learning rates.",
+      "scenes": [
+        {
+          "id": "c09-why",
+          "kind": "why",
+          "title": "The function the coding paper asks for",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sig",
+                "type": "code",
+                "text": "def freeze_and_swap(net, num_classes):",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "t",
+                "type": "label",
+                "text": "most likely 'write the function'",
+                "x": 500,
+                "y": 320,
+                "tone": "exam"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The instructor's coding notebook asks you to write exactly this idea as a function: take a pretrained ResNet18, freeze it, and give it a new head for your classes."
+            },
+            {
+              "text": "Then it prints how many parameters can still train. ==Two lines of code, in the right order==, decide whether that number is right or zero."
+            }
+          ],
+          "source": "Coding program 5"
+        },
+        {
+          "id": "c09-build1",
+          "kind": "build",
+          "title": "Write freeze-and-swap line by line",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "k1",
+                "type": "code",
+                "text": "for p in net.parameters():",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "k2",
+                "type": "code",
+                "text": "    p.requires_grad = False",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "type": "code",
+                "text": "net.fc = nn.Linear(net.fc.in_features, 7)",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "type": "code",
+                "text": "trainable = 512 · 7 + 7 = 3,591",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Loop over every parameter tensor of the network. In ResNet18 that is 11.7 million numbers.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "k1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Set requires_grad = False on each. PyTorch will no longer compute gradients for them, so the optimizer cannot change them.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now replace the head. In ResNet it is `net.fc`, whose input is 512 features. A new layer is trainable by default, ==because it was created after the loop==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Trainable parameters: only the head, 512 · 7 weights + 7 biases = 3,591 of about 11.2 million.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k4"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "k4"
+                  ],
+                  "tone": "look"
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 5 (verified: trainable 3,591 of 11,180,103)"
+        },
+        {
+          "id": "c09-build2",
+          "kind": "build",
+          "title": "Swap first, and the head is frozen too",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b1",
+                "type": "code",
+                "text": "net.fc = nn.Linear(512, 7)",
+                "x": 500,
+                "y": 90,
+                "tone": "trap"
+              },
+              {
+                "id": "b2",
+                "type": "code",
+                "text": "for p in net.parameters():",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "b3",
+                "type": "code",
+                "text": "    p.requires_grad = False",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "b4",
+                "type": "code",
+                "text": "trainable = 0",
+                "x": 500,
+                "y": 410,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Now the same two steps in the wrong order. The new head is created first, and then the loop runs over every parameter."
+            },
+            {
+              "text": "The loop does not know which layers are new. It freezes the head as well. Trainable parameters: 0. ==The optimizer has nothing to train==, yet no error is raised. ++Freeze first, then swap++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 5; practice variation 6 (find the bug)"
+        },
+        {
+          "id": "c09-build3",
+          "kind": "build",
+          "title": "Partial fine-tuning: unfreeze layer4, two LRs",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "u1",
+                "type": "code",
+                "text": "for p in net.layer4.parameters():",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "u2",
+                "type": "code",
+                "text": "    p.requires_grad = True",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "u3",
+                "type": "code",
+                "text": "layer4: LR / 10 = 0.0001",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "u4",
+                "type": "code",
+                "text": "fc head: LR = 0.001",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "u5",
+                "type": "code",
+                "text": "trainable ≈ 75% (layer4 = 8,393,728)",
+                "x": 500,
+                "y": 530,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Program 6 is the small-and-different recipe in code: freeze all, swap the head, then unfreeze the last stage, `layer4`.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "u1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The optimizer gets two groups: the pretrained layer4 learns slowly at LR/10, the fresh head at the full LR. ==Pretrained parts move gently; new parts move fast==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u3",
+                    "u4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "layer4 alone holds 8,393,728 parameters, so about 75% of the network now trains.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 6 (verified: 8,396,806 trainable, LRs [0.0001, 0.001])"
+        },
+        {
+          "id": "c09-name",
+          "kind": "name",
+          "title": "Name it: requires_grad and discriminative learning rates",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "p.requires_grad = False → frozen",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "sum(p.numel() for p in net.parameters()",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "    if p.requires_grad)",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "optim.Adam([{layer4, LR/10}, {fc, LR}])",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In PyTorch, freezing means `requires_grad = False`. Count trainable parameters by summing `p.numel()` over parameters with `requires_grad` on.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "n3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Giving the pretrained part a smaller learning rate than the new head is called **discriminative learning rates**. Pass only trainable parameters to the optimizer.",
+              "hinglish": "Yaad rakho: pehle freeze, phir naya head. Ulta kiya to trainable = 0.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding programs 5–6"
+        },
+        {
+          "id": "c09-watch",
+          "kind": "watchout",
+          "title": "Watch out: requires_grad does not freeze BN statistics",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "requires_grad = False → weights fixed ✓",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "model.train() → BN running stats still move ✗",
+                "x": 500,
+                "y": 240,
+                "tone": "trap"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "model.eval() → BN stats fixed ✓",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Program 9 trains only the head of a frozen ResNet18. A surprise: in training mode, !!the BN running statistics still change!!, even with every requires_grad off. They are updated by forward passes, not by the optimizer."
+            },
+            {
+              "text": "That is why the program calls `model.eval()` for a frozen backbone. ++It keeps the running statistics fixed++, which is exactly the small-data gotcha from the decision table.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 9 (verified: running stats change after a train-mode pass)"
+        },
+        {
+          "id": "c09-check",
+          "kind": "check",
+          "title": "Check: find the bug",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q1",
+                "type": "code",
+                "text": "model.fc = nn.Linear(512, 7)",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "q2",
+                "type": "code",
+                "text": "for p in model.parameters():",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "q3",
+                "type": "code",
+                "text": "    p.requires_grad = False",
+                "x": 500,
+                "y": 380
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The instructor's find-the-bug variation. Count what can still train."
+            }
+          ],
+          "check": {
+            "prompt": "A student writes: model.fc = nn.Linear(512, 7), then a loop setting p.requires_grad = False for every p in model.parameters(). How many parameters are trainable?",
+            "options": [
+              "3,591, only the new head",
+              "0, because the loop also froze the new head",
+              "11,180,103, everything",
+              "512"
+            ],
+            "answer": 1,
+            "why": "The head was created before the loop, so the loop froze it along with the backbone. Nothing can train and the optimizer has nothing to update. Freeze first, then create the head: then 512 · 7 + 7 = 3,591 train.",
+            "wrong": {
+              "0": "3,591 is the count with the correct order: freeze, then swap.",
+              "2": "The loop set requires_grad = False on every parameter, including the head.",
+              "3": "512 is the head's input size, not a parameter count."
+            }
+          },
+          "source": "Coding program 5, practice variation 6"
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam line: write it in this order",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "1. freeze all (requires_grad = False)",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "2. net.fc = nn.Linear(in_features, n)",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "3. optimizer on net.fc.parameters()",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "4. model.eval() keeps BN stats fixed",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[In the coding answer: freeze all, then swap the head, then give the optimizer only the trainable parameters]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For the count, write in · out + out: ResNet18 to 7 classes gives 3,591; 10 classes, 5,130; ResNet50 (2,048 features) to 4 classes, 8,196. Mention `model.eval()` for a frozen backbone.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding programs 5, 9; practice variation 4"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "title": "Learning-rate schedules and warmup",
+      "examLine": "Plateau → step decay or cosine annealing (lower the LR late to settle); fine-tuning or transformers → warmup and a low LR (protect weights in the unstable first steps).",
+      "scenes": [
+        {
+          "id": "c10-why",
+          "kind": "why",
+          "title": "A healthy run that stops improving",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "v",
+                "type": "label",
+                "text": "loss valley",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "sl",
+                "type": "slot",
+                "text": "",
+                "x": 250,
+                "y": 330
+              },
+              {
+                "id": "sr",
+                "type": "slot",
+                "text": "",
+                "x": 750,
+                "y": 330
+              },
+              {
+                "id": "sm",
+                "type": "slot",
+                "text": "",
+                "x": 620,
+                "y": 420
+              },
+              {
+                "id": "sb",
+                "type": "slot",
+                "text": "",
+                "x": 500,
+                "y": 500
+              },
+              {
+                "id": "bot",
+                "type": "label",
+                "text": "minimum",
+                "x": 500,
+                "y": 560
+              },
+              {
+                "id": "ball",
+                "type": "chip",
+                "text": "w",
+                "x": 250,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In L5 a healthy run kept improving, then flattened. More epochs at the same learning rate did not help. Why? Near the bottom of the valley, the step is too big.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "ball",
+                  "to": "sr"
+                }
+              ]
+            },
+            {
+              "text": "Each step jumps over the minimum to the other side, then back again. ==It bounces around the minimum without settling==.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "ball",
+                  "to": "sl"
+                }
+              ]
+            },
+            {
+              "text": "Smaller steps near the end would drop it into the bottom. ++So lower the learning rate late in training++.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "ball",
+                  "to": "sm"
+                },
+                {
+                  "do": "fly",
+                  "id": "ball",
+                  "to": "sb"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 4 hook, Reflect 4-1"
+        },
+        {
+          "id": "c10-build1",
+          "kind": "build",
+          "title": "Two ways to lower the rate",
+          "stage": {
+            "kind": "table",
+            "ref": "sched"
+          },
+          "reveals": [
+            {
+              "text": "Start at 0.1. Plan A cuts the rate by 10× at fixed epochs, 30 and 60: it stays 0.1, then drops to 0.01, then 0.001.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "epoch 0:step: ÷10 at 30, 60",
+                  "text": "0.1"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 25:step: ÷10 at 30, 60",
+                  "text": "0.1"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 50:step: ÷10 at 30, 60",
+                  "text": "0.01"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 75:step: ÷10 at 30, 60",
+                  "text": "0.001"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 100:step: ÷10 at 30, 60",
+                  "text": "0.001"
+                }
+              ]
+            },
+            {
+              "text": "Plan B glides smoothly down a half cosine curve over 100 epochs: 0.1, 0.085, 0.05 at the halfway point, 0.015, then 0.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "epoch 0:cosine",
+                  "text": "0.1"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 25:cosine",
+                  "text": "0.085"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 50:cosine",
+                  "text": "0.05"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 75:cosine",
+                  "text": "0.015"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 100:cosine",
+                  "text": "0"
+                }
+              ]
+            },
+            {
+              "text": "Both start high to move fast and ==end low to settle==. ++Neither needs any new data++.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "epoch 100:cosine",
+                    "epoch 100:step: ÷10 at 30, 60"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 4 table; cosine values computed as 0.1·(1 + cos(π·t/100))/2"
+        },
+        {
+          "id": "c10-build2",
+          "kind": "build",
+          "title": "A gentle start: ramp up first",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "chip",
+                "text": "0.02",
+                "x": 140,
+                "y": 400
+              },
+              {
+                "id": "w2",
+                "type": "chip",
+                "text": "0.04",
+                "x": 320,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "chip",
+                "text": "0.06",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "chip",
+                "text": "0.08",
+                "x": 680,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "w5",
+                "type": "chip",
+                "text": "0.10",
+                "x": 860,
+                "y": 120,
+                "hidden": true
+              },
+              {
+                "id": "e",
+                "type": "label",
+                "text": "epochs 1 → 5",
+                "x": 500,
+                "y": 520
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The first steps of a run are the most unstable: fresh layers, statistics not settled. A big step now can blow the loss up.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "w1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So ramp the rate up from near zero over the first few epochs: 0.02, 0.04, 0.06, 0.08, then the full 0.1.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2",
+                    "w3",
+                    "w4",
+                    "w5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Use this with large batches, with transformers, and ==when fine-tuning pretrained weights==, where a big first step would wreck them.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "w1",
+                    "w2"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 4 table (ramp values are a new example)"
+        },
+        {
+          "id": "c10-name",
+          "kind": "name",
+          "title": "Name it: schedule, warmup, step decay, cosine",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "warmup: ramp up over first epochs",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "step decay: ÷10 at milestones",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "cosine annealing: smooth glide to 0",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "CosineAnnealingLR(optimizer, T_max=epochs)",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A rule that changes the LR during training is a **learning-rate schedule**. Ramping up at the start is **warmup**."
+            },
+            {
+              "text": "Cutting by 10× at fixed milestones is **step decay**: classic, simple, effective. Gliding along a cosine curve toward zero is **cosine annealing**: the modern default for the last few percent."
+            },
+            {
+              "text": "In PyTorch: `lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)`, stepped once per epoch.",
+              "hinglish": "Yaad rakho: plateau → LR ghatao (step ya cosine). Shuruaat → warmup, dheere dheere.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L6 Part 4, In code"
+        },
+        {
+          "id": "c10-watch",
+          "kind": "watchout",
+          "title": "Watch out: warmup is not a plateau fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "plateau at epoch 40 → warmup ✗",
+                "x": 500,
+                "y": 110,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "plateau → step decay or cosine ✓",
+                "x": 500,
+                "y": 220,
+                "tone": "reason"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "warmup: fresh run is unstable",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "low LR: pretrained weights are precious",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "!!Warmup raises the rate at the start!!; it cannot fix a late plateau, which needs the rate to fall. And cosine is not strictly better: step decay is simple and works well.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3",
+                    "w4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Reflect 4-2: warmup and fine-tuning both want a gentle start, for different reasons. Warmup protects a fresh run from early divergence. ++A low fine-tuning LR protects inherited weights++ from big destructive updates."
+            }
+          ],
+          "source": "Worksheet L6 Reflect 4-2; L6 worksheet MCQs 5, 15"
+        },
+        {
+          "id": "c10-check",
+          "kind": "check",
+          "title": "Check: the healthy plateau",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "healthy run, flat after epoch 40",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ on picking the schedule for a run that has stopped improving."
+            }
+          ],
+          "check": {
+            "prompt": "A ResNet trained on 50,000 ImageNet-like images reaches a healthy plateau at epoch 40. More epochs at the same LR do not improve validation accuracy. Which schedule applies and why?",
+            "options": [
+              "Warmup: ramp the LR from near zero to escape the plateau",
+              "No schedule: raise the LR to give the optimizer energy",
+              "Switch to Adam with a fixed LR of 0.1",
+              "Step decay or cosine annealing: lower the LR so the model settles into the minimum instead of bouncing around it"
+            ],
+            "answer": 3,
+            "why": "A high constant rate bounces around the minimum. Lowering it late, by 10× at a milestone or along a cosine curve, lets the model take finer steps and drop into the minimum, gaining the last few percent with no new data.",
+            "wrong": {
+              "0": "Warmup ramps the rate up at the start of training; it does nothing for a late plateau.",
+              "1": "A higher rate bounces even more.",
+              "2": "A large fixed rate on a new optimizer still cannot settle into the minimum."
+            }
+          },
+          "source": "L6 worksheet MCQ 5"
+        },
+        {
+          "id": "c10-exam",
+          "kind": "exam",
+          "title": "Exam line: which schedule, and why",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "plateau → step or cosine (settle)",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "fine-tune → low LR + warmup (protect)",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S6: a healthy run plateaued, so add step decay or cosine annealing; lowering the LR late lets it settle into the minimum]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Self-check S7: fine-tuning uses a low LR so pretrained weights are not destroyed, and warmup because the first updates with a fresh head are unstable. Worksheet P3(b) is the same story on a small medical set."
+            }
+          ],
+          "source": "Worksheet L6 S6, S7, P3"
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "title": "Recap and the exam card",
+      "examLine": "Mid-sem Q13 (transfer strategy), Q15 (degradation → skip connections), Q20 (two 3×3 vs 5×5) and the coding programs on shapes, counts and freeze-and-swap.",
+      "scenes": [
+        {
+          "id": "c11-recap1",
+          "kind": "recap",
+          "title": "Recap: deeper networks",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "conv = C_out·C_in·k·k + C_out",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "two 3×3 = 5×5 field, 18 vs 25",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "AlexNet: ReLU, dropout, augment, GPUs",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "degradation: deeper plain → higher TRAIN error",
+                "x": 500,
+                "y": 350
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "BN: batch stats train, running stats eval",
+                "x": 500,
+                "y": 440
+              },
+              {
+                "id": "r6",
+                "type": "code",
+                "text": "ResNet: F(x) + x, 0.001 vs 58",
+                "x": 500,
+                "y": 530
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Count parameters with C_out · C_in · k · k + C_out and trace shapes with ⌊(n + 2p − k)/s⌋ + 1. Two 3×3 layers see 5×5 with 18 weights instead of 25. Learn each network's lesson, not its layers. A deeper plain net with higher training error is degradation; BN stabilises training, and the skip connection, output = F(x) + x, keeps the gradient alive."
+            }
+          ]
+        },
+        {
+          "id": "c11-recap2",
+          "kind": "recap",
+          "title": "Recap: transfer learning and schedules",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "small + similar → freeze backbone, new head",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "small + different → freeze early, tune late",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "large → fine-tune all, low LR",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "code: freeze, then swap (3,591)",
+                "x": 500,
+                "y": 350
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "plateau → step/cosine · start → warmup",
+                "x": 500,
+                "y": 440
+              },
+              {
+                "id": "r6",
+                "type": "code",
+                "text": "PDFs on the finish screen",
+                "x": 500,
+                "y": 530,
+                "tone": "exam"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Transfer learning reuses pretrained weights: less data, freeze more; more different, fine-tune deeper; always a low LR. In code, freeze first, then swap the head, and call model.eval() for a frozen backbone. Lower the LR late for a plateau; warm up for fragile starts. The finish screen links the Practice Bank, the Coding Guide and the Syllabus & Exam Guide PDFs."
+            }
+          ]
+        },
+        {
+          "id": "c11-decide",
+          "kind": "recap",
+          "title": "The worksheet's DECIDE table",
+          "stage": {
+            "kind": "table",
+            "ref": "decide"
+          },
+          "reveals": [
+            {
+              "text": "This is the worksheet's DECIDE table, the whole block on one screen. Read the situation on the left, say the action before you look right. Every row was taught above: the size × similarity table, skip connections with BN, the schedules, and the default choice of a pretrained ResNet."
+            }
+          ],
+          "source": "Worksheet L6 DECIDE"
+        },
+        {
+          "id": "c11-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from L6",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x1",
+                "type": "code",
+                "text": "MCQ: transfer strategy (Mid-sem Q13)",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "x2",
+                "type": "code",
+                "text": "MCQ: degradation → skips (Q15)",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "x3",
+                "type": "code",
+                "text": "MCQ: 3×3 stack vs 5×5 (Q20, 6 marks)",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "x4",
+                "type": "code",
+                "text": "coding: shapes, counts, freeze-swap",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "x5",
+                "type": "code",
+                "text": "written: S1, S3–S7 answers",
+                "x": 500,
+                "y": 490,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Three mid-sem questions come from this block, all reused in Contest 1: the transfer strategy, degradation and its fix, and two 3×3 vs one 5×5]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x2",
+                    "x3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The 40% coding section builds these same blocks in PyTorch: predict shapes and parameter counts, freeze and swap the head, and find the bug.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Written answers come from the self-checks: the 400 X-ray strategy, the residual block, BN train vs test, and the two schedules. Practise them in the PDFs on the finish screen.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Mid-sem Q13, Q15, Q20; CNN_Practice_Codes"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "lineage": {
+        "corner": "network",
+        "cols": [
+          "lesson it taught",
+          "asked?"
+        ],
+        "rows": [
+          {
+            "head": "LeNet 1998",
+            "cells": [
+              "conv + pool works; low ceiling",
+              "baseline"
+            ]
+          },
+          {
+            "head": "AlexNet 2012",
+            "cells": [
+              "ReLU, dropout, augment, GPUs",
+              "yes"
+            ]
+          },
+          {
+            "head": "VGG 2014",
+            "cells": [
+              "stacked small 3×3 filters",
+              "why 3×3"
+            ]
+          },
+          {
+            "head": "Inception 2014",
+            "cells": [
+              "filter sizes in parallel",
+              "idea only"
+            ]
+          },
+          {
+            "head": "ResNet 2015",
+            "cells": [
+              "input carried around layers",
+              "most asked"
+            ]
+          }
+        ]
+      },
+      "degr": {
+        "corner": "case",
+        "cols": [
+          "train error",
+          "val error"
+        ],
+        "rows": [
+          {
+            "head": "overfitting (L5)",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "56-layer plain net",
+            "cells": [
+              "–",
+              "–"
+            ]
+          }
+        ]
+      },
+      "bn": {
+        "corner": "value",
+        "cols": [
+          "− mean 5",
+          "÷ 2.24",
+          "× 2 + 1"
+        ],
+        "rows": [
+          {
+            "head": "2",
+            "cells": [
+              "–",
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "4",
+            "cells": [
+              "–",
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "6",
+            "cells": [
+              "–",
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "8",
+            "cells": [
+              "–",
+              "–",
+              "–"
+            ]
+          }
+        ]
+      },
+      "hw": {
+        "corner": "factor",
+        "cols": [
+          "1 layer",
+          "3 layers",
+          "10 layers"
+        ],
+        "rows": [
+          {
+            "head": "plain: × 0.5",
+            "cells": [
+              "–",
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "+ x path: × 1.5",
+            "cells": [
+              "–",
+              "–",
+              "–"
+            ]
+          }
+        ]
+      },
+      "tl": {
+        "corner": "your data",
+        "cols": [
+          "what to do"
+        ],
+        "rows": [
+          {
+            "head": "small + similar",
+            "cells": [
+              "?"
+            ]
+          },
+          {
+            "head": "small + different",
+            "cells": [
+              "?"
+            ]
+          },
+          {
+            "head": "large + similar",
+            "cells": [
+              "?"
+            ]
+          },
+          {
+            "head": "large + different",
+            "cells": [
+              "?"
+            ]
+          }
+        ]
+      },
+      "sched": {
+        "corner": "start LR 0.1",
+        "cols": [
+          "step: ÷10 at 30, 60",
+          "cosine"
+        ],
+        "rows": [
+          {
+            "head": "epoch 0",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "epoch 25",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "epoch 50",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "epoch 75",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "epoch 100",
+            "cells": [
+              "–",
+              "–"
+            ]
+          }
+        ]
+      },
+      "decide": {
+        "corner": "situation",
+        "cols": [
+          "do this"
+        ],
+        "rows": [
+          {
+            "head": "few, like ImageNet",
+            "cells": [
+              "freeze backbone, new head"
+            ]
+          },
+          {
+            "head": "few, unlike ImageNet",
+            "cells": [
+              "freeze early, tune late + head"
+            ]
+          },
+          {
+            "head": "tens of thousands",
+            "cells": [
+              "fine-tune all, low LR"
+            ]
+          },
+          {
+            "head": "very deep net",
+            "cells": [
+              "skip connections + BN"
+            ]
+          },
+          {
+            "head": "healthy plateau",
+            "cells": [
+              "step or cosine"
+            ]
+          },
+          {
+            "head": "unstable fine-tune",
+            "cells": [
+              "warmup, low LR"
+            ]
+          },
+          {
+            "head": "pick a model now",
+            "cells": [
+              "pretrained ResNet"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/CV_Coding_Guide.pdf",
+      "note": "The 40% coding section: PyTorch syntax sheet, then the instructor's 10 CNN programs with verified outputs, twists and bugs"
+    },
+    {
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/CV_Syllabus_Exam_Guide.pdf",
+      "note": "Worksheets L1–L20 in about 3 pages each: concepts, DECIDE tables, traps, plus the last-hour sheet"
+    },
+    {
+      "label": "Numericals by Pattern PDF",
+      "href": "/pdf/CV_Numericals_by_Pattern.pdf",
+      "note": "Every numerical type in 46 patterns: method, one solved example, the usual slip, and the variants"
+    },
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/CV_Practice_Bank.pdf",
+      "note": "Every portal and worksheet MCQ sorted into 66 patterns, each with a solved real question, plus model written answers"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+<h1>Last-hour sheet · the whole course (L1–L20)</h1>
+<div style="font-size:10pt;line-height:1.42">
+<div class="map">Read this in the last hour. Four parts: <b>A</b> every formula with one example, <b>B</b> every DECIDE rule as situation → answer, <b>C</b> the top 25 traps, <b>D</b> the portal's most-repeated questions. Contest 1 reused 18 of 20 mid-sem questions word for word, so Part D is the highest-value page.</div>
+
+<h2>A. Every formula, with a one-line example</h2>
+<div style="column-count:2;column-gap:6mm">
+<div class="box formula" style="margin-top:0;break-inside:auto"><span class="bt">L1–L4 · Classical</span>
+<ul>
+<li><b>Image size:</b> H × W × 3. 1280×720 colour → shape (720, 1280, 3) = 2,764,800 values.</li>
+<li><b>Convolution:</b> new pixel = Σ pixel × weight. Mean 3×3 of 10…90 → 450/9 = 50.</li>
+<li><b>Gaussian [1 2 1; 2 4 2; 1 2 1]/16:</b> border 20, centre 100 → (80 + 160 + 400)/16 = 40.</li>
+<li><b>Median:</b> sort, take middle. 47…53 with a 255 → 50 (mean would be 72.8).</li>
+<li><b>Threshold:</b> pixel ≥ T → 255 else 0. Otsu picks T in the valley (humps 50, 200 → ~125).</li>
+<li><b>Opening</b> = erode → dilate (kill specks); <b>closing</b> = dilate → erode (fill holes).</li>
+<li><b>Hamming:</b> count differing bits. 1011 vs 1001 → 1; 1100 vs 1110 → 1.</li>
+<li><b>Lowe ratio:</b> keep if best/second &lt; 0.75. 30/36 = 0.83 → reject.</li>
+<li><b>Affine</b> 2×3, 3 point pairs; <b>homography</b> 3×3, 8 DOF (degrees of freedom), 4 point pairs.</li>
+<li><b>Rotate 90°</b> with [[0,−1],[1,0]]: (4, 1) → (−1, 4).</li></ul></div>
+<div class="box formula" style="break-inside:auto"><span class="bt">L5–L6 · Training and CNNs</span>
+<ul>
+<li><b>Gradient step:</b> w ← w − lr·2(wx − y)x. w 0.5, x 4, y 6, lr 0.01 → grad −32 → <b>0.82</b>.</li>
+<li><b>Loss flat at start</b> ≈ ln(#classes): 10 classes → 2.30.</li>
+<li><b>Conv output side</b> = ⌊(n + 2p − k)/s⌋ + 1. 224, k 7, s 2, p 3 → 112.</li>
+<li><b>Conv params</b> = C<sub>out</sub>·C<sub>in</sub>·k² + C<sub>out</sub>. Conv2d(3, 64, 3) → 1,792.</li>
+<li><b>BatchNorm2d</b> = 2C (64 → 128). <b>Linear</b> = in·out + out (512→10: 5,130).</li>
+<li><b>Two 3×3 vs one 5×5:</b> 18 vs 25 weights, same 5×5 field.</li>
+<li><b>Residual:</b> out = F(x) + x. 10 layers, factor 1.5 → 1.5¹⁰ ≈ 58 (plain 0.5¹⁰ ≈ 0.001).</li></ul></div>
+<div class="box formula" style="break-inside:auto"><span class="bt">L7, L10–L11 · Metrics and imbalance</span>
+<ul>
+<li><b>Precision</b> TP/(TP+FP), <b>recall</b> TP/(TP+FN), <b>F1</b> = 2PR/(P+R). TP 8, FN 2, FP 30 → 0.21, 0.80, 0.33.</li>
+<li><b>IoU</b> = ∩/∪. Two 4×4 boxes overlapping 2×4 → 8/24 = 0.33 (fails 0.5).</li>
+<li><b>Dice</b> = 2|A∩B|/(|A|+|B|) = 2·IoU/(1+IoU). IoU 0.25 → Dice 0.40; 80 overlap, 100 + 120 → 0.73 vs IoU 0.57.</li>
+<li><b>AP</b> = area under PR curve; <b>mAP</b> = mean over classes; mAP@0.5:0.95 ≤ mAP@0.5.</li>
+<li><b>Class weight</b> w = N/(K·n). 900:100 → 0.556 and 5.0 (9 : 1).</li>
+<li><b>Focal factor</b> (1 − p<sub>t</sub>)<sup>γ</sup>, γ 2: p<sub>t</sub> 0.9 → 0.01; 0.2 → 0.64.</li></ul></div>
+
+<div class="box formula" style="margin-top:0;break-inside:auto"><span class="bt">L8–L9 · Detection and tracking</span>
+<ul>
+<li><b>Raw YOLO boxes</b> = S × S × anchors. 13 × 13 × 3 = 507; 7 × 7 × 2 = 98.</li>
+<li><b>NMS:</b> sort by score, keep top, drop IoU &gt; t, repeat. A .95, B .90 (IoU .8), C .80, D .70 (IoU .75 with C) → keep A, C.</li>
+<li><b>Hungarian:</b> cost = 1 − IoU, cheapest one-to-one. IoUs .6/.3/.5/.1 → T1→D2, T2→D1 = 1.2 (straight = 1.3).</li></ul></div>
+<div class="box formula" style="break-inside:auto"><span class="bt">L13–L15 · Attention, ViT, CLIP</span>
+<ul>
+<li><b>Attention</b> = softmax(QKᵀ/√d<sub>k</sub>)V. q·k = [4,0,2] → /2 → [2,0,1] → [.665,.090,.245] → [0.910, 0.335].</li>
+<li><b>Head size</b> d<sub>k</sub> = D/h: 768/12 = 64.</li>
+<li><b>ViT tokens</b> = (side/P)² + 1. 224/16 → 197; 256/16 → 257; 384/32 → 145. Patch length P²·3 = 768.</li>
+<li><b>Patch ½ → tokens ×4 → attention ×16.</b></li>
+<li><b>MAE:</b> 196 × 0.75 = 147 hidden, 49 visible.</li>
+<li><b>Labelling years</b> = imgs × s ÷ 3.15e7: 5e9 × 10 → ≈ 1,600.</li>
+<li><b>Probe</b> = d·C + C: 768·10 + 10 = 7,690 = 0.009% of 86M. <b>LoRA</b> 2dr: 768, r 8 → 12,288 vs 589,824.</li>
+<li><b>Cosine</b> = a·b/(|a||b|). [2,1,2]·[1,2,2] = 8/9 = 0.889.</li>
+<li><b>CLIP batch:</b> N correct, N² − N wrong (N 6 → 30). Row loss −ln p: [.9,.2,.1]/0.5 → p .69 → 0.37.</li>
+<li><b>Zero-shot:</b> softmax(cos/τ). [.10,.25,.05]/0.1 → dog 0.74.</li></ul></div>
+<div class="box formula" style="break-inside:auto"><span class="bt">L16–L18 · MLLM, SAM, diffusion</span>
+<ul>
+<li><b>Visual tokens</b> = (tiles + 1 thumb) × (side/14)², no CLS. 2×2 of 224 + thumb → 5 × 256 = 1280.</li>
+<li><b>SAM</b> = E + n·D (cached) vs n(E + D). 450, 5, 20 clicks → 550 vs 9,100 ms.</li>
+<li><b>x<sub>t</sub></b> = √ᾱ·x<sub>0</sub> + √(1−ᾱ)·ε. 0.8, .36, .5 → 0.48 + 0.40 = 0.88.</li>
+<li><b>CFG</b> = u + w(c − u). 0.3, 0.5, w 5 → 1.3.</li>
+<li><b>Sampling</b> = steps × step time: 1000 × 25 ms = 25 s; 50 × 25 = 1.25 s. Latent 512→64: 64× fewer.</li></ul></div>
+<div class="box formula" style="break-inside:auto"><span class="bt">L19–L20 · Deployment</span>
+<ul>
+<li><b>Throughput</b> = batch/time: 16 in 40 ms → 400 img/s, latency 40 ms (fails 33 ms at 30 fps).</li>
+<li><b>Size</b> = params × bytes (4/2/1/0.5): 25M → 100/50/25/12.5 MB.</li>
+<li><b>Depthwise-sep</b> k²C<sub>in</sub> + C<sub>in</sub>C<sub>out</sub>: 3, 64, 128 → 8,768 vs 73,728 (8.4×).</li>
+<li><b>Roofline:</b> AI = FLOP/byte vs ridge = peak/bandwidth. 2G/0.5G = 4 &lt; 50 → memory-bound.</li>
+<li><b>Budget</b> = pre + inf + post: 5 + 20 + 6 = 31 ≤ 33.</li>
+<li><b>Cost</b> = price ÷ (img/s × 3600): $3, 200 → $4.17 per million.</li>
+<li><b>KV cache:</b> 1024 tokens: 524,800 → 1,024 work.</li></ul></div>
+</div>
+
+<h2>B. Every DECIDE rule: situation → answer</h2>
+<div style="column-count:2;column-gap:6mm">
+<ul class="small">
+<li><b>L1</b> General smoothing → Gaussian · salt-and-pepper → median · denoise but keep edges → bilateral.</li>
+<li><b>L2</b> Colour under changing light → HSV, threshold H · brighten without colour shift → LAB, enhance L · low contrast, even light → global equalisation · low light / uneven / medical → CLAHE on L.</li>
+<li><b>L3</b> Object vs background → threshold (Otsu if bimodal) · uneven lighting → adaptive threshold · white specks → opening · black holes → closing · count objects → contours + area filter · outlines → Canny.</li>
+<li><b>L4</b> Shift/rotate/scale/shear → affine (3 pairs) · flatten a plane, stitch → homography (4 pairs) · accurate offline matching → SIFT + SSD · real-time / mobile → ORB + Hamming · small set → brute force · large set → FLANN (fast approximate nearest-neighbour library) · ambiguous matches → Lowe ratio · geometrically impossible → RANSAC.</li>
+<li><b>L5</b> Loss → NaN → LR too high · flat at ln(#classes) → LR too low or broken data · gap widening → overfitting: augment, dropout, weight decay, early stop · curves track → healthy · val peaked then fell → early-stop.</li>
+<li><b>L6</b> Few hundred, ImageNet-like → freeze backbone, train head · few hundred, unlike ImageNet → freeze early, fine-tune later + head, low LR · tens of thousands → fine-tune all, low LR · very deep net → skips + BN · plateau → LR schedule · unstable fine-tune → warm-up.</li>
+<li><b>L7</b> First question → class balance · imbalanced → P, R, F1 · miss costly → recall · false alarm costly → precision · detector → mAP at a stated IoU · segmentation → Dice/IoU · no threshold yet → ROC-AUC (area under the receiver operating characteristic curve).</li>
+<li><b>L8</b> Raw boxes → confidence threshold, then NMS · real-time → YOLO (one-stage) · small, dense, offline → Faster R-CNN · duplicates survive → lower NMS IoU · nearby objects merged → raise it / Soft-NMS.</li>
+<li><b>L9</b> IDs across video → tracking-by-detection · matching → 1 − IoU + Hungarian · fast objects → motion model · occlusion drops → ByteTrack low-confidence second pass · IDs swap when crossing → appearance (DeepSORT) · quality → MOTA (multiple object tracking accuracy), ID switches.</li>
+<li><b>L10</b> Per-pixel class → U-Net · touching same-class objects → Mask R-CNN · both → panoptic · blurry boundaries → skip connections · misaligned masks → RoIAlign · tiny foreground → Dice/IoU · ragged mask → closing.</li>
+</ul>
+<ul class="small">
+<li><b>L11</b> Misses rare class → move threshold, reweight, report recall/F1 · easy majority swamps → focal loss · hundreds of images → pretrained, freeze, augment · no labels → CLIP / SAM zero-shot · occlusion → cutout, tracking · crowds → raise NMS IoU / Soft-NMS · night / new camera → CLAHE front-end · val great, deploy bad → leak or shift.</li>
+<li><b>L13</b> Long-range relations → attention · small data from scratch → CNN · ViT on little data → pretrained ViT + augmentation · order matters → positional encoding · softmax saturates → check √d<sub>k</sub> · edge → CNN or hybrid.</li>
+<li><b>L14</b> Many tasks, few labels → adapt a foundation model · dense features → MAE / DINO · zero-shot from text → CLIP · learns nothing → collapse: negatives or teacher–student · no training → zero-shot · cheap baseline → linear probe · near-full accuracy → LoRA · top accuracy, lots of data → full fine-tune.</li>
+<li><b>L15</b> No labels / open vocabulary → CLIP zero-shot · peak accuracy with labels → fine-tune · count or localise → detector · fine-grained → fine-tune · weak zero-shot → better prompts, ensembles · find then name → detector + CLIP.</li>
+<li><b>L16</b> Open questions → MLLM · documents → MLLM + tiling · small text missed → more resolution / tokens · exact values → OCR / specialist · counting → detector · too slow → token reduction.</li>
+<li><b>L17</b> Click → mask → SAM · name masks → SAM + CLIP · only objects that matter → detector + SAM · ground language → MLLM + SAM · fixed classes with labels → trained segmenter · many objects → encode once, point grid · edge → MobileSAM.</li>
+<li><b>L18</b> Text → image → text-conditioned diffusion · rare class → diffusion augmentation, validate on real · replace a region → inpainting + SAM mask · keep structure → img2img / ControlNet · ignores prompt → raise w · too slow → DDIM / distilled · evidence needed → never diffusion.</li>
+<li><b>L19</b> Too big → int8, structured pruning · too slow → distil, efficient arch, runtime · real-time → batch 1 · server → batch up · int8 hurts → QAT / fp16 · pruned, no speed-up → structured · born small → MobileNet / EfficientNet.</li>
+<li><b>L20</b> Memory-bound → cut bytes · faster, same maths → ONNX → TensorRT/TFLite · many requests → dynamic batching + autoscaling · privacy / offline → edge · huge model → cloud / hybrid · slow MLLM → KV cache · slow diffusion → few-step distillation · silent accuracy drop → drift detection, retrain · new version → canary, rollback · uncertain → human / specialist.</li>
+</ul></div>
+
+<h2>C. Top 25 traps</h2>
+<div class="box trap" style="break-inside:auto"><span class="bt">If an option looks like one of these, it is the trap</span>
+<ol class="small" style="column-count:2;column-gap:6mm">
+<li><code>img.shape</code> is (H, W, C): height first. OpenCV loads <b>BGR</b>, not RGB.</li>
+<li>Salt-and-pepper → <b>median</b>; Gaussian/mean smear the dots.</li>
+<li>CLAHE goes on <b>L of LAB</b> (or V), never on each of B, G, R.</li>
+<li>Higher clipLimit → more contrast <b>and</b> more noise.</li>
+<li>Opening removes specks (erode first); closing fills holes (dilate first).</li>
+<li>ORB is binary → <b>Hamming</b>; SIFT is float → L2/SSD.</li>
+<li>Homography fails with 3D parallax (camera translation in a 3D scene).</li>
+<li>Choose the model with the smaller train–val gap (90% val beats 70% val).</li>
+<li>Training error <b>rising</b> with depth = degradation, not overfitting → ResNet skips.</li>
+<li>Forgetting <code>model.eval()</code> → BatchNorm and dropout misbehave at test time.</li>
+<li>Accuracy on imbalanced data is a lie; report recall / F1 / Dice.</li>
+<li>Dice ≥ IoU always; they rank models the same.</li>
+<li>Order is <b>confidence threshold → NMS</b>; duplicates → <b>lower</b> the NMS IoU.</li>
+<li>ResNet skip <b>adds</b>; U-Net skip <b>concatenates</b>.</li>
+<li>RoIPool rounds coordinates; RoIAlign interpolates (bilinear).</li>
+<li>Semantic segmentation cannot separate touching same-class objects.</li>
+<li>No horizontal flip for chest X-rays (laterality); validate on un-augmented real data.</li>
+<li>Attention divides by <b>√d<sub>k</sub></b>; the output is a blend, not one value.</li>
+<li>ViT tokens +1 CLS; MLLM visual tokens have no CLS but include the thumbnail.</li>
+<li>CLIP wrong pairs = N² − N; zero-shot divides by τ before softmax.</li>
+<li>MAE 75% because 10% is solvable by interpolation.</li>
+<li>SAM's heavy encoder runs once; SAM never names objects.</li>
+<li>Diffusion forward process is fixed; the net predicts <b>noise</b> with MSE; CFG starts from uncond.</li>
+<li>Batching raises throughput, hurts latency; unstructured pruning gives no speed-up.</li>
+<li>Size in <b>bytes</b> (4/2/1/0.5); cost per image uses images per <b>hour</b>.</li>
+</ol></div>
+
+<h2>D. Most-repeated portal questions: if they ask X → answer Y</h2>
+<div style="column-count:2;column-gap:6mm">
+<ul class="small">
+<li>Low light / night, <b>no retraining</b> (MS Q11, C1, two quizzes) → <b>BGR→LAB, CLAHE on L, back to BGR, then YOLO</b>.</li>
+<li>Salt-and-pepper (MS Q1) → <b>median 3×3</b>.</li>
+<li>Red object under changing light (MS Q4) → <b>HSV, threshold H</b>.</li>
+<li>1280×720 shape (MS Q5) → <b>(720, 1280, 3)</b>, 2,764,800 values.</li>
+<li>Otsu fails (MS Q6) → <b>strong lighting change</b> → adaptive threshold.</li>
+<li>Bilateral (MS Q7) → near in position <b>and</b> similar in brightness.</li>
+<li>Canny thinning stage (MS Q3) → <b>non-maximum suppression</b>.</li>
+<li>Remove white specks, keep size (MS Q12) → <b>opening</b>.</li>
+<li>clipLimit up (MS Q17) → more contrast, more noise.</li>
+<li>Lowe 30 vs 36 (MS Q16) → 0.83 &gt; 0.75 → <b>reject</b>.</li>
+<li>Real-time mobile matching (MS Q18) → <b>ORB + Hamming</b>.</li>
+<li>Train 99%; val 90 vs 70 (MS Q8) → <b>deploy the 90%</b> one.</li>
+<li>Gradient step w 0.5, x 4, y 6, lr 0.01 (MS Q14) → <b>0.82</b>.</li>
+<li>56-layer worse train error (MS Q15) → <b>degradation</b> → skips.</li>
+<li>600 images unlike ImageNet (MS Q13) → <b>freeze early, fine-tune later + head, low LR</b>.</li>
+<li>Model reads a watermark (MS Q19) → <b>augmentation (random crops/shifts)</b>.</li>
+<li>Two 3×3 vs one 5×5 (MS Q20) → <b>18 vs 25, same field</b>.</li>
+<li>False alarms costly (MS Q2) → <b>precision</b>.</li>
+<li>IoU 0.25 → Dice (MS Q9) → <b>0.40</b>.</li>
+<li>mAP@0.5:0.95 vs @0.5 (MS Q10) → <b>lower</b>.</li>
+</ul>
+<ul class="small">
+<li>13×13, 3 anchors (C1) → <b>507</b> boxes.</li>
+<li>Every car gets 2 boxes (C1) → <b>lower NMS IoU threshold</b>.</li>
+<li>Small crowded cells, offline (C1) → <b>Faster R-CNN</b>.</li>
+<li>Touching cells, separate masks (C1) → <b>Mask R-CNN</b>.</li>
+<li>Invalid X-ray augmentation (C1) → <b>horizontal flip</b>.</li>
+<li>RoIAlign vs RoIPool (C1) → <b>no rounding, bilinear</b>.</li>
+<li>ByteTrack idea (C1) → <b>keeps low-confidence boxes for a 2nd pass</b>.</li>
+<li>Hungarian .6/.3/.5/.1 (C1) → <b>T1→D2, T2→D1 = 1.2</b>.</li>
+<li>Foundation model (C2 Q1) → scale + self-supervised broad data + adaptability.</li>
+<li>V in attention (C2 Q4) → content passed on once matched. √d<sub>k</sub> (C2 Q9) → stop softmax saturation.</li>
+<li>Attention by hand (C2 Q22) → <b>[0.910, 0.335]</b>. ViT 256/16 (C2 Q11) → <b>257</b>.</li>
+<li>ViT on 3k images (C2 Q19) → weak inductive bias, data-hungry.</li>
+<li>CLIP supervision (C2 Q5) → the image–caption pairing. Prompt template (C2 Q12) → bare word out of distribution.</li>
+<li>Cosine [2,1,2]·[1,2,2] (C2 Q14) → <b>0.889</b>. Collapse (C2 Q10) → all images one vector; negatives fix it.</li>
+<li>MAE 75% (C2 Q23) → 10% is solvable by interpolation. Zero-shot text (C2 Q3) → CLIP.</li>
+<li>CLIP for 99%-recall safety (C2 Q20) → no: <b>fine-tune</b>.</li>
+<li>SAM runs once (C2 Q2) → <b>image encoder</b>. SAM output (C2 Q6) → class-agnostic mask. Best-mask loss (C2 Q21) → covers part/object/group.</li>
+<li>Named open-vocab masks (C2 Q16) → <b>SAM + CLIP</b>.</li>
+<li>MLLM mapper (C2 Q7) → <b>projector</b>. Stage 1 (C2 Q15) → projector only. 448 → 2×2 + thumb (C2 Q17) → <b>1280</b>. Invented receipt total (C2 Q18) → language prior; tile + OCR.</li>
+<li>Diffusion forward (C2 Q8) → fixed noise. Objective (C2 Q13) → predict noise, MSE. CFG .3/.5/w 5 (C2 Q24) → <b>1.3</b>. Synthetic cracks (C2 Q25) → <b>evaluate on real only</b>.</li>
+</ul></div>
+<div class="take">Last line: read the scenario, find the constraint (no labels? no retraining? real-time? safety?), then pick the cheapest tool that respects it, and validate on real data.</div>
+</div>

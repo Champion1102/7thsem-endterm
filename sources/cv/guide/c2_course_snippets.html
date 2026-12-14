@@ -1,0 +1,393 @@
+<h1>Part B · Course notebook snippets (second priority)</h1>
+<div class="map">These are the core lines from the 22 course notebooks, cut down to what you could write by hand. The instructor's 10 programs (Part A) come first; use this part for "fill the blank", "what does this print" and "find the bug" questions on the other topics. Each section has <b>one snippet and one practice question</b>. Outputs marked <b>verified</b> were produced by running the code; the YOLO and CLIP snippets use the documented library APIs (their weights were not downloaded).</div>
+
+<div class="box idea"><span class="bt">Full forms used in this part</span>
+<p><b>BGR / RGB</b> = blue-green-red / red-green-blue channel order · <b>HSV</b> = hue, saturation, value · <b>LAB</b> = lightness (L) plus two colour axes a (green–red) and b (blue–yellow) · <b>CLAHE</b> = contrast-limited adaptive histogram equalization · <b>SIFT</b> = scale-invariant feature transform · <b>ORB</b> = oriented FAST and rotated BRIEF (FAST = features from accelerated segment test, BRIEF = binary robust independent elementary features) · <b>RANSAC</b> = random sample consensus · <b>IoU</b> = intersection over union · <b>NMS</b> = non-maximum suppression · <b>YOLO</b> = You Only Look Once · <b>COCO</b> = Common Objects in Context dataset · <b>BCE</b> = binary cross-entropy · <b>ViT</b> = Vision Transformer · <b>CLS</b> = the classification token · <b>CLIP</b> = Contrastive Language–Image Pre-training · <b>DDPM</b> = denoising diffusion probabilistic model · <b>CFG</b> = classifier-free guidance · <b>MSE</b> = mean squared error.</p></div>
+
+<h2>B.1 OpenCV classical operations (L1–L3)</h2>
+<p>One block covering the filters (L1), colour spaces and CLAHE (L2), and thresholding, morphology, contours and Canny (L3). Runs on any photo (verified on a test image).</p>
+<pre>import cv2, numpy as np
+# BGR, shape (H, W, 3), uint8; None if path is wrong
+img = cv2.imread("photo.jpg")
+rgb  = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)       # only for plt.imshow
+# (H, W): 0.299 R + 0.587 G + 0.114 B
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+# --- L1 filters: pick by the noise ---
+# Gaussian grain; ksize is an odd TUPLE
+g = cv2.GaussianBlur(img, (5, 5), 1.4)
+# salt-and-pepper; ksize is one odd INT
+m = cv2.medianBlur(img, 3)
+# smooth but keep edges (d, sigmaColor, sigmaSpace)
+b = cv2.bilateralFilter(img, 9, 75, 75)
+
+# --- L2 colour: HSV mask, CLAHE on L only ---
+# H 0..179 (degrees/2), S, V 0..255
+hsv  = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+# orange -&gt; 0/255
+mask = cv2.inRange(hsv, np.array([5, 150, 50]), np.array([20, 255, 255]))
+only = cv2.bitwise_and(img, img, mask=mask)
+L, a, bb = cv2.split(cv2.cvtColor(img, cv2.COLOR_BGR2LAB))
+# contrast, colour untouched
+L = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(L)
+enh = cv2.cvtColor(cv2.merge([L, a, bb]), cv2.COLOR_LAB2BGR)
+
+# --- L3 pixels to shapes ---
+# one global threshold
+_, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+adap = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                             # uneven lighting
+                             cv2.THRESH_BINARY, 11, 2)
+# opening removes specks
+clean = cv2.morphologyEx(otsu, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+contours, _ = cv2.findContours(clean, cv2.RETR_EXTERNAL,
+                               cv2.CHAIN_APPROX_SIMPLE)
+# (low, high) hysteresis thresholds; output 0/255
+edges = cv2.Canny(gray, 100, 200)
+gx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)   # d/dx -&gt; vertical edges</pre>
+<div class="box trap"><span class="bt">Traps the instructor can set from this block</span><ul>
+<li><code>cv2.imread</code> gives <b>BGR</b>. <code>COLOR_RGB2GRAY</code> on a BGR image gives the wrong brightness with no error (pure red: 76 correct vs 29 wrong, verified).</li>
+<li><code>GaussianBlur(img, 5, 1.4)</code> → error: the kernel size must be a tuple <code>(5, 5)</code>. <code>medianBlur</code> takes a single odd int.</li>
+<li>CLAHE on each B, G, R channel separately shifts the colours; apply it to <b>L</b> of LAB only.</li>
+<li><code>createCLAHE(...).apply()</code> needs a single-channel uint8 image.</li>
+<li>OpenCV hue runs 0–179 (degrees ÷ 2), not 0–359.</li>
+</ul></div>
+<p class="q">Practice B.1 (what does it print?) BGR pixels pure red (0,0,255), pure blue (255,0,0), orange (0,165,255) go through <code>COLOR_BGR2HSV</code> and the orange mask <code>inRange(hsv, [5,150,50], [20,255,255])</code>. Give each HSV value and mask value.</p>
+<div class="calc"><span class="bt">Numerical · OpenCV hue</span>
+<p><b>Formula:</b> H<sub>OpenCV</sub> = hue in degrees ÷ 2; S = 255·(max − min)/max; V = max (of the B, G, R values).</p>
+<p><b>Symbols:</b> max, min = largest and smallest of the three channel values; hue degrees: red 0°, green 120°, blue 240°; orange ≈ 38.8° (G/R = 165/255).</p>
+<p><b>Steps:</b> red → H = 0/2 = 0, S = 255·(255 − 0)/255 = 255, V = 255 → <b>[0, 255, 255]</b>, mask 0 (0 &lt; 5). Blue → 240/2 = <b>120</b> → [120, 255, 255], mask 0. Orange → hue = 60°·(165 − 0)/(255 − 0) = 38.8° → 38.8/2 ≈ <b>19</b> → [19, 255, 255], and 5 ≤ 19 ≤ 20, S 255 ≥ 150, V 255 ≥ 50 → mask <b>255</b> (all verified).</p>
+<p><b>Why:</b> hue must fit in a uint8 (0–255), so OpenCV halves the 0–360 degrees.</p>
+<p><b>Common slip:</b> using 240 for blue, or 39 for orange (forgetting ÷ 2).</p></div>
+
+<h2>B.2 Feature matching: SIFT / ORB → ratio test → RANSAC homography (L4)</h2>
+<pre>sift = cv2.SIFT_create()
+kp1, des1 = sift.detectAndCompute(gray1, None)    # des: (N, 128) float32
+kp2, des2 = sift.detectAndCompute(gray2, None)
+# L2 norm for SIFT
+matches = cv2.BFMatcher().knnMatch(des1, des2, k=2)
+# Lowe ratio test
+good = [m for m, n in matches if m.distance &lt; 0.75 * n.distance]
+src = np.float32([kp1[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+dst = np.float32([kp2[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+# needs &gt;= 4 good matches
+H, inliers = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)
+print(H.shape, int(inliers.sum()), "/", len(good))
+
+# binary descriptors: (N, 32) uint8 = 256 bits
+orb = cv2.ORB_create(nfeatures=500)
+kp1, des1 = orb.detectAndCompute(gray1, None)
+# Hamming distance for binary descriptors
+bf = cv2.BFMatcher(cv2.NORM_HAMMING)</pre>
+<p class="small">Verified on a 320×240 test image vs its 30°-rotated copy: SIFT descriptors (324, 128) float32, H (3, 3), 158 of 159 good matches were RANSAC inliers; ORB descriptors (321, 32) uint8. <code>cv2.getRotationMatrix2D((160,120), 30, 1.0)</code> = [[0.866, 0.5, −38.564], [−0.5, 0.866, 96.077]], a 2×3 matrix.</p>
+<div class="box trap"><span class="bt">Traps</span><ul>
+<li>ORB is binary → <code>cv2.NORM_HAMMING</code>. SIFT is float → L2 (the BFMatcher default). Swapping them gives poor matches with no error.</li>
+<li><code>queryIdx</code> indexes the <b>first</b> argument of <code>knnMatch</code>, <code>trainIdx</code> the second.</li>
+<li><code>findHomography</code> needs at least <b>4</b> point pairs (8 unknowns, 2 equations per pair).</li>
+</ul></div>
+<p class="q">Practice B.2 (Mid-Sem Q16 pattern) The best match has distance 30 and the second best 36. With ratio 0.75, is it kept?</p>
+<div class="calc"><span class="bt">Numerical · Lowe ratio test</span>
+<p><b>Formula:</b> keep if d<sub>1</sub> &lt; r · d<sub>2</sub> (equivalently d<sub>1</sub>/d<sub>2</sub> &lt; r).</p>
+<p><b>Symbols:</b> d<sub>1</sub> = distance to the nearest descriptor, d<sub>2</sub> = distance to the second nearest, r = ratio threshold (0.75 in the notebook).</p>
+<p><b>Steps:</b> r·d<sub>2</sub> = 0.75 · 36 = <b>27</b>; is 30 &lt; 27? No → <b>rejected</b>. (Ratio 30/36 = 0.833 &gt; 0.75.)</p>
+<p><b>Why:</b> the best match is not clearly better than the runner-up, so it is ambiguous (repeated texture); keeping it would feed RANSAC a likely outlier.</p>
+<p><b>Common slip:</b> comparing 30 with 0.75 · 30, or keeping the match because 30 is "small".</p></div>
+
+<h2>B.3 IoU, NMS and Dice from scratch (L7–L10)</h2>
+<pre>import numpy as np
+
+def compute_iou(a, b):                        # boxes [x1, y1, x2, y2]
+    x1, y1 = max(a[0], b[0]), max(a[1], b[1]) # top-left of the overlap
+    x2, y2 = min(a[2], b[2]), min(a[3], b[3]) # bottom-right of the overlap
+    # max(0, .) -&gt; 0 when they don't overlap
+    inter = max(0, x2 - x1) * max(0, y2 - y1)
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    union = area_a + area_b - inter           # don't count the overlap twice
+    return inter / union if union &gt; 0 else 0.0
+
+def nms(boxes, scores, iou_thr=0.5):
+    order = list(np.argsort(scores)[::-1])    # highest score first
+    keep = []
+    while order:
+        i = order.pop(0); keep.append(int(i)) # keep the best remaining box
+        # drop its duplicates
+        order = [j for j in order if compute_iou(boxes[i], boxes[j]) &lt; iou_thr]
+    return keep
+
+def dice(pred, target, eps=1e-7):             # binary masks (numpy or torch)
+    inter = (pred * target).sum()
+    return (2 * inter + eps) / (pred.sum() + target.sum() + eps)
+
+print(round(compute_iou([0, 0, 10, 10], [5, 5, 15, 15]), 4))
+boxes  = [[0, 0, 10, 10], [1, 1, 11, 11], [20, 20, 30, 30], [0, 0, 9, 10]]
+scores = [0.9, 0.8, 0.7, 0.95]
+print(nms(boxes, scores, 0.5))
+p = np.zeros((4, 4)); t = np.zeros((4, 4)); p[0:2, 0:2] = 1; t[0:2, 1:3] = 1
+print(round(float(dice(p, t)), 4))</pre>
+<p><b>Verified output</b></p>
+<pre>0.1429
+[3, 2]
+0.5</pre>
+<p class="small">Library cross-check: <code>torchvision.ops.nms(boxes, scores, 0.5)</code> also returns [3, 2]. For tracking, the same IoU builds a cost matrix <code>1 − IoU</code> for <code>scipy.optimize.linear_sum_assignment</code> (Hungarian algorithm, minimises total cost).</p>
+<div class="box trap"><span class="bt">Traps</span><ul>
+<li>No <code>max(0, ...)</code> in the intersection → two disjoint boxes [0,0,10,10] and [20,20,30,30] give (−10)·(−10) = 100 and IoU = <b>1.0</b> instead of 0.</li>
+<li>Union = area_a + area_b (forgetting − inter) → IoU too small.</li>
+<li>NMS sorted ascending (<code>argsort</code> without <code>[::-1]</code>) keeps the <b>worst</b> box.</li>
+</ul></div>
+<p class="q">Practice B.3 Trace <code>nms(boxes, scores, 0.5)</code> above and explain why it returns [3, 2].</p>
+<div class="calc"><span class="bt">Numerical · NMS by hand</span>
+<p><b>Formula:</b> IoU = inter / (area<sub>a</sub> + area<sub>b</sub> − inter); NMS keeps the top box, removes every box with IoU ≥ threshold against it, repeats.</p>
+<p><b>Symbols:</b> boxes as [x1, y1, x2, y2]; area = (x2 − x1)·(y2 − y1); threshold 0.5.</p>
+<p><b>Steps:</b> order by score: box 3 (0.95), 0 (0.9), 1 (0.8), 2 (0.7). Keep <b>3</b>. IoU(3, 0): inter = 9·10 = 90, union = 90 + 100 − 90 = 100 → 0.90 ≥ 0.5 → drop 0. IoU(3, 1): overlap [1,1]–[9,10] = 8·9 = 72, union = 90 + 100 − 72 = 118 → 0.610 → drop 1. IoU(3, 2) = 0 → stays. Next keep <b>2</b>. Result <b>[3, 2]</b> (verified).</p>
+<p><b>Why:</b> boxes 0, 1, 3 are the same object found three times; box 2 is a separate object.</p>
+<p><b>Common slip:</b> keeping box 0 because it was first in the list: NMS goes by score, not by position.</p></div>
+<p class="q">Practice B.3b The 4×4 masks above: prediction has ones at (0,0),(0,1),(1,0),(1,1), target at (0,1),(0,2),(1,1),(1,2). Dice and IoU?</p>
+<div class="calc"><span class="bt">Numerical · Dice and IoU</span>
+<p><b>Formula:</b> Dice = 2|A∩B| / (|A| + |B|); IoU = |A∩B| / (|A| + |B| − |A∩B|); Dice = 2·IoU/(1 + IoU).</p>
+<p><b>Symbols:</b> A = predicted pixels, B = target pixels, |·| = number of 1-pixels.</p>
+<p><b>Steps:</b> overlap = (0,1) and (1,1) → |A∩B| = 2; |A| = |B| = 4. Dice = 2·2/(4 + 4) = 4/8 = <b>0.5</b>. IoU = 2/(8 − 2) = 2/6 = <b>0.333</b>. Check: 2·0.333/1.333 = 0.5 ✓.</p>
+<p><b>Why:</b> segmentation scores overlap, not pixel accuracy (which would be 12/16 = 0.75 here and looks falsely good).</p>
+<p><b>Common slip:</b> forgetting the 2 in Dice's numerator (gives 0.25).</p></div>
+
+<h2>B.4 YOLO usage: predict, read boxes, count (L8)</h2>
+<pre>from ultralytics import YOLO
+from collections import Counter
+
+# COCO-pretrained, 80 classes in model.names
+model = YOLO("yolo11n.pt")
+# a LIST: [0] = first image
+r = model.predict("street.jpg", conf=0.25, iou=0.5, verbose=False)[0]
+counts = Counter()
+for box in r.boxes:
+    # tensor -&gt; int (needed as a dict key)
+    cls_id = int(box.cls[0])
+    conf   = float(box.conf[0])                   # 0..1
+    x1, y1, x2, y2 = map(int, box.xyxy[0])        # pixel corners
+    counts[model.names[cls_id]] += 1
+print(counts.most_common())
+# numpy image in BGR, boxes drawn
+annotated = r.plot()
+# tracking with IDs:
+# model.track(frame, persist=True, tracker="bytetrack.yaml")[0].boxes.id</pre>
+<div class="box trap"><span class="bt">Traps</span><ul>
+<li><code>model.predict(...)</code> returns a <b>list</b>; take <code>[0]</code> for one image.</li>
+<li><code>model.names[box.cls[0]]</code> → KeyError: the class id is a float tensor; wrap it in <code>int(...)</code>.</li>
+<li><code>r.plot()</code> is BGR; show it with <code>[..., ::-1]</code> in matplotlib.</li>
+<li><code>conf=</code> is the confidence cut-off; <code>iou=</code> is the NMS overlap threshold.</li>
+</ul></div>
+<p class="q">Practice B.4 You raise <code>conf</code> from 0.25 to 0.8. Can the number of boxes go up?</p>
+<div class="write">No. A higher confidence threshold keeps a <b>subset</b> of the boxes, so the count stays the same or falls. Low thresholds give more <b>false positives</b>; high thresholds give more <b>missed objects</b> (lower recall). Raising <code>iou</code> (the NMS threshold) does the opposite: fewer duplicates are removed, so the count can go <b>up</b>.</div>
+
+<h2>B.5 U-Net block: DoubleConv, skip concat, transposed conv (L10)</h2>
+<pre>import torch, torch.nn as nn
+
+# (conv3x3 -&gt; BN -&gt; ReLU) x 2, size kept
+class DoubleConv(nn.Module):
+    def __init__(self, cin, cout):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Conv2d(cin, cout, 3, padding=1), nn.BatchNorm2d(cout),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(cout, cout, 3, padding=1), nn.BatchNorm2d(cout),
+            nn.ReLU(inplace=True))
+    def forward(self, x):
+        return self.block(x)
+
+# 2 levels, enough to show the idea
+class TinyUNet(nn.Module):
+    def __init__(self, cin=3, cout=1):
+        super().__init__()
+        self.d1, self.d2 = DoubleConv(cin, 32), DoubleConv(32, 64)
+        self.pool = nn.MaxPool2d(2)
+        self.bott = DoubleConv(64, 128)
+        # 64 skip + 64 up
+        self.up2 = nn.ConvTranspose2d(128, 64, 2, stride=2)
+        self.u2 = DoubleConv(128, 64)
+        self.up1 = nn.ConvTranspose2d(64, 32, 2, stride=2)
+        self.u1 = DoubleConv(64, 32)
+        # 1x1 conv -&gt; logits (no sigmoid)
+        self.out = nn.Conv2d(32, cout, 1)
+    def forward(self, x):
+        s1 = self.d1(x)                           # save the skip BEFORE pooling
+        s2 = self.d2(self.pool(s1))
+        x = self.bott(self.pool(s2))
+        # concat on the CHANNEL dim
+        x = self.u2(torch.cat([s2, self.up2(x)], dim=1))
+        x = self.u1(torch.cat([s1, self.up1(x)], dim=1))
+        return self.out(x)
+
+y = TinyUNet()(torch.randn(2, 3, 64, 64))
+# same H, W as the input: one logit per pixel
+print(tuple(y.shape))
+# takes raw logits; sigmoid is inside
+loss_fn = nn.BCEWithLogitsLoss()</pre>
+<p><b>Verified output</b></p>
+<pre>(2, 1, 64, 64)</pre>
+<p class="small">The course notebook's full 4-level U-Net (features 32, 64, 128, 256) on (2, 3, 256, 256): skips (2,32,256,256), (2,64,128,128), (2,128,64,64), (2,256,32,32); bottleneck (2,512,16,16); output (2,1,256,256); 7,765,985 parameters (verified). The 2-level TinyUNet above has 467,809.</p>
+<div class="box trap"><span class="bt">Traps</span><ul>
+<li><code>torch.cat(..., dim=0)</code> stacks along the batch → wrong. Skips concatenate on <b>dim=1</b> (channels).</li>
+<li>The decoder DoubleConv takes <b>2×</b> channels (skip + upsampled), e.g. 64 + 64 = 128.</li>
+<li><code>BCEWithLogitsLoss()(torch.sigmoid(logits), mask)</code> → sigmoid applied twice. Pass raw logits.</li>
+<li>Resize masks with NEAREST, not bilinear, so they stay 0/1.</li>
+</ul></div>
+<p class="q">Practice B.5 What does <code>nn.ConvTranspose2d(128, 64, 2, stride=2)</code> do to a (2, 128, 16, 16) tensor, and what is the concat shape with a (2, 64, 32, 32) skip?</p>
+<div class="calc"><span class="bt">Numerical · transposed-conv size</span>
+<p><b>Formula:</b> out = (n − 1)·s − 2p + k.</p>
+<p><b>Symbols:</b> n = input side 16, s = stride 2, p = padding 0, k = kernel 2.</p>
+<p><b>Steps:</b> (16 − 1)·2 − 0 + 2 = 30 + 2 = <b>32</b> → (2, 64, 32, 32). Concat with the skip on dim 1: 64 + 64 = 128 → <b>(2, 128, 32, 32)</b>.</p>
+<p><b>Why:</b> k = s = 2 exactly doubles the side, undoing one MaxPool.</p>
+<p><b>Common slip:</b> using the ordinary conv formula (gives 8, a halving).</p></div>
+
+<h2>B.6 ViT patch embedding (L13)</h2>
+<pre>import torch, torch.nn as nn
+
+class PatchEmbedding(nn.Module):
+    def __init__(self, img=224, patch=16, cin=3, dim=768):
+        super().__init__()
+        # 196 patches
+        self.n = (img // patch) ** 2
+        # cut + project in one op
+        self.proj = nn.Conv2d(cin, dim, kernel_size=patch, stride=patch)
+        # learnable [CLS] token
+        self.cls = nn.Parameter(torch.zeros(1, 1, dim))
+        # +1 for CLS
+        self.pos = nn.Parameter(torch.zeros(1, self.n + 1, dim))
+    def forward(self, x):
+        x = self.proj(x)                  # (B, 768, 14, 14)
+        x = x.flatten(2).transpose(1, 2)  # (B, 196, 768): tokens first
+        cls = self.cls.expand(x.shape[0], -1, -1)
+        x = torch.cat([cls, x], dim=1)    # (B, 197, 768): CLS at index 0
+        return x + self.pos               # add position information
+
+z = PatchEmbedding()(torch.randn(1, 3, 224, 224))
+print(tuple(z.shape))</pre>
+<p><b>Verified output</b></p>
+<pre>(1, 197, 768)</pre>
+<div class="box trap"><span class="bt">Traps</span><ul>
+<li><code>flatten(2)</code> then <code>transpose(1, 2)</code>: tokens must come before features, (B, 196, 768).</li>
+<li>CLS appended at the end but <code>x[:, 0]</code> read for classification → you classify from a patch.</li>
+<li>A 256×256 input on a 224 model → 257 tokens vs 197 position embeddings → size-mismatch error.</li>
+</ul></div>
+<p class="q">Practice B.6 Image 224×224×3, patch 16, embedding 768. Number of patches, tokens, length of one flattened patch, parameters of the patch projection?</p>
+<div class="calc"><span class="bt">Numerical · ViT tokens and the patch conv</span>
+<p><b>Formula:</b> N = (H/P)·(W/P); tokens = N + 1; patch length = P·P·C; conv params = D·C·P·P + D.</p>
+<p><b>Symbols:</b> H = W = 224 image side, P = 16 patch side, C = 3 channels, D = 768 embedding size; +1 for the CLS token.</p>
+<p><b>Steps:</b> 224/16 = 14 → N = 14·14 = <b>196</b> → tokens <b>197</b>. Patch length = 16·16·3 = <b>768</b>. Conv params = 768·3·16·16 + 768 = 589,824 + 768 = <b>590,592</b> (verified).</p>
+<p><b>Why:</b> a conv with kernel = stride = P cuts non-overlapping patches and projects each to D numbers in one step.</p>
+<p><b>Common slip:</b> forgetting the CLS token (196) when asked for the sequence length, or using 224/16 = 14 as the token count.</p></div>
+
+<h2>B.7 Self-attention in torch (L13)</h2>
+<pre>import torch
+
+def attention(Q, K, V):
+    d_k = Q.shape[-1]
+    # (N, N) similarity, scaled by sqrt(d_k)
+    scores = Q @ K.transpose(-2, -1) / d_k ** 0.5
+    # each ROW (one query) sums to 1
+    weights = scores.softmax(dim=-1)
+    return weights @ V, weights
+
+Q = torch.tensor([[1., 0.], [0., 1.]]); K = Q.clone()
+V = torch.tensor([[1., 2.], [3., 4.]])
+out, w = attention(Q, K, V)
+print(w.round(decimals=4)); print(out.round(decimals=4))
+# library version, same output:
+# torch.nn.functional.scaled_dot_product_attention(Q, K, V)</pre>
+<p><b>Verified output</b> (weights, then output; <code>F.scaled_dot_product_attention</code> gives the same output)</p>
+<pre>tensor([[0.6698, 0.3302],
+        [0.3302, 0.6698]])
+tensor([[1.6605, 2.6605],
+        [2.3395, 3.3395]])</pre>
+<p class="q">Practice B.7 Work the first row by hand.</p>
+<div class="calc"><span class="bt">Numerical · attention row 1</span>
+<p><b>Formula:</b> Attention(Q, K, V) = softmax(QKᵀ / √d<sub>k</sub>) · V.</p>
+<p><b>Symbols:</b> Q = queries, K = keys, V = values (one row per token); d<sub>k</sub> = key length = 2; softmax over each row.</p>
+<p><b>Steps:</b> q<sub>1</sub> = [1, 0]. Scores: q<sub>1</sub>·k<sub>1</sub> = 1, q<sub>1</sub>·k<sub>2</sub> = 0 → ÷ √2 = [0.7071, 0]. Softmax: e<sup>0.7071</sup> = 2.0281, e<sup>0</sup> = 1 → 2.0281/3.0281 = <b>0.6698</b>, 1/3.0281 = <b>0.3302</b>. Output = 0.6698·[1, 2] + 0.3302·[3, 4] = [0.6698 + 0.9906, 1.3396 + 1.3208] = <b>[1.6605, 2.6605]</b> (verified; hand rounding gives 1.6604).</p>
+<p><b>Why √d<sub>k</sub>:</b> dot products grow with d<sub>k</sub>; dividing keeps the softmax from saturating into a one-hot with near-zero gradients.</p>
+<p><b>Common slip:</b> softmax over the wrong axis (<code>dim=-2</code>), so columns instead of rows sum to 1; or forgetting to divide by √d<sub>k</sub>.</p></div>
+
+<h2>B.8 CLIP zero-shot and the contrastive loss (L14–L15)</h2>
+<pre>import torch
+from PIL import Image
+from transformers import CLIPModel, CLIPProcessor
+
+model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32").eval()
+proc  = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+labels  = ["cat", "dog", "car"]
+# prompt template helps
+prompts = [f"a photo of a {l}" for l in labels]
+inputs = proc(text=prompts, images=Image.open("pet.jpg"),
+              return_tensors="pt", padding=True)
+with torch.no_grad():
+    # (n_images, n_texts)
+    probs = model(**inputs).logits_per_image.softmax(dim=1)
+print(labels[probs.argmax(dim=1).item()])
+
+# the training loss (symmetric cross-entropy over the batch similarity matrix)
+import torch.nn.functional as F
+# logits = scale * img_emb @ txt_emb.T, shape (N, N)
+def clip_loss(logits):
+    # the right pair is on the diagonal
+    labels = torch.arange(logits.shape[0])
+    return (F.cross_entropy(logits, labels)
+            + F.cross_entropy(logits.T, labels)) / 2</pre>
+<div class="box trap"><span class="bt">Traps</span><ul>
+<li><code>logits_per_image.softmax(dim=0)</code> with one image → every score becomes 1.0 (verified). Softmax over the labels: <code>dim=1</code>.</li>
+<li>The scores are relative to the labels you supplied: add a fifth label and every score changes.</li>
+<li>The loss labels are <code>torch.arange(N)</code> (the diagonal), and it is the <b>average</b> of the image→text and text→image cross-entropies.</li>
+</ul></div>
+<p class="q">Practice B.8 What is <code>clip_loss</code> of an all-zeros 4×4 logit matrix? Of <code>10 * torch.eye(4)</code>?</p>
+<div class="calc"><span class="bt">Numerical · CLIP loss at chance</span>
+<p><b>Formula:</b> cross-entropy per row = −ln(softmax probability of the correct column); loss = (CE<sub>rows</sub> + CE<sub>columns</sub>)/2.</p>
+<p><b>Symbols:</b> N = 4 pairs in the batch; zero logits mean every caption looks equally likely.</p>
+<p><b>Steps:</b> all zeros → each probability = 1/4 → −ln(1/4) = ln 4 = <b>1.3863</b> both ways → average <b>1.3863</b>. With 10 on the diagonal: p(correct) = e<sup>10</sup>/(e<sup>10</sup> + 3) ≈ 0.99986 → loss ≈ <b>0.00014</b> (verified 0.000136).</p>
+<p><b>Why:</b> ln N is the "random guessing" loss; training pushes the diagonal up and the loss toward 0.</p>
+<p><b>Common slip:</b> answering 0 for the all-zeros matrix (zero logits are not zero loss), or using log base 10.</p></div>
+
+<h2>B.9 Diffusion: noise schedule, q_sample, CFG (L18)</h2>
+<pre>import torch
+T = 500
+betas = torch.linspace(1e-4, 0.02, T)          # noise added at each step
+alpha_bars = torch.cumprod(1 - betas, dim=0)   # signal surviving up to step t
+
+def q_sample(x0, t, noise=None):               # jump from x0 to x_t in ONE step
+    if noise is None:
+        noise = torch.randn_like(x0)
+    # (B,) -&gt; (B,1,1,1) so it broadcasts
+    ab = alpha_bars[t].view(-1, 1, 1, 1)
+    return ab.sqrt() * x0 + (1 - ab).sqrt() * noise, noise
+
+# training step ("guess the noise"):
+#   loss = F.mse_loss(model(x_t, t, y), noise)
+# sampling with classifier-free guidance (CFG):
+#   eps = eps_uncond + s * (eps_cond - eps_uncond)
+x0 = torch.ones(8, 1, 28, 28)
+t = torch.randint(0, T, (8,))
+x_t, eps = q_sample(x0, t)
+print(tuple(x_t.shape), round(alpha_bars[499].item(), 5))</pre>
+<p><b>Verified output</b></p>
+<pre>(8, 1, 28, 28) 0.00635</pre>
+<div class="box trap"><span class="bt">Traps</span><ul>
+<li>No <code>.view(-1, 1, 1, 1)</code>: shape (8,) lines up with the last axis (28) → "size of tensor a (8) must match the size of tensor b (28) at non-singleton dimension 3" (verified).</li>
+<li>The loss compares predicted <b>noise</b> with the true noise (MSE), not the image.</li>
+<li>No fresh noise is added on the last reverse step (t = 0).</li>
+</ul></div>
+<p class="q">Practice B.9 (a) ᾱ<sub>t</sub> = 0.64, x<sub>0</sub> = 1.0, ε = 0.5: compute x<sub>t</sub>. (b) ε<sub>uncond</sub> = 1.0, ε<sub>cond</sub> = 3.0, guidance scale s = 3: guided ε?</p>
+<div class="calc"><span class="bt">Numerical · forward jump and CFG</span>
+<p><b>Formula:</b> x<sub>t</sub> = √ᾱ<sub>t</sub> · x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>) · ε; CFG: ε̂ = ε<sub>u</sub> + s·(ε<sub>c</sub> − ε<sub>u</sub>).</p>
+<p><b>Symbols:</b> ᾱ<sub>t</sub> = fraction of signal left after t steps (product of 1 − β); x<sub>0</sub> = clean pixel; ε = Gaussian noise; ε<sub>u</sub> / ε<sub>c</sub> = noise predicted without / with the prompt; s = guidance scale.</p>
+<p><b>Steps:</b> (a) √0.64 = 0.8, √0.36 = 0.6 → x<sub>t</sub> = 0.8·1.0 + 0.6·0.5 = 0.8 + 0.3 = <b>1.1</b>. (b) 3.0 − 1.0 = 2.0 → 1.0 + 3·2.0 = 1.0 + 6.0 = <b>7.0</b>. (s = 0 gives 1.0, s = 1 gives 3.0, verified.)</p>
+<p><b>Why:</b> (a) jumps to any step in one shot, so training can pick random t; (b) s &gt; 1 pushes past the conditional prediction, following the prompt harder (at some cost to diversity).</p>
+<p><b>Common slip:</b> using ᾱ instead of √ᾱ (0.64 + 0.36·0.5 = 0.82), or writing ε<sub>c</sub> + s·(ε<sub>c</sub> − ε<sub>u</sub>).</p></div>
+
+<h2>B.10 One deployment count to know (L19)</h2>
+<p class="q">Practice B.10 Compare a standard 3×3 conv from 64 to 128 channels (no bias) with a depthwise-separable version.</p>
+<pre>nn.Conv2d(64, 64, 3, padding=1, groups=64, bias=False)   # depthwise: one 3x3 filter per channel
+nn.Conv2d(64, 128, 1, bias=False)                         # pointwise: 1x1 mixes the channels</pre>
+<div class="calc"><span class="bt">Numerical · depthwise-separable saving</span>
+<p><b>Formula:</b> standard = k·k·C<sub>in</sub>·C<sub>out</sub>; separable = k·k·C<sub>in</sub> + C<sub>in</sub>·C<sub>out</sub>.</p>
+<p><b>Symbols:</b> k = 3, C<sub>in</sub> = 64, C<sub>out</sub> = 128.</p>
+<p><b>Steps:</b> standard = 9·64·128 = <b>73,728</b>. Separable = 9·64 + 64·128 = 576 + 8,192 = <b>8,768</b> (verified). Ratio 73,728/8,768 = <b>8.4×</b> fewer.</p>
+<p><b>Why:</b> it splits "look at space" (depthwise) from "mix channels" (pointwise); this is why MobileNet is 8.5 MB in program 8.</p>
+<p><b>Common slip:</b> multiplying the depthwise part by C<sub>out</sub> too.</p></div>

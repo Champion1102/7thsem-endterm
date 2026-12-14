@@ -1,0 +1,257 @@
+<h1>Part B · Written answers</h1>
+<div class="map">The 12 theory questions most likely to come up, plus two short extras (Q13, Q14). Each answer follows the same four moves: <b>definition → how it works → example or one-line numerical → comparison or trade-off</b>. Words in <b>bold</b> are the marks-earning keywords. The full working of every numerical is in the <b>Numericals book</b>, and longer versions of these answers are in the full Practice Bank. The last page has quick short answers.<br>
+Tags: <span class="tag likely">LONG</span> likely long (a)(b)(c) question · <span class="tag ws">WS</span> worksheet · <span class="tag mid">L12</span> mid-sem checkpoint · <span class="tag quiz">PORTAL</span> real Mid Sem / Contest numbers.</div>
+
+<!-- Q1 -->
+<h2>Q1 · Choosing a filter: Gaussian, median, bilateral (L1)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag quiz">MID-SEM Q5</span> Explain how Gaussian, median and bilateral filters work, why the median is not a convolution, and choose a filter for given noise.</p>
+<div class="write">A <b>filter</b> recomputes each pixel from its <b>neighbourhood</b>; a pixel that disagrees with all its neighbours is probably <b>noise</b>.
+<ul>
+<li><b>Gaussian</b>: a <b>convolution</b> with centre-heavy weights <code>[1 2 1; 2 4 2; 1 2 1]/16</code> (a <b>weighted average</b>). Removes random grain but <b>blurs edges</b>.</li>
+<li><b>Median</b>: <b>sort</b> the 9 values and keep the middle one. No weights, no multiply-and-add, so it is <b>not a convolution</b> (it is <b>non-linear, rank-based</b>). Extremes (0, 255) never become the middle, so it removes <b>salt-and-pepper (impulse) noise</b> and keeps edges.</li>
+<li><b>Bilateral</b>: weight = <b>spatial closeness × intensity similarity</b>. Neighbours across an edge have very different intensity, so they get ~0 weight: <b>edge-preserving smoothing</b>, but <b>slow</b>.</li>
+</ul></div>
+<div class="calc"><span class="bt">Example</span>
+<p>Gaussian on a patch of 20s with centre 100 → 640 / 16 = <b>40</b>. Median of {47, 48, 49, 50, 50, 51, 52, 53, 255} = <b>50</b>, while the mean = 655 / 9 ≈ <b>72.8</b> (the salt pixel drags it). Full working: Numericals book.</p></div>
+<table>
+<tr><th>Noise / need</th><th>Filter</th><th>Keyword</th></tr>
+<tr><td>Random specks (scanned page)</td><td><b>Median</b></td><td>impulse noise, ranking drops extremes</td></tr>
+<tr><td>General grain, speed matters</td><td><b>Gaussian</b></td><td>fast, smooth; edges soften</td></tr>
+<tr><td>Smooth skin / surfaces, keep sharp edges</td><td><b>Bilateral</b></td><td>edge-preserving, but slow</td></tr>
+</table>
+
+<!-- Q2 -->
+<h2>Q2 · CLAHE on L of LAB: fixing a night-time detector (L2)</h2>
+<p class="q"><span class="tag ws">WS L2 S5, S6</span><span class="tag mid">L12 Q1</span><span class="tag quiz">MID-SEM Q11, Q17</span> Name CLAHE's two ideas and what each fixes. A night-time YOLO misses objects: write a pre-processing pipeline without retraining. Why L of LAB?</p>
+<div class="write"><b>CLAHE</b> = contrast-limited adaptive histogram equalization. Global <b>histogram equalization</b> uses one CDF mapping for the whole image, so under uneven light it over-brightens shadows, blows highlights and <b>amplifies noise</b>.
+<ul>
+<li><b>Adaptive (local)</b>: split into tiles (<b>tileGridSize</b> 8 × 8), equalize each tile → fixes <b>uneven lighting</b>.</li>
+<li><b>Contrast limiting</b>: <b>clip the histogram at clipLimit</b> before equalizing → caps <b>noise amplification</b>. clipLimit 2 → 8: more contrast, more noise.</li>
+<li>Pipeline: (1) <b>BGR → LAB</b>; (2) <b>CLAHE on L only</b> (optionally bilateral denoise); (3) <b>merge L with a, b, LAB → BGR</b>, feed the unchanged detector.</li>
+<li><b>Why L</b>: LAB keeps brightness in <b>L</b> and colour in a, b, so contrast rises <b>without colour shift</b>; equalizing R, G, B separately gives false tints.</li>
+<li>We fix the <b>input distribution, not the weights</b>; with labelled night data, fine-tuning is the long-term fix.</li>
+</ul></div>
+<table>
+<tr><th></th><th>Global HE</th><th>CLAHE</th></tr>
+<tr><td>Mapping</td><td>one for whole image</td><td>per tile, blended</td></tr>
+<tr><td>Uneven light</td><td>over/under-exposes regions</td><td><b>handles it</b></td></tr>
+<tr><td>Noise</td><td>amplified</td><td><b>limited by clipLimit</b></td></tr>
+</table>
+
+<!-- Q3 -->
+<h2>Q3 · Canny edge detector, stage by stage (L3)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L3 S6</span><span class="tag quiz">MID-SEM Q3</span> What is an edge? Explain the Canny detector stage by stage, naming the failure each stage fixes, and show how hysteresis decides.</p>
+<div class="write">An <b>edge</b> is a place where intensity <b>changes sharply</b>; it is measured by the <b>gradient</b> (Sobel Gx, Gy), magnitude <b>|G| = √(Gx² + Gy²)</b>, direction θ = atan(Gy / Gx).
+<ol>
+<li><b>Gaussian smoothing</b> → fixes <b>noise</b> giving false edges (derivatives amplify noise).</li>
+<li><b>Sobel gradient</b> → magnitude and direction at every pixel.</li>
+<li><b>Non-maximum suppression (NMS)</b> → fixes <b>thick edges</b>: keep a pixel only if it is the max along the gradient direction → <b>1-pixel-thin</b> edges.</li>
+<li><b>Double threshold + hysteresis</b> (t1 low, t2 high) → fixes <b>broken / noisy edges</b>: ≥ t2 = <b>strong</b> (keep); &lt; t1 = drop; between = <b>weak</b>, kept <b>only if connected to a strong</b> pixel.</li>
+</ol></div>
+<div class="calc"><span class="bt">Example · hysteresis (t1 = 50, t2 = 150)</span>
+<p>A ≥ 150 → <b>keep</b> (strong). B in 50–150, touches A → <b>keep</b>. C in 50–150, isolated → <b>drop</b>. D &lt; 50 → <b>drop</b>. Sobel Gx on a vertical edge: Numericals book.</p></div>
+<p><b>Trade-off:</b> larger σ → less noise but lost fine detail; lower thresholds → more edges, more noise. Rule of thumb <b>t2 ≈ 2–3 × t1</b>.</p>
+
+<!-- Q4 -->
+<h2>Q4 · Feature matching: SIFT / ORB → ratio test → RANSAC → homography (L4)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L4 S3–S7</span><span class="tag quiz">MID-SEM Q16, Q18</span> Compare SIFT and ORB. Explain the full matching pipeline with the ratio test and RANSAC.</p>
+<div class="write"><b>Feature matching</b> finds the same physical points in two images so we can estimate the <b>geometric transform</b> (homography) between them.
+<ul>
+<li><b>Detect keypoints + descriptors</b>: <b>SIFT</b> = 128-D <b>float</b> vector, <b>scale and rotation invariant</b>, matched with <b>L2</b>; <b>ORB</b> = FAST + rotated BRIEF, <b>binary</b> 256-bit, matched with <b>Hamming distance</b>, very fast.</li>
+<li><b>Match</b>: brute-force / FLANN, k = 2 nearest neighbours.</li>
+<li><b>Lowe ratio test</b>: keep if <b>d1 / d2 &lt; 0.75</b>; rejects <b>ambiguous</b> matches (repeated texture).</li>
+<li><b>RANSAC</b>: pick a random <b>minimal set of 4 matches</b>, fit H, count <b>inliers</b> (reprojection error &lt; threshold), repeat, keep the H with most inliers → robust to <b>outliers</b>.</li>
+<li><b>Homography</b> = 3 × 3, <b>8 degrees of freedom</b>, valid for a <b>planar scene or pure camera rotation</b> (panorama stitching, document scanning).</li>
+</ul></div>
+<div class="calc"><span class="bt">Example</span>
+<p>Best 30, second 36 → 30 / 36 = <b>0.833 &gt; 0.75 → reject</b>. 2 vs 9 → 0.22 → accept. Hamming 1100 vs 1110 = <b>1</b>. Full working: Numericals book.</p></div>
+<table>
+<tr><th></th><th>SIFT</th><th>ORB</th></tr>
+<tr><td>Descriptor / metric</td><td>128 floats / <b>L2</b></td><td>256 bits / <b>Hamming</b></td></tr>
+<tr><td>Speed</td><td>slow</td><td><b>real-time, edge</b></td></tr>
+<tr><td>Robustness</td><td><b>best</b> (scale, rotation, light)</td><td>good, weaker on big scale change</td></tr>
+</table>
+
+<!-- Q5 -->
+<h2>Q5 · Reading training curves and fixing them (L5)</h2>
+<p class="q"><span class="tag ws">WS L5 S1–S4</span><span class="tag quiz">MID-SEM Q8, Q14</span> Name the four moves of a training iteration. Train 99 %, validation 72 %, gap widening: diagnose and fix. Loss flat at ln(classes): why?</p>
+<div class="write">One iteration: <b>forward pass → loss → backward (gradients) → optimizer step</b> (w ← w − η·∂L/∂w).
+<ul>
+<li><b>Overfitting</b>: train ↑, validation ↓ or flat, <b>gap widening</b> → model memorizes. Fixes: <b>more data / augmentation</b>, <b>dropout</b>, <b>weight decay</b>, <b>early stopping</b>, smaller model or <b>transfer learning</b>.</li>
+<li><b>Underfitting</b>: both low and close → bigger model, train longer, higher LR, fewer regularizers.</li>
+<li><b>Loss flat at ln(C)</b> (e.g. ln 10 = 2.30): the model outputs a <b>uniform guess</b>. Causes: <b>learning rate too low / too high</b>, labels shuffled or broken, data not normalized, dead gradients.</li>
+<li><b>Loss spikes / NaN</b> → LR too high; <b>noisy curve</b> → batch too small.</li>
+</ul></div>
+<div class="calc"><span class="bt">One-line numerical (Mid-Sem Q14)</span>
+<p>w = 0.5, x = 4, y = 6, η = 0.01: ŷ = 2, grad = 2(2 − 6)(4) = −32 → w = 0.5 + 0.32 = <b>0.82</b> (loss 16 → 7.40).</p></div>
+<table>
+<tr><th>Curve shape</th><th>Diagnosis</th><th>First fix</th></tr>
+<tr><td>Train ≫ val, gap grows</td><td><b>overfitting</b></td><td>augmentation, dropout, early stop</td></tr>
+<tr><td>Both low</td><td><b>underfitting</b></td><td>more capacity / epochs</td></tr>
+<tr><td>Flat at ln C</td><td><b>not learning</b></td><td>check LR, labels, normalization</td></tr>
+</table>
+
+<!-- Q6 -->
+<h2>Q6 · Degradation problem, ResNet vs U-Net skips, transfer learning (L6)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L6 S1–S5</span><span class="tag mid">L12 Q12, Q13</span><span class="tag quiz">MID-SEM Q15, Q20</span> What is the degradation problem and how is it different from overfitting? Write the residual block. Compare ResNet and U-Net skips. When and how do you fine-tune?</p>
+<div class="write"><b>Degradation</b>: a deeper plain network gets <b>higher training error</b> than a shallower one. It is an <b>optimization</b> problem (vanishing gradients), <b>not overfitting</b> (overfitting = low train, high validation error).
+<ul>
+<li><b>Residual block</b>: <b>y = F(x) + x</b>. If extra layers are useless, F → 0 and the block becomes the <b>identity</b>, so depth cannot hurt. Gradient: ∂y/∂x = <b>F′ + 1</b>, the "+1" <b>highway</b> keeps it from vanishing.</li>
+<li><b>ResNet skip</b>: <b>adds</b> x within a block (same resolution) → helps <b>gradient flow</b>.</li>
+<li><b>U-Net skip</b>: <b>concatenates</b> encoder features into the decoder at the same resolution → restores <b>fine spatial detail</b> lost in downsampling (for segmentation).</li>
+<li><b>Transfer learning</b>: start from <b>ImageNet-pretrained</b> weights; early layers learn generic edges/textures. Small data → <b>freeze backbone, train head</b>; more data → <b>fine-tune top layers with low LR</b>. Keep frozen <b>batch-norm in eval mode</b> (running statistics).</li>
+</ul></div>
+<div class="calc"><span class="bt">One-line numerical</span>
+<p>Gradient through 10 layers: plain 0.5¹⁰ ≈ <b>0.001</b> (vanished); residual 1.5¹⁰ ≈ <b>58</b> (survives). Two 3 × 3 = 18 weights vs one 5 × 5 = 25, same 5 × 5 receptive field.</p></div>
+<table>
+<tr><th></th><th>ResNet skip</th><th>U-Net skip</th></tr>
+<tr><td>Operation</td><td><b>add</b> (x + F(x))</td><td><b>concatenate</b> channels</td></tr>
+<tr><td>Purpose</td><td>gradient flow, very deep nets</td><td>recover <b>spatial detail</b></td></tr>
+<tr><td>Span</td><td>short, inside a block</td><td>long, encoder → decoder</td></tr>
+</table>
+
+<!-- Q7 -->
+<h2>Q7 · Choosing a metric: P / R / F1, IoU, mAP, Dice (L7)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L7 S4–S6</span><span class="tag quiz">MID-SEM Q2, Q9, Q10</span> Why can accuracy lie? Compute P, R, F1 for TP 45, FP 5, FN 15, TN 935. Define IoU, mAP and Dice and say when each is used.</p>
+<div class="write"><b>Accuracy lies on imbalanced data</b>: predicting "no defect" always on 95 % normal data gives 95 % accuracy and catches nothing.
+<ul>
+<li><b>Precision</b> = TP / (TP + FP): of what I flagged, how much was right (cost of <b>false alarms</b>).</li>
+<li><b>Recall</b> = TP / (TP + FN): of what exists, how much I found (cost of <b>misses</b>). <b>F1</b> = harmonic mean 2PR / (P + R).</li>
+<li><b>IoU</b> = overlap / union of two boxes; a detection is a <b>TP only if IoU ≥ 0.5</b>.</li>
+<li><b>AP</b> = area under the PR curve for one class; <b>mAP</b> = mean over classes; <b>mAP@0.5:0.95</b> averages IoU cut-offs 0.5–0.95 (COCO), rewards tight boxes.</li>
+<li><b>Dice</b> = 2|A∩B| / (|A| + |B|) = <b>2·IoU / (1 + IoU)</b>, for <b>segmentation masks</b>; 1 − soft Dice is a <b>loss</b> for imbalanced masks.</li>
+</ul></div>
+<div class="calc"><span class="bt">Numerical (answers)</span>
+<p>P = 45/50 = <b>0.90</b>, R = 45/60 = <b>0.75</b>, F1 = 1.35/1.65 = <b>0.82</b>. Boxes 6×4 and 6×6, overlap 12: IoU = 12/48 = <b>0.25</b> (FP), Dice = <b>0.40</b>. Full working: Numericals book.</p></div>
+<table>
+<tr><th>Task / cost</th><th>Metric</th></tr>
+<tr><td>Missing is costly (cancer, defects)</td><td><b>Recall</b></td></tr>
+<tr><td>False alarm is costly (spam, auto-reject)</td><td><b>Precision</b></td></tr>
+<tr><td>Imbalanced classification</td><td><b>F1, PR-AUC</b> (not accuracy, not ROC-AUC)</td></tr>
+<tr><td>Detection / segmentation</td><td><b>mAP</b> / <b>IoU, Dice</b></td></tr>
+</table>
+
+<!-- Q8 -->
+<h2>Q8 · Object detection: anchors, confidence, NMS; one-stage vs two-stage (L8)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L8 S2–S6</span><span class="tag quiz">CONTEST 1</span> What does a detector output and why so many boxes? Explain anchors, the post-processing order and NMS. Compare one-stage and two-stage detectors.</p>
+<div class="write">A detector outputs, per box, <b>(x, y, w, h)</b>, an <b>objectness / confidence</b> score and <b>class probabilities</b>.
+<ul>
+<li><b>Anchors</b>: preset box shapes (aspect ratios, sizes) at every grid cell; the network predicts <b>offsets</b> from them → many candidates per object.</li>
+<li><b>Post-processing</b>: (1) <b>confidence threshold</b> (drop low scores) → (2) <b>NMS</b> → (3) final boxes.</li>
+<li><b>NMS</b>: sort by score; keep the top box; <b>delete boxes with IoU &gt; threshold</b> (0.5) with it; repeat on the rest. Removes <b>duplicates</b>.</li>
+<li>NMS threshold too low → <b>crowded real objects deleted</b>; too high → duplicates. Fix for crowds: <b>Soft-NMS</b>.</li>
+</ul></div>
+<div class="calc"><span class="bt">Numerical</span>
+<p>13 × 13 grid × 3 anchors = <b>507</b> raw boxes (Contest 1). Boxes (2,2)–(10,10)-type overlap: IoU = 64/136 = <b>0.47</b> → both kept at 0.5. NMS by hand: Numericals book.</p></div>
+<table>
+<tr><th></th><th>Two-stage (Faster R-CNN)</th><th>One-stage (YOLO, SSD)</th></tr>
+<tr><td>How</td><td><b>RPN proposes regions</b>, then classify + refine</td><td><b>single pass</b>, dense grid prediction</td></tr>
+<tr><td>Speed</td><td>slower</td><td><b>real-time</b></td></tr>
+<tr><td>Accuracy</td><td><b>higher</b>, better on small objects</td><td>slightly lower (closing the gap)</td></tr>
+</table>
+
+<!-- Q9 -->
+<h2>Q9 · Multi-object tracking: Hungarian, Kalman, ByteTrack (L9)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L9 S1–S6</span><span class="tag quiz">CONTEST 1</span> What does a tracker add over a detector? Explain the predict–match–update loop with Kalman filter and Hungarian matching. What does ByteTrack change?</p>
+<div class="write">A tracker gives each object a <b>persistent ID across frames</b> (counting, trajectories), which a per-frame detector cannot. <b>Tracking-by-detection (SORT)</b>:
+<ul>
+<li><b>Predict</b>: a <b>Kalman filter</b> (constant-velocity model) predicts each track's box in the new frame and its uncertainty; also bridges short <b>occlusions</b>.</li>
+<li><b>Match</b>: cost matrix <b>cost = 1 − IoU</b>(predicted track, detection); the <b>Hungarian algorithm</b> finds the <b>one-to-one assignment with minimum total cost</b> (greedy can fail).</li>
+<li><b>Update</b>: matched tracks correct the Kalman state with the measurement; unmatched detections → <b>new tracks</b>; unmatched tracks age and are deleted after <b>max_age</b>.</li>
+<li><b>ByteTrack</b>: keeps <b>low-confidence detections</b> for a <b>second matching pass</b> against leftover tracks → recovers <b>occluded</b> objects, fewer <b>ID switches</b>. <b>DeepSORT</b> adds an <b>appearance</b> embedding.</li>
+</ul></div>
+<div class="calc"><span class="bt">Numerical (Contest 1)</span>
+<p>IoUs T1–D1 0.6, T1–D2 0.3, T2–D1 0.5, T2–D2 0.1 → costs 0.4, 0.7, 0.5, 0.9. Straight 0.4 + 0.9 = 1.3; cross 0.7 + 0.5 = <b>1.2 → Hungarian picks the cross</b>. Greedy vs optimal: Numericals book.</p></div>
+<table>
+<tr><th>Tracker</th><th>Adds</th><th>Fixes</th></tr>
+<tr><td>SORT</td><td>Kalman + Hungarian on IoU</td><td>fast, basic IDs</td></tr>
+<tr><td>DeepSORT</td><td><b>appearance features</b></td><td>re-identify after occlusion</td></tr>
+<tr><td>ByteTrack</td><td><b>low-score second pass</b></td><td>occlusion, missed detections</td></tr>
+</table>
+
+<!-- Q10 -->
+<h2>Q10 · Self-attention, √dk and ViT vs CNN (L13)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L13 S2–S8</span><span class="tag quiz">CONTEST 2 Q9, Q11, Q22</span> Write scaled dot-product attention and explain Q, K, V. Why divide by √dk? Why positional encodings? Compare ViT with a CNN.</p>
+<div class="write"><b>Attention(Q, K, V) = softmax(QKᵀ / √dk) · V</b>: every token builds its output as a <b>weighted blend of all tokens</b>.
+<ul>
+<li><b>Query</b> = what I look for, <b>Key</b> = what I offer, <b>Value</b> = what I pass on. Score = q · k → softmax → weights → weighted sum of V.</li>
+<li><b>√dk</b>: dot products grow with dimension dk; large scores <b>saturate softmax</b> (near one-hot) → <b>vanishing gradients</b>. Dividing keeps variance ≈ 1.</li>
+<li><b>Positional encoding</b>: attention is <b>permutation-invariant</b> (a set operation), so order / position must be added.</li>
+<li><b>ViT</b>: split image into <b>16 × 16 patches</b> → flatten + linear embed → add <b>[CLS] token</b> + positions → transformer encoder → classify from CLS. Cost <b>O(N²)</b> in tokens.</li>
+</ul></div>
+<div class="calc"><span class="bt">Numerical</span>
+<p>224 / 16 = 14 → 196 patches, each 16×16×3 = 768 values, <b>197 tokens</b>. Attention (Contest 2 Q22): scores [4, 0, 2] ÷ 2 → softmax [0.665, 0.090, 0.245] → output <b>[0.910, 0.335]</b>. Full working: Numericals book.</p></div>
+<table>
+<tr><th></th><th>CNN</th><th>ViT</th></tr>
+<tr><td>Inductive bias</td><td><b>locality, translation equivariance</b></td><td>almost none, learned from data</td></tr>
+<tr><td>Receptive field</td><td>grows with depth (local)</td><td><b>global from layer 1</b></td></tr>
+<tr><td>Data need</td><td><b>works on small data</b></td><td>needs <b>large pretraining</b></td></tr>
+<tr><td>Cost</td><td>linear in pixels</td><td><b>quadratic</b> in tokens</td></tr>
+</table>
+
+<!-- Q11 -->
+<h2>Q11 · CLIP: training, zero-shot and limits (L14–L15)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L15 S1–S8</span><span class="tag quiz">CONTEST 2 Q5, Q12, Q14, Q20</span> Explain how CLIP is trained, how it does zero-shot classification, and its limitations.</p>
+<div class="write"><b>CLIP</b> (contrastive language–image pretraining) learns a <b>shared embedding space</b> for images and text from <b>400 M web image–caption pairs</b> (no manual labels).
+<ul>
+<li><b>Two encoders</b>: image (ViT / ResNet) and text (transformer), each projected and <b>L2-normalized</b>.</li>
+<li>For a batch of N pairs build the <b>N × N cosine-similarity matrix</b>; the <b>N diagonal</b> entries are correct pairs, the <b>N² − N</b> others are negatives.</li>
+<li><b>Contrastive (InfoNCE) loss</b>: cross-entropy over rows and columns with <b>temperature τ</b>, pulling matches together and pushing others apart.</li>
+<li><b>Zero-shot</b>: write prompts <b>"a photo of a {class}"</b>, embed them, pick the class with the <b>highest cosine similarity</b> to the image. No task training; <b>prompt ensembling</b> helps.</li>
+</ul></div>
+<div class="calc"><span class="bt">Numerical</span>
+<p>cos([2,1,2], [1,2,2]) = 8 / (3 × 3) = <b>0.889</b>. Zero-shot sims [0.3, 0.2, 0.1, 0.05], τ = 0.1 → p(car) = <b>0.63</b>. N = 6 batch: 6 positives, <b>30</b> negatives. Full working: Numericals book.</p></div>
+<p><b>Limits:</b> weak at <b>counting, spatial relations, fine-grained</b> classes and <b>specialist domains</b> (X-rays); <b>prompt-sensitive</b>; inherits <b>web bias</b>; outputs similarity, not boxes or masks. Trade-off: <b>no labels needed</b> vs a <b>fine-tuned specialist</b> wins once labels exist (linear probe in between).</p>
+
+<!-- Q12 -->
+<h2>Q12 · Diffusion: forward, reverse and classifier-free guidance (L18)</h2>
+<p class="q"><span class="tag likely">LONG</span><span class="tag ws">WS L18 S1–S8</span><span class="tag quiz">CONTEST 2 Q8, Q13, Q24</span> Explain the forward and reverse processes, the training objective, why DDIM and latent diffusion are faster, and classifier-free guidance.</p>
+<div class="write">A <b>diffusion model</b> learns to generate images by <b>reversing a gradual noising process</b>.
+<ul>
+<li><b>Forward</b> (fixed, no learning): add Gaussian noise over T ≈ 1000 steps; closed form <b>x<sub>t</sub> = √ᾱ<sub>t</sub>·x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>)·ε</b>, ending in pure noise.</li>
+<li><b>Reverse</b> (learned): start from noise and <b>denoise step by step</b> with a <b>U-Net</b> (timestep + text conditioning via cross-attention).</li>
+<li><b>Objective</b>: <b>predict the added noise ε</b>, loss = <b>MSE ‖ε − ε<sub>θ</sub>(x<sub>t</sub>, t)‖²</b>.</li>
+<li><b>Faster</b>: <b>DDIM</b> skips steps (50 instead of 1000); <b>latent diffusion</b> (Stable Diffusion) works in a <b>VAE latent</b> 64 × 64 instead of 512 × 512 pixels.</li>
+<li><b>CFG</b>: train with the prompt sometimes dropped; at sampling <b>ε̂ = ε<sub>uncond</sub> + w·(ε<sub>cond</sub> − ε<sub>uncond</sub>)</b>. Higher w → <b>more prompt-faithful, less diverse</b>, too high → artefacts.</li>
+</ul></div>
+<div class="calc"><span class="bt">Numerical</span>
+<p>ᾱ = 0.25, x₀ = 0.6, ε = 0.4: x<sub>t</sub> = 0.5×0.6 + 0.866×0.4 = <b>0.646</b>. CFG w = 5, uncond 0.3, cond 0.5 → 0.3 + 5×0.2 = <b>1.3</b>. DDPM 1000×25 ms = 25 s vs DDIM 50 steps = 1.25 s (<b>20×</b>). Full working: Numericals book.</p></div>
+<table>
+<tr><th></th><th>GAN</th><th>Diffusion</th></tr>
+<tr><td>Training</td><td>adversarial, <b>unstable</b>, mode collapse</td><td><b>stable</b> (simple MSE)</td></tr>
+<tr><td>Diversity / quality</td><td>sharp, less diverse</td><td><b>high quality and diversity</b></td></tr>
+<tr><td>Sampling</td><td><b>one pass, fast</b></td><td>many steps, slow</td></tr>
+</table>
+
+<!-- Q13 -->
+<h2>Q13 · Short extra: MLLM and SAM (L16–L17)</h2>
+<p class="q"><span class="tag ws">WS L16, L17</span><span class="tag quiz">CONTEST 2 Q2, Q7, Q17</span> Draw an MLLM and explain its two training stages. Explain SAM's three parts and why it encodes once.</p>
+<div class="write"><b>MLLM</b> (e.g. LLaVA) = <b>vision encoder</b> (CLIP ViT) → <b>projector</b> (MLP) → <b>visual tokens</b> into an <b>LLM</b> with the text. Stage 1: <b>align</b>, train only the projector on caption pairs (map vision into the LLM's word space). Stage 2: <b>visual instruction tuning</b> (projector + LLM) to follow questions. <b>Hallucination</b> = describing objects that are not there (language prior wins); reduce with grounding and higher resolution. Budget: 336 / 14 = 24 → <b>576 tokens</b> per image.<br>
+<b>SAM</b> = heavy <b>image encoder</b> (ViT, run <b>once</b>) + <b>prompt encoder</b> (points, boxes, masks) + light <b>mask decoder</b> (run per click). Example: 400 + 15 × 6 = <b>490 ms</b> for 15 clicks vs 6,090 ms if re-encoding each time. Ambiguous click → <b>3 masks</b> with quality scores. SAM gives masks with <b>no class names</b>: add <b>Grounding DINO / CLIP</b> for named masks.</div>
+
+<!-- Q14 -->
+<h2>Q14 · Short extra: making a model shippable (L19–L20)</h2>
+<p class="q"><span class="tag ws">WS L19, L20</span><span class="tag mid">L12 Q41</span> "Make this model shippable": name the techniques and check a latency budget.</p>
+<div class="write"><b>Quantization</b>: fp32 → int8 (<b>4× smaller</b>, faster); <b>PTQ</b> after training (quick, small accuracy drop) vs <b>QAT</b> (simulates int8 during training, better accuracy). <b>Pruning</b>: remove small or unimportant weights / channels. <b>Knowledge distillation</b>: a small <b>student</b> learns the big <b>teacher's soft outputs</b>. <b>Depthwise-separable conv</b> (MobileNet): ≈ k² = 9× fewer operations. Then a hardware runtime (<b>TensorRT / ONNX</b>), <b>profile the whole pipeline</b>, and <b>re-validate accuracy</b>. 20 M params: fp32 80 MB → int8 <b>20 MB</b>. 30 fps → 33 ms budget; 5 + 20 + 6 = <b>31 ms fits</b>. <b>Latency</b> (per image) ≠ <b>throughput</b> (images/s): batching raises throughput but hurts latency.</div>
+
+<!-- QUICK -->
+<h2 style="page-break-before: always;">Quick short answers</h2>
+<ol>
+<li><b>HSV vs RGB (L12 Q3):</b> RGB mixes brightness into all three channels; HSV puts colour in <b>Hue</b>, so <b>threshold H</b> and let V vary with light.</li>
+<li><b>Otsu:</b> picks the global threshold automatically; works for a <b>bimodal</b> histogram, fails under <b>uneven lighting</b> → use <b>adaptive thresholding</b>.</li>
+<li><b>Morphology:</b> <b>opening</b> (erode → dilate) removes specks; <b>closing</b> (dilate → erode) fills holes; run <b>opening first</b>.</li>
+<li><b>ORB vs SIFT vs HOG (L12 Q7):</b> ORB for real-time / licence-free, <b>Hamming</b> not L2; <b>HOG</b> is a <b>dense</b> whole-window descriptor for classic detection (pedestrians), not keypoint matching.</li>
+<li><b>Batch norm (L12 Q14):</b> normalizes activations per mini-batch then learned scale/shift → <b>stable, faster training</b>; at test time uses <b>running statistics</b> (<code>model.eval()</code>).</li>
+<li><b>Watermark shortcut (L12 Q11):</b> the model learned a <b>spurious cue</b>; <b>image augmentation</b> (random crops, shifts, jitter) attacks it most directly, as the watermark stops being a fixed cue; <b>Grad-CAM</b> heatmaps on the watermark would have shown it.</li>
+<li><b>ROC-AUC on imbalance (L12 Q20):</b> the huge TN count keeps FPR tiny, so ROC looks flattering; report <b>PR curve / PR-AUC</b>.</li>
+<li><b>Dice as a loss (L12 Q19):</b> <b>1 − soft Dice</b> is differentiable and optimizes overlap directly; beats cross-entropy when <b>background dominates</b>.</li>
+<li><b>Class imbalance, cheapest first:</b> <b>threshold tuning</b> → <b>class weights</b> (800/200 → 0.625 vs 2.5) → <b>resampling</b> → <b>focal loss</b> (γ = 2 down-weights easy examples; hard one 196× more weight).</li>
+<li><b>Augment training only (L12 Q34):</b> augmenting val/test <b>leaks</b> and inflates scores; <b>no horizontal flip</b> on chest X-rays (laterality) or text/digits.</li>
+<li><b>Occlusion fixes (L12 Q35):</b> <b>cutout / random erasing</b> in training; <b>tracking</b> (ByteTrack low-score pass) at inference; <b>Soft-NMS</b> for crowds.</li>
+<li><b>Mask R-CNN:</b> Faster R-CNN + a <b>mask head</b> per RoI; <b>RoIAlign</b> uses bilinear sampling (no rounding) so masks align to pixels.</li>
+<li><b>Foundation model vs self-supervision (L14):</b> a large model pretrained on broad data, adapted to many tasks; self-supervision is forced because <b>labels don't scale</b>; avoid <b>representation collapse</b> (all outputs identical) with negatives or stop-gradient.</li>
+<li><b>CLIP / SAM fallback (L12 Q36):</b> use when <b>labels are scarce</b> or you need it today; you give up <b>task accuracy, speed and size</b>.</li>
+<li><b>Val good, prod bad (L12 Q39):</b> (1) <b>leak</b> across split, (2) <b>distribution shift</b> (camera, light), (3) <b>wrong metric</b> (accuracy on imbalance), (4) <b>overfit small val set</b>.</li>
+<li><b>Common thread (L12 Q40):</b> the <b>cost-matrix / nearest-match</b> idea in shredder SSD, descriptor matching, <b>Hungarian</b> tracking and <b>DETR</b>; IoU recurs as metric, NMS engine and tracking cost.</li>
+<li><b>Drift (L20):</b> production inputs change over time; monitor <b>input statistics and confidence</b> when labels are scarce; roll out via <b>shadow / canary</b> deployment with rollback.</li>
+</ol>

@@ -1,0 +1,345 @@
+<style>
+/* Short Practice Bank, part B: tighter spacing, same classes and font size. Scoped to .pbs. */
+.pbs { line-height: 1.36; }
+.pbs .opts { margin: 0.5mm 0 0.8mm 3mm; }
+.pbs h2 { margin: 5mm 0 1.5mm; }
+.pbs h3 { margin: 4.5mm 0 1.2mm; }
+.pbs p { margin: 0.8mm 0; }
+.pbs ul { margin: 0.5mm 0 1mm; }
+.pbs li { margin: 0.3mm 0; }
+.pbs .box { margin: 2mm 0; padding: 2mm 3.5mm; }
+.pbs .box > .bt { margin-bottom: 0.8mm; }
+.pbs .q { margin: 0.8mm 0; }
+.pbs .sol { margin: 1.2mm 0 0.5mm; padding: 1.5mm 3.5mm; }
+</style>
+<div class="pbs">
+<h2>Block 12 · L13 · Attention and the Vision Transformer</h2>
+
+<h3>A.40 Attention: Q, K, V roles and why attention is global <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Q</b> = what this token is <b>looking for</b>; <b>K</b> = what each token <b>offers</b> for matching; <b>V</b> = the <b>content</b> it hands over once matched. Attention = a <b>soft</b>, differentiable weighted blend, linking any two tokens in <b>one layer</b> (3×3 convs need ~10 layers to span 20 px). It is order-blind, so positional encodings are added; multi-head: d<sub>k</sub> = D/H.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>In attention, V is → <b>the content a token contributes once matched</b> (Contest 2 Q4).</li>
+<li>3×3 layers to reach 20 px → <b>~10 (≈2 px each); one attention layer links any two tokens</b> (L13 Q1).</li>
+<li>Patches shuffled, no positional encodings → <b>prediction unchanged; attention is order-invariant</b> (L13 Q7).</li>
+<li>H = 8, D = 512 → <b>d<sub>k</sub> = 64; each head learns a different relation</b> (L13 Q8).</li>
+<li>Encoder block → <b>MHSA + residual + LayerNorm, then MLP + residual + LayerNorm</b> (L13 Q12).</li>
+<li>Attention vs Hungarian → <b>Hungarian picks one winner, not differentiable; attention = soft blend</b> (L13 Q13).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L13 Q2 (same as Contest 2 Q4)</span>
+<p class="q">In scaled dot-product attention, each token produces three vectors. Match each to its role: Query, Key, and Value.</p>
+<p class="opts">A. Query = the content a token contributes if selected; Key = what a token is looking for; Value = what each token offers for matching<br>B. Query = what each token offers for matching; Key = the content a token contributes if selected; Value = what this token is looking for<br>C. Query = what this token is looking for; Key = what each token offers for matching against queries; Value = the content each token contributes if matched<br>D. Query = the softmax weight assigned to this token; Key = the raw dot-product score before scaling; Value = the scaled score after dividing by sqrt(d_k)</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b> and <b>B</b> rotate the three roles. <b>D</b> names numbers computed later (scores, weights); Q, K, V are vectors made before any score exists.</div></div>
+
+<h3>A.41 Why divide by √d<sub>k</sub>? <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>softmax(QK<sup>T</sup>/√d<sub>k</sub>)·V. A dot product sums d<sub>k</sub> terms, so it grows with d<sub>k</sub>; big scores push softmax to a <b>one-hot spike</b> where the <b>gradient ≈ 0</b>. Dividing by √d<sub>k</sub> keeps softmax soft. → full working: Numericals book N.30.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Why divide by √d<sub>k</sub>? → <b>large dot products saturate softmax toward one-hot and kill gradients</b> (Contest 2 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L13 Q3 (same as Contest 2 Q9)</span>
+<p class="q">Scaled dot-product attention divides every raw score by the square root of d_k before applying softmax. What problem does this scaling solve?</p>
+<p class="opts">A. It normalises the scores to sum to 1, replacing the need for a separate softmax operation and reducing computation<br>B. As d_k grows, dot products grow proportionally because they sum d_k terms; large scores push softmax toward a one-hot spike that kills the gradient and stops learning; dividing by sqrt(d_k) brings scores back to a range where softmax stays soft and gradients flow<br>C. It prevents the keys and queries from becoming orthogonal during training, which would make all dot products zero and collapse the attention weights<br>D. It converts the dot-product similarity from cosine similarity to L2 distance, making the matching more robust to scale differences between tokens</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: summing to 1 is softmax's job. <b>C</b> invents an orthogonality problem. <b>D</b>: dividing by a constant does not make a dot product a distance.</div></div>
+
+<h3>A.42 Attention by hand <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>scores q·k<sub>i</sub> → ÷√d<sub>k</sub> → softmax → output = Σ a<sub>i</sub>·v<sub>i</sub> (a blend of <b>all</b> values, not just the best). → full working: Numericals book N.29.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>q = [2,0,0,0], k1 = [2,0,0,0], k2 = [1,0,0,0], d<sub>k</sub> = 4 → scaled [2, 1] → softmax [0.731, 0.269] → <b>[0.731, 0.269]</b> (L13 Q6).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q22 (3 marks) · options rebuilt</span>
+<p class="q">Single-head attention with d<sub>k</sub> = 4. Query q = [0,2,0,0]; keys k1 = [0,2,0,0], k2 = [0,0,0,2], k3 = [2,1,0,0]; values v1 = [1,0], v2 = [0,1], v3 = [1,1]. What is the attention output for q (scaled dot-product, softmax)?</p>
+<p class="opts">A. [1, 0]<br>B. [0.984, 0.133]<br>C. [0.910, 0.335]<br>D. [0.665, 0.245]</p>
+<div class="sol"><span class="ans">Answer: C.</span> Raw [4,0,2] → scaled [2,0,1] → weights [0.665, 0.090, 0.245] → [0.910, 0.335]. <b>A</b> = hard argmax, not a blend. <b>B</b> forgets ÷√4. <b>D</b> lists weights, not the output (v3 feeds both entries).</div></div>
+
+<h3>A.43 ViT token count and the ViT pipeline <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>N = (H/P)×(W/P) patches, each P·P·C values; sequence = N + 1 (CLS). Attention cost ∝ N²; halving P → 4× tokens, 16× cost. Pipeline: patchify → embed → CLS + position → encoder blocks → read CLS (no conv, no pooling). → full working: Numericals book N.31.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>224, P = 16 → <b>196 patches × 768 values, sequence 197</b> (L13 Q4); 384, P = 32 → <b>144 × 3072, sequence 145</b> (L13 Q14).</li>
+<li>384, P 16 → 8 → <b>576 → 2304 tokens, attention ×16</b> (L13 Q10).</li>
+<li>Role of CLS → <b>learnable token that attends to every patch; its output summarises the image</b> (L13 Q11).</li>
+<li>"Flatten, conv layers, global average pooling" → <b>conv and pooling are wrong</b> (L13 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q11 (2 marks) · options rebuilt</span>
+<p class="q">A ViT takes a 256×256 image with 16×16 patches and a CLS token. What is the input sequence length?</p>
+<p class="opts">A. 17 &nbsp; B. 197 &nbsp; C. 256 &nbsp; D. 257</p>
+<div class="sol"><span class="ans">Answer: D (257).</span> 16² = 256 + 1. <b>A</b> = per side + 1. <b>B</b> is the 224×224 answer. <b>C</b> forgets CLS.</div></div>
+
+<h3>A.44 Inductive bias: ViT vs CNN and data size <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>A CNN has built-in <b>locality + translation equivariance</b> → learns from little data. A ViT has <b>almost no inductive bias</b> → <b>data-hungry</b>. Small data → fine-tune a <b>pretrained</b> ViT/CNN; huge data → ViT wins.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>ViT-L from scratch on 3k images fails → <b>weak inductive bias; data-hungry</b> (Contest 2 Q19).</li>
+<li>500k vs 2k slides → <b>500k: ViT; 2k: CNN or pretrained</b> (L13 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L13 Q5 (same as Contest 2 Q19)</span>
+<p class="q">A hospital has 3,000 labelled chest X-rays and wants the best classifier. A colleague proposes training ViT-Large from scratch. What single ViT property makes this plan fail at this data size, and what should be done instead?</p>
+<p class="opts">A. ViT processes images as sequences, which makes inference slower than CNN; use a CNN instead for real-time clinical deployment<br>B. ViT uses global self-attention, which causes it to overfit to background patches rather than the lesion; apply random crop augmentation to suppress background tokens before training<br>C. ViT has almost no inductive bias about image structure, so it must learn locality and translation equivariance from data itself; 3,000 images is far too few for this; fine-tune a large pretrained ViT or use a pretrained CNN instead<br>D. ViT requires square images of exactly 224x224 pixels and chest X-rays are rectangular; resize and pad the images before using any transformer-based model</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b> is about speed, not accuracy with little data. <b>B</b> invents a background-overfit mechanism. <b>D</b>: resizing is routine, not the cause.</div></div>
+
+<h2>Block 13 · L14–L15 · Foundation models and CLIP</h2>
+
+<h3>A.45 What makes a foundation model (and when not to use one) <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>(1) trained <b>once</b> on huge, varied, mostly <b>self-supervised</b> data; (2) <b>adapted cheaply</b> to many tasks; (3) big cost paid once → fewer labels per task. Don't use when: cost/access, domain gap, licence/bias, or a narrow fixed task a small specialist wins.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>What defines a vision foundation model? → <b>scale + broad self-supervised data + adaptability</b> (Contest 2 Q1).</li>
+<li>5 B images × 10 s → <b>≈ 1,600 years; labels must come from the data</b> (L14 Q1).</li>
+<li>When not to use one → <b>cost/access, domain gap, narrow fixed tasks</b> (L14 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L14 Q8 (same idea as Contest 2 Q1)</span>
+<p class="q">What are the three defining properties of a vision foundation model that distinguish it from a task-specific model?</p>
+<p class="opts">A. (1) Trained on ImageNet with full supervision; (2) uses a ResNet backbone; (3) fine-tuned on every target task from scratch<br>B. (1) Trained once on a large varied dataset; (2) adapted cheaply to many tasks; (3) pays the big training cost once and reuses it, reducing the per-task labelled data requirement<br>C. (1) Uses self-attention as its core operation; (2) has more than one billion parameters; (3) is open-source so anyone can adapt it<br>D. (1) Achieves state-of-the-art on all standard benchmarks; (2) is trained on curated balanced datasets; (3) requires no adaptation for any task</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> is the old task-specific recipe. <b>C</b>: architecture and licence are not the definition. <b>D</b>: they still need adaptation and use broad, uncurated data.</div></div>
+
+<h3>A.46 Which pretext task? (and why MAE masks 75%) <span class="prio">C2 ×2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Pick by capability: <b>MAE</b> (rebuild masked patches) → fine-tuning / pixel-level; <b>CLIP</b> (image–caption matching) → <b>zero-shot + text retrieval</b>; <b>DINO</b> (student copies teacher) → dense features. MAE masks <b>75%</b> because an easy task (10%) is solved by copying neighbours. → full working: Numericals book N.32.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Pretext task for zero-shot recognition from text → <b>contrastive image–text (CLIP)</b> (Contest 2 Q3).</li>
+<li>Why mask 75% (vs a colleague's 10%)? → <b>few hidden patches = interpolate neighbours, no understanding</b> (Contest 2 Q23; L14 Q4).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L14 Q2 (Contest 2 Q3 asks one row of this table)</span>
+<p class="q">The worksheet names three pretext-task families for self-supervised pretraining. Which option correctly matches each family to the capability it produces?</p>
+<p class="opts">A. Masked modeling (MAE): strong features for fine-tuning especially at the pixel level; contrastive image-text (CLIP): zero-shot and retrieval via aligned image-text space; self-distillation (DINO): dense features for segmentation and retrieval<br>B. Masked modeling (MAE): zero-shot text-guided recognition; contrastive image-text (CLIP): dense per-pixel features for segmentation; self-distillation (DINO): masked-patch reconstruction<br>C. Masked modeling (MAE): zero-shot recognition from text prompts; contrastive image-text (CLIP): dense features via patch reconstruction; self-distillation (DINO): contrastive training with negative pairs<br>D. All three families produce the same general-purpose features; the difference is only compute cost, with MAE cheapest and CLIP most expensive</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B</b> and <b>C</b> shuffle capabilities: only CLIP sees text; reconstruction is MAE's; DINO uses no negatives. <b>D</b>: the pretext task decides the capability.</div></div>
+
+<h3>A.47 Representation collapse <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>"Make two views similar" has a lazy fix: <b>map every image to one vector</b> → loss ≈ 0 at once, features useless = <b>collapse</b>. Cures: <b>negatives</b> push images apart (contrastive: CLIP, SimCLR) or an <b>asymmetric EMA student–teacher</b> + centering (DINO, BYOL).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Trivial solution in SSL → <b>collapse; negatives push different images apart</b> (Contest 2 Q10).</li>
+<li>Mechanisms → <b>contrastive: negative pairs; self-distillation: EMA teacher, centering</b> (L14 Q5).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L14 Q3 (same idea as Contest 2 Q10)</span>
+<p class="q">A model is trained with the objective: 'make two augmented views of the same image have similar embeddings.' It achieves near-zero loss almost immediately and performs no better than random on downstream tasks. What happened, and what is this failure called?</p>
+<p class="opts">A. Overfitting: the model memorised the augmentation pairs in the training set and cannot generalise to new images<br>B. Distribution shift: the augmented views come from a different distribution than the test images, so the learned embeddings do not transfer<br>C. Gradient vanishing: deep networks without residual connections cannot propagate the similarity signal back to early layers, leaving them uninitialised<br>D. Representation collapse: the cheapest way to make all pairs similar is to map every image to the same constant vector; the objective is satisfied trivially while the model learns nothing discriminative</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b>: memorising would still give different vectors. <b>B</b>: it fails at once, on the training objective. <b>C</b>: vanishing gradients keep loss high, not near zero.</div></div>
+
+<h3>A.48 The adaptation spectrum: zero-shot → linear probe → LoRA → full fine-tune <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>No labels / changing classes → <b>zero-shot</b>; quick baseline, frozen backbone → <b>linear probe</b> (D×K + K params); near-best at low cost → <b>LoRA</b>; top accuracy, ample labels + compute → <b>full fine-tune</b>. → full working: Numericals book N.33.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>768 × 20 probe on an 86 M backbone → <b>15,380 params ≈ 0.018%</b> (not 18%) (L14 Q7).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L14 Q6</span>
+<p class="q">Match each deployment scenario to the correct adaptation method: zero-shot, linear probe, LoRA, or full fine-tune. (a) Tag retail shelf photos against a changing text catalogue tonight, no labels. (b) Quick accuracy baseline on 500 labelled X-rays with a frozen backbone. (c) Near-best accuracy on a moderate defect set without full fine-tuning cost. (d) Top accuracy for a critical task with ample labels and compute.</p>
+<p class="opts">A. (a) linear probe; (b) zero-shot; (c) full fine-tune; (d) LoRA<br>B. (a) zero-shot; (b) LoRA; (c) linear probe; (d) full fine-tune<br>C. (a) full fine-tune; (b) linear probe; (c) zero-shot; (d) LoRA<br>D. (a) zero-shot; (b) linear probe; (c) LoRA; (d) full fine-tune</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b> and <b>C</b> train on (a), which has no labels. <b>B</b> swaps LoRA and probe: "frozen, quick baseline" is the probe.</div></div>
+
+<h3>A.49 CLIP: where the supervision comes from, and zero-shot steps <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Image + text encoders → one shared space. N×N batch matrix: <b>raise the diagonal</b> (own caption), lower off-diagonal; <b>the pairing is the label</b>. Zero-shot: prompts → text-encode → image-encode → cosine → argmax. Small τ = sharper softmax. → full working: Numericals book N.35, N.36.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Where does CLIP's supervision come from? → <b>each image's pairing with its caption</b> (Contest 2 Q5).</li>
+<li>Limits of fixed labels → <b>frozen label set; new class = new data + retraining; indices meaningless</b> (L15 Q1).</li>
+<li>Five zero-shot steps → <b>prompts → text-encode → image-encode → cosine → argmax</b> (L15 Q3).</li>
+<li>Small τ → <b>sharper, more decisive softmax</b> (L15 Q8).</li>
+<li>Which "alignment" enables zero-shot → <b>representational alignment</b>, not human-intent (L14 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L15 Q2 (same as Contest 2 Q5)</span>
+<p class="q">In a CLIP training batch of N image-text pairs, the model computes an NxN similarity matrix. Which cells does the loss maximise, which does it minimise, and why is no manual annotation needed?</p>
+<p class="opts">A. Maximise the off-diagonal cells (mismatched pairs); minimise the diagonal (matched pairs); annotation is not needed because the model learns from the raw pixel values<br>B. Maximise the diagonal cells (each image paired with its own caption); minimise all off-diagonal cells (all other pairings); no manual annotation is needed because the natural image-caption pairing itself is the label<br>C. Maximise every cell in the top half of the matrix; minimise every cell in the bottom half; annotation is not needed because images are scraped from the web and automatically clustered<br>D. Maximise all NxN cells simultaneously; minimise only the largest off-diagonal cell per row; manual annotation provides the diagonal labels for each batch</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> is the reverse objective. <b>C</b> invents a half-matrix rule. <b>D</b>: raising every cell is collapse, and no manual labels are used.</div></div>
+
+<h3>A.50 CLIP prompts and CLIP's limits <span class="prio">C2 ×2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>The text encoder learned from <b>full captions</b>, so a bare word is out of distribution → use "a photo of a {class}". CLIP is weak at <b>counting/spatial</b> and <b>fine-grained</b> classes, is not a localiser, and under-represents medical images → first pass only; <b>fine-tune</b> for high-stakes use.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Why "a photo of a {class}"? → <b>trained on captions; a bare word is out of distribution</b> (Contest 2 Q12).</li>
+<li>CLIP zero-shot for 99%-recall certification? → <b>weak at fine-grained; fine-tuned model wins once labels exist</b> (Contest 2 Q20).</li>
+<li>Camera-trap NGO → <b>CLIP zero-shot now, fine-tune/probe on labels later</b> (L15 Q7).</li>
+<li>Retail shelf, no labels → <b>detector crops, CLIP names each crop</b> (L15 Q9).</li>
+<li>CLIP as final pneumonia decision-maker → <b>no: fine-tune and validate clinically</b> (L15 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L15 Q6 (Contest 2 Q12 and Q20 ask its two halves)</span>
+<p class="q">A team uses the bare word 'car' as a CLIP prompt instead of 'a photo of a car.' The worksheet predicts the bare word scores worse. Why? Then name two other CLIP failure modes from the worksheet that a fine-tuned model handles better.</p>
+<p class="opts">A. Bare words score worse because CLIP cannot tokenise single words; it requires at least a subject-verb-object sentence. Two failure modes: slow inference on large batches; cannot handle greyscale images<br>B. Bare words score worse because CLIP's text encoder was trained on full sentences from image captions; bare words are out-of-distribution for the text encoder and produce embeddings far from the image embedding. Two failure modes: weak at counting and spatial relations; weak at fine-grained distinctions within a category (for example specific defect types or bird species)<br>C. Bare words score the same as full prompts in practice; the paper's prompt engineering is a recommended but optional step. Two failure modes: requires GPU inference; limited to 77-token text inputs<br>D. Bare words score worse because the image encoder produces longer vectors than the text encoder for short inputs, creating dimension mismatch. Two failure modes: cannot process video; requires normalised input images</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: single words tokenise fine; the issue is distribution. <b>C</b>: wording measurably changes accuracy. <b>D</b>: both encoders output the same dimension.</div></div>
+
+<h3>A.51 Cosine similarity and the contrastive-loss numerical <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>cos(a, b) = a·b / (‖a‖‖b‖), range −1…1; ‖a‖ = √(sum of squares). Contrastive loss = −ln(softmax of cosines ÷ τ) for the <b>correct</b> pair. → full working: Numericals book N.34 (cosine), N.36 (softmax with τ).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>[1,2,2] vs [2,0,1] → 4 / (3·√5) = <b>0.596</b> (L15 Q4).</li>
+<li>Cosines [0.9, 0.2, 0.1], τ = 0.5 → <b>p = 0.69, loss = 0.37</b> (L15 Q5).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q14 (2 marks) · options rebuilt</span>
+<p class="q">What is the cosine similarity between the embeddings [2, 1, 2] and [1, 2, 2]?</p>
+<p class="opts">A. 8 &nbsp; B. 0.889 &nbsp; C. 0.800 &nbsp; D. 0.667</p>
+<div class="sol"><span class="ans">Answer: B (0.889).</span> 8 / (3×3). <b>A</b> is the raw dot product (a cosine can't exceed 1). <b>C</b> = 8/10 uses a wrong norm. <b>D</b> = 6/9 miscounts the dot product.</div></div>
+
+<h2>Block 14 · L16–L17 · Multimodal LLMs and SAM</h2>
+
+<h3>A.52 MLLM parts and the two training stages <span class="prio">C2 ×2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>MLLM = <b>vision encoder</b> (ViT) → <b>projector</b> (maps patch features into the LLM's token space) → <b>LLM</b> that writes the answer (CLIP can only score, not write). Stage 1: train <b>only the projector</b> on image–caption pairs; Stage 2: projector + LLM on instruction data. Fixed, audited counting → specialist model.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>What maps patch embeddings into the LLM token space? → <b>the projector</b> (Contest 2 Q7; L16 Q2).</li>
+<li>Why CLIP can't answer "how many people?" → <b>it scores fixed prompts, cannot generate text</b> (L16 Q1).</li>
+<li>Why feature alignment first → <b>puts visual tokens where the LLM can already read them</b> (L16 Q3).</li>
+<li>Audited defect counting, fixed list → <b>fine-tuned specialist</b> (L16 Q7).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q15 (2 marks) · options rebuilt</span>
+<p class="q">In two-stage MLLM training, what happens in Stage 1?</p>
+<p class="opts">A. Only the projector is trained, on image–caption pairs; the vision encoder and the LLM stay frozen<br>B. The whole model is trained end to end on visual instruction data<br>C. Only the vision encoder is trained, on ImageNet labels<br>D. Only the LLM is trained, on text-only instruction data</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B</b> is Stage 2 (encoder usually still frozen). <b>C</b>: the encoder comes pretrained and frozen. <b>D</b>: text-only training can't teach it to read visual tokens.</div></div>
+
+<h3>A.53 Visual-token count, tiling and the token budget <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Tokens per image/tile = (S/P)²; with tiling: (tiles + 1 thumbnail) × (S<sub>tile</sub>/P)². Tokens grow with <b>area</b> (2× resolution = 4× tokens; attention ∝ tokens²); a fixed 64-token resampler is cheap but loses fine detail. → full working: Numericals book N.37.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>448, P = 14 → <b>1,024</b> (L16 Q4); 896 as 2×2 tiles of 448 + thumbnail → <b>5 × 1,024 = 5,120</b> (L16 Q8).</li>
+<li>Fixed 64-token resampler → <b>cheaper, but small text/defects lost</b> (L16 Q5).</li>
+<li>Doubling resolution more than doubles cost → <b>tokens ×4, attention ∝ tokens²</b> (L16 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q17 (2 marks) · options rebuilt</span>
+<p class="q">An MLLM tiles a 448×448 image into a 2×2 grid of 224×224 tiles plus one 224×224 global thumbnail. With 14×14 patches, how many visual tokens does it produce?</p>
+<p class="opts">A. 256 &nbsp; B. 1,024 &nbsp; C. 1,280 &nbsp; D. 5,120</p>
+<div class="sol"><span class="ans">Answer: C (1,280).</span> (4 + 1) × 16². <b>A</b> is one tile. <b>B</b> forgets the thumbnail. <b>D</b> uses 448-pixel tiles.</div></div>
+
+<h3>A.54 Hallucination and how to evaluate an MLLM <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Hallucination = fluent answer the image doesn't support: too few <b>pixels/visual tokens</b> for the detail, so the LLM's <b>language prior</b> fills in. Fix: tile at higher resolution, check with OCR, allow "unreadable", and evaluate on the critical cases (an aggregate VQA score hides it).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>MLLM invents a receipt total → <b>language prior; tile higher-res, check with OCR</b> (Contest 2 Q18).</li>
+<li>Only a general VQA score reported → <b>aggregate hides hallucination on critical cases</b> (L16 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L16 Q6 (same idea as Contest 2 Q18)</span>
+<p class="q">A compliance app feeds a phone photo of a medicine label, captured at low resolution, into an MLLM, and the model confidently reports a dosage value that is not actually legible in the image. What is the most likely combination of causes?</p>
+<p class="opts">A. The vision encoder crashed and returned a blank feature map, so the LLM invented a random number<br>B. The projector layer applied the wrong patch size, causing the tokens to be misaligned with the LLM's vocabulary<br>C. The CLIP similarity score for this image was too low, so the MLLM defaulted to its training set average<br>D. The image lacked enough resolution or visual tokens to represent the fine print, and the language model's prior led it to generate a plausible-sounding value rather than signal uncertainty</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b>: nothing crashed; detail was missing. <b>B</b>: the projector doesn't choose patch size. <b>C</b>: an MLLM doesn't answer from a CLIP score.</div></div>
+
+<h3>A.55 SAM's three parts and the encode-once cost numerical <span class="prio">C2 ×2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>SAM = promptable, <b>class-agnostic</b> segmenter (mask, no name). Heavy <b>image encoder runs once</b> per image (cached); light prompt encoder + mask decoder run per prompt. Time = T<sub>enc</sub> + n × T<sub>dec</sub>. → full working: Numericals book N.38.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Which part runs once per image? → <b>the image encoder</b> (Contest 2 Q2).</li>
+<li>What does SAM return? → <b>a class-agnostic mask, no class name</b> (Contest 2 Q6).</li>
+<li>"Click any organism, even new ones" → <b>promptable SAM</b>, not the 5-class U-Net (L17 Q1).</li>
+<li>400 ms enc + 15 × 10 ms → <b>550 ms</b> (L17 Q4); 500 objects → <b>encode once, 500 cheap decodes</b> (L17 Q6).</li>
+<li>Naive vs cached, 500/12 ms, 8 clicks → <b>4,096 vs 596 ms ≈ 6.9×</b> (L17 Q8).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L17 Q2 (same as Contest 2 Q2)</span>
+<p class="q">SAM is built from three components: an image encoder, a prompt encoder, and a mask decoder. Which pairing correctly matches each component to when it runs?</p>
+<p class="opts">A. All three components run once per image, before any prompt is given, and are cached together<br>B. Mask decoder runs once per image and is cached; image encoder and prompt encoder both run every time a new prompt is added<br>C. Image encoder runs once per image and is cached; prompt encoder and mask decoder both run every time a new prompt is added<br>D. Prompt encoder runs once per image and is cached; image encoder and mask decoder both run every time a new prompt is added</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>: prompt parts can't run before a prompt exists. <b>B</b> and <b>D</b> put the heavy encoder on the per-prompt side, losing the speed-up.</div></div>
+
+<h3>A.56 SAM's ambiguity: several masks per click; which prompt is strongest <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>One click is ambiguous (part / object / group), so SAM returns ~3 <b>scored nested masks</b>; training backprops only through the <b>best-matching</b> one. The strongest single prompt is a <b>box</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Why backprop only through the best mask? → <b>covers every valid reading without being penalised for the others</b> (Contest 2 Q21).</li>
+<li>Strongest single prompt → <b>a rough box</b> (L17 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L17 Q3 (Contest 2 Q21 is its training-side twin)</span>
+<p class="q">A user clicks once on a person's shirt in a crowd photo. Why does SAM return several scored masks for this single click rather than one best guess?</p>
+<p class="opts">A. SAM's mask decoder is unreliable on crowd scenes, so returning multiple masks compensates for low model confidence<br>B. A single click is genuinely ambiguous, since it could mean the shirt, the person, or the group they stand in, so SAM proposes the valid nested options and scores each rather than guessing one<br>C. SAM always returns exactly three masks for every prompt regardless of image content, as a fixed output format unrelated to ambiguity<br>D. The image encoder produces three separate embeddings per image, so each embedding generates its own mask independently</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: the cause is prompt ambiguity, not crowds. <b>C</b> misses <i>why</i> (nested meanings). <b>D</b>: there is one cached image embedding.</div></div>
+
+<h3>A.57 Composing SAM with a detector or CLIP <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>SAM gives <b>where</b>, not <b>what</b>. Detector boxes → SAM = pixel masks with no new labels; grid/detector → SAM → <b>CLIP names each mask</b> = open-vocabulary masks, no training. Wrong names on similar items = CLIP; merged touching objects = SAM.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Good car boxes, need pixel areas → <b>each box as a SAM box prompt</b> (L17 Q5).</li>
+<li>SKUs mislabelled + adjacent boxes merged → <b>naming = CLIP fine-grained; merging = SAM boundary</b> (L17 Q7).</li>
+<li>Count buildings, tag by text, no masks → <b>grid/detector → SAM → CLIP</b> (L17 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q16 (2 marks) · options rebuilt</span>
+<p class="q">You need named masks for any object from an open text vocabulary, without training anything. Which combination works?</p>
+<p class="opts">A. A U-Net trained on the known classes<br>B. SAM to produce class-agnostic masks + CLIP to name each mask from text<br>C. Mask R-CNN with its built-in class head<br>D. CLIP alone</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> and <b>C</b> need training and know only fixed classes. <b>D</b>: CLIP names but can't produce masks.</div></div>
+
+<h2>Block 15 · L18 · Making images from noise</h2>
+
+<h3>A.58 Diffusion's forward process and the x<sub>t</sub> numerical <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Forward process = <b>fixed</b> Gaussian-noise schedule, <b>nothing learned</b>, so any image gives a free (noisy image, exact noise) training pair; the reverse denoiser (U-Net) is learned. x<sub>t</sub> = √ᾱ<sub>t</sub>·x<sub>0</sub> + √(1−ᾱ<sub>t</sub>)·ε. → full working: Numericals book N.39.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>The diffusion forward process is → <b>a fixed noise-adding schedule; nothing is learned</b> (Contest 2 Q8).</li>
+<li>Discriminative vs generative → <b>decision boundary vs the full data distribution</b> (L18 Q1).</li>
+<li>x<sub>0</sub> = 0.5, ᾱ = 0.36, ε = 1 → 0.6·0.5 + 0.8·1 = <b>1.1</b> (L18 Q3).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L18 Q2 (same idea as Contest 2 Q8)</span>
+<p class="q">The forward process in diffusion destroys an image with Gaussian noise over T fixed steps, while the reverse process is a learned denoiser. Why does this split make training possible without any labelled data beyond the raw images themselves?</p>
+<p class="opts">A. The forward process requires a human to label how noisy each image is at every step, which supplies the training signal<br>B. The forward process is fixed and needs no learning, so applying it to any real image for free generates a noisy version paired with the exact noise that was added, which becomes the training target for the denoiser<br>C. The forward process trains a separate discriminator network to distinguish real from noisy images, and that discriminator supplies the labels<br>D. The reverse process only works after the forward process has been run on every possible timestep in sequence, generating a complete labelled dataset in advance</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: no human labelling. <b>C</b> describes a GAN. <b>D</b>: closed-form x<sub>t</sub> jumps to any step directly.</div></div>
+
+<h3>A.59 Training objective, DDPM vs DDIM, latent diffusion <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>U-Net sees x<sub>t</sub>, t and <b>predicts the noise ε</b> (MSE loss). DDPM ≈ 1000 steps; DDIM ≈ 50 with the same model; latent diffusion runs on a small latent. Time = steps × time/step; latent saving = (H×W)/(h×w). → full working: Numericals book N.41.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>DDPM 1000 vs DDIM 50 at 30 ms → <b>30 s vs 1.5 s, 20× faster</b> (L18 Q4).</li>
+<li>384 → 48 latent → <b>64× fewer elements</b> (8 per side) (L18 Q8).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q13 (2 marks) · options rebuilt</span>
+<p class="q">What is the training objective of a diffusion (DDPM) model?</p>
+<p class="opts">A. Predict the class label of the noisy image with cross-entropy<br>B. Predict the noise that was added to x<sub>t</sub>, with an MSE loss against the true noise<br>C. Fool a discriminator into labelling generated images as real<br>D. Maximise CLIP similarity between the image and its caption</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> is a classifier objective. <b>C</b> is the GAN objective. <b>D</b> is CLIP's training, not the denoiser's.</div></div>
+
+<h3>A.60 Classifier-free guidance (CFG) numerical and text conditioning <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>ε<sub>guided</sub> = ε<sub>uncond</sub> + w·(ε<sub>cond</sub> − ε<sub>uncond</sub>); high w = follows the prompt more, less diverse. Cross-attention: <b>image features = queries</b>, <b>text = keys and values</b>. → full working: Numericals book N.40.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>w = 8, uncond 0.3, cond 0.5 → <b>1.9</b>; closer to prompt, less diversity (L18 Q5).</li>
+<li>Cross-attention roles → <b>image features = Q; text embeddings = K, V</b> (L18 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 2 Q24 (3 marks) · options rebuilt</span>
+<p class="q">With classifier-free guidance, the unconditional noise prediction is 0.3, the conditional prediction is 0.5, and the guidance weight w = 5. What is the guided prediction?</p>
+<p class="opts">A. 0.5 &nbsp; B. 1.0 &nbsp; C. 1.3 &nbsp; D. 2.8</p>
+<div class="sol"><span class="ans">Answer: C (1.3).</span> 0.3 + 5 × 0.2. <b>A</b> is plain conditional (w = 1 only). <b>B</b> forgets to add ε<sub>uncond</sub>. <b>D</b> multiplies w by ε<sub>cond</sub>, not the difference.</div></div>
+
+<h3>A.61 Editing tools and synthetic-data risks <span class="prio">C2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Inpainting</b> = regenerate inside a mask only; <b>img2img</b> = variation of the whole scene; <b>ControlNet</b> = keep structure (edges, depth, pose). Synthetic data can teach artifacts → <b>always evaluate on held-out real data</b>; generated detail is <b>never evidence</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>40 real cracks + 5000 synthetic → <b>evaluate only on held-out REAL images</b> (Contest 2 Q25).</li>
+<li>Remove a parked car, rest identical → <b>inpainting with a SAM mask</b> (L18 Q6).</li>
+<li>Diffusion upscaling reveals a nodule for the report → <b>wrong: it invents detail</b> (L18 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L18 Q7 (same as Contest 2 Q25)</span>
+<p class="q">A factory has only 40 real images of a rare crack defect. An engineer generates 5000 synthetic crack images with diffusion, trains a detector on the combined set, and the detector's accuracy on a synthetic-heavy validation split jumps sharply. What is the correct next step before trusting this result?</p>
+<p class="opts">A. Deploy the detector immediately, since the accuracy jump on the validation split already proves the synthetic augmentation worked<br>B. Validate the detector on a real, held-out set of genuine crack images, since a synthetic-inflated validation split can hide the model learning diffusion artifacts or an unrealistic distribution rather than real cracks<br>C. Generate an additional 5000 synthetic images to further inflate the training set, since more synthetic data always improves real-world detector performance<br>D. Certify that any part the detector flags as cracked is genuinely defective, since the synthetic data was generated specifically to represent that defect</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> trusts the synthetic-heavy score, the exact trap. <b>C</b> deepens the risk. <b>D</b>: synthetic images can't certify a real part.</div></div>
+
+<h2>Block 16 · L19–L20 · Making models shippable and shipping them</h2>
+
+<h3>A.62 Latency vs throughput, batching and the latency budget <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Throughput = batch / batch time; per-image latency at batch b = the <b>batch time</b>; end-to-end = pre + model + post vs budget. Batching helps a cloud API (throughput-bound), never a car detector (latency-bound). → full working: Numericals book N.42, N.46.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Three deployment axes → <b>latency, memory/size, cost/power</b> (L19 Q1).</li>
+<li>"200 img/s" but camera stutters; cloud batches, car doesn't → <b>throughput ≠ latency</b> (L19 Q2, Q6).</li>
+<li>Budget 40 ms, 6 + 27 + 9 → <b>42 ms, fails by 2</b> (L20 Q4).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L19 Q3</span>
+<p class="q">A model runs single-image inference in 12 ms, and a batch of 24 finishes in 48 ms. Following the worksheet's method, what are the throughput and per-image latency at batch 24?</p>
+<p class="opts">A. Throughput 24 img/s, per-image latency 12 ms<br>B. Throughput 500 img/s, per-image latency 48 ms<br>C. Throughput 83 img/s, per-image latency 48 ms<br>D. Throughput 500 img/s, per-image latency 12 ms</p>
+<div class="sol"><span class="ans">Answer: B.</span> 24 / 0.048 s = 500. <b>A</b> reports batch size as throughput. <b>C</b>: 83 img/s is unbatched (1/0.012). <b>D</b> keeps single-image latency; each image waits 48 ms.</div></div>
+
+<h3>A.63 Quantization: size numerical, PTQ vs QAT <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Size = params × bytes (fp32 4, fp16 2, int8 1); fp32 → int8 = <b>4×</b>. <b>PTQ</b> = quantize after training with calibration; too much accuracy loss → <b>QAT</b>. Smaller ≠ faster: check every budget. → full working: Numericals book N.43.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>PTQ hurts a medical model too much → <b>switch to QAT</b> (L19 Q5).</li>
+<li>10 M params → 10 MB int8 fits 15 MB, but 35 ms &gt; 20 ms → <b>still fails; add latency moves, re-measure</b> (L19 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L19 Q4</span>
+<p class="q">A model has 12 million parameters. Following the worksheet's method, what is its size in fp32, its size in int8, and the compression factor from fp32 to int8?</p>
+<p class="opts">A. fp32 = 12 MB, int8 = 48 MB, compression = 4 times<br>B. fp32 = 48 MB, int8 = 24 MB, compression = 2 times<br>C. fp32 = 48 MB, int8 = 12 MB, compression = 8 times<br>D. fp32 = 48 MB, int8 = 12 MB, compression = 4 times</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b> swaps the sizes. <b>B</b> uses 2 bytes (fp16) for int8. <b>C</b>: 48/12 = 4, not 8.</div></div>
+
+<h3>A.64 Pruning, distillation and depthwise-separable convolution <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Structured</b> pruning (whole channels) gives real speed-up; unstructured zeros don't on dense GPUs. <b>Distillation</b>: student learns the teacher's <b>soft probabilities</b>. Depthwise-separable = K·K·C<sub>in</sub> + C<sub>in</sub>·C<sub>out</sub> vs K·K·C<sub>in</sub>·C<sub>out</sub>. → full working: Numericals book N.44.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>80% unstructured sparsity, no GPU speed-up → <b>prune structurally (channels/filters)</b> (L19 Q7).</li>
+<li>Why train the big teacher? → <b>soft probabilities carry richer information</b> (student 83% → 89%) (L19 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L19 Q8</span>
+<p class="q">A standard convolution layer has kernel size K = 3, input channels Cin = 16, and output channels Cout = 32. Following the worksheet's method, what are the standard convolution's parameters, the depthwise-separable version's parameters, and the approximate reduction factor?</p>
+<p class="opts">A. Standard = 656, depthwise-separable = 4608, reduction is about 7 times<br>B. Standard = 4608, depthwise-separable = 144, reduction is about 32 times<br>C. Standard = 4608, depthwise-separable = 512, reduction is about 9 times<br>D. Standard = 4608, depthwise-separable = 656, reduction is about 7 times</p>
+<div class="sol"><span class="ans">Answer: D.</span> 144 + 512 = 656. <b>A</b> swaps the counts. <b>B</b> counts only depthwise. <b>C</b> counts only pointwise.</div></div>
+
+<h3>A.65 Compute-bound vs memory-bound, runtimes, fusion and the KV cache <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>AI = FLOPs / bytes; ridge = peak FLOP/s ÷ peak bytes/s; AI &lt; ridge → <b>memory-bound</b>. Runtimes (ONNX Runtime, TensorRT) speed up the same weights via fusion, kernel choice, precision, memory planning; <b>KV cache</b> avoids recomputing past tokens. → full working: Numericals book N.45.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>What decides compute- vs memory-bound → <b>arithmetic intensity vs the ridge point</b> (L20 Q1).</li>
+<li>40 → 12 ms after export, same weights → <b>graph optimisation (fusion, kernels, precision, memory)</b> (L20 Q2).</li>
+<li>Slow token-by-token generation → <b>KV cache</b> (L20 Q7).</li>
+<li>Why fuse conv + BN + ReLU → <b>no write-then-read of intermediates</b> (L20 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L20 Q3</span>
+<p class="q">A layer performs 2 GFLOP and moves 0.5 GB of data. The hardware has a peak of 100 TFLOP/s and a peak bandwidth of 2 TB/s. Following the worksheet's roofline method, what is the arithmetic intensity, the ridge point, and is this layer compute-bound or memory-bound?</p>
+<p class="opts">A. Arithmetic intensity 50, ridge point 4, compute-bound<br>B. Arithmetic intensity 4, ridge point 50, memory-bound<br>C. Arithmetic intensity 0.25, ridge point 50, memory-bound<br>D. Arithmetic intensity 4, ridge point 50, compute-bound</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> swaps the numbers. <b>C</b> divides bytes by FLOPs. <b>D</b>: below the ridge = memory-bound.</div></div>
+
+<h3>A.66 Edge vs cloud, cost per inference and monitoring <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Edge</b>: no network delay, offline, private; <b>cloud</b>: big models, adds round-trip. Offline/privacy are <b>hard constraints</b>. Cost/image = $ per hour ÷ (throughput × 3,600). After shipping, monitor <b>input drift</b> (no labels needed). → full working: Numericals book N.42, N.46.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>500 stores, new packaging, silent accuracy drop → <b>input drift; monitor input statistics</b> (L20 Q6).</li>
+<li>$1.50/h at 150 img/s → <b>≈ $2.78 per million</b> (L20 Q8).</li>
+<li>Hospital triage: fast, private, never miss → <b>distilled, quantized edge model; high recall; monitor drift</b> (L20 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L20 Q5</span>
+<p class="q">A wearable medical monitor must work with no internet connection and must never send patient data off the device. Cloud inference would add a 90 ms network round-trip plus 10 ms of inference time, while an equivalent edge model runs in 45 ms. The system's latency budget is 60 ms. Which deployment fits, and why?</p>
+<p class="opts">A. Cloud, because 90 plus 10 is only 100 ms, which is close enough to the 60 ms budget once network conditions are optimized<br>B. Cloud, because a larger cloud model will always be more accurate than any model small enough to run on the wearable<br>C. Edge, because at 45 ms it fits the 60 ms budget, and it also satisfies the offline and privacy requirements that cloud inference cannot meet regardless of its latency<br>D. Either option works equally well, since the offline and privacy requirements only affect cost, not which deployment is technically valid</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>: 100 ms breaks 60 ms, and cloud fails offline/privacy anyway. <b>B</b>: accuracy can't override hard constraints. <b>D</b>: offline and privacy are requirements, not costs.</div></div>
+</div>

@@ -1,0 +1,4716 @@
+{
+  "version": 2,
+  "title": "L9 · Following objects across frames",
+  "glossary": {
+    "ID": "Identity number: a label that should stay attached to one object across all frames.",
+    "IoU": "Intersection over union: shared area ÷ combined area of two boxes, 0 to 1 (block 07).",
+    "YOLO": "You Only Look Once: a fast one-stage detector family (block 08).",
+    "SIFT": "Scale-invariant feature transform: keypoints and descriptors matched between two images (block 04).",
+    "DETR": "DEtection TRansformer: a detector that matches its predictions to the ground truth with the Hungarian algorithm inside its loss (block 10).",
+    "multi-object tracking": "MOT: following many objects across video frames, each with a steady ID.",
+    "track": "One object's sequence of boxes over time, under one ID.",
+    "tracking-by-detection": "Run a detector on every frame, then match its new boxes to the existing tracks.",
+    "data association": "Deciding which new detection continues which track, every frame.",
+    "cost matrix": "Rows = tracks, columns = detections, each cell the cost of matching them.",
+    "1 − IoU cost": "The natural matching cost: high overlap gives a low cost, so boxes in the same place are cheap to match.",
+    "assignment problem": "Matching two sets one-to-one at the minimum total cost.",
+    "Hungarian algorithm": "Solves the assignment problem exactly: the cheapest one-to-one matching of rows to columns (scipy linear_sum_assignment).",
+    "motion model": "Predicts where a track will be in the next frame from its recent movement.",
+    "Kalman filter": "A predict-then-correct estimator of a track's position and velocity; supplies the prediction to match against.",
+    "predict-match-update loop": "Each frame: predict every track forward, match detections to the predictions, update each track with its match.",
+    "occlusion": "An object briefly hidden (by a pole, a person), so it is undetected or only faintly detected.",
+    "coasting": "Keeping a track alive on predictions alone while no detection arrives, so its ID survives a short gap.",
+    "SORT": "Simple Online and Realtime Tracking: Kalman prediction plus Hungarian matching on 1 − IoU.",
+    "DeepSORT": "SORT plus an appearance (re-ID) feature in the cost, so identity, not just overlap, decides. Fixes swaps at crossings.",
+    "appearance feature": "A learned description of how an object looks (re-ID, re-identification), used to re-match it after crossings or gaps.",
+    "re-ID": "Re-identification: recognising the same object again from how it looks.",
+    "low-confidence detection": "A faint or partly hidden box with a low score; most trackers discard it, ByteTrack keeps it.",
+    "ID switch": "An object's ID changes mid-track though it is the same object; tracking's headline failure.",
+    "ByteTrack": "A tracker that keeps low-confidence detections for a second association pass, rescuing occluded objects and reducing ID switches.",
+    "MOTA": "Multi-object tracking accuracy: combines misses, false positives and ID switches. Standard form 1 − (FN + FP + IDSW)/GT.",
+    "FN": "False negative: a real object the tracker missed.",
+    "FP": "False positive: a box drawn where there is no real object.",
+    "IDSW": "ID switches: how many times an object's ID changed wrongly.",
+    "GT": "Ground truth: the true boxes, counted over all frames."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "Tracking by detection and persistent IDs",
+      "examLine": "MCQs ask what a detector cannot answer (which car is which across frames) and what a tracker adds: a persistent ID via tracking-by-detection = detect + match.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "A detector has no memory",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "label",
+                "text": "frame 1",
+                "x": 230,
+                "y": 80
+              },
+              {
+                "id": "f2",
+                "type": "label",
+                "text": "frame 2",
+                "x": 770,
+                "y": 80
+              },
+              {
+                "id": "a0",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 170
+              },
+              {
+                "id": "a1",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 280
+              },
+              {
+                "id": "a2",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 390
+              },
+              {
+                "id": "b0",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 190
+              },
+              {
+                "id": "b1",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 300
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 410
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "same car?",
+                "x": 500,
+                "y": 300,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A detector from block 08 finds three cars in frame 1 and three cars in frame 2. It handles ==each frame on its own== and forgets everything in between."
+            },
+            {
+              "text": "So it cannot say whether the left car in frame 2 is the same car as the left car in frame 1. ++It has boxes but no memory++. For that we need an ID (identity number) that stays with each object.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 1 (hook)"
+        },
+        {
+          "id": "c01-pic",
+          "kind": "picture",
+          "title": "Picture it: the school-trip head count",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "bus",
+                "type": "box",
+                "text": "Bus stop",
+                "x": 200,
+                "y": 220,
+                "w": 200
+              },
+              {
+                "id": "mus",
+                "type": "box",
+                "text": "Museum",
+                "x": 800,
+                "y": 220,
+                "w": 200
+              },
+              {
+                "id": "c1",
+                "type": "chip",
+                "text": "30 heads",
+                "x": 200,
+                "y": 330
+              },
+              {
+                "id": "c2",
+                "type": "chip",
+                "text": "30 heads",
+                "x": 800,
+                "y": 330
+              },
+              {
+                "id": "riya",
+                "type": "chip",
+                "text": "Riya = Riya",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A teacher on a school trip counts heads at every stop: 30 at the bus, 30 at the museum. Counting heads is like detection: ==how many, and where==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "c1",
+                  "to": "c2"
+                }
+              ]
+            },
+            {
+              "text": "But the teacher also knows that the girl at the museum is the same Riya who got off the bus. ++That knowing who is who, stop after stop++, is what this block adds.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "riya"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "Linking boxes across two frames",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "label",
+                "text": "frame 1",
+                "x": 230,
+                "y": 80
+              },
+              {
+                "id": "f2",
+                "type": "label",
+                "text": "frame 2",
+                "x": 770,
+                "y": 80
+              },
+              {
+                "id": "a0",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 170
+              },
+              {
+                "id": "a1",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 280
+              },
+              {
+                "id": "a2",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 390
+              },
+              {
+                "id": "b0",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 190
+              },
+              {
+                "id": "b1",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 300
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 410
+              },
+              {
+                "id": "s0",
+                "type": "slot",
+                "text": "",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Here are the same three cars in two frames. Each car has moved a little to the right and down."
+            },
+            {
+              "text": "We link each box in frame 1 to the box in frame 2 that ==belongs to the same car==. The arrows are the links.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "a0",
+                  "to": "b0"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a1",
+                  "to": "b1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "a2",
+                  "to": "b2"
+                }
+              ]
+            },
+            {
+              "text": "Now give each linked pair one number. Car #1 stays #1 in frame 2, and so on. ++Those numbers, kept frame after frame, are the IDs++.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "a0",
+                  "text": "#1"
+                },
+                {
+                  "do": "set",
+                  "id": "b0",
+                  "text": "#1"
+                },
+                {
+                  "do": "set",
+                  "id": "a1",
+                  "text": "#2"
+                },
+                {
+                  "do": "set",
+                  "id": "b1",
+                  "text": "#2"
+                },
+                {
+                  "do": "set",
+                  "id": "a2",
+                  "text": "#3"
+                },
+                {
+                  "do": "set",
+                  "id": "b2",
+                  "text": "#3"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "b0",
+                    "b1",
+                    "b2"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 1 (figure: arrows linking box 1 here to box 1 there)"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: MOT, track, tracking-by-detection",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "tracker = detector + matching",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "track = one object's boxes, one ID",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "matching = data association",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "label",
+                "text": "every frame",
+                "x": 500,
+                "y": 440,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Following many objects with steady IDs is **multi-object tracking** (MOT). One object's chain of boxes under one ID is a **track**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The usual way is **tracking-by-detection**: run a detector on every frame, then match its new boxes to the existing tracks.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Deciding which new box continues which track is **data association**. ==Almost all the work is this per-frame match==.",
+              "hinglish": "Yaad rakho: detector bataata hai 'kya hai', tracker bataata hai 'kaun kaun hai'.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 1, key terms"
+        },
+        {
+          "id": "c01-watch",
+          "kind": "watchout",
+          "title": "Watch out: why boxes alone are not enough",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "speed = same car, two frames",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "doorway count without IDs ✗",
+                "x": 500,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "one person counted every frame",
+                "x": 500,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "with IDs: count each ID once ✓",
+                "x": 500,
+                "y": 490,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Why can't a detector tell you how fast a car moves? Speed needs ==the same car in two frames== and the change in its position. Without IDs you do not know which box is that car."
+            },
+            {
+              "text": "Counting people through a doorway: without IDs, !!the same person is counted in every frame!! they appear in. With tracks, you count each ID once.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2",
+                    "w3",
+                    "w4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Reflect 1.1, 1.2"
+        },
+        {
+          "id": "c01-check",
+          "kind": "check",
+          "title": "Check: what a detector cannot answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "label",
+                "text": "frame 1",
+                "x": 230,
+                "y": 80
+              },
+              {
+                "id": "f2",
+                "type": "label",
+                "text": "frame 2",
+                "x": 770,
+                "y": 80
+              },
+              {
+                "id": "a0",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 170
+              },
+              {
+                "id": "a1",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 280
+              },
+              {
+                "id": "a2",
+                "type": "chip",
+                "text": "car",
+                "x": 230,
+                "y": 390
+              },
+              {
+                "id": "b0",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 190
+              },
+              {
+                "id": "b1",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 300
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "car",
+                "x": 770,
+                "y": 410
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question. Pick what the detector misses and what tracking adds."
+            }
+          ],
+          "check": {
+            "prompt": "A per-frame detector finds three cars in frame 1 and three cars in frame 2. What question can the detector NOT answer, and what does a tracker add to solve it?",
+            "options": [
+              "How many cars there are; a tracker counts them",
+              "Which car in frame 2 is the same physical car as each car in frame 1; a tracker assigns a persistent ID to each object across frames",
+              "What class each object is; a tracker classifies them",
+              "Where the cars are; a tracker draws the boxes"
+            ],
+            "answer": 1,
+            "why": "A detector works one frame at a time and forgets between frames, so it cannot link frame 2's cars to frame 1's. A tracker matches new detections to existing tracks, so each object keeps one ID over time.",
+            "wrong": {
+              "0": "The detector already counts three cars in each frame.",
+              "2": "Naming the class is part of detection, not something tracking adds.",
+              "3": "The boxes come from the detector; the tracker only links them over time."
+            }
+          },
+          "source": "L9 worksheet MCQ 1"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: what tracking adds",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "detector: what is in this frame",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "tracker: which one is which",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "tracking = detection + matching",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A short answer (Self-check S1) needs two parts. First, what a tracker adds: persistent IDs across frames, while a detector forgets between frames.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Second, define tracking-by-detection: run a detector every frame, then match new detections to existing tracks]]. Tracking = detection + matching.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 S1"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "The cost matrix and why 1 − IoU",
+      "examLine": "Rows = tracks, columns = detections, cell = 1 − IoU. A good match (high IoU) must be cheap, because the solver minimises the total.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "Which new box goes with which old one?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "chip",
+                "text": "T1",
+                "x": 200,
+                "y": 200
+              },
+              {
+                "id": "t2",
+                "type": "chip",
+                "text": "T2",
+                "x": 200,
+                "y": 400
+              },
+              {
+                "id": "d1",
+                "type": "chip",
+                "text": "D1",
+                "x": 800,
+                "y": 200
+              },
+              {
+                "id": "d2",
+                "type": "chip",
+                "text": "D2",
+                "x": 800,
+                "y": 400
+              },
+              {
+                "id": "lt",
+                "type": "label",
+                "text": "last frame",
+                "x": 200,
+                "y": 110
+              },
+              {
+                "id": "ld",
+                "type": "label",
+                "text": "this frame",
+                "x": 800,
+                "y": 110
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "4 possible pairs",
+                "x": 500,
+                "y": 300,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Last frame we had two objects, T1 and T2. This frame the detector gives two boxes, D1 and D2. ==Who continues whom?=="
+            },
+            {
+              "text": "Every old object could pair with every new box: four pairs. We need one number per pair saying how good it is. We already have one: IoU (intersection over union), the box overlap from block 07.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "d1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "d2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "d1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "d2"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 2"
+        },
+        {
+          "id": "c02-pic",
+          "kind": "picture",
+          "title": "Picture it: the taxi dispatcher",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "taxi A → rider 1: 2 km",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "p2",
+                "type": "code",
+                "text": "taxi A → rider 2: 9 km",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "p3",
+                "type": "code",
+                "text": "taxi B → rider 1: 8 km",
+                "x": 500,
+                "y": 330
+              },
+              {
+                "id": "p4",
+                "type": "code",
+                "text": "taxi B → rider 2: 3 km",
+                "x": 500,
+                "y": 430
+              },
+              {
+                "id": "low",
+                "type": "label",
+                "text": "small = good",
+                "x": 500,
+                "y": 520,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A taxi dispatcher writes down how far each taxi is from each rider. Then she sends each taxi to one rider so that ==the total driving is smallest==."
+            },
+            {
+              "text": "Notice the table holds costs: ++small numbers are good++. Our tracker will do the same, with overlap turned into a cost.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "low"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c02-build",
+          "kind": "build",
+          "title": "Fill the table cell by cell",
+          "stage": {
+            "kind": "table",
+            "ref": "ws",
+            "reason": "IoU: high = same object"
+          },
+          "reveals": [
+            {
+              "text": "Rows are the old objects, columns the new boxes. Each cell holds their IoU. T1 and D1 overlap a lot: 0.9. T2 and D2: 0.8.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "T1:D1",
+                    "T2:D2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The solver we use next looks for the ==smallest total==, so a good pair must be cheap. Turn each overlap into one minus the overlap: 0.9 becomes 0.1.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "T1:D1",
+                  "text": "0.1"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T1:D1"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "cost = 1 minus the overlap"
+                }
+              ]
+            },
+            {
+              "text": "Do the same for every cell: 0.1 becomes 0.9, 0.2 becomes 0.8, and 0.8 becomes 0.2. ++Big overlap, small cost++.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "T1:D2",
+                  "text": "0.9"
+                },
+                {
+                  "do": "set",
+                  "id": "T2:D1",
+                  "text": "0.8"
+                },
+                {
+                  "do": "set",
+                  "id": "T2:D2",
+                  "text": "0.2"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T2:D2"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T1:D2",
+                    "T2:D1"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 2 worked example"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: cost matrix, 1 − IoU cost",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "rows = tracks",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "columns = detections",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "cell = 1 − IoU",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "label",
+                "text": "same place → cheap",
+                "x": 500,
+                "y": 430,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This table is the **cost matrix**: one row per existing track, one column per new detection, and each cell the cost of matching them."
+            },
+            {
+              "text": "The natural cost is the **1 − IoU cost**. High overlap gives low cost, so ==boxes in the same place are cheap to match==. Appearance distance can also be the cost, as you will see.",
+              "hinglish": "Yaad rakho: solver sasta dhoondhta hai, isliye 1 − IoU: zyada overlap = kam cost.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 2, key terms"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: IoU as the cost",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "cost = IoU, then minimise ✗",
+                "x": 500,
+                "y": 150,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "picks the pairs that overlap least",
+                "x": 500,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "cost = 1 − IoU, minimise ✓",
+                "x": 500,
+                "y": 400,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A tempting slip: put the IoU itself in the cells. The solver minimises, so !!it would choose the pairs that overlap least!!, exactly the wrong matches.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Either flip it to 1 − IoU and minimise, or keep IoU and maximise. The worksheet and the exam use ++1 − IoU with minimising++ (Reflect 2.1, S3).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Reflect 2.1, S3"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: why 1 − IoU",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "cost = 1 − IoU",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question on the reason behind the cost."
+            }
+          ],
+          "check": {
+            "prompt": "The cost in the association matrix is set to 1 minus IoU rather than IoU directly. Why?",
+            "options": [
+              "IoU can be negative, and subtracting from 1 makes it positive",
+              "The Hungarian algorithm minimises total cost; a good match has high IoU and therefore low cost, so the solver picks the best-overlapping pairs",
+              "1 − IoU is faster to compute than IoU",
+              "It makes the matrix symmetric so tracks and detections can swap roles"
+            ],
+            "answer": 1,
+            "why": "The solver looks for the smallest total cost. A good match overlaps a lot (high IoU), so it must get a small number: 1 − IoU does that. Boxes in the same place become cheap to match.",
+            "wrong": {
+              "0": "IoU is always between 0 and 1, never negative.",
+              "2": "You must compute IoU first anyway; the subtraction adds work, it does not save it.",
+              "3": "Rows are tracks and columns are detections; 1 − IoU does not change that layout."
+            }
+          },
+          "source": "L9 worksheet MCQ 11"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: set up the matrix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "rows tracks · columns detections",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "cell = 1 − IoU",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "0.9 → 0.1 · 0.2 → 0.8",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In a numerical, draw the table first: tracks as rows, detections as columns. Then convert every IoU to a cost.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Write cost = 1 − IoU in the answer and say why: the solver minimises, so high overlap must be cheap]]. One line of reason earns the theory mark.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 S3"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "The Hungarian algorithm: cheapest total, not greedy",
+      "examLine": "Contest 1: IoU 0.6/0.3/0.5/0.1 → costs 0.4/0.7/0.5/0.9 → swap T1→D2, T2→D1 = 1.2 beats 1.3. Compare whole assignments; never grab the cheapest cell.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "One box per object, and the smallest total",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "chip",
+                "text": "T1",
+                "x": 220,
+                "y": 200
+              },
+              {
+                "id": "t2",
+                "type": "chip",
+                "text": "T2",
+                "x": 220,
+                "y": 420
+              },
+              {
+                "id": "d1",
+                "type": "chip",
+                "text": "D1",
+                "x": 780,
+                "y": 200
+              },
+              {
+                "id": "d2",
+                "type": "chip",
+                "text": "D2",
+                "x": 780,
+                "y": 420
+              },
+              {
+                "id": "tot",
+                "type": "code",
+                "text": "total = ?",
+                "x": 500,
+                "y": 540,
+                "hidden": true
+              },
+              {
+                "id": "r",
+                "type": "label",
+                "text": "each box used once",
+                "x": 500,
+                "y": 310,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each new box can continue only one object, and each object takes only one new box. So we cannot just give every object its favourite box: ==two might want the same one==."
+            },
+            {
+              "text": "With two objects and two boxes there are only two ways to pair them: straight across, or crossed. ++We want the way with the smallest total cost++.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "d1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "d2"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 2"
+        },
+        {
+          "id": "c03-build1",
+          "kind": "build",
+          "title": "Worked example: 0.3 against 1.7",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "chip",
+                "text": "T1",
+                "x": 220,
+                "y": 200
+              },
+              {
+                "id": "t2",
+                "type": "chip",
+                "text": "T2",
+                "x": 220,
+                "y": 420
+              },
+              {
+                "id": "d1",
+                "type": "chip",
+                "text": "D1",
+                "x": 780,
+                "y": 200
+              },
+              {
+                "id": "d2",
+                "type": "chip",
+                "text": "D2",
+                "x": 780,
+                "y": 420
+              },
+              {
+                "id": "tot",
+                "type": "code",
+                "text": "total = ?",
+                "x": 500,
+                "y": 540,
+                "hidden": false
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "costs: T1 [0.1, 0.9] · T2 [0.8, 0.2]",
+                "x": 500,
+                "y": 80
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Use the costs we just built. Straight across: T1→D1 costs 0.1 and T2→D2 costs 0.2.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "d1",
+                  "label": "0.1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "d2",
+                  "label": "0.2"
+                }
+              ]
+            },
+            {
+              "text": "Add them: ==0.1 + 0.2 = 0.3==.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "tot",
+                  "text": "straight: 0.1 + 0.2 = 0.3"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "tot"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "Crossed: T1→D2 costs 0.9 and T2→D1 costs 0.8, total 1.7. ++0.3 is far smaller++, so T1 keeps D1, T2 keeps D2, and both IDs are preserved.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "d2",
+                  "label": "0.9"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "d1",
+                  "label": "0.8"
+                },
+                {
+                  "do": "set",
+                  "id": "tot",
+                  "text": "crossed: 0.9 + 0.8 = 1.7 ✗"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 2 worked example; S2"
+        },
+        {
+          "id": "c03-build2",
+          "kind": "build",
+          "title": "Practice P1a: fill and compare",
+          "stage": {
+            "kind": "table",
+            "ref": "p1a",
+            "reason": "IoU first"
+          },
+          "reveals": [
+            {
+              "text": "Practice P1a gives IoUs 0.7, 0.3 for T1 and 0.2, 0.6 for T2. First turn each into a cost.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "T1:D1",
+                  "text": "0.3"
+                },
+                {
+                  "do": "set",
+                  "id": "T1:D2",
+                  "text": "0.7"
+                },
+                {
+                  "do": "set",
+                  "id": "T2:D1",
+                  "text": "0.8"
+                },
+                {
+                  "do": "set",
+                  "id": "T2:D2",
+                  "text": "0.4"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "costs = 1 − IoU"
+                }
+              ]
+            },
+            {
+              "text": "Straight across: ==0.3 + 0.4 = 0.7==.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T1:D1",
+                    "T2:D2"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "straight: 0.3 + 0.4 = 0.7"
+                }
+              ]
+            },
+            {
+              "text": "Crossed: 0.7 + 0.8 = 1.5. So D1 continues T1 and D2 continues T2, total 0.7. ++Always write both totals++ before you choose.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T1:D2",
+                    "T2:D1"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "crossed: 0.7 + 0.8 = 1.5 → pick 0.7"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Practice P1a; MCQ 6"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: assignment problem, Hungarian algorithm",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "match one-to-one, smallest total",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "solver: Hungarian algorithm",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "linear_sum_assignment(cost)",
+                "x": 500,
+                "y": 370,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "label",
+                "text": "scipy.optimize",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Matching two sets one-to-one at the minimum total cost is the **assignment problem**."
+            },
+            {
+              "text": "The **Hungarian algorithm** solves it exactly. Treat it as a black box: ==rows in, cheapest one-to-one assignment out==. It works for any size, not just 2×2.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "In code it is one call from SciPy, which returns the matched row and column indices.",
+              "hinglish": "Yaad rakho: Hungarian = poora total sabse sasta, ek-ek cell nahi.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 2; In code"
+        },
+        {
+          "id": "c03-build3",
+          "kind": "watchout",
+          "title": "Watch out: greedy grabs the cheapest cell and loses",
+          "stage": {
+            "kind": "table",
+            "ref": "p1b",
+            "reason": "costs already 1 − IoU"
+          },
+          "reveals": [
+            {
+              "text": "Practice P1b. A greedy rule says: grab the cheapest single cell first. That is T1→D1 at 0.10.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "T1:D1"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T1:D1"
+                  ],
+                  "tone": "look"
+                }
+              ]
+            },
+            {
+              "text": "Now T2 is forced to take D2, which costs 0.95. Greedy total: ==0.10 + 0.95 = 1.05==.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T2:D2"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "greedy: 0.10 + 0.95 = 1.05"
+                }
+              ]
+            },
+            {
+              "text": "The other assignment: T1→D2 (0.40) + T2→D1 (0.20) = 0.60. Cheaper! ++One cheap cell locked us into an expensive rest++. That is why trackers use the Hungarian algorithm.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T1:D2",
+                    "T2:D1"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "optimal: 0.40 + 0.20 = 0.60 < 1.05"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Practice P1b; MCQ 7"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: the best pair is not in the answer",
+          "stage": {
+            "kind": "table",
+            "ref": "c1",
+            "reason": "Contest 1 IoUs"
+          },
+          "reveals": [
+            {
+              "text": "The Contest 1 matrix. T1 and D1 overlap most (0.6), so it is tempting to pair them. First convert: costs 0.4, 0.7 for T1 and 0.5, 0.9 for T2.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "T1:D1",
+                  "text": "0.4"
+                },
+                {
+                  "do": "set",
+                  "id": "T1:D2",
+                  "text": "0.7"
+                },
+                {
+                  "do": "set",
+                  "id": "T2:D1",
+                  "text": "0.5"
+                },
+                {
+                  "do": "set",
+                  "id": "T2:D2",
+                  "text": "0.9"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "costs = 1 − IoU"
+                }
+              ]
+            },
+            {
+              "text": "Taking T1→D1 forces T2 into its worst cell, 0.9. !!The best single pair drags the total up!!. Work out both totals yourself in the check.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "T2:D2"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "T1:D1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Contest 1 (Hungarian on 1 − IoU)"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: the Contest 1 matrix",
+          "stage": {
+            "kind": "table",
+            "ref": "c1"
+          },
+          "reveals": [
+            {
+              "text": "A real Contest 1 question. Convert, add both assignments, pick the smaller."
+            }
+          ],
+          "check": {
+            "prompt": "IoUs between tracks and detections: T1-D1 0.6, T1-D2 0.3, T2-D1 0.5, T2-D2 0.1. Cost = 1 − IoU. Which assignment does the Hungarian algorithm pick, and what is the total cost?",
+            "options": [
+              "T1→D1, T2→D2, total 1.3",
+              "T1→D2, T2→D1, total 1.2",
+              "T1→D1, T2→D1, total 0.9",
+              "T1→D2, T2→D1, total 0.8"
+            ],
+            "answer": 1,
+            "why": "Costs are T1 [0.4, 0.7] and T2 [0.5, 0.9]. Straight across: 0.4 + 0.9 = 1.3. Crossed: 0.7 + 0.5 = 1.2. The Hungarian algorithm minimises the total, so it picks the crossed pairing, even though T1-D1 is the best single pair.",
+            "wrong": {
+              "0": "1.3 is the greedy answer: grabbing T1-D1 (0.4) forces T2 into its worst cell (0.9).",
+              "2": "D1 cannot go to both tracks: the matching must be one-to-one.",
+              "3": "0.8 adds the IoUs 0.3 + 0.5, not the costs 1 − IoU."
+            }
+          },
+          "source": "Contest 1 (portal stem and key; options rebuilt)"
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: the 2×2 recipe",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "1. IoU → cost = 1 − IoU",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "2. straight total",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "3. crossed total",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "4. pick the smaller, name the IDs",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Every association numerical has the same four steps. Convert, then add the straight pairs, then the crossed pairs.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Pick the smaller total and say who keeps which ID; mention that greedy can fail, so a solver is used]]. Worksheet 0.3, P1a 0.7, P1b 0.60, Contest 1 1.2.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Practice P1; Contest 1"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Predict, match, update: the Kalman filter",
+      "examLine": "Each frame: predict every track forward (Kalman), match detections to the predictions (cost matrix + Hungarian), update. Fast objects keep IDs; hidden ones coast.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "The fast cyclist loses its number",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "old",
+                "type": "chip",
+                "text": "last box",
+                "x": 230,
+                "y": 260
+              },
+              {
+                "id": "new",
+                "type": "chip",
+                "text": "new box",
+                "x": 770,
+                "y": 260
+              },
+              {
+                "id": "gap",
+                "type": "label",
+                "text": "hardly overlap",
+                "x": 500,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "cost",
+                "type": "code",
+                "text": "cost ≈ 0.95 → no match",
+                "x": 500,
+                "y": 420,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A cyclist rides fast. Between two frames her box moves a long way. We have been matching the new box against ==last frame's box==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "old",
+                  "to": "new"
+                }
+              ]
+            },
+            {
+              "text": "The two boxes hardly overlap, so IoU is near 0 and the cost near 1. The match fails, and ++she gets a new ID although nothing hid her++ (Practice P2c).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "gap",
+                    "cost"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 3 hook; Practice P2c"
+        },
+        {
+          "id": "c04-build1",
+          "kind": "build",
+          "title": "Predict where she should be now",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "info",
+                "type": "code",
+                "text": "at 100 pixels, moving +20 per frame",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "trk",
+                "type": "chip",
+                "text": "T1 at 100",
+                "x": 220,
+                "y": 250
+              },
+              {
+                "id": "s120",
+                "type": "slot",
+                "text": "",
+                "x": 560,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "det",
+                "type": "chip",
+                "text": "D at 120",
+                "x": 560,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "calc",
+                "type": "code",
+                "text": "predict: 100 + 20 = 120",
+                "x": 500,
+                "y": 520,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Keep two numbers per track: where it is and how fast it moves. Our cyclist is at 100 pixels and moves +20 pixels each frame."
+            },
+            {
+              "text": "Before matching, ==slide the track forward==: 100 + 20 = 120. That ghost position is the prediction.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "calc"
+                  ]
+                },
+                {
+                  "do": "fly",
+                  "id": "trk",
+                  "to": "s120"
+                },
+                {
+                  "do": "set",
+                  "id": "trk",
+                  "text": "T1 guess 120"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "trk"
+                  ],
+                  "tone": "muted"
+                }
+              ]
+            },
+            {
+              "text": "The new detection lands at 120, right on the prediction. Overlap is high, cost is low, and ++the match succeeds++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "det"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "trk",
+                    "det"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "det"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 3; toy numbers new"
+        },
+        {
+          "id": "c04-build2",
+          "kind": "build",
+          "title": "Correct the guess with what we saw",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "g",
+                "type": "code",
+                "text": "guess 120 · seen 124",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "u",
+                "type": "code",
+                "text": "new estimate ≈ 123, speed ≈ +23",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "nx",
+                "type": "code",
+                "text": "next guess ≈ 146",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "guess, check, adjust",
+                "x": 500,
+                "y": 500,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Real detections are never exactly on the guess. Say the box is seen at 124, not 120."
+            },
+            {
+              "text": "The tracker ==corrects itself==: it moves its estimate toward 124 and nudges the speed up a little (rough numbers, for the idea only).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then it guesses the next frame from the corrected values, and the cycle repeats. ++Predict, then correct, every frame++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "nx",
+                    "l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 3 (\"predict then correct\"); illustrative numbers new"
+        },
+        {
+          "id": "c04-build3",
+          "kind": "build",
+          "title": "Hidden behind a pole for two frames",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "chip",
+                "text": "f1 seen",
+                "x": 110,
+                "y": 220
+              },
+              {
+                "id": "f2",
+                "type": "chip",
+                "text": "f2 seen",
+                "x": 300,
+                "y": 220
+              },
+              {
+                "id": "pole",
+                "type": "box",
+                "text": "pole",
+                "x": 500,
+                "y": 120,
+                "w": 110
+              },
+              {
+                "id": "f3",
+                "type": "chip",
+                "text": "f3 guess",
+                "x": 500,
+                "y": 220,
+                "tone": "muted",
+                "hidden": true
+              },
+              {
+                "id": "f4",
+                "type": "chip",
+                "text": "f4 guess",
+                "x": 700,
+                "y": 220,
+                "tone": "muted",
+                "hidden": true
+              },
+              {
+                "id": "f5",
+                "type": "chip",
+                "text": "f5 seen",
+                "x": 890,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "id",
+                "type": "code",
+                "text": "ID #4 all the way",
+                "x": 500,
+                "y": 420,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A walker, ID #4, is seen in frames 1 and 2. In frames 3 and 4 she is behind a pole: ==no detection at all==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "f1",
+                  "to": "f2"
+                }
+              ]
+            },
+            {
+              "text": "The tracker keeps sliding her track forward on its speed, with nothing to correct against. The track stays alive on guesses.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f3",
+                    "f4"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "f2",
+                  "to": "f3"
+                },
+                {
+                  "do": "arrow",
+                  "from": "f3",
+                  "to": "f4"
+                }
+              ]
+            },
+            {
+              "text": "In frame 5 she reappears right where the guess said. She matches the same track, so ++she keeps ID #4++ instead of becoming a new person.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f5",
+                    "id"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "f4",
+                  "to": "f5"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "f5"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Reflect 3.2"
+        },
+        {
+          "id": "c04-name1",
+          "kind": "name",
+          "title": "Name it: motion model, Kalman filter, the loop",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p",
+                "type": "chip",
+                "text": "predict",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "match",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "u",
+                "type": "chip",
+                "text": "update",
+                "x": 800,
+                "y": 300
+              },
+              {
+                "id": "pl",
+                "type": "label",
+                "text": "Kalman",
+                "x": 200,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "ml",
+                "type": "label",
+                "text": "cost matrix + Hungarian",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "ul",
+                "type": "label",
+                "text": "correct the track",
+                "x": 800,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Predicting where a track goes next from its recent movement is the job of a **motion model**. The usual one is the **Kalman filter**: it keeps position and speed, predicts, then corrects.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pl"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each frame runs the **predict-match-update loop**: predict every track, match detections to the predictions, update each track with its match.",
+              "hinglish": "Yaad rakho: har frame: predict → match → update. Kalman ka maths nahi, bas kaam yaad rakho.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "p",
+                  "to": "m"
+                },
+                {
+                  "do": "arrow",
+                  "from": "m",
+                  "to": "u"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ml",
+                    "ul"
+                  ]
+                },
+                {
+                  "do": "trace",
+                  "path": [
+                    "p",
+                    "m",
+                    "u"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "You do not need the filter's maths. ++Just know it supplies the prediction the cost matrix matches against++."
+            }
+          ],
+          "source": "L9 Part 3, key terms"
+        },
+        {
+          "id": "c04-name2",
+          "kind": "name",
+          "title": "Name it: occlusion, coasting",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "hidden object = occlusion",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "keep predicting = coasting",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "label",
+                "text": "ID survives the gap",
+                "x": 500,
+                "y": 390,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "An object briefly hidden, so it is undetected or only faintly detected, is under **occlusion**. Poles, other people and cars cause it."
+            },
+            {
+              "text": "Keeping a track alive on predictions alone, with no detection, is **coasting**. ==When the object comes back near the guess, it is matched to the same track==, so the ID survives.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 4; Reflect 3.2; Practice P2a fix"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: match against the guess, not the stale box",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "match new box to last-frame box ✗",
+                "x": 500,
+                "y": 150,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "match new box to predicted box ✓",
+                "x": 500,
+                "y": 270,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "order: predict → match → update",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A common slip in written answers: !!matching against where the object was!!. For slow objects it works; for fast ones the boxes stop overlapping and IDs are lost.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Also keep the order. You cannot update a track before you know its match, and matching before predicting uses stale boxes. ++Predict, match, update++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Reflect 3.1; S4"
+        },
+        {
+          "id": "c04-check",
+          "kind": "check",
+          "title": "Check: the loop order",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "predict",
+                "x": 200,
+                "y": 300
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "match",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "c",
+                "type": "chip",
+                "text": "update",
+                "x": 800,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question. Choose the order of the three steps in each frame."
+            }
+          ],
+          "check": {
+            "prompt": "The predict-then-match loop has three steps per frame. Which is the correct order?",
+            "options": [
+              "Match detections, then predict next positions, then update tracks",
+              "Update tracks, then match detections, then predict",
+              "Predict next positions, match detections to predictions via the cost matrix, update tracks with matched detections",
+              "Predict, then update tracks, then match detections"
+            ],
+            "answer": 2,
+            "why": "First predict where each track should be now, so matching compares new detections with up-to-date positions. Then match with the cost matrix and the Hungarian algorithm. Then update each track with the detection it was matched to.",
+            "wrong": {
+              "0": "Matching before predicting compares new boxes with stale last-frame boxes.",
+              "1": "You cannot update a track before you know which detection belongs to it.",
+              "3": "The update needs the match result, so matching must come before updating."
+            }
+          },
+          "source": "L9 worksheet MCQ 14"
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: predict-match-update",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "predict (Kalman: position + speed)",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "match (1 − IoU, Hungarian)",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "update (correct with detection)",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S4 asks you to explain the loop and what the Kalman filter contributes. Name the three steps in order.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Say the Kalman filter keeps position and velocity, supplies the prediction the cost matrix matches against, and corrects itself when the detection arrives]]. Add: fast objects keep IDs and hidden ones coast."
+            }
+          ],
+          "source": "L9 S4"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "SORT and DeepSORT: appearance fixes crossings",
+      "examLine": "SORT = Kalman + Hungarian on 1 − IoU. When two objects cross and IDs swap, add appearance (re-ID) features to the cost: DeepSORT.",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "Two people cross paths",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "chip",
+                "text": "#1 red shirt",
+                "x": 180,
+                "y": 180
+              },
+              {
+                "id": "b1",
+                "type": "chip",
+                "text": "#2 blue shirt",
+                "x": 180,
+                "y": 420
+              },
+              {
+                "id": "mid",
+                "type": "chip",
+                "text": "boxes overlap",
+                "x": 500,
+                "y": 300,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "chip",
+                "text": "#1 blue shirt",
+                "x": 820,
+                "y": 180,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "#2 red shirt",
+                "x": 820,
+                "y": 420,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Two people walk toward each other: #1 in a red shirt, #2 in a blue shirt. In the middle frames ==their boxes overlap almost completely==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "mid"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "r1",
+                  "to": "mid"
+                },
+                {
+                  "do": "arrow",
+                  "from": "b1",
+                  "to": "mid"
+                }
+              ]
+            },
+            {
+              "text": "After they pass, overlap alone cannot say who is who; both pairings look equally good. Our tracker guesses wrong: ++the numbers have swapped++ (Practice P2b).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2",
+                    "b2"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "mid",
+                  "to": "r2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "mid",
+                  "to": "b2"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Practice P2b"
+        },
+        {
+          "id": "c05-build",
+          "kind": "build",
+          "title": "Add how each person looks to the cost",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c0",
+                "type": "code",
+                "text": "cost = 1 − IoU",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "+ how different they look",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "chip",
+                "text": "#1 red shirt",
+                "x": 300,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "#2 blue shirt",
+                "x": 700,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "type": "label",
+                "text": "red stays #1, blue stays #2",
+                "x": 500,
+                "y": 470,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "At the crossing both overlaps are about the same, so the overlap cost cannot decide."
+            },
+            {
+              "text": "Add a second part to each cell: ==how different the two boxes look==, from a small network that describes appearance. Red shirt versus blue shirt is a big difference.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Now red-to-red is cheap and red-to-blue is expensive, whatever the overlap. ++The IDs survive the crossing++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2",
+                    "b2",
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 DECIDE table; Practice P2b"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: SORT, DeepSORT, appearance feature",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "SORT = Kalman + Hungarian on 1 − IoU",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "DeepSORT = SORT + appearance",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "re-ID: how it looks",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The plain recipe you have learned, Kalman prediction plus Hungarian matching on 1 − IoU, is called **SORT** (Simple Online and Realtime Tracking). Fast, but it only knows overlap."
+            },
+            {
+              "text": "**DeepSORT** adds an **appearance feature** to the cost: a learned description of how an object looks, also called a re-ID (re-identification) feature. ==Identity, not just overlap, decides==.",
+              "hinglish": "Yaad rakho: crossing pe ID swap? DeepSORT: kapde dekh ke pehchano.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 key terms; DECIDE table"
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: which fix for which failure",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "IDs swap when crossing → DeepSORT",
+                "x": 500,
+                "y": 150,
+                "tone": "reason"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "IDs swap → keep faint boxes ✗",
+                "x": 500,
+                "y": 270,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "bigger Kalman box ✗ (more overlap)",
+                "x": 500,
+                "y": 390,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Students mix up the fixes. !!A swap at a crossing is not fixed by keeping faint boxes!!: both people are clearly visible. Overlap is the problem, so appearance is the fix.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Making the predicted box bigger only increases overlap and makes the confusion worse. Appearance re-matches an object even after a gap, ++because it remembers the look++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 MCQ 9 distractors"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: the crossing swap",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "#1 red",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "#2 blue",
+                "x": 700,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question quoting the decision table. Pick the fix and its reason."
+            }
+          ],
+          "check": {
+            "prompt": "Two people cross paths and their IDs swap after the crossing. The worksheet's decision table maps this to a specific fix. What is that fix and why does it help?",
+            "options": [
+              "Use ByteTrack's second pass; low-confidence detections at the crossing resolve which ID belongs to which person",
+              "Add appearance features to the cost (DeepSORT approach); even when boxes overlap, a person's appearance (face, clothing) distinguishes them and prevents the swap",
+              "Increase the IoU threshold in the cost matrix; stricter overlap requirements prevent both IDs from matching the crossing region",
+              "Increase the Kalman filter's uncertainty; a larger predicted box at the crossing covers both people and avoids the swap"
+            ],
+            "answer": 1,
+            "why": "During a crossing both boxes overlap heavily, so 1 − IoU cannot tell who is who. DeepSORT adds an appearance (re-identification) feature to the cost, so the red shirt matches the red shirt whatever the overlap.",
+            "wrong": {
+              "0": "ByteTrack rescues faint, half-hidden objects; it does not separate two clearly visible, overlapping people.",
+              "2": "A stricter overlap rule would reject both matches, not decide which is which.",
+              "3": "A bigger predicted box adds overlap and makes the confusion worse."
+            }
+          },
+          "source": "L9 worksheet MCQ 9"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: SORT vs DeepSORT",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "SORT: overlap only, fast",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "DeepSORT: + appearance, fixes swaps",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "If asked to compare: SORT uses Kalman prediction and Hungarian matching on 1 − IoU only.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[DeepSORT adds an appearance (re-ID) feature to the cost, so IDs survive crossings; give the crossing-people example]]. It costs a small extra network per box."
+            }
+          ],
+          "source": "L9 DECIDE table; Practice P2b"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "ByteTrack: a second pass with low-confidence boxes",
+      "examLine": "Contest 1: ByteTrack keeps low-confidence boxes for a second matching pass (high first, then leftover tracks vs faint boxes), so half-hidden objects keep their IDs. No new network.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "New IDs behind every lamppost",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "chip",
+                "text": "#7 walking",
+                "x": 180,
+                "y": 250
+              },
+              {
+                "id": "lamp",
+                "type": "box",
+                "text": "lamppost",
+                "x": 500,
+                "y": 140,
+                "w": 160
+              },
+              {
+                "id": "faint",
+                "type": "chip",
+                "text": "faint box 0.3",
+                "x": 500,
+                "y": 250,
+                "tone": "muted"
+              },
+              {
+                "id": "n",
+                "type": "chip",
+                "text": "#12 ?!",
+                "x": 820,
+                "y": 250,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "drop",
+                "type": "label",
+                "text": "thrown away",
+                "x": 500,
+                "y": 330,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A pedestrian, #7, walks behind a lamppost. Half of her is hidden, so the detector still finds her but ==with low confidence, 0.3==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t",
+                  "to": "faint"
+                }
+              ]
+            },
+            {
+              "text": "Most trackers throw away boxes below a confidence cut-off. Her track gets nothing to match, dies, and when she steps out she is ++a brand-new #12++ (Practice P2a).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "drop",
+                    "n"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "faint"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 4 hook; Practice P2a"
+        },
+        {
+          "id": "c06-build",
+          "kind": "build",
+          "title": "Two passes over the boxes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "chip",
+                "text": "T1",
+                "x": 170,
+                "y": 150
+              },
+              {
+                "id": "t2",
+                "type": "chip",
+                "text": "T2",
+                "x": 170,
+                "y": 300
+              },
+              {
+                "id": "t3",
+                "type": "chip",
+                "text": "T3",
+                "x": 170,
+                "y": 450
+              },
+              {
+                "id": "d1",
+                "type": "chip",
+                "text": "D1 0.9",
+                "x": 830,
+                "y": 150
+              },
+              {
+                "id": "d2",
+                "type": "chip",
+                "text": "D2 0.8",
+                "x": 830,
+                "y": 300
+              },
+              {
+                "id": "d3",
+                "type": "chip",
+                "text": "D3 0.3",
+                "x": 830,
+                "y": 450,
+                "tone": "muted"
+              },
+              {
+                "id": "p1",
+                "type": "label",
+                "text": "pass 1: confident boxes",
+                "x": 500,
+                "y": 60
+              },
+              {
+                "id": "p2",
+                "type": "label",
+                "text": "pass 2: leftover vs faint",
+                "x": 500,
+                "y": 545,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Three tracks and three detections. D1 and D2 are confident; D3 (0.3) is the half-hidden pedestrian."
+            },
+            {
+              "text": "Pass 1: match tracks to the ==confident boxes only==. T1 gets D1 and T2 gets D2. T3 is left over.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "d1"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "d2"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "t1",
+                    "t2"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "t3"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Pass 2: before giving up on T3, try the faint boxes. T3 matches D3 cheaply, so ++the track stays alive and keeps its ID++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p2"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "t3",
+                  "to": "d3"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "t3",
+                    "d3"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 4"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: ByteTrack, ID switch, low-confidence detection",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "faint box kept, not thrown away",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "pass 1 high · pass 2 low",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "fewer ID changes",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "label",
+                "text": "no new network",
+                "x": 500,
+                "y": 450,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A faint or partly hidden box is a **low-confidence detection**. When a track dies and the same object returns with a new number, that is an **ID switch**, tracking's headline failure.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "**ByteTrack** keeps the low-confidence detections and uses them in a ==second association pass== for leftover tracks.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It adds ++no new network++, just smarter use of the cost matrix. You feed it all the detector's boxes, faint ones included.",
+              "hinglish": "Yaad rakho: ByteTrack: kamzor box mat phenko, doosre round mein use karo.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 4, key terms; In code"
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: ByteTrack is not DeepSORT",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "ByteTrack: keeps faint boxes",
+                "x": 500,
+                "y": 130,
+                "tone": "reason"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "DeepSORT: adds appearance",
+                "x": 500,
+                "y": 230,
+                "tone": "reason"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "ByteTrack = new network ✗",
+                "x": 500,
+                "y": 360,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "ByteTrack = higher threshold ✗",
+                "x": 500,
+                "y": 460,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The Contest 1 options mix the trackers. !!ByteTrack does not add an appearance network!!; that is DeepSORT.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It also does not raise the confidence threshold; it does the opposite and keeps what others discard. ++Why fewer ID switches?++ The faint box keeps the track fed, so it never dies and never returns as a new number.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Reflect 4.1; Contest 1 distractors"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: ByteTrack's key idea",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "pass 1",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "pass 2",
+                "x": 700,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real Contest 1 question. Pick ByteTrack's one idea."
+            }
+          ],
+          "check": {
+            "prompt": "What is ByteTrack's key idea?",
+            "options": [
+              "It adds an appearance (re-identification) network to the matching cost",
+              "It keeps low-confidence boxes and uses them in a second matching pass",
+              "It raises the detector's confidence threshold so only sure boxes are matched",
+              "It replaces the Kalman filter with a transformer"
+            ],
+            "answer": 1,
+            "why": "Half-hidden objects give low-confidence boxes. Most trackers drop them, the track dies and the object returns with a new ID. ByteTrack matches confident boxes first, then matches leftover tracks to the faint boxes, so the ID survives. No new network is added.",
+            "wrong": {
+              "0": "Adding appearance features is DeepSORT, the fix for ID swaps at crossings.",
+              "2": "That is the opposite: ByteTrack keeps the boxes that other trackers throw away.",
+              "3": "ByteTrack keeps the usual motion model; its only change is the second association pass."
+            }
+          },
+          "source": "Contest 1 (portal stem and key; options rebuilt)"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: ByteTrack in one breath",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "keep low-confidence boxes",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "pass 1: high · pass 2: leftover vs low",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "rescues occluded → fewer ID switches",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S5: \"What is ByteTrack's one key idea, and which failure does it reduce?\" Give the idea, then the two passes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[End with the failure: it rescues partly hidden objects and so reduces ID switches, with no new network]]. One line on why: the faint box keeps the track fed, so it never dies.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 S5"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Tracking metrics: MOTA and ID switches",
+      "examLine": "MOTA combines misses, false positives and ID switches; standard form MOTA = 1 − (FN + FP + IDSW)/GT. Report MOTA and ID switches, not per-frame mAP alone.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "Good boxes, jumping labels",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "ID 3",
+                "x": 180,
+                "y": 250
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "ID 7",
+                "x": 400,
+                "y": 250
+              },
+              {
+                "id": "c",
+                "type": "chip",
+                "text": "ID 3",
+                "x": 620,
+                "y": 250
+              },
+              {
+                "id": "d",
+                "type": "chip",
+                "text": "ID 9",
+                "x": 840,
+                "y": 250
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "same person, four frames",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "ok",
+                "type": "label",
+                "text": "every box in the right place",
+                "x": 500,
+                "y": 360,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Watch one person over four frames. Every box sits ==exactly on her==, so a per-frame detection score looks excellent.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "But her label jumps: 3, 7, 3, 9. For counting or following one person, this output is useless. ++A tracker needs a score that sees identity++ (Reflect 4.2).",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "b",
+                    "d"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "L9 Reflect 4.2; S6"
+        },
+        {
+          "id": "c07-build",
+          "kind": "build",
+          "title": "Score a clip by hand",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "g",
+                "type": "code",
+                "text": "100 ground-truth boxes in the clip",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "10 missed · 5 false alarms · 3 ID changes",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "sum",
+                "type": "code",
+                "text": "errors = 10 + 5 + 3 = 18",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "type": "code",
+                "text": "score = 1 − 18/100 = 0.82",
+                "x": 500,
+                "y": 410,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "note",
+                "type": "text",
+                "text": "standard formula, beyond the worksheet",
+                "x": 500,
+                "y": 510,
+                "w": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Over a clip, the true objects in all frames add up to 100 boxes. The tracker missed 10, drew 5 false boxes and changed an ID 3 times.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each kind of error counts equally. Add them: ==10 + 5 + 3 = 18==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sum"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Divide by the 100 true boxes and take it from 1: 1 − 18/100 = 0.82. ++Fewer errors of any kind, higher score++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "res",
+                    "note"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new example; standard CLEAR-MOT formula"
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: MOTA",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "code",
+                "text": "MOTA = 1 − (FN + FP + IDSW) / GT",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "k1",
+                "type": "code",
+                "text": "FN misses · FP false alarms",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "k2",
+                "type": "code",
+                "text": "IDSW ID switches · GT true boxes",
+                "x": 500,
+                "y": 350
+              },
+              {
+                "id": "w",
+                "type": "text",
+                "text": "worksheet: combines misses, false alarms, ID switches",
+                "x": 500,
+                "y": 460,
+                "w": 680
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "That score is **MOTA** (multi-object tracking accuracy). FN are false negatives (misses), FP false positives (false alarms), IDSW the ID switches, and GT the ground-truth boxes."
+            },
+            {
+              "text": "The worksheet only says MOTA ==combines misses, false positives and ID switches== into one number. The formula is the standard form; use it if a numerical gives counts.",
+              "hinglish": "Yaad rakho: MOTA mein teeno galtiyan: miss, false alarm, ID switch."
+            }
+          ],
+          "source": "L9 Part 4; formula: standard CLEAR-MOT definition"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: read the two numbers together",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "high MOTA, many ID switches",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "al",
+                "type": "label",
+                "text": "boxes fine, labels jump",
+                "x": 500,
+                "y": 190,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "low MOTA, few ID switches",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "bl",
+                "type": "label",
+                "text": "detector misses or false alarms",
+                "x": 500,
+                "y": 390,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "report MOTA + ID switches, not mAP alone",
+                "x": 500,
+                "y": 510,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Many ID switches with decent MOTA: the boxes are right but ==identities keep changing==, the failure tracking exists to prevent.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "al"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Low MOTA with few ID switches: identities hold, so !!the problem is detection!!: misses or false positives (a worksheet MCQ). Per-frame mAP (mean average precision) alone hides identity errors, so report both.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "bl",
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 S6; MCQ 5, 15; DECIDE table"
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: compute MOTA",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "GT 100 · FN 10 · FP 5 · IDSW 3",
+                "x": 500,
+                "y": 250
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Use the standard formula you just saw. Type the value to two decimals."
+            }
+          ],
+          "check": {
+            "prompt": "Over a clip there are 100 ground-truth object-frames, 10 misses, 5 false positives and 3 ID switches. Using MOTA = 1 − (FN + FP + IDSW)/GT, what is MOTA?",
+            "answer": "0.82",
+            "why": "Add the three error counts: 10 + 5 + 3 = 18. Divide by the 100 ground-truth boxes: 0.18. Subtract from 1: MOTA = 0.82. A miss, a false alarm and an ID switch each cost the same.",
+            "wrong": {
+              "0.18": "0.18 is the error share; MOTA is 1 minus it.",
+              "0.85": "0.85 leaves out the 3 ID switches, which MOTA does count."
+            }
+          },
+          "source": "new numerical (standard MOTA formula; L9 Part 4)"
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam line: tracking metrics",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "MOTA: misses + FP + ID switches",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "ID switches: identity failures",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "symptom: labels jump or swap",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S6: boxes accurate but IDs keep changing. Name the metric: the ID-switch count, and MOTA, which includes it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[Describe the user-visible symptom: boxes in the right places but labels jumping or swapping; per-frame mAP alone would hide it]]. Mention counting or following one player as the task that breaks.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 S6"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Diagnose a tracker: the DECIDE table",
+      "examLine": "Revision quizzes quote the DECIDE table: occlusion → ByteTrack; crossing swap → DeepSORT; fast → predict first; no match → new track; report MOTA + ID switches.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "Symptom first, then the fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "behind a lamppost → new ID",
+                "x": 500,
+                "y": 130
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "two people cross → IDs swap",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "s3",
+                "type": "code",
+                "text": "fast cyclist → new ID",
+                "x": 500,
+                "y": 370
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "three symptoms, three fixes",
+                "x": 500,
+                "y": 470,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Exam questions describe what goes wrong on screen and ask for the cause and the fix. The three Practice P2 cases look alike, ==a wrong or new ID==, but each has a different cause."
+            },
+            {
+              "text": "The worksheet collects every case in one decision table. ++Learn it row by row++, because the instructor's quizzes quote it."
+            }
+          ],
+          "source": "L9 Practice P2; DECIDE table"
+        },
+        {
+          "id": "c08-build",
+          "kind": "build",
+          "title": "The table, row by row",
+          "stage": {
+            "kind": "table",
+            "ref": "decide",
+            "hidden": [
+              "which detection is which?",
+              "which detection is which?:do this",
+              "fast objects lose IDs",
+              "fast objects lose IDs:do this",
+              "IDs drop behind occluders",
+              "IDs drop behind occluders:do this",
+              "IDs swap when crossing",
+              "IDs swap when crossing:do this",
+              "detection matches no track",
+              "detection matches no track:do this",
+              "report tracker quality",
+              "report tracker quality:do this"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Row 1: need IDs, not just boxes? Detect every frame and match. Row 2: which detection continues which track? ==1 − IoU cost and the Hungarian algorithm==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "which detection is which?",
+                    "which detection is which?:do this"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Row 3: fast objects lose IDs? Predict first. Row 4: IDs drop during brief occlusion? ByteTrack's second pass.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fast objects lose IDs",
+                    "fast objects lose IDs:do this",
+                    "IDs drop behind occluders",
+                    "IDs drop behind occluders:do this"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Row 5: IDs swap at a crossing? Add appearance (DeepSORT). Row 6: a detection matches no track? ++Start a new track++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "IDs swap when crossing",
+                    "IDs swap when crossing:do this",
+                    "detection matches no track",
+                    "detection matches no track:do this"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Row 7: report MOTA and ID switches, not per-frame scores alone.",
+              "hinglish": "Yaad rakho: symptom padho, table ki row yaad karo, fix likho.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "report tracker quality",
+                    "report tracker quality:do this"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 DECIDE table"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "The three P2 diagnoses",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "text",
+                "text": "lamppost: faint box dropped, track dies → ByteTrack or coasting",
+                "x": 500,
+                "y": 140,
+                "w": 900
+              },
+              {
+                "id": "b",
+                "type": "text",
+                "text": "crossing: overlap can't tell them apart → appearance (DeepSORT)",
+                "x": 500,
+                "y": 270,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "text",
+                "text": "cyclist: stale box barely overlaps → predict with the motion model",
+                "x": 500,
+                "y": 400,
+                "w": 900,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Practice P2 gives three symptoms. (a) New IDs behind a lamppost: the faint box was thrown away and the track died. Fix with ByteTrack's second pass, or let the track coast."
+            },
+            {
+              "text": "(b) IDs swap at a crossing: overlap cannot separate them; add appearance. (c) A fast cyclist loses its ID: ==the old box no longer overlaps==; predict first.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b",
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Practice P2a–c"
+        },
+        {
+          "id": "c08-watch",
+          "kind": "watchout",
+          "title": "Watch out: a new object is not an error",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "chip",
+                "text": "T1",
+                "x": 180,
+                "y": 200
+              },
+              {
+                "id": "t2",
+                "type": "chip",
+                "text": "T2",
+                "x": 180,
+                "y": 400
+              },
+              {
+                "id": "dn",
+                "type": "chip",
+                "text": "D new",
+                "x": 820,
+                "y": 300
+              },
+              {
+                "id": "c",
+                "type": "label",
+                "text": "cost ≈ 1 to every track",
+                "x": 500,
+                "y": 300,
+                "tone": "look"
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "start track T3 ✓",
+                "x": 820,
+                "y": 470,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A child walks into view. Her box overlaps no existing track, so ==its cost to every track is about 1==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "t1",
+                  "to": "dn"
+                },
+                {
+                  "do": "arrow",
+                  "from": "t2",
+                  "to": "dn"
+                }
+              ]
+            },
+            {
+              "text": "Do not force her onto T1 or T2; !!that would corrupt their IDs!!. And do not discard her box. She is new, so she starts her own track with a new ID (Reflect 2.2).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Reflect 2.2; DECIDE table"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: an unmatched detection",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "dn",
+                "type": "chip",
+                "text": "D new",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question that quotes the decision table."
+            }
+          ],
+          "check": {
+            "prompt": "A detection enters a frame with very high cost to every existing track (no good IoU match). What does the tracker do with it, according to the worksheet's decision table?",
+            "options": [
+              "The detection is discarded as a false positive because it does not match any track",
+              "The detection is passed to ByteTrack's second association pass for another chance",
+              "The detection starts a new track with a new persistent ID",
+              "The detection is merged with the nearest existing track even if the cost is high"
+            ],
+            "answer": 2,
+            "why": "High cost to every track means no existing object is at that place: a new object has entered. The decision table says start a new track with a new ID, rather than forcing a bad match or throwing the box away.",
+            "wrong": {
+              "0": "Unmatched detections are how new tracks begin; they are not junk.",
+              "1": "The second pass is for leftover tracks and faint boxes, not a confident new object.",
+              "3": "Forcing a high-cost match would corrupt an existing track's ID."
+            }
+          },
+          "source": "L9 worksheet MCQ 13"
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam line: cause + fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "symptom → cause → fix",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "one line each",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Diagnosis questions want two things for each case: the cause in one line and the fix in one line. Quote the table's wording where you can.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "[[For example: \"IDs swap when two people cross: IoU-only matching cannot separate overlapping boxes; add appearance features to the cost (DeepSORT)\"]]."
+            }
+          ],
+          "source": "L9 Practice P2"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "The cost-matrix thread and the football pipeline",
+      "examLine": "Revision quiz: nearest neighbour in some space appears in the shredder opener, SIFT matching, tracking association and DETR's Hungarian loss. Long answer: detect, predict, match, update.",
+      "scenes": [
+        {
+          "id": "c09-why",
+          "kind": "why",
+          "title": "The same table, four times in the course",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "chip",
+                "text": "shredder strips",
+                "x": 260,
+                "y": 180
+              },
+              {
+                "id": "b",
+                "type": "chip",
+                "text": "SIFT points",
+                "x": 740,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "chip",
+                "text": "tracking",
+                "x": 260,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "chip",
+                "text": "DETR loss",
+                "x": 740,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "rows, columns, costs, cheapest",
+                "x": 500,
+                "y": 500,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The course opener matched torn paper strips by comparing their edges. In block 04, SIFT (scale-invariant feature transform) points were matched between two photos.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "a",
+                  "to": "b"
+                }
+              ]
+            },
+            {
+              "text": "Now tracks are matched to detections. In block 10, DETR (DEtection TRansformer) matches its predicted objects to the true ones with the Hungarian algorithm inside its loss. ==The same table every time==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "d"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "b",
+                  "to": "c"
+                },
+                {
+                  "do": "arrow",
+                  "from": "c",
+                  "to": "d"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Part 2, Carry forward, S7"
+        },
+        {
+          "id": "c09-build",
+          "kind": "build",
+          "title": "What the table holds each time",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "strips: edge vs edge, colour mismatch",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "SIFT: point vs point, descriptor distance",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "tracking: track vs box, 1 − IoU",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "DETR: guess vs truth, matching cost",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each time, the rows and columns change, but the question is the same: ==which item goes with which, at the lowest cost==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For tracking the cost is 1 − IoU, plus appearance in DeepSORT. For DETR the matching happens during training. ++Spot the pattern, and a new question becomes an old one++.",
+              "hinglish": "Yaad rakho: har jagah wahi table: rows, columns, cost, sabse sasta jodi.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r3",
+                    "r4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 Carry forward; revision quiz L5–L8"
+        },
+        {
+          "id": "c09-name",
+          "kind": "name",
+          "title": "Name it: one pattern, many costs",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "two sets + a cost table",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "pick the cheapest matching",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "label",
+                "text": "nearest neighbour in some space",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The revision quiz calls this idea ==nearest neighbour in some space==: two sets, a cost for every pair, and the cheapest matching wins.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Only the space changes: edge colours, SIFT descriptors, box overlap or appearance, DETR's matching cost. If a question asks what else uses it, name the shredder strips, tracking association and DETR's Hungarian loss.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Portal quiz: L5–L8 pipeline revision; L9 S7"
+        },
+        {
+          "id": "c09-check",
+          "kind": "check",
+          "title": "Check: nearest neighbour in some space",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "nearest neighbour in some space",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real revision-quiz question. Pick the three places that share the matching idea."
+            }
+          ],
+          "check": {
+            "prompt": "Besides SIFT feature matching, what else in this course uses \"nearest neighbour in some space\"?",
+            "options": [
+              "Gaussian blur, median filter and bilateral filter",
+              "Shredder-strip matching, ByteTrack association and the DETR Hungarian loss",
+              "Batch normalization, dropout and weight decay",
+              "Otsu thresholding, CLAHE and histogram equalization"
+            ],
+            "answer": 1,
+            "why": "All three build a table of costs between two sets and pick the cheapest matches: strip edges, tracks vs detections (1 − IoU), and DETR's predicted objects vs ground truth with the Hungarian algorithm.",
+            "wrong": {
+              "0": "These are smoothing filters (block 01); they do not match two sets.",
+              "2": "These are training tricks (blocks 05–06), not matching.",
+              "3": "These change pixel values or contrast; nothing is matched between two sets."
+            }
+          },
+          "source": "Portal quiz: L5–L8 pipeline revision (stem and key; options rebuilt)"
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam: the football long answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "Detector: pretrained YOLO every frame (fast, long clip)",
+                "x": 500,
+                "y": 70,
+                "w": 920
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "Motion: Kalman predicts each player forward",
+                "x": 500,
+                "y": 150,
+                "w": 920,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "text",
+                "text": "Cost: 1 − IoU + appearance, solved by Hungarian",
+                "x": 500,
+                "y": 230,
+                "w": 920,
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "text",
+                "text": "Occlusion: ByteTrack second pass + coasting",
+                "x": 500,
+                "y": 310,
+                "w": 920,
+                "hidden": true
+              },
+              {
+                "id": "a5",
+                "type": "text",
+                "text": "Metric: MOTA and ID switches",
+                "x": 500,
+                "y": 390,
+                "w": 920,
+                "hidden": true
+              },
+              {
+                "id": "a6",
+                "type": "text",
+                "text": "Hardest: ID switches at crossings → re-ID features",
+                "x": 500,
+                "y": 480,
+                "w": 920,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The worksheet's Real Question: track every player in a 5-minute football clip with crossings, occlusions and fast motion. [[Outline detector, motion model, cost, occlusion, metric and the hardest failure]]. Detector: YOLO (You Only Look Once), for speed."
+            },
+            {
+              "text": "Players move fast: a Kalman filter predicts each one forward.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Players cross: cost = 1 − IoU plus appearance, solved by the Hungarian algorithm.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Players hide each other: ByteTrack's second pass plus coasting. Report MOTA and ID switches.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a4",
+                    "a5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Name the hardest failure: ID switches when players cross, fought with appearance (re-ID) features.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a6"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L9 The Real Question"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "title": "Recap and the exam card",
+      "examLine": "Contest 1: ByteTrack second pass; Hungarian total 1.2. Worksheet: 0.3, 0.7, greedy 1.05 vs 0.60, the DECIDE table, the football pipeline.",
+      "scenes": [
+        {
+          "id": "c10-recap1",
+          "kind": "recap",
+          "title": "Recap: matching",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "tracker = detector + matching",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "cost matrix: rows tracks, cols boxes",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "cost = 1 − IoU (minimise)",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "Hungarian: cheapest total, not greedy",
+                "x": 500,
+                "y": 360
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "0.3 · 0.7 · 0.60 · 1.2",
+                "x": 500,
+                "y": 450
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A detector forgets between frames; a tracker keeps IDs by matching new detections to tracks each frame. The match is a cost matrix with rows as tracks, columns as detections and cells 1 − IoU. The Hungarian algorithm picks the cheapest one-to-one total: worksheet 0.3, P1a 0.7, P1b 0.60 (greedy 1.05), Contest 1 1.2. A box that matches nothing starts a new track."
+            }
+          ]
+        },
+        {
+          "id": "c10-recap2",
+          "kind": "recap",
+          "title": "Recap: keeping IDs alive",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "predict → match → update (Kalman)",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "hidden: coast on the guess",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "SORT + appearance = DeepSORT",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "ByteTrack: 2nd pass, faint boxes",
+                "x": 500,
+                "y": 360
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "MOTA + ID switches",
+                "x": 500,
+                "y": 450
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The Kalman filter predicts each track forward, so fast objects keep IDs and hidden ones coast. SORT is Kalman plus Hungarian on overlap; DeepSORT adds appearance to stop swaps at crossings; ByteTrack keeps faint boxes for a second pass to survive occlusion. Judge trackers by MOTA and ID switches. The finish screen links the Practice Bank, Coding Guide and Syllabus & Exam Guide PDFs."
+            }
+          ]
+        },
+        {
+          "id": "c10-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from tracking",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x1",
+                "type": "code",
+                "text": "MCQ: ByteTrack's key idea",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "x2",
+                "type": "code",
+                "text": "numerical: 2×2 Hungarian on 1 − IoU",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "x3",
+                "type": "code",
+                "text": "scenario: symptom → DECIDE row",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "x4",
+                "type": "code",
+                "text": "short: S1–S7, why 1 − IoU",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "x5",
+                "type": "code",
+                "text": "long: football pipeline",
+                "x": 500,
+                "y": 490,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Expect a ByteTrack recall question and a 2×2 Hungarian numerical, as in Contest 1]]. For the numerical, write both totals.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Scenario questions describe a symptom; answer with the DECIDE row's cause and fix. Short answers come from Self-check S1–S7.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x3",
+                    "x4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A long answer may ask for the full football pipeline: detector, Kalman, cost with appearance, ByteTrack, MOTA and ID switches, and the hardest failure.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Contest 1; worksheet L9 Practice, Self-check, Real Question"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "ws": {
+        "corner": "IoU",
+        "cols": [
+          "D1",
+          "D2"
+        ],
+        "rows": [
+          {
+            "head": "T1",
+            "cells": [
+              "0.9",
+              "0.1"
+            ]
+          },
+          {
+            "head": "T2",
+            "cells": [
+              "0.2",
+              "0.8"
+            ]
+          }
+        ]
+      },
+      "p1a": {
+        "corner": "IoU",
+        "cols": [
+          "D1",
+          "D2"
+        ],
+        "rows": [
+          {
+            "head": "T1",
+            "cells": [
+              "0.7",
+              "0.3"
+            ]
+          },
+          {
+            "head": "T2",
+            "cells": [
+              "0.2",
+              "0.6"
+            ]
+          }
+        ]
+      },
+      "p1b": {
+        "corner": "cost",
+        "cols": [
+          "D1",
+          "D2"
+        ],
+        "rows": [
+          {
+            "head": "T1",
+            "cells": [
+              "0.10",
+              "0.40"
+            ]
+          },
+          {
+            "head": "T2",
+            "cells": [
+              "0.20",
+              "0.95"
+            ]
+          }
+        ]
+      },
+      "c1": {
+        "corner": "IoU",
+        "cols": [
+          "D1",
+          "D2"
+        ],
+        "rows": [
+          {
+            "head": "T1",
+            "cells": [
+              "0.6",
+              "0.3"
+            ]
+          },
+          {
+            "head": "T2",
+            "cells": [
+              "0.5",
+              "0.1"
+            ]
+          }
+        ]
+      },
+      "decide": {
+        "corner": "symptom",
+        "cols": [
+          "do this"
+        ],
+        "rows": [
+          {
+            "head": "need IDs, not just boxes",
+            "cells": [
+              "detect + match"
+            ]
+          },
+          {
+            "head": "which detection is which?",
+            "cells": [
+              "1 − IoU cost + Hungarian"
+            ]
+          },
+          {
+            "head": "fast objects lose IDs",
+            "cells": [
+              "predict first (Kalman)"
+            ]
+          },
+          {
+            "head": "IDs drop behind occluders",
+            "cells": [
+              "ByteTrack second pass"
+            ]
+          },
+          {
+            "head": "IDs swap when crossing",
+            "cells": [
+              "appearance (DeepSORT)"
+            ]
+          },
+          {
+            "head": "detection matches no track",
+            "cells": [
+              "start a new track"
+            ]
+          },
+          {
+            "head": "report tracker quality",
+            "cells": [
+              "MOTA + ID switches"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/CV_Coding_Guide.pdf",
+      "note": "The 40% coding section: PyTorch syntax sheet, then the instructor's 10 CNN programs with verified outputs, twists and bugs"
+    },
+    {
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/CV_Syllabus_Exam_Guide.pdf",
+      "note": "Worksheets L1–L20 in about 3 pages each: concepts, DECIDE tables, traps, plus the last-hour sheet"
+    },
+    {
+      "label": "Numericals by Pattern PDF",
+      "href": "/pdf/CV_Numericals_by_Pattern.pdf",
+      "note": "Every numerical type in 46 patterns: method, one solved example, the usual slip, and the variants"
+    },
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/CV_Practice_Bank.pdf",
+      "note": "Every portal and worksheet MCQ sorted into 66 patterns, each with a solved real question, plus model written answers"
+    }
+  ]
+}

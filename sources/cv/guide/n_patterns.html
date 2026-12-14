@@ -1,0 +1,640 @@
+<style>.box.formula{break-inside:avoid;page-break-inside:avoid}</style>
+<h1>Numericals by pattern</h1>
+<div class="map">Each pattern: <b>Method</b> (formula, symbols, recipe) → <b>Solved example</b> (cover it and try first) → <b>Variants</b> (given → answer, with the source). Red tag = asked on the portal.</div>
+
+<h2>L1–L3 · Pixels, filters, contrast, thresholds</h2>
+
+<h3>N.1 Image shape and number of values <span class="prio">ASKED · Mid-sem Q5</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> <code>img.shape = (H, W, C)</code>; number of values = H × W × C.<br>
+<b>Symbols.</b> H = height (rows), W = width (columns), C = channels (3 for colour; a grayscale image has no channel axis).<br>
+<b>How to solve.</b> 1) "1280×720" is written width × height, so H = 720, W = 1280. 2) <code>cv2.imread</code> loads colour by default → C = 3. 3) Multiply.</p></div>
+<div class="calc"><span class="bt">Solved example · Mid-sem Q5</span>
+<p>A 1280×720 image is read with <code>cv2.imread</code>. Shape and number of values?<br>
+Step 1: H = 720, W = 1280, C = 3 → shape = <b>(720, 1280, 3)</b>.<br>
+Step 2: pixels = 1280 × 720 = 921,600. Step 3: values = 921,600 × 3 = <b>2,764,800</b>.</p>
+<p><b>Why:</b> an array is stored row by row, so the number of rows (height) is the first axis.<br>
+<b>Common slip:</b> (1280, 720, 3), width first; or forgetting the × 3.</p></div>
+<ul><li>L1 worked: 1920×1080 colour → (1080, 1920, 3), 6,220,800 values.</li>
+<li>L1: grayscale 480 tall × 640 wide → (480, 640), 307,200 values; 0 = black, 255 = white.</li></ul>
+
+<h3>N.2 Convolution / box &amp; Gaussian kernel <span class="prio">ASKED · Revision quiz L1</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> new centre = Σ (pixel × weight) over the 3×3 window. Box (averaging) kernel: every weight 1/9. Gaussian kernel: <code>[1 2 1 / 2 4 2 / 1 2 1] ÷ 16</code>.<br>
+<b>Symbols.</b> corners = 4 diagonal neighbours (weight 1); edges = up/down/left/right (weight 2); centre weight 4; 16 = sum of the weights, so the output stays in 0–255.<br>
+<b>How to solve (Gaussian).</b> 1) corners × 1. 2) edge neighbours × 2. 3) centre × 4. 4) add, divide by 16.</p></div>
+<div class="calc"><span class="bt">Solved example · Revision quiz L1 (= L1 P2)</span>
+<p>Gaussian kernel on a patch whose 8 border pixels are all 20 and whose centre is 100.<br>
+Step 1: corners 1 × 20 × 4 = 80. Step 2: edges 2 × 20 × 4 = 160. Step 3: centre 4 × 100 = 400.<br>
+Step 4: 80 + 160 + 400 = 640 → 640 ÷ 16 = <b>40</b>. (Box kernel for comparison: 260 ÷ 9 ≈ 28.9.)</p>
+<p><b>Why:</b> more weight on the centre, so the pixel keeps more of its own value: smooth but not blocky.<br>
+<b>Common slip:</b> dividing by 9 instead of 16, or giving the corners weight 2.</p></div>
+<ul><li>L1 worked (box): [10 20 30 / 40 50 60 / 70 80 90] → 450 ÷ 9 = <b>50</b>. L1 P1 (box): [12 … 60] → 324 ÷ 9 = <b>36</b>.</li>
+<li>L1 worked (Gaussian): border 10, centre 90 → 40 + 80 + 360 = 480 ÷ 16 = <b>30</b> (box: 18.9).</li>
+<li>L3 Sobel (same sliding sum): corner [0 0 255 / 0 255 255 / 255 255 255] → Gx = 765, Gy = 765, magnitude √(765² + 765²) ≈ <b>1082</b>, 45° edge.</li></ul>
+
+<h3>N.3 Median by hand <span class="prio">ASKED · Revision quiz L1</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> new centre = the 5th of the 9 values after sorting (4 below it, 4 above).<br>
+<b>How to solve.</b> 1) Write all 9 values. 2) Sort them. 3) Take the 5th. (Optional: compare with the mean to show the mean is dragged by the spike.)</p>
+<p><i>Yaad rakho:</i> salt-and-pepper → median; spike hamesha list ke end pe jaata hai, beech mein kabhi nahi.</p></div>
+<div class="calc"><span class="bt">Solved example · Revision quiz L1 (spike 240 among 49–52)</span>
+<p>Patch [50 52 51 / 49 240 50 / 51 49 52].<br>
+Step 1: sort → 49, 49, 50, 50, 51, 51, 52, 52, 240.<br>
+Step 2: 5th value = <b>51</b> (the portal says "≈ 50"; pick that option). Mean = 644 ÷ 9 ≈ 71.6, dragged up by the spike.</p>
+<p><b>Why:</b> sorting puts the spike at an end, and the middle never comes from an end.<br>
+<b>Common slip:</b> taking the middle cell of the grid without sorting: that is the noisy pixel itself (240).</p></div>
+<ul><li>L1 worked (salt): [48 52 50 / 51 255 49 / 50 47 53] → <b>50</b> (mean ≈ 72.8).</li>
+<li>L1 P3 (pepper): [60 62 61 / 59 0 63 / 58 64 60] → <b>60</b>.</li>
+<li>Mid-sem Q1 (idea): salt-and-pepper noise → <b>median 3×3</b> first.</li></ul>
+
+<h3>N.4 Bilateral weight <span class="prio">ASKED · Revision quiz L2</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> weight = (spatial Gaussian of distance) × (range Gaussian of brightness difference); range part = e<sup>−d²/(2σc²)</sup>.<br>
+<b>Symbols.</b> d = brightness difference neighbour − centre; σc = sigmaColor, a <b>brightness tolerance</b> (not a pixel count); sigmaSpace does the same for distance.<br>
+<b>How to solve.</b> 1) d². 2) 2σc². 3) divide, put a minus sign, take e to that power. Near 1 = votes fully; near 0 = ignored.</p></div>
+<div class="calc"><span class="bt">Solved example · Revision quiz L2 (sigmaColor = 5)</span>
+<p>Noise wiggles are 10–20 grey levels. What happens with sigmaColor = 5?<br>
+Step 1: 2σc² = 2 × 25 = 50.<br>
+Step 2: d = 10 → e<sup>−100/50</sup> = e<sup>−2</sup> ≈ <b>0.135</b>; d = 20 → e<sup>−400/50</sup> = e<sup>−8</sup> ≈ <b>0.0003</b>.<br>
+Step 3: almost no neighbour gets a vote → the filter <b>barely denoises</b>.</p>
+<p><b>Why:</b> a neighbour counts only if it is near in position AND similar in brightness (Mid-sem Q7).<br>
+<b>Common slip:</b> thinking a tiny sigmaColor gives "strong" smoothing. Too small = no smoothing; too large = plain Gaussian that blurs edges.</p></div>
+<ul><li>Edge case, σc = 75 (<code>bilateralFilter(img, 9, 75, 75)</code>): d = 170 → e<sup>−2.57</sup> ≈ <b>0.077</b> (far side of the edge barely votes); d = 10 → ≈ <b>0.99</b>.</li></ul>
+
+<h3>N.5 Histogram equalization <span class="prio">ASKED (idea) · Revision quiz L2–3</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> new(v) = round( (cdf(v) − cdf<sub>min</sub>) ÷ (N − cdf<sub>min</sub>) × 255 ).<br>
+<b>Symbols.</b> v = old grey level; cdf(v) = how many pixels are ≤ v (running total of counts); cdf<sub>min</sub> = cdf of the darkest level present; N = total pixels.<br>
+<b>How to solve.</b> 1) Count each level. 2) Running total = cdf. 3) Apply the formula per level. 4) Round.</p></div>
+<div class="calc"><span class="bt">Solved example · L2 worked (4×4 patch, N = 16, range 100–130)</span>
+<table><tr><th>v</th><th>count</th><th>cdf</th><th>(cdf − 2) ÷ 14 × 255</th><th>new</th></tr>
+<tr><td>100</td><td>2</td><td>2</td><td>0</td><td><b>0</b></td></tr>
+<tr><td>105</td><td>2</td><td>4</td><td>36.4</td><td><b>36</b></td></tr>
+<tr><td>110</td><td>3</td><td>7</td><td>91.1</td><td><b>91</b></td></tr>
+<tr><td>115</td><td>3</td><td>10</td><td>145.7</td><td><b>146</b></td></tr>
+<tr><td>120</td><td>3</td><td>13</td><td>200.4</td><td><b>200</b></td></tr>
+<tr><td>125</td><td>1</td><td>14</td><td>218.6</td><td><b>219</b></td></tr>
+<tr><td>130</td><td>2</td><td>16</td><td>255</td><td><b>255</b></td></tr></table>
+<p>Range 100–130 (width 30) becomes 0–255; matches <code>cv2.equalizeHist</code>.<br>
+<b>Why:</b> each level moves to the fraction of pixels at or below it, so crowded levels are pulled apart.<br>
+<b>Common slip:</b> stretching evenly (min → 0, max → 255): that is contrast stretching, not equalization.</p></div>
+<ul><li>Revision quiz L2–3: pixels all in 140–180, global HE → range <b>stretched toward 0–255 via the CDF</b>.</li></ul>
+
+<h3>N.6 Otsu / threshold <span class="prio">ASKED (idea) · Mid-sem Q6</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> Binary threshold: out = 255 if pixel ≥ T, else 0. Otsu picks the T that <b>maximises</b> σ<sub>B</sub>² = w0 · w1 · (μ0 − μ1)².<br>
+<b>Symbols.</b> w0, w1 = fraction of pixels below / at-or-above T; μ0, μ1 = mean of each group.<br>
+<b>How to solve (Otsu).</b> 1) For each candidate T split the pixels. 2) Fractions and means. 3) σ<sub>B</sub>². 4) Largest wins.</p></div>
+<div class="calc"><span class="bt">Solved example · L3 illustration (two humps)</span>
+<p>Pixels {40, 50, 50, 60, 180, 190, 200, 200}. Compare T = 55, 100, 185.<br>
+T = 55: {40, 50, 50} vs rest → w = 0.375 / 0.625; μ = 46.7 / 166 → σ<sub>B</sub>² ≈ 3,338.<br>
+T = 100: {40, 50, 50, 60} vs {180, 190, 200, 200} → w = 0.5 / 0.5; μ = 50 / 192.5 → 0.25 × 142.5² ≈ <b>5,077 (largest)</b>.<br>
+T = 185: w = 0.625 / 0.375; μ = 76 / 196.7 → ≈ 3,413. Otsu picks a T in the valley.</p>
+<p><b>Why:</b> a valley cutoff puts each hump wholly in one group, so the means are farthest apart.<br>
+<b>Common slip:</b> thinking Otsu always works. No valley (uneven lighting across the image) → no good single T → use <b>adaptive</b> thresholding (Mid-sem Q6).</p></div>
+<ul><li>L3 worked, T = 128: 60, 130, 200, 90, 140, 255, 40 → 0, 255, 255, 0, 255, 255, 0. L3 P1, T = 120: 70, 200, 110, 255, 40, 150 → 0, 255, 0, 255, 0, 255.</li>
+<li>L3 Reflect: T = 30 on that row → all white; object and background merge.</li>
+<li>Canny (MS Q3 idea): magnitudes 40, 90, 70 across an edge → non-maximum suppression keeps 90 only. Hysteresis t1 = 50, t2 = 100: 120 strong; 70 weak (kept only if touching a strong pixel); 30 dropped.</li></ul>
+
+<h3>N.7 Morphology on a grid <span class="prio">ASKED (idea) · Mid-sem Q12</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Rule.</b> Erode: centre = 1 only if <b>all</b> cells under the 3×3 element are 1. Dilate: centre = 1 if <b>any</b> cell is 1. Opening = erode then dilate (removes specks, keeps size). Closing = dilate then erode (fills holes).<br>
+<b>How to solve.</b> 1) Place the element on each pixel. 2) Apply all/any. 3) For opening/closing, run the second step on the result of the first.</p>
+<p><i>Yaad rakho:</i> Erosion = "sab white chahiye", dilation = "ek bhi white chalega".</p></div>
+<div class="calc"><span class="bt">Solved example · L3 by hand (a lone white pixel)</span>
+<p>3×3 mask with a single 1 in the middle.<br>
+Erode: the centre's 8 neighbours are 0, so not all 9 are 1 → <b>all 0</b> (speck gone).<br>
+Dilate: every position has the white centre in its window → <b>all nine become 1</b>.<br>
+Opening of the lone pixel: erode → all 0 → dilate → still all 0: speck removed.</p>
+<p><b>Why:</b> a speck smaller than the element cannot survive erosion.<br>
+<b>Common slip:</b> swapping the rules (erosion is "all", dilation is "any").</p></div>
+<ul><li>L3 P2 (5×5 grid with a lone speck and a block with a hole): opening removes the speck but leaves the hole; closing fills the hole but leaves the speck → <b>opening, then closing</b>.</li>
+<li>Mid-sem Q12: remove white specks and keep the object's size → <b>opening</b>.</li>
+<li>Contour area filter: L3 worked areas {950, 1020, 30}, keep &gt; 100 → <b>2</b>. L3 P3 {920, 1050, 25, 980, 12, 1100} → <b>4</b>.</li></ul>
+
+<h2>L4 · Aligning two views</h2>
+
+<h3>N.8 Rotation / affine</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> M = [[a, b, c], [d, e, f]]: x′ = a·x + b·y + c, y′ = d·x + e·y + f. Pairs needed = DOF ÷ 2.<br>
+<b>Symbols.</b> a, b, d, e = rotate/scale/shear; c, f = translation; DOF = free numbers in the matrix (affine 6, homography 8).<br>
+<b>How to solve.</b> 1) Row 1 of M dotted with [x, y, 1] gives x′. 2) Row 2 gives y′. 3) For many corners, make a table.</p></div>
+<div class="calc"><span class="bt">Solved example · L4 worked (rotate 90° counter-clockwise)</span>
+<p>Rotate (4, 1) with R = [[0, −1, 0], [1, 0, 0]].<br>
+Step 1: x′ = 0·4 + (−1)·1 + 0 = −1. Step 2: y′ = 1·4 + 0·1 + 0 = 4. → <b>(−1, 4)</b>.</p>
+<p><b>Why:</b> each output coordinate is a weighted sum of x, y and 1, the same "weights × inputs" idea as convolution.<br>
+<b>Common slip:</b> multiplying down the columns instead of along the rows.</p></div>
+<ul><li>L4 P1(a): scale by 2, (3, 2) → <b>(6, 4)</b>. Translation [[1, 0, 5], [0, 1, −2]] on (3, 4) → <b>(8, 2)</b>.</li>
+<li>L4 P1(b): shear [[1, 1, 0], [0, 1, 0]] on the square (0,0), (2,0), (2,2), (0,2) → (0,0), (2,0), (4,2), (2,2): a <b>parallelogram</b>.</li>
+<li>Pairs: affine 6 DOF → <b>3 pairs</b>; homography 9 − 1 (overall scale) = 8 DOF → <b>4 pairs</b>.</li></ul>
+
+<h3>N.9 Hamming distance <span class="prio">ASKED · Revision quiz L4</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> Hamming(a, b) = number of bit positions where a and b differ (XOR, then count the 1s).<br>
+<b>Symbols.</b> a, b = binary descriptors of the same length (4 bits in toys, 256 in real ORB = Oriented FAST and Rotated BRIEF).<br>
+<b>How to solve.</b> 1) Line the bits up. 2) Count the differences. 3) Nearest = <b>smallest</b> count.</p></div>
+<div class="calc"><span class="bt">Solved example · Revision quiz L4 (= L4 P2)</span>
+<p>Query QA = 1100; candidates D1 = 1110, D2 = 0000, D3 = 0011.<br>
+QA vs D1: differ at bit 3 → <b>1</b>. QA vs D2: bits 1, 2 → <b>2</b>. QA vs D3: all four → <b>4</b>.<br>
+Nearest = <b>D1</b> (distance 1).</p>
+<p><b>Why:</b> similar patches give similar bit strings, and XOR + popcount is very fast (Mid-sem Q18: real-time mobile → ORB + Hamming).<br>
+<b>Common slip:</b> counting matching bits, or picking the largest number.</p></div>
+<ul><li>L4 P2 second query QB = 0011 → D1 3, D2 2, D3 <b>0</b> → D3.</li>
+<li>L4 worked: Q = 1011, B1 = 1001 → 1, B2 = 0110 → 3 → <b>B1</b>.</li></ul>
+
+<h3>N.10 Lowe ratio test <span class="prio">ASKED · Mid-sem Q16</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> ratio = d1 ÷ d2; accept the match only if ratio &lt; 0.75.<br>
+<b>Symbols.</b> d1 = distance to the best candidate; d2 = distance to the second-best.<br>
+<b>How to solve.</b> 1) Smaller distance on top. 2) Divide. 3) Compare with the threshold.</p></div>
+<div class="calc"><span class="bt">Solved example · Mid-sem Q16</span>
+<p>Best distance 30, second 36, threshold 0.75.<br>
+Step 1: ratio = 30 ÷ 36 = <b>0.83</b>. Step 2: 0.83 &gt; 0.75 → <b>rejected</b> (ambiguous match).</p>
+<p><b>Why:</b> a true match has one clear winner; a repeated texture has near-ties.<br>
+<b>Common slip:</b> 36 ÷ 30 = 1.2, or accepting because "30 is small".</p></div>
+<ul><li>L4 P3: KP1 (1, 2) → 0.50 accept; KP2 (7, 8) → 0.875 reject; KP3 (2, 9) → 0.22 accept.</li></ul>
+
+<h2>L5–L6 · Training and CNN architecture</h2>
+
+<h3>N.11 Gradient step <span class="prio">ASKED · Mid-sem Q14</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> pred = w·x; Loss = (pred − y)²; dL/dw = 2·(pred − y)·x; w<sub>new</sub> = w − lr · dL/dw.<br>
+<b>Symbols.</b> w = weight; x = input; y = target; lr = learning rate; dL/dw = gradient.<br>
+<b>How to solve.</b> 1) Forward: pred. 2) Error = pred − y. 3) Gradient = 2 · error · x. 4) Update (watch the double minus).</p>
+<p><i>Yaad rakho:</i> minus ka minus plus — negative gradient means w goes up.</p></div>
+<div class="calc"><span class="bt">Solved example · Mid-sem Q14</span>
+<p>w = 0.5, x = 4, y = 6, lr = 0.01, loss (wx − y)².<br>
+Step 1: pred = 0.5 × 4 = 2. Step 2: error = 2 − 6 = −4 (loss 16).<br>
+Step 3: gradient = 2 × (−4) × 4 = <b>−32</b>. Step 4: w = 0.5 − 0.01 × (−32) = 0.5 + 0.32 = <b>0.82</b>.</p>
+<p><b>Why:</b> the gradient says which way the loss rises; we step the other way.<br>
+<b>Common slip:</b> 0.5 − 0.32 = 0.18 (sign slip), or forgetting the × x or the 2.</p></div>
+<ul><li>L5 worked: x = 3, w = 2, y = 10, lr 0.01 → grad −24 → <b>2.24</b> (loss 16 → 10.76).</li>
+<li>L5 P1: w = 1, x = 2, y = 8, lr 0.1 → grad −24 → <b>3.4</b>.</li></ul>
+
+<h3>N.12 Loss at start ln(C) <span class="prio">ASKED · Mid-sem Q8 (gap)</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> loss of a uniform guess = ln C; gap = train accuracy − validation accuracy.<br>
+<b>Symbols.</b> C = number of classes; ln = natural log; a model giving every class probability 1/C has cross-entropy −ln(1/C) = ln C.<br>
+<b>How to solve.</b> 1) Compute ln C (ln 2 = 0.69, ln 3 = 1.10, ln 10 = 2.30). 2) If the loss sits there → the model is guessing. 3) For the gap: subtract, smaller gap generalizes better.</p></div>
+<div class="calc"><span class="bt">Solved example · Mid-sem Q8 (gap) + L5 P2(b) (ln C)</span>
+<p>Both models reach 99% train. X: 90% val; Y: 70% val.<br>
+Step 1: gap X = 99 − 90 = 9 points; gap Y = 99 − 70 = 29 points. Step 2: <b>deploy X</b>.<br>
+L5 P2(b): CIFAR-10 (10 classes) train and val loss both stay at 2.30 for 12 epochs → ln 10 = <b>2.30</b> → stagnant, the model is guessing.</p>
+<p><b>Why:</b> train accuracy can rise by memorising; only validation shows generalization.<br>
+<b>Common slip:</b> reading 2.30 as "low loss, converged".</p></div>
+<ul><li>L5 bank: 3 classes, loss 1.07 after 5 epochs → ≈ ln 3 = 1.10 → stagnant → raise the learning rate.</li>
+<li>L5 P3: epochs 5/15/30, gaps 2 → 8 → 19, val 80 → 79 → overfitting, <b>early-stop at epoch 15</b>.</li></ul>
+
+<h3>N.13 Conv output size</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> out = ⌊(n + 2p − k) ÷ s⌋ + 1. Flatten size = C × H × W.<br>
+<b>Symbols.</b> n = input height (or width); k = kernel size; p = padding; s = stride; ⌊ ⌋ = round down.<br>
+<b>How to solve.</b> 1) n + 2p − k. 2) Divide by s, round down. 3) Add 1. 4) Repeat layer by layer (pooling 2×2 halves).</p></div>
+<div class="calc"><span class="bt">Solved example · ResNet stem (L6 / coding)</span>
+<p>224 input, conv k = 7, p = 3, s = 2, then max-pool 2×2.<br>
+Step 1: 224 + 6 − 7 = 223. Step 2: ⌊223 ÷ 2⌋ = 111. Step 3: 111 + 1 = <b>112</b>. Step 4: pool → <b>56</b>.</p>
+<p><b>Why:</b> each output position is one placement of the kernel.<br>
+<b>Common slip:</b> forgetting the + 1, or rounding up.</p></div>
+<ul><li>224, k 3, p 1, s 1 → <b>224</b> ("same"); 224, k 3, p 0 → <b>222</b>.</li>
+<li>Coding guide: 96 → 48 → 24 → 12 (k 3, s 2, p 1); flatten 64 × 12 × 12 = <b>9,216</b>.</li>
+<li>U-Net trace (L10): 256 → 128 → 64 → 32 → 16 (bottleneck, four halvings), decoder doubles back; a skip <b>concatenates</b>: 64 + 64 channels → 128.</li></ul>
+
+<h3>N.14 Conv / BN / Linear parameters</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> Conv2d = C<sub>out</sub>·C<sub>in</sub>·k·k + C<sub>out</sub>; BatchNorm2d = 2·C; Linear = in·out + out; ReLU, pooling = 0.<br>
+<b>Symbols.</b> C<sub>in</sub>, C<sub>out</sub> = input/output channels; "+ C<sub>out</sub>" = one bias per filter; BN learns γ (scale) and β (shift) per channel.<br>
+<b>How to solve.</b> 1) Weights. 2) Biases. 3) Add. 4) After freezing a backbone, trainable = new head only.</p></div>
+<div class="calc"><span class="bt">Solved example · L6 / coding program</span>
+<p>Conv 3 → 64, 3×3, then BN(64); new ResNet-18 head for 7 classes.<br>
+Step 1: conv weights 64 × 3 × 3 × 3 = 1,728; + 64 bias = <b>1,792</b>.<br>
+Step 2: BN(64) = 2 × 64 = <b>128</b>. Step 3: head 512 × 7 + 7 = <b>3,591</b> (trainable, of 11,180,103 total).</p>
+<p><b>Why:</b> the kernel is shared across positions, so the count does not depend on image size.<br>
+<b>Common slip:</b> forgetting C<sub>in</sub> or the bias; counting BN's running mean/variance (buffers, not parameters); replacing the head <i>before</i> freezing (trainable = 0).</p></div>
+<ul><li>ResNet-18, 10 classes → <b>5,130</b>; ResNet-50 (2,048 features), 4 classes → <b>8,196</b>.</li>
+<li>BN on a batch {2, 4, 6, 8}: μ = 5, σ² = 5 → x̂ = {−1.34, −0.45, 0.45, 1.34}.</li></ul>
+
+<h3>N.15 Receptive field / 3×3 vs 5×5 <span class="prio">ASKED · Mid-sem Q20</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> weights of one k×k kernel = k² (per input–output channel pair); receptive field of n stacked 3×3 convs (stride 1) = 2n + 1.<br>
+<b>How to solve.</b> 1) Count weights per stack. 2) Field = 2n + 1. 3) With channels multiply by C<sub>in</sub>·C<sub>out</sub>.</p></div>
+<div class="calc"><span class="bt">Solved example · Mid-sem Q20 (6 marks)</span>
+<p>Two 3×3 conv layers vs one 5×5.<br>
+Step 1: two 3×3 = 2 × 9 = <b>18</b> weights; one 5×5 = <b>25</b>.<br>
+Step 2: field of two 3×3 = 2·2 + 1 = <b>5</b> → same 5×5 view.<br>
+Step 3 (C = 32, coding program 2): 2 · 32 · 32 · 9 = 18,432 vs 32 · 32 · 25 = 25,600.</p>
+<p><b>Why:</b> same view, 28% fewer weights, plus an extra ReLU between the layers.<br>
+<b>Common slip:</b> saying two 3×3 layers "see only 3×3".</p></div>
+<ul><li>Three 3×3 → 27 weights, field 7 = one 7×7 (49 weights).</li>
+<li>L13 R1: reach 20 pixels away with 3×3 layers → field grows by 2 per layer → <b>≈ 10 layers</b>; one attention layer: 1.</li></ul>
+
+<h3>N.16 Residual factor <span class="prio">ASKED (idea) · Mid-sem Q15</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> gradient at the first layer ∝ (factor per layer)<sup>L</sup>; plain factor = a, residual factor = a + 1.<br>
+<b>Symbols.</b> a = how much one layer scales the gradient; L = number of layers; the "+1" is the skip connection's identity path.<br>
+<b>How to solve.</b> 1) Plain: a<sup>L</sup>. 2) Residual: (a + 1)<sup>L</sup>. 3) Compare.</p></div>
+<div class="calc"><span class="bt">Solved example · L6 worked (a = 0.5, L = 10)</span>
+<p>Plain: 0.5<sup>10</sup> = 1 ÷ 1,024 ≈ <b>0.001</b> → vanished.<br>
+Residual: 1.5<sup>10</sup> ≈ <b>57.7</b> → preserved.</p>
+<p><b>Why:</b> d(x)/dx = 1, so every block passes at least "1" backward.<br>
+<b>Common slip:</b> calling degradation "overfitting". Mid-sem Q15: the deeper plain net has <i>higher training</i> error → degradation → fix with skip connections (ResNet).</p></div>
+
+<h3>N.17 Cosine LR</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> lr(t) = ½ · lr<sub>max</sub> · (1 + cos(π t ÷ T)).<br>
+<b>Symbols.</b> t = current epoch; T = total epochs (T_max); cos in radians.<br>
+<b>How to solve.</b> 1) t ÷ T. 2) cos(π × that). 3) 1 + it. 4) × lr<sub>max</sub> ÷ 2.</p></div>
+<div class="calc"><span class="bt">Solved example · L6 illustration (lr<sub>max</sub> = 0.1, T = 100)</span>
+<p>t = 25: cos(π/4) = 0.707 → 1.707 × 0.05 = <b>0.085</b>. t = 50: cos(π/2) = 0 → <b>0.05</b>. t = 75: cos(3π/4) = −0.707 → 0.293 × 0.05 = <b>0.015</b>. t = 0 → 0.1; t = 100 → 0.</p>
+<p><b>Why:</b> big steps early, gentle steps late, no hand-chosen milestones.<br>
+<b>Common slip:</b> using cosine to fix early divergence (that is warmup's job).</p></div>
+<ul><li>Step decay from 0.1, milestones 30, 60, factor 0.1 → 0.1 → <b>0.01</b> (epoch 30) → <b>0.001</b> (epoch 60).</li></ul>
+
+<h2>L7–L8 · Metrics and detection</h2>
+
+<h3>N.18 Precision / recall / F1 from a confusion matrix <span class="prio">ASKED (idea) · Mid-sem Q2</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> Precision P = TP/(TP + FP); Recall R = TP/(TP + FN); F1 = 2PR/(P + R); Specificity = TN/(TN + FP); Accuracy = (TP + TN)/all.<br>
+<b>Symbols.</b> TP = true positive (alarm, correct), FP = false positive (false alarm), FN = false negative (miss), TN = true negative.<br>
+<b>How to solve.</b> 1) Read the four cells. 2) P and R. 3) F1 (harmonic mean). 4) Say which matters: costly misses → recall; costly false alarms → precision.</p>
+<p><i>Yaad rakho:</i> Precision = "jo bola, kitna sahi"; Recall = "jo tha, kitna pakda".</p></div>
+<div class="calc"><span class="bt">Solved example · L7 worked (cancer model, 1,000 scans)</span>
+<p>TP = 8, FN = 2, FP = 30, TN = 960.<br>
+Step 1: P = 8/38 = <b>0.21</b>. Step 2: R = 8/10 = <b>0.80</b>.<br>
+Step 3: F1 = 2 × 0.21 × 0.80 / (0.21 + 0.80) = 0.336 / 1.01 = <b>0.33</b>.<br>
+Step 4: Specificity = 960/990 = 0.97; Accuracy = 968/1000 = 96.8%. Looks great, but 30 of 38 alarms are false.</p>
+<p><b>Why:</b> the 960 easy negatives swamp accuracy and specificity.<br>
+<b>Common slip:</b> averaging P and R ((0.21 + 0.80)/2 ≈ 0.5); F1 is dragged to the smaller one.</p></div>
+<ul><li>L7 P1 (defects): TP 45, FP 5, FN 15, TN 935 → P 0.90, R 0.75, F1 <b>0.82</b>; misses are costly → recall matters.</li>
+<li>L7 accuracy paradox: 990 healthy + 10 cancer, model says "healthy" always → accuracy <b>99%</b>, recall 0.</li>
+<li>Mid-sem Q2: false alarms costly → <b>precision</b>.</li></ul>
+
+<h3>N.19 IoU of two boxes</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> IoU = overlap ÷ union; union = |A| + |B| − overlap.<br>
+<b>Symbols.</b> IoU = intersection over union; A = ground-truth (GT) box, B = predicted box; |·| = area.<br>
+<b>How to solve.</b> 1) Each area. 2) Overlap width × height (0 if they do not touch). 3) Union. 4) Divide; ≥ 0.5 usually counts as a hit.</p></div>
+<div class="calc"><span class="bt">Solved example · L7 worked (two shifted 4×4 boxes)</span>
+<p>|A| = 16, |B| = 16, overlap = 2 × 4 = 8.<br>
+Step 1: union = 16 + 16 − 8 = 24. Step 2: IoU = 8/24 = <b>0.33</b> → below 0.5 → not a correct detection.</p>
+<p><b>Why:</b> dividing by the union punishes both a too-big box and a shifted box.<br>
+<b>Common slip:</b> union = 32 (forgetting to subtract the overlap) → 0.25.</p></div>
+<ul><li>L7 P2: GT 6×4 = 24, pred 6×6 = 36, overlap 12 → 12/48 = <b>0.25</b> (fails).</li>
+<li>L7 S4 / L12 Q17: 20 and 20, overlap 8 → 8/32 = <b>0.25</b> → a false positive.</li></ul>
+
+<h3>N.20 Dice ↔ IoU <span class="prio">ASKED · Mid-sem Q9</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> Dice = 2·overlap ÷ (|A| + |B|); IoU = overlap ÷ union. Converting: Dice = 2·IoU ÷ (1 + IoU); IoU = Dice ÷ (2 − Dice).<br>
+<b>How to solve.</b> 1) If masks are given: count |A|, |B|, overlap (pixels that are 1 in both). 2) Use the formula. 3) Check Dice ≥ IoU.</p></div>
+<div class="calc"><span class="bt">Solved example · Mid-sem Q9</span>
+<p>IoU = 0.25. Dice?<br>
+Step 1: 2 × 0.25 = 0.50. Step 2: 1 + 0.25 = 1.25. Step 3: 0.50 ÷ 1.25 = <b>0.40</b>.</p>
+<p><b>Why:</b> same masks, two scales; they rank models identically.<br>
+<b>Common slip:</b> 0.50 (just doubling IoU).</p></div>
+<ul><li>L7 worked: pred 100 px, GT 120 px, overlap 80 → Dice 160/220 = <b>0.73</b>, IoU 80/140 = <b>0.57</b>. L7 P3: 200, 150, 120 → Dice <b>0.69</b>, IoU <b>0.52</b>.</li>
+<li>L10 worked (two 4×4 masks): |G| 8, |P| 8, overlap 6 → IoU 6/10 = <b>0.60</b>, Dice 12/16 = <b>0.75</b>.</li>
+<li>L10 P2: |G| 5, |P| 5, overlap 4 → union 6, IoU <b>0.667</b>, Dice <b>0.80</b>; IoU 0.80 → Dice <b>0.889</b>. L10 S6: overlap 6, |G| 10, |P| 8 → Dice <b>0.667</b>, IoU <b>0.50</b>.</li></ul>
+
+<h3>N.21 AP by hand <span class="prio">ASKED (idea) · Mid-sem Q10</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> AP (average precision) = area under the precision–recall curve. Hand method: at each recall step, use the <b>best precision at that recall or any higher recall</b>, and add (recall gained) × (that precision). mAP (mean AP) = average of AP over classes.<br>
+<b>Symbols.</b> precision@k = TPs so far ÷ k; recall@k = TPs so far ÷ number of GT objects.<br>
+<b>How to solve.</b> 1) Sort detections by confidence. 2) Table of P and R after each. 3) Sum the steps.</p></div>
+<div class="calc"><span class="bt">Solved example · L7 practice illustration (3 GT objects)</span>
+<p>Sorted: TP, TP, FP, TP, FP. After each: P = 1.00, 1.00, 0.67, 0.75, 0.60; R = 0.33, 0.67, 0.67, 1.00, 1.00.<br>
+Recall 0 → 0.33: best P = 1.00 → 0.333. Recall 0.33 → 0.67: 1.00 → 0.333. Recall 0.67 → 1.00: best P at R ≥ 0.67 = 0.75 → 0.250.<br>
+AP = 0.333 + 0.333 + 0.250 = <b>0.917</b>.</p>
+<p><b>Why:</b> AP rewards ranking true boxes above false ones.<br>
+<b>Common slip:</b> dividing by the number of boxes for recall; the denominator is the GT count.</p></div>
+<ul><li>A second class with AP 0.50 → mAP = (0.917 + 0.50)/2 = <b>0.708</b>.</li>
+<li>Mid-sem Q10: mAP@0.5:0.95 is <b>lower</b> than mAP@0.5 (it also demands tight boxes).</li></ul>
+
+<h3>N.22 Grid × anchors box count <span class="prio">ASKED · Contest 1 Q2</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> raw boxes = S × S × B.<br>
+<b>Symbols.</b> S = grid cells per side; B = boxes (anchors) per cell. Classes change what each box predicts, not how many boxes.<br>
+<b>How to solve.</b> 1) S × S cells. 2) × B. 3) Then: confidence filter → NMS → final.</p></div>
+<div class="calc"><span class="bt">Solved example · Contest 1 Q2</span>
+<p>YOLO (You Only Look Once) head, 13×13 grid, 3 anchors per cell.<br>
+Step 1: 13 × 13 = 169 cells. Step 2: 169 × 3 = <b>507</b> raw boxes.</p>
+<p><b>Why:</b> every cell proposes B boxes, far more than the objects present.<br>
+<b>Common slip:</b> 13 × 3 = 39 (forgetting the grid is S × S), or 169 (forgetting anchors).</p></div>
+<ul><li>L8 worked (original YOLO): 7 × 7 × 2 = <b>98</b> raw boxes → confidence filter at 0.25 → about 9 → NMS → final.</li></ul>
+
+<h3>N.23 NMS by hand <span class="prio">ASKED (idea) · Contest 1 Q13</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Rule.</b> NMS (non-maximum suppression): sort by confidence; keep the top box; remove every remaining box whose IoU with it is <b>&gt; threshold</b>; repeat with the highest box left.<br>
+<b>How to solve.</b> 1) Sort. 2) Keep the first. 3) Strike out its high-IoU partners. 4) Repeat until empty.</p></div>
+<div class="calc"><span class="bt">Solved example · L8 worked (threshold 0.5)</span>
+<p>A 0.95, B 0.90, C 0.80, D 0.70. IoU A-B 0.80, A-C 0.10, A-D 0.15, B-C 0.12, C-D 0.75.<br>
+Step 1: keep A. B (0.80 &gt; 0.5) removed; C, D stay.<br>
+Step 2: keep C. D (0.75 &gt; 0.5) removed. Final: <b>A and C</b>.</p>
+<p><b>Why:</b> high IoU means "same place", so the weaker box is a duplicate.<br>
+<b>Common slip:</b> comparing D with B; B was already removed, so only the box just kept matters.</p></div>
+<ul><li>L8 P1: P 0.92, Q 0.85, R 0.78, S 0.60; P-Q 0.70, R-S 0.65, others ≤ 0.10 → <b>P and R</b>.</li>
+<li>Contest 1 Q13: every car gets 2 boxes, model and confidence fine → <b>lower the NMS IoU threshold</b>.</li></ul>
+
+<h2>L9–L11 · Tracking, segmentation, real data</h2>
+
+<h3>N.24 Hungarian assignment (1 − IoU) <span class="prio">ASKED · Contest 1 Q25</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> cost = 1 − IoU; choose the one-to-one assignment with the <b>smallest total cost</b>. For 2 × 2 there are only two: straight (T1→D1, T2→D2) and cross (T1→D2, T2→D1).<br>
+<b>How to solve.</b> 1) Convert IoU to cost. 2) Total both assignments. 3) Pick the smaller. (Bigger grids: subtract row minima, then column minima, pick one zero per row and column.)</p>
+<p><i>Yaad rakho:</i> greedy sasta cell pakadta hai, Hungarian poora total dekhta hai.</p></div>
+<div class="calc"><span class="bt">Solved example · Contest 1 Q25</span>
+<p>IoU T1D1 0.6, T1D2 0.3, T2D1 0.5, T2D2 0.1.<br>
+Step 1: costs T1 [0.4, 0.7], T2 [0.5, 0.9].<br>
+Step 2: straight 0.4 + 0.9 = 1.3; cross 0.7 + 0.5 = <b>1.2</b>.<br>
+Step 3: answer <b>T1→D2, T2→D1, total 1.2</b>.</p>
+<p><b>Why:</b> both tracks want D1; moving T1 costs 0.3 extra, moving T2 costs 0.4, so T1 gives way.<br>
+<b>Common slip:</b> grabbing the cheapest cell (T1→D1 = 0.4) first → 1.3; or adding IoUs and picking the smaller.</p></div>
+<ul><li>L9 worked: IoU 0.9, 0.1, 0.2, 0.8 → straight 0.3 vs cross 1.7 → <b>straight</b>.</li>
+<li>L9 P1(a): IoU 0.7, 0.3, 0.2, 0.6 → straight <b>0.7</b> vs 1.5 (L12 Q25 with T1D2 = 0.1: 0.7 vs 1.7).</li>
+<li>L9 P1(b): costs T1 [0.10, 0.40], T2 [0.20, 0.95] → greedy 1.05, optimal cross <b>0.60</b>.</li></ul>
+
+<h3>N.25 Kalman predict and MOTA <span class="prio">ASKED (idea) · Contest 1 Q22</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Kalman predict (constant velocity).</b> predicted position = last position + velocity × frames ahead; then match detections against the <b>prediction</b>, and correct with the detection.<br>
+<b>MOTA</b> (multi-object tracking accuracy) = 1 − (misses + false positives + ID switches) ÷ (ground-truth appearances).<br>
+<b>How to solve.</b> 1) Add the three error counts. 2) Divide by the GT count. 3) Subtract from 1.</p></div>
+<div class="calc"><span class="bt">Solved example · L9 practice illustration</span>
+<p>100 ground-truth appearances; 10 misses, 5 false positives, 3 ID switches.<br>
+Step 1: errors = 10 + 5 + 3 = 18. Step 2: 18/100 = 0.18. Step 3: MOTA = <b>0.82</b>.<br>
+Kalman (my illustration, the worksheet treats it as a black box): track centre (100, 50), velocity (+5, −2) per frame → predicted next centre <b>(105, 48)</b>; a detection at (106, 48) overlaps the prediction far better than the stale box at (100, 50).</p>
+<p><b>Why:</b> MOTA is one number for detection + identity; read ID switches separately.<br>
+<b>Common slip:</b> treating MOTA as 0–1 like accuracy: with many errors it can go negative.</p></div>
+<ul><li>Contest 1 Q22: ByteTrack's key idea → <b>keep low-confidence boxes for a second matching pass</b>.</li></ul>
+
+<h3>N.26 RoIPool vs RoIAlign rounding <span class="prio">ASKED (idea) · Contest 1 Q17</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> feature coordinate = image coordinate ÷ stride. RoIPool (region-of-interest pooling) rounds it; RoIAlign keeps the fraction and uses bilinear interpolation: value at 6 + f = v<sub>6</sub>·(1 − f) + v<sub>7</sub>·f.<br>
+<b>How to solve.</b> 1) Divide by the stride. 2) Rounding error × stride = pixel shift. 3) For RoIAlign, interpolate.</p></div>
+<div class="calc"><span class="bt">Solved example · L10 illustration (stride 16)</span>
+<p>Box edge at image x = 100 px.<br>
+Step 1: 100 ÷ 16 = 6.25. Step 2: RoIPool rounds to 6 → 0.25 × 16 = <b>4 px</b> shift.<br>
+Step 3: RoIAlign with cell 6 = 10, cell 7 = 30: 10 × 0.75 + 30 × 0.25 = 7.5 + 7.5 = <b>15</b>.</p>
+<p><b>Why:</b> a box is scored over a whole rectangle; a mask must line up at every boundary pixel (Contest 1 Q17).<br>
+<b>Common slip:</b> saying RoIAlign is "faster"; it is more accurate, not faster.</p></div>
+
+<h3>N.27 Class weights and focal loss factor</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> class weight w<sub>c</sub> = N ÷ (K × n<sub>c</sub>). Focal factor = (1 − p<sub>t</sub>)<sup>γ</sup>; focal loss = factor × cross-entropy.<br>
+<b>Symbols.</b> N = total samples; K = number of classes; n<sub>c</sub> = samples in class c; p<sub>t</sub> = model's probability for the true class; γ (gamma) = focusing strength (γ = 0 → plain cross-entropy).<br>
+<b>How to solve.</b> Weights: 1) K × n<sub>c</sub> per class. 2) Divide N by it. Focal: 1) 1 − p<sub>t</sub>. 2) Raise to γ.</p></div>
+<div class="calc"><span class="bt">Solved example · L11 P1(a) and L11 worked focal</span>
+<p>1,500 background, 300 defect: N = 1,800, K = 2.<br>
+Step 1: w<sub>bg</sub> = 1800 ÷ (2 × 1500) = <b>0.600</b>. Step 2: w<sub>defect</sub> = 1800 ÷ 600 = <b>3.000</b> → ratio 5 : 1 (inverse of 1500 : 300).<br>
+Focal, γ = 2: easy p<sub>t</sub> = 0.9 → 0.1² = <b>0.01</b>; borderline 0.5 → 0.25; hard 0.2 → 0.8² = <b>0.64</b>.</p>
+<p><b>Why:</b> rare classes and hard examples get a bigger say in the gradient.<br>
+<b>Common slip:</b> using p<sub>t</sub><sup>γ</sup> (silences the hard cases, the exact opposite).</p></div>
+<ul><li>L11 S3 / L12 Q33: 800 normal, 200 defect → <b>0.625</b> and <b>2.5</b> (4 : 1). Bank 11.2: 1,200 / 300 → defect <b>2.5</b>.</li>
+<li>L11 P1(b): easy 0.95 → 0.0025; hard 0.30 → 0.49; ratio <b>196×</b>.</li></ul>
+
+<h3>N.28 Threshold moving</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Rule.</b> predict positive if score ≥ threshold. For recall = 1, set the threshold at the <b>lowest-scoring positive</b>; every negative above it becomes a false positive.<br>
+<b>How to solve.</b> 1) Sort by score. 2) Mark predictions at the threshold. 3) Count TP, FP, FN → recall and precision.</p></div>
+<div class="calc"><span class="bt">Solved example · L11 worked table</span>
+<p>Scores A 0.92 (P), B 0.61 (P), C 0.48 (N), D 0.45 (P), E 0.30 (N), F 0.10 (N).<br>
+Threshold 0.50: A, B → TP 2, FP 0, FN 1 → recall <b>0.67</b>, precision <b>1.00</b>.<br>
+Threshold 0.44: A, B, C, D → TP 3, FP 1, FN 0 → recall <b>1.00</b>, precision 3/4 = <b>0.75</b>.</p>
+<p><b>Why:</b> lowering the threshold trades precision for recall.<br>
+<b>Common slip:</b> a threshold just above the lowest positive (it is missed).</p></div>
+<ul><li>L11 P1(c): G 0.88 P, H 0.52 P, I 0.49 N, J 0.46 P, K 0.31 N → threshold <b>0.46</b>, admits I → precision <b>0.75</b>.</li></ul>
+
+<h2>L13 · Attention and ViT</h2>
+
+<h3>N.29 Attention by hand <span class="prio">ASKED · Contest 2 Q22</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> output = Σ softmax(q·k<sub>i</sub> ÷ √d<sub>k</sub>) · v<sub>i</sub>.<br>
+<b>Symbols.</b> q = query (what this token looks for), k<sub>i</sub> = keys (what each token offers), v<sub>i</sub> = values (content passed on), d<sub>k</sub> = length of a key. e² = 7.389, e¹ = 2.718, e⁰ = 1.<br>
+<b>How to solve.</b> 1) Dot products q·k<sub>i</sub>. 2) Divide by √d<sub>k</sub>. 3) Softmax (e<sup>x</sup> ÷ sum). 4) Weighted sum of the values.</p></div>
+<div class="calc"><span class="bt">Solved example · Contest 2 Q22 (3 marks)</span>
+<p>q = [0,2,0,0]; k1 = [0,2,0,0], k2 = [0,0,0,2], k3 = [2,1,0,0]; v1 = [1,0], v2 = [0,1], v3 = [1,1].<br>
+Step 1: scores = [4, 0, 2]. Step 2: d<sub>k</sub> = 4, √4 = 2 → [2, 0, 1].<br>
+Step 3: e: 7.389, 1, 2.718; sum 11.107 → weights [0.665, 0.090, 0.245].<br>
+Step 4: 0.665·[1,0] + 0.090·[0,1] + 0.245·[1,1] = <b>[0.910, 0.335]</b>.</p>
+<p><b>Why:</b> q matches k1 best, so v1 gets the biggest share, but the output is a blend, not a pick.<br>
+<b>Common slip:</b> skipping ÷ √d<sub>k</sub>, or dividing by d<sub>k</sub> = 4.</p></div>
+<ul><li>L13 worked: q = [1,0,1,0], k = [1,0,1,0], [0,1,0,1], [1,0,0,0], same v → scaled [1, 0, 0.5] → weights [0.506, 0.186, 0.307] → <b>[0.814, 0.494]</b>.</li>
+<li>L13 P1: q = [2,0,0,0], k = [2,0,0,0], [1,0,0,0], [0,0,1,0] → [2, 1, 0] → [0.665, 0.245, 0.090] → <b>[0.755, 0.335]</b>.</li></ul>
+
+<h3>N.30 √dk scaling and head size D/h <span class="prio">ASKED (idea) · Contest 2 Q9</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> scaled score = q·k ÷ √d<sub>k</sub>; head size d<sub>k</sub> = D ÷ h.<br>
+<b>Symbols.</b> D = model width; h = number of heads.<br>
+<b>How to solve.</b> 1) d<sub>k</sub> = D/h. 2) Divide raw scores by √d<sub>k</sub>. 3) Softmax and compare how "one-hot" it is.</p></div>
+<div class="calc"><span class="bt">Solved example · L13 S4 (d<sub>k</sub> = 64)</span>
+<p>Raw scores [16, 0, 8].<br>
+Without scaling: softmax ≈ [0.9997, 0.0000, 0.0003] → one-hot → tiny gradients.<br>
+With scaling: √64 = 8 → [2, 0, 1] → softmax <b>[0.665, 0.090, 0.245]</b> → soft, learnable.</p>
+<p><b>Why:</b> dot products grow with dimension; large scores saturate softmax (Contest 2 Q9).<br>
+<b>Common slip:</b> "we divide to make it faster" or "to normalise the output".</p></div>
+<ul><li>ViT-Base 768/12 = <b>64</b>; L13 P2(a) 512/8 = <b>64</b>; notebook ViT 192/6 = <b>32</b>.</li></ul>
+
+<h3>N.31 ViT token count <span class="prio">ASKED · Contest 2 Q11</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> patches N = (image side ÷ P)²; sequence length = N + 1 (CLS token); flattened patch length = P × P × C.<br>
+<b>Symbols.</b> ViT = Vision Transformer; P = patch side; C = channels (3 for RGB); CLS = the extra "classification" token.<br>
+<b>How to solve.</b> 1) Side ÷ P. 2) Square. 3) + 1.</p></div>
+<div class="calc"><span class="bt">Solved example · Contest 2 Q11</span>
+<p>256×256 image, 16×16 patches.<br>
+Step 1: 256 ÷ 16 = 16 per side. Step 2: 16² = 256 patches. Step 3: 256 + 1 = <b>257</b>.</p>
+<p><b>Why:</b> attention builds an n × n matrix, so cost grows with the square of the token count.<br>
+<b>Common slip:</b> forgetting the + 1; thinking halving the patch doubles the tokens (it quadruples them).</p></div>
+<ul><li>L13 worked: 224, P 16 → 196 patches, 768 per patch, <b>197</b> tokens. L13 P3: 384, P 32 → 144, 3,072, <b>145</b>.</li>
+<li>L13 R3: 224, P 8 → 784 patches → <b>785</b> (4× tokens, ≈ 16× attention cost).</li></ul>
+
+<h2>L14–L17 · Foundation models, CLIP, MLLM, SAM</h2>
+
+<h3>N.32 MAE masking count <span class="prio">ASKED (idea) · Contest 2 Q23</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> patches N = (side ÷ P)²; hidden = mask ratio × N; visible = N − hidden. (No CLS token in this count.)<br>
+<b>Symbols.</b> MAE = masked autoencoder; mask ratio = fraction of patches hidden (0.75).<br>
+<b>How to solve.</b> 1) N. 2) × ratio. 3) Subtract.</p></div>
+<div class="calc"><span class="bt">Solved example · L14 worked / P2(a)</span>
+<p>224 image, 16 patch, 75% mask.<br>
+Step 1: 14 × 14 = 196. Step 2: 0.75 × 196 = <b>147</b> hidden. Step 3: 196 − 147 = <b>49</b> visible.</p>
+<p><b>Why 75%</b> (Contest 2 Q23): with few patches hidden the model just interpolates neighbours; hiding most forces real understanding.<br>
+<b>Common slip:</b> reporting visible as hidden; adding a CLS token.</p></div>
+<ul><li>Labelling bottleneck, L14 worked: 5 × 10⁹ images × 10 s ÷ 3.15 × 10⁷ s/year ≈ <b>1,585 years</b>. L14 P1: 2 × 10⁹ × 8 s → ≈ <b>508 years</b>.</li></ul>
+
+<h3>N.33 Linear-probe / LoRA parameter fraction</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> linear-probe head = d × classes + classes; fraction = head ÷ backbone. LoRA (low-rank adaptation) trains B (d × r) and A (r × d): 2·d·r instead of d².<br>
+<b>Symbols.</b> d = feature size (768 for ViT-Base); backbone ≈ 86 M; r = rank (e.g. 8).<br>
+<b>How to solve.</b> 1) Trainable count. 2) ÷ total. 3) × 100 for %.</p></div>
+<div class="calc"><span class="bt">Solved example · L14 worked (10 classes)</span>
+<p>Step 1: 768 × 10 + 10 = <b>7,690</b>. Step 2: 7,690 ÷ 86,000,000 = 0.0000894. Step 3: ≈ <b>0.009%</b>.</p>
+<p><b>Why:</b> the backbone is frozen; only one small layer learns.<br>
+<b>Common slip:</b> forgetting + classes (bias), or forgetting × 100.</p></div>
+<ul><li>L14 P5 (20 classes): 15,380 → ≈ <b>0.018%</b>.</li>
+<li>LoRA d = 768, r = 8: 2 × 768 × 8 = 12,288 vs 589,824 → ≈ <b>2.1%</b> of that layer.</li></ul>
+
+<h3>N.34 Cosine similarity <span class="prio">ASKED · Contest 2 Q14</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> cos = (a · b) ÷ (|a| × |b|).<br>
+<b>Symbols.</b> a · b = sum of element-wise products; |a| = √(sum of squares).<br>
+<b>How to solve.</b> 1) Dot product. 2) Both norms. 3) Divide by their product.</p></div>
+<div class="calc"><span class="bt">Solved example · Contest 2 Q14</span>
+<p>[2, 1, 2] and [1, 2, 2].<br>
+Step 1: 2 + 2 + 4 = 8. Step 2: |a| = √9 = 3, |b| = √9 = 3. Step 3: 8 ÷ 9 = <b>0.889</b>.</p>
+<p><b>Why:</b> only direction (meaning) counts, not vector length.<br>
+<b>Common slip:</b> forgetting the square root, or dividing by |a| + |b|.</p></div>
+<ul><li>L15 worked: [3,4] vs [4,3] → 24/25 = <b>0.96</b>. L15 S3: [0,3,4] vs [0,4,3] → <b>0.96</b>. L15 P1(a): [1,2,2] vs [2,0,1] → 4/(3 × 2.236) = <b>0.596</b>.</li></ul>
+
+<h3>N.35 CLIP N×N batch <span class="prio">ASKED (idea) · Contest 2 Q5</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> correct pairs = N (the diagonal); wrong pairs = N² − N. One-row loss = −ln(softmax(sims ÷ τ)<sub>correct</sub>).<br>
+<b>Symbols.</b> CLIP = Contrastive Language–Image Pre-training; N = batch size; τ (tau) = temperature.<br>
+<b>How to solve.</b> 1) Counts from N. 2) For the loss: divide sims by τ, softmax, −ln of the correct one.</p></div>
+<div class="calc"><span class="bt">Solved example · L15 worked</span>
+<p>N = 6: correct = <b>6</b>, wrong = 36 − 6 = <b>30</b>.<br>
+One row, sims [0.9, 0.2, 0.1], τ = 0.5 → [1.8, 0.4, 0.2] → e: 6.05, 1.49, 1.22; sum 8.76 → p<sub>correct</sub> = 0.69 → loss = −ln 0.69 = <b>0.37</b>.</p>
+<p><b>Why:</b> supervision comes from the pairing: the diagonal is "right", everything else is a negative.<br>
+<b>Common slip:</b> forgetting ÷ τ; using log base 10.</p></div>
+<ul><li>L15 P1(c): scaled [2, 1, 0] → p = 0.665 → loss <b>0.408</b>. Random guess over N = 4 → ln 4 = <b>1.386</b>.</li></ul>
+
+<h3>N.36 Zero-shot softmax with temperature</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> p<sub>c</sub> = e<sup>s<sub>c</sub>/τ</sup> ÷ Σ e<sup>s<sub>j</sub>/τ</sup>.<br>
+<b>Symbols.</b> s<sub>c</sub> = cosine of the image with the prompt "a photo of a {c}"; τ = 0.1 in every worksheet case.<br>
+<b>How to solve.</b> 1) Divide each cosine by τ. 2) e<sup>x</sup> each. 3) Divide by the sum. 4) Predict the largest.</p></div>
+<div class="calc"><span class="bt">Solved example · L15 worked</span>
+<p>cat 0.10, dog 0.25, bird 0.05.<br>
+Step 1: [1.0, 2.5, 0.5]. Step 2: 2.72, 12.18, 1.65; sum 16.55.<br>
+Step 3: cat <b>0.16</b>, dog <b>0.74</b>, bird <b>0.10</b>. Step 4: predict <b>dog</b>.</p>
+<p><b>Why:</b> a small τ turns small cosine gaps into big probability gaps. Add a label and every probability changes.<br>
+<b>Common slip:</b> softmax of the raw cosines (almost equal probabilities).</p></div>
+<ul><li>L15 P2: car 0.30, truck 0.20, bus 0.10, bike 0.05 → p(car) = 20.09/31.85 = <b>0.63</b>.</li>
+<li>L15 S6: [0.3, 0.1, 0.05] → 20.09/24.46 = <b>0.82</b>.</li></ul>
+
+<h3>N.37 MLLM visual tokens with tiling <span class="prio">ASKED · Contest 2 Q17</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> tokens per view = (view side ÷ patch)²; total = (tiles + 1 thumbnail) × tokens per view.<br>
+<b>Symbols.</b> MLLM = multimodal large language model; patch = 14 in all course cases; the thumbnail is the same size as one tile.<br>
+<b>How to solve.</b> 1) Tile side ÷ 14. 2) Square. 3) × (tiles + 1).</p></div>
+<div class="calc"><span class="bt">Solved example · Contest 2 Q17</span>
+<p>448 image → 2 × 2 tiles of 224 + 1 thumbnail of 224; 14×14 patches.<br>
+Step 1: 224 ÷ 14 = 16. Step 2: 16² = 256 per view. Step 3: views = 4 + 1 = 5 → 5 × 256 = <b>1280</b>.</p>
+<p><b>Why:</b> tokens scale with area; tiling buys fine-print reading at ≈ 5× the tokens.<br>
+<b>Common slip:</b> forgetting the thumbnail (1024); using the full 448 side.</p></div>
+<ul><li>L16 worked: 336, one view → 24² = <b>576</b>; 672 → 2×2 of 336 + thumbnail → <b>2,880</b>.</li>
+<li>L16 P1(a): 448 one view → 32² = <b>1,024</b>; P1(b): 896 → 2×2 of 448 + thumbnail → <b>5,120</b>.</li></ul>
+
+<h3>N.38 SAM encode-once timing <span class="prio">ASKED (idea) · Contest 2 Q2</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> cached = E + n × D; naive (re-encode every click) = n × (E + D).<br>
+<b>Symbols.</b> SAM = Segment Anything Model; E = image-encoder time; D = prompt-encoder + mask-decoder time; n = clicks.<br>
+<b>How to solve.</b> 1) Cached total. 2) Naive total. 3) Ratio = naive ÷ cached (less than n).</p></div>
+<div class="calc"><span class="bt">Solved example · L17 worked (E = 450 ms, D = 5 ms)</span>
+<p>Step 1: 1 click = 455 ms; 20 clicks cached = 450 + 20 × 5 = <b>550 ms</b>.<br>
+Step 2: naive = 20 × 455 = <b>9,100 ms</b>. Step 3: 9100 ÷ 550 ≈ <b>16.5×</b> slower.</p>
+<p><b>Why:</b> the heavy encoder runs once per image and is cached (Contest 2 Q2); clicks only re-run the light decoder.<br>
+<b>Common slip:</b> cached cost = E alone (forgetting n × D).</p></div>
+<ul><li>L17 P1: E 300, D 8, 10 clicks → <b>380</b> vs <b>3,080 ms</b>. S3: E 400, D 6, 15 → <b>490</b> vs <b>6,090</b>.</li>
+<li>Bank: E 500, D 12, 8 → <b>596</b> vs <b>4,096</b> (≈ 6.9×). R2: 500 objects → 2,950 vs 227,500 ms (≈ 77×).</li></ul>
+
+<h2>L18 · Diffusion</h2>
+
+<h3>N.39 Forward diffusion x<sub>t</sub> <span class="prio">ASKED (idea) · Contest 2 Q8</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> x<sub>t</sub> = √ᾱ<sub>t</sub> · x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>) · ε.<br>
+<b>Symbols.</b> x<sub>0</sub> = clean pixel; ᾱ<sub>t</sub> ("alpha-bar") = signal left at step t (near 1 early, near 0 late); ε = Gaussian noise sample.<br>
+<b>How to solve.</b> 1) √ᾱ. 2) √(1 − ᾱ). 3) Signal term + noise term.</p></div>
+<div class="calc"><span class="bt">Solved example · L18 worked</span>
+<p>x<sub>0</sub> = 0.8, ᾱ = 0.36, ε = 0.5.<br>
+Step 1: √0.36 = 0.6. Step 2: √0.64 = 0.8. Step 3: 0.6 × 0.8 + 0.8 × 0.5 = 0.48 + 0.40 = <b>0.88</b>.</p>
+<p><b>Why:</b> a fixed schedule mixes in noise; nothing is learned in the forward process (Contest 2 Q8).<br>
+<b>Common slip:</b> using ᾱ instead of √ᾱ; computing 1 − √ᾱ; stopping after the signal term.</p></div>
+<ul><li>L18 P1: 0.5, 0.64, 1.0 → 0.4 + 0.6 = <b>1.0</b>. L18 S3: 0.6, 0.25, 0.4 → 0.30 + 0.346 = <b>0.646</b>. Bank: 0.5, 0.36, 1.0 → <b>1.1</b>.</li></ul>
+
+<h3>N.40 CFG guidance <span class="prio">ASKED · Contest 2 Q24</span></h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> ε<sub>guided</sub> = ε<sub>uncond</sub> + w · (ε<sub>cond</sub> − ε<sub>uncond</sub>).<br>
+<b>Symbols.</b> CFG = classifier-free guidance; ε<sub>uncond</sub> = noise predicted without the prompt; ε<sub>cond</sub> = with it; w = guidance weight.<br>
+<b>How to solve.</b> 1) Difference cond − uncond. 2) × w. 3) Add to uncond.</p></div>
+<div class="calc"><span class="bt">Solved example · Contest 2 Q24</span>
+<p>uncond 0.3, cond 0.5, w = 5.<br>
+Step 1: 0.5 − 0.3 = 0.2. Step 2: 5 × 0.2 = 1.0. Step 3: 0.3 + 1.0 = <b>1.3</b>.</p>
+<p><b>Why:</b> the difference is "what the prompt adds"; w amplifies it past the plain conditional value.<br>
+<b>Common slip:</b> w × cond = 2.5, or starting from cond (1.5).</p></div>
+<ul><li>L18 worked: 0.2, 0.5, w 3 → <b>1.1</b>. L18 P3(a): 0.1, 0.4, w 4 → <b>1.3</b>. Bank: 0.3, 0.5, w 8 → <b>1.9</b>.</li>
+<li>Notebook: uncond 1.0, cond 3.0, w = 0 / 1 / 3 → <b>1.0 / 3.0 / 7.0</b>.</li></ul>
+
+<h3>N.41 Sampling time / latent size</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> time per image = steps × time per U-Net step; latent saving = (pixel side ÷ latent side)².<br>
+<b>Symbols.</b> DDPM (denoising diffusion probabilistic model) uses ~1000 steps; DDIM (denoising diffusion implicit model) ~50. CFG doubles the U-Net passes per step.<br>
+<b>How to solve.</b> 1) Multiply steps × ms. 2) Ratio of steps. 3) Square the side ratio.</p></div>
+<div class="calc"><span class="bt">Solved example · L18 worked (25 ms per step)</span>
+<p>Step 1: DDPM 1000 × 25 = 25,000 ms = <b>25 s</b>; DDIM 50 × 25 = 1,250 ms = <b>1.25 s</b>. Step 2: <b>20×</b> faster.<br>
+Step 3: 512 → 64 latent: 512/64 = 8 per side → 8² = <b>64×</b> fewer values (262,144 vs 4,096).</p>
+<p><b>Why:</b> cost is linear in steps, and each step scales with the spatial size.<br>
+<b>Common slip:</b> 8× (per side) instead of 64× (area).</p></div>
+<ul><li>L18 P2 (20 ms): 20 s vs 1 s → 20×; 256 → 32 latent → <b>64×</b>. Bank (30 ms): 30 s vs 1.5 s; 384 → 48 → 64×.</li></ul>
+
+<h2>L19–L20 · Deployment and efficiency</h2>
+
+<h3>N.42 Throughput vs latency (+ cost per inference)</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> throughput = batch size ÷ batch time; latency per item = batch time; frame budget = 1000 ms ÷ fps. Cost per image = price per hour ÷ (throughput × 3600).<br>
+<b>How to solve.</b> 1) Convert ms to s. 2) Throughput. 3) Compare latency with 1000/fps. 4) Cost: images per hour first.</p>
+<p><i>Yaad rakho:</i> batching throughput badhata hai, latency nahi ghatata.</p></div>
+<div class="calc"><span class="bt">Solved example · L19 worked</span>
+<p>Single image 10 ms; batch of 16 in 40 ms; camera 30 fps.<br>
+Step 1: single → 1 ÷ 0.010 = <b>100 img/s</b>, latency 10 ms.<br>
+Step 2: batch → 16 ÷ 0.040 = <b>400 img/s</b>, latency <b>40 ms</b>.<br>
+Step 3: 1000/30 = 33 ms budget → batch 16 <b>fails</b>, single fits.<br>
+Cost (L20 worked): $3.00/h at 200 img/s → 720,000 img/h → <b>$4.17 per million</b>.</p>
+<p><b>Why:</b> the hardware amortises work over the batch, but each frame waits for the whole batch.<br>
+<b>Common slip:</b> latency = 40/16 = 2.5 ms (that is amortised cost, not waiting time).</p></div>
+<ul><li>L19 P1: 8 ms single → 125 img/s; batch 32 in 64 ms → <b>500 img/s</b>, 64 ms; 60 fps needs ≈ 17 ms → only batch 1 works. Bank: 24 in 48 ms → 500 img/s, 48 ms.</li>
+<li>Cost per million: P3 $1.20, 100 img/s → <b>$3.33</b>; S4 $2.00, 250 → <b>$2.22</b>; bank $1.50, 150 → <b>$2.78</b>.</li></ul>
+
+<h3>N.43 Model size after quantization</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formula.</b> size = parameters × bytes per parameter: fp32 = 4 B, fp16 = 2 B, int8 = 1 B, int4 = 0.5 B. 10⁶ bytes = 1 MB.<br>
+<b>How to solve.</b> 1) Parameters in millions. 2) × bytes. 3) Answer directly in MB.</p></div>
+<div class="calc"><span class="bt">Solved example · L19 worked (25 M parameters)</span>
+<p>fp32 25 × 4 = <b>100 MB</b>; fp16 <b>50 MB</b>; int8 <b>25 MB</b>; int4 <b>12.5 MB</b>. fp32 → int8 = <b>4×</b> smaller.</p>
+<p><b>Why:</b> size is linear in bit-width; int8 also speeds a memory-bound model (4× fewer bytes moved).<br>
+<b>Common slip:</b> using bits (25 M × 32 = "800 MB").</p></div>
+<ul><li>L19 P2 8 M → 32 / 16 / 8 / 4 MB. S3 20 M → 80 / 40 / 20 / 10 MB. P5 12 M → 48 / 24 / 12 / 6 MB.</li>
+<li>Distillation (L19 worked): teacher 91%, student from scratch 83%, distilled 89% → recovers 6 of the 8-point gap at 10× smaller. Temperature T = 4 on logits [2, 1, 0] → [0.419, 0.326, 0.254] (vs [0.665, 0.245, 0.090] at T = 1).</li></ul>
+
+<h3>N.44 Depthwise-separable parameter count</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> standard = k·k·C<sub>in</sub>·C<sub>out</sub>; separable = k·k·C<sub>in</sub> (depthwise) + C<sub>in</sub>·C<sub>out</sub> (pointwise 1×1); reduction = standard ÷ separable ≈ 1 / (1/C<sub>out</sub> + 1/k²). Biases ignored.<br>
+<b>How to solve.</b> 1) Standard. 2) Depthwise. 3) Pointwise. 4) Divide.</p></div>
+<div class="calc"><span class="bt">Solved example · L19 worked (k = 3, C<sub>in</sub> = 64, C<sub>out</sub> = 128)</span>
+<p>Step 1: 9 × 64 × 128 = <b>73,728</b>. Step 2: 9 × 64 = 576. Step 3: 64 × 128 = 8,192 → separable = <b>8,768</b>. Step 4: 73,728 ÷ 8,768 ≈ <b>8.4×</b>.</p>
+<p><b>Why:</b> as C<sub>out</sub> grows, the reduction tends to k² = 9 (why phones run MobileNets).<br>
+<b>Common slip:</b> depthwise written as k·k·C<sub>in</sub>·C<sub>out</sub>; forgetting the pointwise term.</p></div>
+<ul><li>L19 P4: 3, 32, 64 → 18,432 vs 2,336 → <b>7.9×</b>. L19 S7: 3, 16, 32 → 4,608 vs 656 → <b>7.0×</b>.</li></ul>
+
+<h3>N.45 Roofline / arithmetic intensity</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> arithmetic intensity AI = FLOPs ÷ bytes moved; ridge point = peak FLOP/s ÷ memory bandwidth (bytes/s). AI &lt; ridge → <b>memory-bound</b>; AI &gt; ridge → compute-bound.<br>
+<b>Symbols.</b> FLOP = floating-point operation; G = 10⁹, T = 10¹².<br>
+<b>How to solve.</b> 1) AI (same units). 2) Ridge (same units). 3) Compare.</p></div>
+<div class="calc"><span class="bt">Solved example · L20 worked</span>
+<p>2 GFLOP, 0.5 GB moved; GPU 100 TFLOP/s, 2 TB/s.<br>
+Step 1: AI = 2 ÷ 0.5 = <b>4</b> FLOP/byte. Step 2: ridge = 100 ÷ 2 = <b>50</b>. Step 3: 4 &lt; 50 → <b>memory-bound</b>.</p>
+<p><b>Why:</b> below the ridge, cut bytes (quantize, fuse ops, flash attention); extra FLOPs are nearly free.<br>
+<b>Common slip:</b> mixing giga and tera; flipping the inequality.</p></div>
+<ul><li>L20 P1: 1 GFLOP, 0.25 GB; 80 TFLOP/s, 1.6 TB/s → AI <b>4</b>, ridge <b>50</b> → memory-bound. S2: 3, 0.5; 60, 1.5 → <b>6</b> vs <b>40</b> → memory-bound.</li></ul>
+
+<h3>N.46 Latency budget (+ fits the device, edge vs cloud, KV cache)</h3>
+<div class="box formula"><span class="bt">Method</span>
+<p><b>Formulas.</b> total = pre-processing + inference + post-processing ≤ budget. Cloud = network round-trip + inference; edge = on-device inference. Ship only if size ≤ memory budget <b>and</b> latency ≤ latency budget.<br>
+<b>How to solve.</b> 1) Add every stage. 2) Compare with the budget (1000/fps). 3) Check memory and latency separately.</p></div>
+<div class="calc"><span class="bt">Solved example · L20 worked</span>
+<p>Pre 5 ms, inference 20 ms, post 6 ms; 30 fps camera.<br>
+Step 1: 5 + 20 + 6 = <b>31 ms</b>. Step 2: budget 1000/30 ≈ 33 ms → <b>fits</b>. If inference rises to 25 ms → 36 ms → <b>fails</b>.</p>
+<p><b>Why:</b> the camera does not wait for post-processing; every stage spends the same budget.<br>
+<b>Common slip:</b> comparing only the inference time with the budget.</p></div>
+<ul><li>L20 P3: 8 + 30 + 15 = <b>53 &gt; 50</b> fails. Bank: 6 + 27 + 9 = <b>42 &gt; 40</b> fails by 2.</li>
+<li>L19 fits-device: budget 50 MB / 30 ms; 25 M fp32 = 100 MB, 80 ms (fails both) → distil to 8 M + int8 = 8 MB, 22 ms → ships. P5: budget 20 MB / 15 ms; 12 M int8 = 12 MB fits but 40 ms fails → still needs distillation / pruning.</li>
+<li>Edge vs cloud, L20 worked: cloud 80 + 15 = 95 ms vs edge 40 ms, budget 50 → <b>edge</b>. P4: cloud 90 + 10 = 100 &gt; 60, edge 45 → <b>edge</b>.</li>
+<li>KV (key–value) cache, notebook: 1024 tokens without cache = 1 + 2 + … + 1024 = <b>524,800</b> steps of work; with cache <b>1,024</b> → ≈ 512× less.</li></ul>

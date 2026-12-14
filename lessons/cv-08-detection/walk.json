@@ -1,0 +1,5862 @@
+{
+  "version": 2,
+  "title": "L8 · Finding objects in images",
+  "glossary": {
+    "object detection": "Finding every object of interest in an image and giving each a bounding box, a class and a confidence score.",
+    "bounding box": "The rectangle that locates one detected object (the \"where\").",
+    "confidence score": "The detector's certainty for a box: objectness × class score. Used for the confidence cut and for sorting in NMS.",
+    "localization": "The \"where\" half of detection: drawing the box (classification is the \"what\").",
+    "grid": "The S×S cells an image is divided into; each cell predicts a few boxes.",
+    "anchor box": "A preset box shape (tall, wide, square) at a few sizes per cell; the network predicts an offset from it.",
+    "YOLO": "You Only Look Once: the classic one-stage, real-time detector family. Raw boxes = S × S × anchors.",
+    "offset": "The small correction (box regression) that turns an anchor into a fitted box.",
+    "anchor-free": "Predicting boxes directly from points, with no preset shapes (YOLOv8, FCOS).",
+    "FPN": "Feature pyramid network: mixes deep, semantic feature maps with sharp early ones, giving maps at several sizes for small and large objects.",
+    "FCOS": "Fully Convolutional One-Stage detector: an anchor-free detector.",
+    "objectness": "A box's predicted probability that it contains any object at all.",
+    "confidence threshold": "The cut-off (often 0.25) that drops low-confidence boxes; always the first clean-up step.",
+    "NMS": "Non-maximum suppression: sort by confidence, keep the top box, remove boxes whose IoU with it is above the threshold, repeat.",
+    "IoU threshold": "In NMS, the overlap above which two boxes count as the same object (often 0.5). Too high keeps duplicates; too low merges neighbours.",
+    "Soft-NMS": "An NMS variant that lowers an overlapping box's confidence instead of deleting it; helps with genuinely overlapping objects.",
+    "one-stage detector": "Predicts boxes and classes in a single pass over a grid (YOLO, SSD): fast, real-time.",
+    "two-stage detector": "First proposes regions (RPN), then classifies and refines each (Faster R-CNN): slower, better on small and crowded objects.",
+    "SSD": "Single Shot MultiBox Detector: a one-stage, anchor-based detector.",
+    "Faster R-CNN": "Faster region-based convolutional neural network: the classic two-stage detector (RPN + classification/refinement head).",
+    "RPN": "Region proposal network: the first stage of a two-stage detector; proposes promising regions.",
+    "backbone": "The pretrained CNN feature extractor every detector is built on (block 06).",
+    "CNN": "Convolutional neural network: the image network from blocks 05–06.",
+    "IoU": "Intersection over union: shared area ÷ combined area of two boxes (block 07).",
+    "mAP": "Mean average precision: area under the precision-recall curve, averaged over classes; the detection metric, always at a stated IoU (block 07).",
+    "DETR": "DEtection TRansformer (block 10): detection as set prediction, with no anchors and no NMS."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "What a detector outputs",
+      "examLine": "S1 asks for the three outputs per object and the contrast with a classifier: box (where), class (what), confidence (how sure), as a variable-length list.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "\"There is a dog\" is not enough",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "photo",
+                "type": "box",
+                "text": "street photo",
+                "x": 250,
+                "y": 260,
+                "w": 300
+              },
+              {
+                "id": "cls",
+                "type": "chip",
+                "text": "dog",
+                "x": 250,
+                "y": 400
+              },
+              {
+                "id": "need",
+                "type": "label",
+                "text": "where? how many? what else?",
+                "x": 700,
+                "y": 260,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "list",
+                "type": "code",
+                "text": "dog · 2 people · cyclist",
+                "x": 700,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Last time a network looked at a whole photo and gave ==one label==, such as \"dog\". That is image classification.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "photo",
+                  "to": "cls"
+                }
+              ]
+            },
+            {
+              "text": "A self-driving car needs much more. It must know where the dog is, and also find the two people and the cyclist in the same photo. ++One label for the whole image cannot say where things are++, or how many there are.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "need",
+                    "list"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 1 (hook)"
+        },
+        {
+          "id": "c01-pic",
+          "kind": "picture",
+          "title": "Picture it: circling faces in a class photo",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cp",
+                "type": "box",
+                "text": "class photo",
+                "x": 500,
+                "y": 130,
+                "w": 260
+              },
+              {
+                "id": "f1",
+                "type": "chip",
+                "text": "○ Riya",
+                "x": 260,
+                "y": 300
+              },
+              {
+                "id": "f2",
+                "type": "chip",
+                "text": "○ Aman",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "f3",
+                "type": "chip",
+                "text": "○ Sara",
+                "x": 740,
+                "y": 300
+              },
+              {
+                "id": "sure",
+                "type": "code",
+                "text": "Riya, very sure · Sara, not sure",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A teacher gets a class photo. Saying \"this is class 7B\" is like the classifier: one answer for the picture."
+            },
+            {
+              "text": "Taking attendance is different. She ==draws a circle round every face==, writes a name next to it, and notes how sure she is. A blurry face gets a \"not sure\". ++The number of circles depends on who came today++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sure"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c01-build1",
+          "kind": "build",
+          "title": "One row per object",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p1",
+                "type": "box",
+                "text": "person",
+                "x": 150,
+                "y": 210,
+                "w": 140
+              },
+              {
+                "id": "p2",
+                "type": "box",
+                "text": "person",
+                "x": 330,
+                "y": 210,
+                "w": 140
+              },
+              {
+                "id": "car",
+                "type": "box",
+                "text": "car",
+                "x": 240,
+                "y": 400,
+                "w": 200
+              },
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "[box] person 0.94",
+                "x": 700,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "[box] person 0.89",
+                "x": 700,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "[box] car 0.91",
+                "x": 700,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "cols",
+                "type": "label",
+                "text": "where · what · how sure",
+                "x": 700,
+                "y": 470,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A street photo holds two people and a car. The new model draws a rectangle round the first person and writes \"person\" with a number, 0.94. That number says how sure it is.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r1"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "p1",
+                  "to": "r1"
+                }
+              ]
+            },
+            {
+              "text": "Second person: another rectangle, \"person\", 0.89. The car: a rectangle, \"car\", 0.91.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2",
+                    "r3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "p2",
+                  "to": "r2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "car",
+                  "to": "r3"
+                }
+              ]
+            },
+            {
+              "text": "So the answer is a list with ==one row per object==, and each row has three parts: ++where it is, what it is, and how sure++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "cols"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 1 (figure: person .94, person .89, car .91)"
+        },
+        {
+          "id": "c01-build2",
+          "kind": "build",
+          "title": "How many rows? Nobody knows in advance",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "i0",
+                "type": "chip",
+                "text": "empty road: 0 rows",
+                "x": 260,
+                "y": 130
+              },
+              {
+                "id": "i1",
+                "type": "chip",
+                "text": "street: 3 rows",
+                "x": 260,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "i2",
+                "type": "chip",
+                "text": "crowd: 12 rows",
+                "x": 260,
+                "y": 370,
+                "hidden": true
+              },
+              {
+                "id": "fix",
+                "type": "code",
+                "text": "fixed outputs? ✗",
+                "x": 740,
+                "y": 250,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "plan",
+                "type": "code",
+                "text": "propose many → prune",
+                "x": 740,
+                "y": 370,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "loss",
+                "type": "code",
+                "text": "loss = box part + class part",
+                "x": 500,
+                "y": 510,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "An empty road gives zero rows. The street gives three. A crowd gives twelve.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "i1",
+                    "i2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A classifier ends in a fixed number of outputs. You cannot just add more of them, because ==the number of objects changes== from image to image.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fix"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the model proposes many candidate rectangles and then prunes them. And because each row does two jobs, training adds ++two loss terms++: one for the rectangle's numbers, one for the class.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "plan",
+                    "loss"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 1 key insight; Reflect 1.1; L8 MCQ 12"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: object detection",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "object detection = list of rows",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "bounding box: where",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "class: what",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "confidence score: how sure",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "n5",
+                "type": "code",
+                "text": "model(image) → boxes, labels, scores",
+                "x": 500,
+                "y": 500,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Finding every object and giving each a row is **object detection**. The rectangle is the **bounding box**, then comes the class, and the number is the **confidence score**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Drawing the box is **localization**, the \"where\" job. Naming it is classification, the \"what\" job. Detection does both, for an unknown number of objects. ++In code, a detector returns a list of dicts with boxes, labels and scores++.",
+              "hinglish": "Yaad rakho: detector = kahan (box) + kya (class) + kitna sure (score), har object ke liye.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 1; \"In code\""
+        },
+        {
+          "id": "c01-watch",
+          "kind": "watchout",
+          "title": "Watch out: detection is not scored with accuracy",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "acc",
+                "type": "code",
+                "text": "accuracy of a box? ✗",
+                "x": 500,
+                "y": 120,
+                "tone": "trap"
+              },
+              {
+                "id": "deg",
+                "type": "code",
+                "text": "a box is right by degree",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "iou",
+                "type": "code",
+                "text": "IoU ≥ 0.5 → counts as found",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "map",
+                "type": "code",
+                "text": "score = mAP, at a stated IoU",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Students often say \"report the detector's accuracy\". !!For one box, accuracy has no clear meaning!!. A box can be a little off, half off, or perfect: it is right by degree.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "deg"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "From block 07: intersection over union (IoU) measures how well a box overlaps the real object; with a cut-off such as 0.5 a box counts as found. Mean average precision (mAP) then sums up precision and recall over every confidence level and class. ++So detectors are scored with mAP++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "iou",
+                    "map"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 1.2"
+        },
+        {
+          "id": "c01-check",
+          "kind": "check",
+          "title": "Check: classifier vs detector",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "img",
+                "type": "box",
+                "text": "2 people + 1 car",
+                "x": 500,
+                "y": 300,
+                "w": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question on exactly this difference. Pick the pair of outputs."
+            }
+          ],
+          "check": {
+            "prompt": "A classifier and an object detector are both run on the same image containing two people and one car. What does each model output?",
+            "options": [
+              "Classifier: one label for the whole image; detector: one bounding box, one class, one confidence score per detected object",
+              "Classifier: a bounding box per object; detector: a ranked list of class labels",
+              "Classifier: confidence scores for every class; detector: a single label for the most prominent object",
+              "Both output a bounding box and a class label; the detector additionally outputs a segmentation mask"
+            ],
+            "answer": 0,
+            "why": "A classifier answers \"what is this image?\" with one label. A detector answers where and what for every object: here three rows, each a bounding box, a class and a confidence score, such as person 0.94, person 0.89, car 0.91.",
+            "wrong": {
+              "1": "Boxes come from the detector, not the classifier; this swaps the two models.",
+              "2": "A single label for one object is classification; a detector lists every object with its own box.",
+              "3": "Masks belong to segmentation (block 10); a classifier gives no box at all."
+            }
+          },
+          "source": "L8 worksheet MCQ 1"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam: write the S1 answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "Per object: box (where), class (what), confidence (how sure).",
+                "x": 500,
+                "y": 140,
+                "w": 900
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "Classifier: one label for the whole image.",
+                "x": 500,
+                "y": 250,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "text",
+                "text": "Detector: a variable-length list, one row per object.",
+                "x": 500,
+                "y": 360,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "text",
+                "text": "Example: person 0.94, person 0.89, car 0.91.",
+                "x": 500,
+                "y": 470,
+                "w": 900,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S1 asks what a detector outputs per object and how that differs from a classifier. [[Write the three parts first, each with its plain meaning]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then the contrast: the classifier gives one label for the whole image, the detector gives a list whose length changes with the image. Finish with the three-row example.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3",
+                    "a4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Self-check S1"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Grid cells and anchors: flooding the image",
+      "examLine": "Raw boxes = S × S × boxes per cell: 7 × 7 × 2 = 98 (S2); 13 × 13 × 3 = 507 (Contest 1).",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "Millions of possible rectangles",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "photo",
+                "type": "box",
+                "text": "416 × 416 photo",
+                "x": 300,
+                "y": 300,
+                "w": 300
+              },
+              {
+                "id": "many",
+                "type": "code",
+                "text": "rectangles: millions",
+                "x": 720,
+                "y": 220,
+                "tone": "trap"
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "which ones to test?",
+                "x": 720,
+                "y": 340,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A rectangle can start at any pixel and have any width and height. In one photo that gives ==millions of possible rectangles==."
+            },
+            {
+              "text": "Testing every one with a network would take far too long, especially for video. ++We need a fixed, smallish set of guesses that still covers every place and size++, and we need it from one look at the image.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2 (hook)"
+        },
+        {
+          "id": "c02-build1",
+          "kind": "build",
+          "title": "Split the image into squares",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "g00",
+                "type": "char",
+                "text": "▢",
+                "x": 160,
+                "y": 120
+              },
+              {
+                "id": "g01",
+                "type": "char",
+                "text": "▢",
+                "x": 206,
+                "y": 120
+              },
+              {
+                "id": "g02",
+                "type": "char",
+                "text": "▢",
+                "x": 252,
+                "y": 120
+              },
+              {
+                "id": "g03",
+                "type": "char",
+                "text": "▢",
+                "x": 298,
+                "y": 120
+              },
+              {
+                "id": "g04",
+                "type": "char",
+                "text": "▢",
+                "x": 344,
+                "y": 120
+              },
+              {
+                "id": "g05",
+                "type": "char",
+                "text": "▢",
+                "x": 390,
+                "y": 120
+              },
+              {
+                "id": "g06",
+                "type": "char",
+                "text": "▢",
+                "x": 436,
+                "y": 120
+              },
+              {
+                "id": "g10",
+                "type": "char",
+                "text": "▢",
+                "x": 160,
+                "y": 176
+              },
+              {
+                "id": "g11",
+                "type": "char",
+                "text": "▢",
+                "x": 206,
+                "y": 176
+              },
+              {
+                "id": "g12",
+                "type": "char",
+                "text": "▢",
+                "x": 252,
+                "y": 176
+              },
+              {
+                "id": "g13",
+                "type": "char",
+                "text": "▢",
+                "x": 298,
+                "y": 176
+              },
+              {
+                "id": "g14",
+                "type": "char",
+                "text": "▢",
+                "x": 344,
+                "y": 176
+              },
+              {
+                "id": "g15",
+                "type": "char",
+                "text": "▢",
+                "x": 390,
+                "y": 176
+              },
+              {
+                "id": "g16",
+                "type": "char",
+                "text": "▢",
+                "x": 436,
+                "y": 176
+              },
+              {
+                "id": "g20",
+                "type": "char",
+                "text": "▢",
+                "x": 160,
+                "y": 232
+              },
+              {
+                "id": "g21",
+                "type": "char",
+                "text": "▢",
+                "x": 206,
+                "y": 232
+              },
+              {
+                "id": "g22",
+                "type": "char",
+                "text": "▢",
+                "x": 252,
+                "y": 232
+              },
+              {
+                "id": "g23",
+                "type": "char",
+                "text": "▢",
+                "x": 298,
+                "y": 232
+              },
+              {
+                "id": "g24",
+                "type": "char",
+                "text": "▢",
+                "x": 344,
+                "y": 232
+              },
+              {
+                "id": "g25",
+                "type": "char",
+                "text": "▢",
+                "x": 390,
+                "y": 232
+              },
+              {
+                "id": "g26",
+                "type": "char",
+                "text": "▢",
+                "x": 436,
+                "y": 232
+              },
+              {
+                "id": "g30",
+                "type": "char",
+                "text": "▢",
+                "x": 160,
+                "y": 288
+              },
+              {
+                "id": "g31",
+                "type": "char",
+                "text": "▢",
+                "x": 206,
+                "y": 288
+              },
+              {
+                "id": "g32",
+                "type": "char",
+                "text": "▢",
+                "x": 252,
+                "y": 288
+              },
+              {
+                "id": "g33",
+                "type": "char",
+                "text": "▢",
+                "x": 298,
+                "y": 288
+              },
+              {
+                "id": "g34",
+                "type": "char",
+                "text": "▢",
+                "x": 344,
+                "y": 288
+              },
+              {
+                "id": "g35",
+                "type": "char",
+                "text": "▢",
+                "x": 390,
+                "y": 288
+              },
+              {
+                "id": "g36",
+                "type": "char",
+                "text": "▢",
+                "x": 436,
+                "y": 288
+              },
+              {
+                "id": "g40",
+                "type": "char",
+                "text": "▢",
+                "x": 160,
+                "y": 344
+              },
+              {
+                "id": "g41",
+                "type": "char",
+                "text": "▢",
+                "x": 206,
+                "y": 344
+              },
+              {
+                "id": "g42",
+                "type": "char",
+                "text": "▢",
+                "x": 252,
+                "y": 344
+              },
+              {
+                "id": "g43",
+                "type": "char",
+                "text": "▢",
+                "x": 298,
+                "y": 344
+              },
+              {
+                "id": "g44",
+                "type": "char",
+                "text": "▢",
+                "x": 344,
+                "y": 344
+              },
+              {
+                "id": "g45",
+                "type": "char",
+                "text": "▢",
+                "x": 390,
+                "y": 344
+              },
+              {
+                "id": "g46",
+                "type": "char",
+                "text": "▢",
+                "x": 436,
+                "y": 344
+              },
+              {
+                "id": "g50",
+                "type": "char",
+                "text": "▢",
+                "x": 160,
+                "y": 400
+              },
+              {
+                "id": "g51",
+                "type": "char",
+                "text": "▢",
+                "x": 206,
+                "y": 400
+              },
+              {
+                "id": "g52",
+                "type": "char",
+                "text": "▢",
+                "x": 252,
+                "y": 400
+              },
+              {
+                "id": "g53",
+                "type": "char",
+                "text": "▢",
+                "x": 298,
+                "y": 400
+              },
+              {
+                "id": "g54",
+                "type": "char",
+                "text": "▢",
+                "x": 344,
+                "y": 400
+              },
+              {
+                "id": "g55",
+                "type": "char",
+                "text": "▢",
+                "x": 390,
+                "y": 400
+              },
+              {
+                "id": "g56",
+                "type": "char",
+                "text": "▢",
+                "x": 436,
+                "y": 400
+              },
+              {
+                "id": "g60",
+                "type": "char",
+                "text": "▢",
+                "x": 160,
+                "y": 456
+              },
+              {
+                "id": "g61",
+                "type": "char",
+                "text": "▢",
+                "x": 206,
+                "y": 456
+              },
+              {
+                "id": "g62",
+                "type": "char",
+                "text": "▢",
+                "x": 252,
+                "y": 456
+              },
+              {
+                "id": "g63",
+                "type": "char",
+                "text": "▢",
+                "x": 298,
+                "y": 456
+              },
+              {
+                "id": "g64",
+                "type": "char",
+                "text": "▢",
+                "x": 344,
+                "y": 456
+              },
+              {
+                "id": "g65",
+                "type": "char",
+                "text": "▢",
+                "x": 390,
+                "y": 456
+              },
+              {
+                "id": "g66",
+                "type": "char",
+                "text": "▢",
+                "x": 436,
+                "y": 456
+              },
+              {
+                "id": "c1",
+                "type": "code",
+                "text": "7 × 7 = 49 cells",
+                "x": 760,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "type": "code",
+                "text": "× 2 guesses each",
+                "x": 760,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "type": "code",
+                "text": "= 98 raw boxes",
+                "x": 760,
+                "y": 420,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Cut the photo into a 7 by 7 board of equal squares, called cells. That makes 7 × 7 = 49 cells.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "g00",
+                    "g01",
+                    "g02",
+                    "g03",
+                    "g04",
+                    "g05",
+                    "g06",
+                    "g10",
+                    "g11",
+                    "g12",
+                    "g13",
+                    "g14",
+                    "g15",
+                    "g16",
+                    "g20",
+                    "g21",
+                    "g22",
+                    "g23",
+                    "g24",
+                    "g25",
+                    "g26",
+                    "g30",
+                    "g31",
+                    "g32",
+                    "g33",
+                    "g34",
+                    "g35",
+                    "g36",
+                    "g40",
+                    "g41",
+                    "g42",
+                    "g43",
+                    "g44",
+                    "g45",
+                    "g46",
+                    "g50",
+                    "g51",
+                    "g52",
+                    "g53",
+                    "g54",
+                    "g55",
+                    "g56",
+                    "g60",
+                    "g61",
+                    "g62",
+                    "g63",
+                    "g64",
+                    "g65",
+                    "g66"
+                  ],
+                  "tone": "look"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each cell is responsible for objects whose centre falls inside it. In the original design every cell makes ==2 box guesses==, each with a class and a how-sure number.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So one pass gives 7 × 7 × 2 = 98 raw boxes. ++Far more boxes than objects++, on purpose: no place in the photo is left without a guess.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c3"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "c3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2 worked example (7×7 grid, 2 boxes per cell)"
+        },
+        {
+          "id": "c02-build2",
+          "kind": "build",
+          "title": "Three preset shapes in every cell",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "tall",
+                "type": "box",
+                "text": "tall",
+                "x": 160,
+                "y": 220,
+                "w": 90
+              },
+              {
+                "id": "wide",
+                "type": "box",
+                "text": "wide",
+                "x": 330,
+                "y": 220,
+                "w": 150
+              },
+              {
+                "id": "sq",
+                "type": "box",
+                "text": "square",
+                "x": 520,
+                "y": 220,
+                "w": 120
+              },
+              {
+                "id": "ped",
+                "type": "label",
+                "text": "pedestrian",
+                "x": 160,
+                "y": 300
+              },
+              {
+                "id": "bus",
+                "type": "label",
+                "text": "bus",
+                "x": 330,
+                "y": 300
+              },
+              {
+                "id": "ball",
+                "type": "label",
+                "text": "ball",
+                "x": 520,
+                "y": 300
+              },
+              {
+                "id": "f1",
+                "type": "code",
+                "text": "13 × 13 = 169 cells",
+                "x": 780,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "type": "code",
+                "text": "× 3 shapes",
+                "x": 780,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "type": "code",
+                "text": "= 507 raw boxes",
+                "x": 780,
+                "y": 360,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "gen",
+                "type": "code",
+                "text": "S × S × k",
+                "x": 500,
+                "y": 490,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Objects come in different shapes: a pedestrian is tall, a bus is wide, a ball is square. So each cell starts from ==a few preset shapes==, here three."
+            },
+            {
+              "text": "A newer design uses a finer 13 by 13 board: 13 × 13 = 169 cells, each with 3 preset shapes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f1",
+                    "f2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Raw boxes = 169 × 3 = 507. The general rule: ++cells across × cells down × shapes per cell++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f3",
+                    "gen"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Contest 1 (13×13 grid, 3 anchors); worksheet Part 2"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: grid, anchor box, YOLO",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "grid: S × S cells",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "anchor box: preset shape",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "raw = S × S × anchors",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "YOLO: one pass",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The board of cells is the **grid**, written S×S (S cells per side). Each preset shape is an **anchor box**: a few shapes (tall, wide, square) at a few sizes per cell.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "n3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The detector that does all of this in a single forward pass is **YOLO**, You Only Look Once. ++The grid is what makes one pass possible, and one pass is what makes YOLO fast++.",
+              "hinglish": "Yaad rakho: raw boxes = S × S × anchors. Teeno factor likho.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: drop a factor, lose the marks",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "13 × 13 = 169 ✗ (no anchors)",
+                "x": 500,
+                "y": 120,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "13 × 3 = 39 ✗ (one side)",
+                "x": 500,
+                "y": 230,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "13 × 13 × 3 = 507 ✓",
+                "x": 500,
+                "y": 350,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "classes are not a factor",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The common slips in the count: !!169 forgets the anchors!!, and 39 uses only one side of the grid.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Write all three factors: cells across, cells down, anchors per cell. The number of classes does not multiply the box count; each box simply carries a class guess. ++Every cell guesses, whether or not an object is there++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3",
+                    "w4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Contest 1; worksheet Self-check S2"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: count the raw boxes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "g",
+                "type": "code",
+                "text": "13 × 13 grid · 3 anchors",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real Contest 1 question. Type the number of raw boxes."
+            }
+          ],
+          "check": {
+            "prompt": "A YOLO detector uses a 13×13 grid with 3 anchor boxes per cell. How many raw boxes does it predict before any filtering?",
+            "answer": "507",
+            "why": "Raw boxes = cells across × cells down × anchors per cell = 13 × 13 × 3 = 169 × 3 = 507. Most are empty guesses; a confidence cut and then a duplicate clean-up shrink them to a handful.",
+            "wrong": {
+              "39": "39 is 13 × 3, one side only. The grid is 13 by 13.",
+              "169": "169 is 13 × 13, the number of cells. Each cell has 3 anchors, so multiply by 3."
+            }
+          },
+          "source": "Contest 1 (portal stem and key)"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam: write the S2 answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "Detector does not know how many objects, or where.",
+                "x": 500,
+                "y": 150,
+                "w": 900
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "So every cell proposes a few boxes, all scored in one pass.",
+                "x": 500,
+                "y": 260,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "code",
+                "text": "7 × 7 × 2 = 98 raw boxes",
+                "x": 500,
+                "y": 370,
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "text",
+                "text": "Then pruned: confidence cut, then duplicate clean-up.",
+                "x": 500,
+                "y": 480,
+                "w": 900,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S2: why far more boxes than objects, and the count for 7×7 with 2 per cell. [[Give the reason, then the multiplication with every factor shown]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Write 7 × 7 × 2 = 98. Then add one line on what happens next: the boxes are pruned in two cheap steps, which you meet in the next concepts.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3",
+                    "a4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Self-check S2"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Offsets, anchor assignment, anchor-free and FPN",
+      "examLine": "S3: anchors are preset shapes the network predicts offsets from; anchor-free (YOLOv8, FCOS) predicts boxes from points. FPN mixes deep and sharp feature maps for small and large objects.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Guessing a box from nothing is hard",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "raw",
+                "type": "code",
+                "text": "predict x, y, w, h from scratch?",
+                "x": 500,
+                "y": 160,
+                "tone": "trap"
+              },
+              {
+                "id": "vs",
+                "type": "code",
+                "text": "or: start near, then nudge",
+                "x": 500,
+                "y": 300,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A box is four numbers: centre x, centre y, width and height. Asking the network to produce ==all four from nothing==, for any shape, is a hard thing to learn and makes training jumpy."
+            },
+            {
+              "text": "But each cell already holds preset shapes that are roughly right. ++What if the network only learned how far to move and stretch one of them?++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "vs"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2; Reflect 2.1"
+        },
+        {
+          "id": "c03-pic",
+          "kind": "picture",
+          "title": "Picture it: altering a ready-made shirt",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "rm",
+                "type": "box",
+                "text": "ready-made shirt M",
+                "x": 260,
+                "y": 250,
+                "w": 260
+              },
+              {
+                "id": "fit",
+                "type": "box",
+                "text": "fitted shirt",
+                "x": 740,
+                "y": 250,
+                "w": 220
+              },
+              {
+                "id": "adj",
+                "type": "label",
+                "text": "+2 cm sleeve, −1 cm waist",
+                "x": 500,
+                "y": 360,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A tailor can sew a shirt from a bare cloth roll, which takes skill and time. Or she can take a ready-made size M that is nearly right.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "rm",
+                  "to": "fit"
+                }
+              ]
+            },
+            {
+              "text": "Then she makes ==small changes==: two centimetres on the sleeve, one off the waist. ++Small corrections are quicker and safer than starting from nothing++. The preset shapes are the ready-made sizes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "adj"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c03-build1",
+          "kind": "build",
+          "title": "Nudge a tall shape onto a pedestrian",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "preset: centre (100, 100), 40 × 120",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "nudge: +4, −3, +4, +6",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "g",
+                "type": "code",
+                "text": "fitted: centre (104, 97), 44 × 126",
+                "x": 500,
+                "y": 320,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "note",
+                "type": "label",
+                "text": "new example numbers",
+                "x": 500,
+                "y": 420,
+                "tone": "muted"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A cell's tall preset shape sits at centre (100, 100), 40 pixels wide and 120 tall. A pedestrian stands slightly off it."
+            },
+            {
+              "text": "The network outputs four ==small corrections==: move right 4, up 3, widen by 4, lengthen by 6.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Add them: the fitted box is centred at (104, 97), 44 × 126. ++Four small numbers were enough++, because the tall preset was already the right kind of shape.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "g"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2 (offset idea); new numbers"
+        },
+        {
+          "id": "c03-build2",
+          "kind": "build",
+          "title": "Which preset learns this pedestrian?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "box",
+                "text": "tall 1:3",
+                "x": 200,
+                "y": 200,
+                "w": 140
+              },
+              {
+                "id": "w",
+                "type": "box",
+                "text": "wide",
+                "x": 420,
+                "y": 200,
+                "w": 120
+              },
+              {
+                "id": "s",
+                "type": "box",
+                "text": "square",
+                "x": 620,
+                "y": 200,
+                "w": 130
+              },
+              {
+                "id": "tI",
+                "type": "label",
+                "text": "IoU 0.72",
+                "x": 200,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "wI",
+                "type": "label",
+                "text": "low IoU",
+                "x": 420,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "sI",
+                "type": "label",
+                "text": "low IoU",
+                "x": 620,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "pos",
+                "type": "code",
+                "text": "tall preset = responsible",
+                "x": 500,
+                "y": 400,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "none",
+                "type": "code",
+                "text": "no tall preset → missed",
+                "x": 500,
+                "y": 500,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "During training, each real pedestrian is compared with the presets in its cell by IoU. The tall 1:3 shape overlaps it with ==IoU 0.72==; the wide and square shapes overlap poorly.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "tI",
+                    "wI",
+                    "sI"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the tall shape becomes the positive example: it is responsible for learning this pedestrian.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "pos"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "t"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "If no tall preset existed, ++no predictor would be responsible++, and tall objects would be missed: recall drops.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "none"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L8 worksheet MCQ 10"
+        },
+        {
+          "id": "c03-name1",
+          "kind": "name",
+          "title": "Name it: offset, anchor-free",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "offset = small correction",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "anchor + offset = fitted box",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "anchor-free: box from a point",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "label",
+                "text": "YOLOv8, FCOS",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The four small corrections are the **offset**, and learning them is called box regression. An anchor plus its offset gives the fitted box.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Many modern detectors are **anchor-free**: YOLOv8 and FCOS (Fully Convolutional One-Stage detector) predict a box directly from a point, with no preset shapes. ++Anchors are still asked in exams and still used++, but they are no longer the only way.",
+              "hinglish": "Yaad rakho: anchor = ready-made size, offset = alteration.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2; Self-check S3"
+        },
+        {
+          "id": "c03-name2",
+          "kind": "name",
+          "title": "Name it: FPN, for small and large objects",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "deep",
+                "type": "box",
+                "text": "deep map: smart, blurry",
+                "x": 280,
+                "y": 150,
+                "w": 320
+              },
+              {
+                "id": "shal",
+                "type": "box",
+                "text": "early map: sharp, simple",
+                "x": 280,
+                "y": 320,
+                "w": 320
+              },
+              {
+                "id": "fpn",
+                "type": "box",
+                "text": "mixed maps at 3 sizes",
+                "x": 760,
+                "y": 235,
+                "w": 290
+              },
+              {
+                "id": "use",
+                "type": "label",
+                "text": "small + large objects",
+                "x": 760,
+                "y": 330,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Inside the network, deep layers understand a lot but see the image ==coarsely==; early layers see fine detail but understand little. A tiny object can vanish in the coarse map."
+            },
+            {
+              "text": "A **FPN**, feature pyramid network, combines them: deep meaning is passed down and mixed with the sharp early maps, giving maps at several sizes. ++Small objects are found on the sharp maps, large ones on the coarse maps++.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "deep",
+                  "to": "fpn"
+                },
+                {
+                  "do": "arrow",
+                  "from": "shal",
+                  "to": "fpn"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "use"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L8 worksheet MCQ 14"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: anchors are a training idea, not a clean-up step",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "anchors are used inside the clean-up ✗",
+                "x": 500,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "anchors decide who learns what ✓",
+                "x": 500,
+                "y": 260,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "offsets make training stable ✓",
+                "x": 500,
+                "y": 370,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A tempting wrong answer: !!\"anchors are only used when removing duplicate boxes\"!!. No. Anchors shape what the network predicts and which preset is responsible for each object in training.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "And the reason for offsets is learning, not speed: ++a small correction from a nearly right shape is easier and more stable to learn++, and different presets cover different shapes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 2.1; L8 MCQ 10"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: the tall anchor",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "box",
+                "text": "tall 1:3 anchor",
+                "x": 300,
+                "y": 300,
+                "w": 220
+              },
+              {
+                "id": "p",
+                "type": "box",
+                "text": "pedestrian",
+                "x": 700,
+                "y": 300,
+                "w": 180
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question about the scene you just built. Pick the role of the tall anchor."
+            }
+          ],
+          "check": {
+            "prompt": "An anchor box at a grid cell has aspect ratio 1:3 (tall and thin). The ground-truth box for a pedestrian is also tall and thin, with IoU 0.72 with this anchor. What role does this anchor play during training, and what would happen if no tall-thin anchor existed?",
+            "options": [
+              "It is assigned as a positive training example; without a tall-thin anchor no predictor would be responsible for the pedestrian and recall would drop",
+              "It is discarded because IoU 0.72 exceeds the negative threshold; without it precision would improve",
+              "It is used only in the duplicate clean-up after prediction, not in training; its shape has no effect on learning",
+              "It is a positive example; without it the duplicate clean-up would keep the next-best anchor automatically"
+            ],
+            "answer": 0,
+            "why": "A well-overlapping anchor (IoU 0.72) is made responsible for that object, so it learns the pedestrian's offsets. With no tall shape, every preset would overlap poorly, nobody would be responsible, and tall objects would be missed.",
+            "wrong": {
+              "1": "A high IoU makes the anchor a positive example, not a discarded one.",
+              "2": "Anchors work in training and prediction; the duplicate clean-up compares predicted boxes, not anchor shapes.",
+              "3": "The clean-up cannot invent a well-shaped box that training never learned."
+            }
+          },
+          "source": "L8 worksheet MCQ 10"
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam: write the S3 answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "Anchors: preset shapes (tall, wide, square) per cell.",
+                "x": 500,
+                "y": 130,
+                "w": 900
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "Network predicts an offset from each, not a box from scratch.",
+                "x": 500,
+                "y": 240,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "text",
+                "text": "Used by classic detectors and early YOLO.",
+                "x": 500,
+                "y": 350,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "text",
+                "text": "Anchor-free (YOLOv8, FCOS): boxes from points.",
+                "x": 500,
+                "y": 460,
+                "w": 900,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S3: what are anchors, and what does anchor-free mean? [[Definition, the offset idea, where anchors are used, then anchor-free with two names]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Say where anchors are used: the classic detectors and early YOLO, which you meet properly later in this block. For Reflect 2.1 add why offsets help: a small correction is easier and more stable to learn.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3",
+                    "a4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Self-check S3; Reflect 2.1"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Clean-up step 1: the confidence threshold",
+      "examLine": "Post-processing order: confidence threshold first (e.g. 0.25), then duplicate removal. Confidence = objectness × class score. Both steps are cheap, so 507 raw boxes still run in real time.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "98 guesses, most of them empty sky",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "raw",
+                "type": "code",
+                "text": "98 raw boxes",
+                "x": 300,
+                "y": 200
+              },
+              {
+                "id": "emp",
+                "type": "code",
+                "text": "most cover nothing",
+                "x": 300,
+                "y": 320,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "obj",
+                "type": "box",
+                "text": "2 objects",
+                "x": 740,
+                "y": 260,
+                "w": 180
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The 7×7 grid gave 98 raw boxes, but the photo has just two objects: a dog and a person. Most boxes sit on ==sky, road or wall==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "emp"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each box came with its how-sure number. ++A box the model itself is unsure about is almost always an empty guess++, so the first clean-up step is simple: throw out the unsure ones."
+            }
+          ],
+          "source": "Worksheet L8 Part 2 worked example"
+        },
+        {
+          "id": "c04-build1",
+          "kind": "build",
+          "title": "Cut at 0.25: 98 become 9",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "raw",
+                "type": "code",
+                "text": "98 boxes",
+                "x": 140,
+                "y": 120
+              },
+              {
+                "id": "cut",
+                "type": "code",
+                "text": "keep if score ≥ 0.25",
+                "x": 560,
+                "y": 120,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "d1",
+                "type": "chip",
+                "text": "0.95",
+                "x": 120,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "chip",
+                "text": "0.91",
+                "x": 240,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "type": "chip",
+                "text": "0.88",
+                "x": 360,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "d4",
+                "type": "chip",
+                "text": "0.60",
+                "x": 480,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "d5",
+                "type": "chip",
+                "text": "0.55",
+                "x": 600,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "e1",
+                "type": "chip",
+                "text": "0.92",
+                "x": 120,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "e2",
+                "type": "chip",
+                "text": "0.85",
+                "x": 240,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "chip",
+                "text": "0.40",
+                "x": 360,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "chip",
+                "text": "0.30",
+                "x": 480,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "dog",
+                "type": "label",
+                "text": "around the dog",
+                "x": 820,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "per",
+                "type": "label",
+                "text": "around the person",
+                "x": 820,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Rule: keep a box only if its score is at least ==0.25==. Checking 98 numbers against 0.25 takes almost no time.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "cut"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Suppose 9 survive (new example scores). Five sit around the dog: 0.95, 0.91, 0.88, 0.60 and 0.55.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1",
+                    "d2",
+                    "d3",
+                    "d4",
+                    "d5",
+                    "dog"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Four sit around the person: 0.92, 0.85, 0.40 and 0.30. ++Nine boxes for two objects: the copies are still there++. Removing them is step two.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e1",
+                    "e2",
+                    "e3",
+                    "e4",
+                    "per"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "d2",
+                    "d3",
+                    "d4",
+                    "d5",
+                    "e2",
+                    "e3",
+                    "e4"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2 (\"98 → suppose 9 survive\"); Part 3 hook (0.95, 0.91, 0.88, 0.60, 0.55)"
+        },
+        {
+          "id": "c04-build2",
+          "kind": "build",
+          "title": "Where the score comes from",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "code",
+                "text": "anything here? 0.9",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "if so, a dog? 0.8",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "p",
+                "type": "code",
+                "text": "score = 0.9 × 0.8 = 0.72",
+                "x": 500,
+                "y": 350,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "nb",
+                "type": "label",
+                "text": "new example numbers",
+                "x": 500,
+                "y": 450,
+                "tone": "muted"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A box's how-sure number is built from two guesses. First: is there any object in this box at all? Say 0.9."
+            },
+            {
+              "text": "Second: if there is an object, how likely is it a dog? Say 0.8.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Multiply: 0.9 × 0.8 = 0.72. ++The same number is used for the 0.25 cut and, later, for sorting boxes++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 3 (confidence = objectness × class score); new numbers"
+        },
+        {
+          "id": "c04-build3",
+          "kind": "build",
+          "title": "507 boxes, still real time",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "net",
+                "type": "box",
+                "text": "network: one pass",
+                "x": 220,
+                "y": 260,
+                "w": 250
+              },
+              {
+                "id": "cut",
+                "type": "box",
+                "text": "cut: 507 compares",
+                "x": 520,
+                "y": 260,
+                "w": 230
+              },
+              {
+                "id": "dup",
+                "type": "box",
+                "text": "clean-up: few boxes",
+                "x": 810,
+                "y": 260,
+                "w": 260
+              },
+              {
+                "id": "heavy",
+                "type": "label",
+                "text": "heavy",
+                "x": 220,
+                "y": 340,
+                "tone": "trap"
+              },
+              {
+                "id": "c1",
+                "type": "label",
+                "text": "cheap",
+                "x": 520,
+                "y": 340,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "type": "label",
+                "text": "cheap",
+                "x": 810,
+                "y": 340,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Reflect 2.2: a 13×13 grid with 3 anchors makes 507 raw boxes, yet runs in real time. Why? The ==heavy work is the single network pass==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "net",
+                  "to": "cut"
+                }
+              ]
+            },
+            {
+              "text": "The confidence cut is 507 comparisons: almost free. The duplicate clean-up then works on a handful of survivors. ++Both steps are tiny next to the forward pass++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c1",
+                    "c2"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "cut",
+                  "to": "dup"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 2.2"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: objectness, confidence threshold",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "objectness: P(any object)",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "confidence = objectness × class",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "confidence threshold: drop below",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "step 1 of the clean-up",
+                "x": 500,
+                "y": 440,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The first guess is **objectness**: the predicted probability that the box holds any object. The confidence score = objectness × class score.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The cut-off that drops low-confidence boxes is the **confidence threshold**, often 0.25. ++It is always step one of the clean-up++; duplicate removal comes second.",
+              "hinglish": "Yaad rakho: pehle confidence se chhaano, phir duplicates hatao.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Key terms"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: two different thresholds, fixed order",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o1",
+                "type": "code",
+                "text": "1. confidence threshold",
+                "x": 500,
+                "y": 120,
+                "tone": "reason"
+              },
+              {
+                "id": "o2",
+                "type": "code",
+                "text": "2. duplicate clean-up",
+                "x": 500,
+                "y": 230,
+                "tone": "reason"
+              },
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "confidence cut ≠ overlap cut",
+                "x": 500,
+                "y": 370,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Interviewers ask for both steps in ==this order==: first the confidence threshold, then the duplicate clean-up. Doing it the other way wastes work on boxes you would throw away anyway."
+            },
+            {
+              "text": "Do not mix the two cut-offs. !!The confidence threshold is about one box's score!!. The duplicate clean-up uses a second cut-off about how much two boxes overlap. You will meet it next.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2 key insight"
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: step one",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "predict many → confidence cut",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "confidence = objectness × class",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "cheap: 507 still real time",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In the paper, step one is named first. [[Say: drop every box below the confidence threshold (say 0.25), then remove duplicates]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "If asked why a 507-box detector is still fast, say both clean-up steps are cheap comparisons on few boxes next to one forward pass.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 2; Reflect 2.2"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "NMS: keep the best, delete the copies",
+      "examLine": "Run NMS by hand: sort by confidence, keep the top box, remove every box with IoU above the threshold against it, repeat. Worksheet: A, B, C, D → A and C; Practice P1: P, Q, R, S → P and R.",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "Five boxes on one dog",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b1",
+                "type": "chip",
+                "text": "0.95",
+                "x": 160,
+                "y": 300
+              },
+              {
+                "id": "b2",
+                "type": "chip",
+                "text": "0.91",
+                "x": 310,
+                "y": 300
+              },
+              {
+                "id": "b3",
+                "type": "chip",
+                "text": "0.88",
+                "x": 460,
+                "y": 300
+              },
+              {
+                "id": "b4",
+                "type": "chip",
+                "text": "0.60",
+                "x": 610,
+                "y": 300
+              },
+              {
+                "id": "b5",
+                "type": "chip",
+                "text": "0.55",
+                "x": 760,
+                "y": 300
+              },
+              {
+                "id": "one",
+                "type": "label",
+                "text": "one dog",
+                "x": 460,
+                "y": 200,
+                "tone": "look"
+              },
+              {
+                "id": "want",
+                "type": "code",
+                "text": "want: 1 box",
+                "x": 460,
+                "y": 450,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "After the confidence cut, five boxes still sit tightly round the same dog, with scores 0.95, 0.91, 0.88, 0.60 and 0.55. ==All five passed== the 0.25 cut."
+            },
+            {
+              "text": "But there is one dog, so we want one box. Which to keep, and how do we know two boxes are copies of the same object? ++Copies overlap a lot, and IoU measures overlap++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "want"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 3 (hook)"
+        },
+        {
+          "id": "c05-pic",
+          "kind": "picture",
+          "title": "Picture it: five photos of one monument",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p1",
+                "type": "chip",
+                "text": "sharp",
+                "x": 200,
+                "y": 260
+              },
+              {
+                "id": "p2",
+                "type": "chip",
+                "text": "ok",
+                "x": 350,
+                "y": 260
+              },
+              {
+                "id": "p3",
+                "type": "chip",
+                "text": "blurry",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "gate",
+                "type": "box",
+                "text": "other monument",
+                "x": 780,
+                "y": 260,
+                "w": 240
+              },
+              {
+                "id": "k",
+                "type": "label",
+                "text": "keep the sharpest",
+                "x": 275,
+                "y": 360,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "On a trip, five friends photograph the same India Gate and one photographs a different monument. You want one picture of each in the album."
+            },
+            {
+              "text": "For India Gate you ==keep the sharpest== and delete the others, because they show the same thing. ++The photo of the other monument stays++: it is a different object, even if it is not the sharpest.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c05-build1",
+          "kind": "build",
+          "title": "The worksheet run: A, B, C, D",
+          "stage": {
+            "kind": "table",
+            "ref": "nmsA",
+            "reason": "sorted: A, B, C, D · cut-off 0.5"
+          },
+          "reveals": [
+            {
+              "text": "Four boxes, already sorted by score. The top box A (0.95) is the best guess for its object: ==keep A==.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "A:result",
+                  "text": "keep"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "A:result"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "Compare the others with A: B 0.80, C 0.10, D 0.15. Only B is above 0.5, so B is a copy: remove B.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "B:IoU vs A",
+                  "text": "0.80"
+                },
+                {
+                  "do": "set",
+                  "id": "C:IoU vs A",
+                  "text": "0.10"
+                },
+                {
+                  "do": "set",
+                  "id": "D:IoU vs A",
+                  "text": "0.15"
+                },
+                {
+                  "do": "set",
+                  "id": "B:result",
+                  "text": "removed"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "B:IoU vs A",
+                    "B:result"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Highest box left: C (0.80), a different object (0.10 with A). ==Keep C==.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "C:result",
+                  "text": "keep"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "C:result"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "set",
+                  "id": "A:IoU vs C",
+                  "text": "–"
+                },
+                {
+                  "do": "set",
+                  "id": "B:IoU vs C",
+                  "text": "–"
+                }
+              ]
+            },
+            {
+              "text": "D overlaps C by 0.75, above 0.5: remove D. Nothing remains. ++Final: A and C, two objects++. B-C = 0.12 was never needed: B was already gone.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "D:IoU vs C",
+                  "text": "0.75"
+                },
+                {
+                  "do": "set",
+                  "id": "D:result",
+                  "text": "removed"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "D:IoU vs C",
+                    "D:result"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "set",
+                  "id": "reason",
+                  "text": "kept: A, C · removed: B, D"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 3 worked example; L8 MCQ 3"
+        },
+        {
+          "id": "c05-build2",
+          "kind": "build",
+          "title": "Why sort first?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ord",
+                "type": "code",
+                "text": "same boxes, worst first: D, C, B, A",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "D",
+                "type": "chip",
+                "text": "D 0.70",
+                "x": 170,
+                "y": 230
+              },
+              {
+                "id": "C",
+                "type": "chip",
+                "text": "C 0.80",
+                "x": 390,
+                "y": 230
+              },
+              {
+                "id": "B",
+                "type": "chip",
+                "text": "B 0.90",
+                "x": 610,
+                "y": 230
+              },
+              {
+                "id": "A",
+                "type": "chip",
+                "text": "A 0.95",
+                "x": 830,
+                "y": 230
+              },
+              {
+                "id": "s1",
+                "type": "code",
+                "text": "keep D → C removed (0.75)",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "type": "code",
+                "text": "keep B → A removed (0.80)",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "type": "code",
+                "text": "kept D, B: the two weakest ✗",
+                "x": 500,
+                "y": 540,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Try the same four boxes without sorting, ==weakest first==. Keep D, then remove anything overlapping D above 0.5: C goes (0.75).",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "D"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "C"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Next left is B: keep B, and A goes (0.80).",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "B"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "A"
+                  ],
+                  "tone": "trap"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "We kept D and B and deleted A and C, the two best boxes. ++Sorting makes sure the box kept in each clash is the most confident one++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "res"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 3.2; new run on the Part 3 numbers"
+        },
+        {
+          "id": "c05-build3",
+          "kind": "build",
+          "title": "Half done for you: P, Q, R, S",
+          "stage": {
+            "kind": "table",
+            "ref": "nmsP",
+            "reason": "pairs: P-Q 0.70, P-R 0.05, P-S 0.08, Q-R 0.10, R-S 0.65"
+          },
+          "reveals": [
+            {
+              "text": "Practice P1, cut-off 0.5. Sorted: P 0.92, Q 0.85, R 0.78, S 0.60. ==Keep P==, the top box.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "P:result",
+                  "text": "keep"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "P:result"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            },
+            {
+              "text": "Against P: Q 0.70 (above 0.5, remove), R 0.05 and S 0.08 (stay).",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "Q:IoU vs P",
+                  "text": "0.70"
+                },
+                {
+                  "do": "set",
+                  "id": "R:IoU vs P",
+                  "text": "0.05"
+                },
+                {
+                  "do": "set",
+                  "id": "S:IoU vs P",
+                  "text": "0.08"
+                },
+                {
+                  "do": "set",
+                  "id": "Q:result",
+                  "text": "removed"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "Q:result"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "Now it is your turn. Which box is highest among those left, and which pair score decides the last box? ++Finish the run in your head; the check at the end of this concept asks for the final list++.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "R:conf",
+                    "S:conf"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Practice P1"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: non-maximum suppression",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "1. sort by confidence",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "2. keep the top box",
+                "x": 500,
+                "y": 170,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "3. remove IoU > threshold",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "4. repeat with next highest",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "n5",
+                "type": "code",
+                "text": "5. stop: keep list = answer",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              },
+              {
+                "id": "n6",
+                "type": "code",
+                "text": "torchvision.ops.nms(b, s, 0.5)",
+                "x": 500,
+                "y": 530,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This clean-up is **NMS**, non-maximum suppression: only the maximum box of each clash survives, the non-maximum ones are suppressed.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "n3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The overlap cut-off is the **IoU threshold**, often 0.5. A box is removed when its IoU with the kept box is above it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4",
+                    "n5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "In code, `torchvision.ops.nms(boxes, scores, iou_threshold=0.5)` returns the indices to keep. ++The full order: predict many → confidence threshold → NMS → final detections++.",
+              "hinglish": "Yaad rakho: sort, top rakho, overlap wale hatao, repeat.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n6"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 3 algorithm; \"In code\""
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: two uses of IoU, one comparison per step",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "m",
+                "type": "code",
+                "text": "mAP: predicted box vs ground truth",
+                "x": 500,
+                "y": 110,
+                "tone": "reason"
+              },
+              {
+                "id": "n",
+                "type": "code",
+                "text": "NMS: predicted box vs predicted box",
+                "x": 500,
+                "y": 220,
+                "tone": "reason"
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "compare every pair ✗",
+                "x": 500,
+                "y": 360,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "compare with the box just kept ✓",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "IoU appears twice in detection. In mAP it compares a prediction with the real object to call it found or not. In NMS it compares ==two predictions== to call them copies. No ground truth is used in NMS."
+            },
+            {
+              "text": "Second slip: !!comparing every pair of boxes!!. Each round compares only with the box just kept, and removed boxes take no further part. That is why B-C = 0.12 never mattered.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t",
+                    "r"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L8 worksheet MCQ 15; worksheet Part 3"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: finish P, Q, R, S",
+          "stage": {
+            "kind": "table",
+            "ref": "nmsP",
+            "reason": "P kept, Q removed. Your move."
+          },
+          "reveals": [
+            {
+              "text": "Practice P1 from the worksheet, which you started above. Choose the final detections."
+            }
+          ],
+          "check": {
+            "prompt": "Run NMS at threshold 0.5 on boxes P (0.92), Q (0.85), R (0.78), S (0.60). IoUs: P-Q = 0.70, P-R = 0.05, P-S = 0.08, Q-R = 0.10, R-S = 0.65. What are the final detections?",
+            "options": [
+              "P and Q",
+              "P, Q and R",
+              "P, R and S",
+              "P and R"
+            ],
+            "answer": 3,
+            "why": "Keep P; Q overlaps P by 0.70, above 0.5, so Q is removed. The highest box left is R (0.78): keep it. S overlaps R by 0.65, above 0.5, so S is removed. Nothing remains, so the answer is P and R.",
+            "wrong": {
+              "0": "Q overlaps P by 0.70, more than 0.5, so Q is a copy of P and is removed in the first round.",
+              "1": "Q was removed in round one; a removed box is never kept later.",
+              "2": "S overlaps R by 0.65, so once R is kept, S is removed."
+            }
+          },
+          "source": "L8 worksheet MCQ 6 (Practice P1)"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam: lay out an NMS answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "sorted: P, Q, R, S",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "keep P · remove Q (0.70)",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "keep R · remove S (0.65)",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "final: P, R",
+                "x": 500,
+                "y": 450,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Write the sorted list, then one line per round: the box kept and each box removed with its IoU]]. Markers look for the IoU that justifies each removal.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "End with the final list and how many objects it means. For Reflect 3.2, one line: sorting first makes the most confident box win every clash.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Practice P1; Reflect 3.2"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "The NMS IoU threshold: too high vs too low",
+      "examLine": "Too high keeps duplicates (lower it); too low merges distinct nearby objects (raise it). Contest 1: two boxes on every car → lower the NMS IoU threshold.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "One knob, two ways to go wrong",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "k",
+                "type": "code",
+                "text": "IoU threshold = ?",
+                "x": 500,
+                "y": 150,
+                "tone": "look"
+              },
+              {
+                "id": "hi",
+                "type": "code",
+                "text": "too high → ?",
+                "x": 300,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "lo",
+                "type": "code",
+                "text": "too low → ?",
+                "x": 700,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "NMS has one setting you choose: the IoU threshold. It decides ==how much overlap makes two boxes copies==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "hi",
+                    "lo"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Set it badly and the output goes wrong in one of two opposite ways. ++Which way depends on whether the knob is too high or too low++. Let us try three values on one photo."
+            }
+          ],
+          "source": "Worksheet L8 Part 3 key insight"
+        },
+        {
+          "id": "c06-build1",
+          "kind": "build",
+          "title": "Two cars, three boxes, three settings",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "K1",
+                "type": "chip",
+                "text": "K1 0.90 car 1",
+                "x": 200,
+                "y": 110
+              },
+              {
+                "id": "K2",
+                "type": "chip",
+                "text": "K2 0.85 car 1",
+                "x": 520,
+                "y": 110
+              },
+              {
+                "id": "M",
+                "type": "chip",
+                "text": "M 0.80 car 2",
+                "x": 820,
+                "y": 110
+              },
+              {
+                "id": "iou",
+                "type": "label",
+                "text": "K1-K2 0.70 · K1-M 0.40 · K2-M 0.35",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "t9",
+                "type": "code",
+                "text": "0.9: keep K1, K2, M → 3",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "0.3: keep K1 → 1",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "type": "code",
+                "text": "0.5: keep K1, M → 2 ✓",
+                "x": 500,
+                "y": 490,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "K1 and K2 are copies on car 1 (IoU 0.70). M is car 2, parked close (new example numbers). At threshold 0.9 nothing overlaps above 0.9, so ==all three survive==: car 1 is counted twice.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t9"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "t9"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "At 0.3: keep K1; K2 (0.70) and M (0.40) are both above 0.3, so both go. !!Car 2 is lost!!.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t3"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "t3"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            },
+            {
+              "text": "At 0.5: keep K1, remove K2 (0.70); M (0.40) stays. ++Two boxes, two cars++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 3 key insight; new numbers"
+        },
+        {
+          "id": "c06-build2",
+          "kind": "build",
+          "title": "Twelve boxes on one scratch",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "scr",
+                "type": "box",
+                "text": "one long scratch",
+                "x": 500,
+                "y": 120,
+                "w": 320
+              },
+              {
+                "id": "p",
+                "type": "code",
+                "text": "12 boxes, each pair IoU 0.75",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "a",
+                "type": "code",
+                "text": "at 0.9: 0.75 < 0.9 → 12 kept",
+                "x": 500,
+                "y": 350,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "at 0.5: 0.75 > 0.5 → 1 kept",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A factory detector fires 12 overlapping boxes on one long scratch. Say every pair overlaps with IoU 0.75 (new numbers). The threshold is set very high, at 0.9."
+            },
+            {
+              "text": "No pair passes 0.9, so ==all 12 survive==. One scratch is reported as twelve defects.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Lower the threshold to 0.5: after keeping the best box, all others overlap it by 0.75, so they go. ++One scratch, one detection++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L8 worksheet MCQ 7"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: the two failure sides",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "too high → duplicates survive",
+                "x": 500,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "f1",
+                "type": "code",
+                "text": "fix: lower it",
+                "x": 500,
+                "y": 240,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "too low → nearby objects merged",
+                "x": 500,
+                "y": 360,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "type": "code",
+                "text": "fix: raise it",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Name the two sides. A threshold that is too high means boxes rarely count as copies: ==duplicates survive==. Fix: lower the IoU threshold.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A threshold that is too low means even different nearby objects count as copies: distinct objects get merged. Fix: raise it. ++0.5 is the usual middle++.",
+              "hinglish": "Yaad rakho: duplicates bache → threshold neeche. objects mile → threshold upar.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2",
+                    "f2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 3; DECIDE table"
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: the reflex to raise",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "duplicates → raise threshold ✗",
+                "x": 500,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "duplicates → lower threshold ✓",
+                "x": 500,
+                "y": 250,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "don't touch the confidence cut",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Students see \"too many boxes\" and say !!\"raise the threshold, be stricter\"!!. But a higher IoU threshold makes NMS less strict: a box must overlap even more before it is removed.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Also, duplicates are not a confidence problem. Both copies are confident; ++raising the confidence threshold would drop real but faint objects first++ and leave the copies.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Self-check S4"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: two boxes on every car",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c1",
+                "type": "chip",
+                "text": "car + 2 boxes",
+                "x": 300,
+                "y": 300
+              },
+              {
+                "id": "c2",
+                "type": "chip",
+                "text": "car + 2 boxes",
+                "x": 700,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real Contest 1 question. Pick the change."
+            }
+          ],
+          "check": {
+            "prompt": "Every car in the output gets 2 boxes. The model and the confidence threshold are fine. What should you change?",
+            "options": [
+              "Raise the NMS IoU threshold",
+              "Lower the NMS IoU threshold",
+              "Raise the confidence threshold",
+              "Retrain the detector with more car images"
+            ],
+            "answer": 1,
+            "why": "NMS removes a box only when its IoU with the kept box is above the threshold. The two boxes on each car overlap less than the current threshold, so both survive. Lowering the threshold makes them count as copies, and one is removed.",
+            "wrong": {
+              "0": "Raising it makes removal harder, so even more duplicates survive.",
+              "2": "Both copies are confident; a higher confidence cut would drop faint real cars first, and the question says it is fine.",
+              "3": "The cars are found correctly; the fault is in post-processing, so retraining is not needed."
+            }
+          },
+          "source": "Contest 1 (portal stem and key; options rebuilt)"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam: write the S4 answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "Misconfigured: NMS IoU threshold too high.",
+                "x": 500,
+                "y": 160,
+                "w": 900
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "Copies overlap less than it, so both survive.",
+                "x": 500,
+                "y": 270,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "text",
+                "text": "Fix: lower it (too low would merge nearby cars).",
+                "x": 500,
+                "y": 380,
+                "w": 900,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S4 is the Contest 1 question in written form. [[Name the setting, say which way it is wrong, and why the copies survive]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then give the fix with its limit: lower the IoU threshold, but not so far that two cars parked side by side are merged into one.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Self-check S4"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "When NMS deletes a real object: Soft-NMS",
+      "examLine": "S6: genuinely overlapping objects (hugging people, touching cells) are deleted as duplicates; fix with Soft-NMS (lower the score, don't delete) or a higher IoU threshold.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "Two surgeons, one box",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "X",
+                "type": "chip",
+                "text": "X 0.90 surgeon",
+                "x": 300,
+                "y": 250
+              },
+              {
+                "id": "Y",
+                "type": "chip",
+                "text": "Y 0.80 surgeon",
+                "x": 700,
+                "y": 250
+              },
+              {
+                "id": "ov",
+                "type": "label",
+                "text": "IoU 0.6, shoulder to shoulder",
+                "x": 500,
+                "y": 340
+              },
+              {
+                "id": "out",
+                "type": "code",
+                "text": "NMS at 0.5 → 1 surgeon",
+                "x": 500,
+                "y": 460,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Two surgeons stand shoulder to shoulder. The detector boxes both, X at 0.90 and Y at 0.80. Their boxes overlap with IoU 0.6."
+            },
+            {
+              "text": "Standard NMS at 0.5 keeps X and sees Y overlapping it by 0.6, above 0.5. So ==Y is deleted as a copy==. The output shows one surgeon. ++NMS cannot tell a copy from a real neighbour++; it only sees overlap.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "out"
+                  ]
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "Y"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 3.1"
+        },
+        {
+          "id": "c07-build",
+          "kind": "build",
+          "title": "Three ways to handle Y",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "X",
+                "type": "chip",
+                "text": "X 0.90",
+                "x": 120,
+                "y": 120
+              },
+              {
+                "id": "Y",
+                "type": "chip",
+                "text": "Y 0.80",
+                "x": 280,
+                "y": 120
+              },
+              {
+                "id": "i",
+                "type": "label",
+                "text": "IoU 0.6",
+                "x": 200,
+                "y": 190
+              },
+              {
+                "id": "a",
+                "type": "code",
+                "text": "threshold 0.5: Y deleted",
+                "x": 640,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "threshold 0.7: X, Y kept",
+                "x": 640,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "soft: Y kept at 0.32",
+                "x": 640,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "f",
+                "type": "code",
+                "text": "0.80 × (1 − 0.6) = 0.32",
+                "x": 640,
+                "y": 490,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Standard NMS at 0.5 deletes Y. That is NMS ==working as designed== but giving the wrong outcome, because the two objects are real."
+            },
+            {
+              "text": "Raise the threshold to 0.7: Y overlaps X by only 0.6, below 0.7, so both are kept.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Or do not delete at all: lower Y's score by how much it overlaps. One common form multiplies by (1 − IoU): 0.80 × 0.4 = 0.32. ++Y survives with a lower score++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "f"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 3.1; score formula is one common form (new example)"
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: Soft-NMS",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "Soft-NMS: lower, don't delete",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "hugging people, touching cells",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "or: raise the IoU threshold",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The variant that lowers an overlapping box's confidence instead of deleting it is **Soft-NMS**. It helps exactly where real objects overlap: two people hugging, touching cells.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It is the standard follow-up question to \"how does NMS fail?\". ++The other fix is to raise the IoU threshold++, at the risk of letting a few copies through.",
+              "hinglish": "Yaad rakho: asli objects overlap karein to Soft-NMS: score ghatao, delete mat karo.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 3 key insight; Self-check S6"
+        },
+        {
+          "id": "c07-watch",
+          "kind": "watchout",
+          "title": "Watch out: touching cells under a microscope",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cells",
+                "type": "box",
+                "text": "many touching cells",
+                "x": 300,
+                "y": 250,
+                "w": 300
+              },
+              {
+                "id": "bad",
+                "type": "code",
+                "text": "standard NMS: cells vanish",
+                "x": 700,
+                "y": 200,
+                "tone": "trap"
+              },
+              {
+                "id": "fix",
+                "type": "code",
+                "text": "raise threshold or Soft-NMS",
+                "x": 700,
+                "y": 320,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Practice P2b counts cells in microscope images where many cells touch. Neighbouring cells overlap a lot, so !!standard NMS deletes real cells!! as copies and the count comes out too low."
+            },
+            {
+              "text": "The worksheet's post-processing change: raise the NMS IoU threshold, or switch to Soft-NMS, so touching cells are not deleted. ++Do not lower the threshold here: that deletes even more cells++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fix"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Practice P2b"
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: two people hugging",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "h1",
+                "type": "chip",
+                "text": "person 0.92",
+                "x": 330,
+                "y": 300
+              },
+              {
+                "id": "h2",
+                "type": "chip",
+                "text": "person 0.81",
+                "x": 670,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question on this failure. Pick what goes wrong and the fix."
+            }
+          ],
+          "check": {
+            "prompt": "Two real objects genuinely overlap in an image (two people hugging). Standard NMS with threshold 0.5 is applied. What goes wrong, and what is the fix?",
+            "options": [
+              "NMS keeps both because it only removes boxes below the confidence threshold",
+              "NMS deletes the lower-confidence box as a duplicate even though it is a real second object; Soft-NMS fixes this by lowering that box's confidence instead of deleting it",
+              "NMS cannot compute IoU when ground-truth boxes overlap; use Dice instead",
+              "NMS keeps the lower-confidence box; reverse the sort order"
+            ],
+            "answer": 1,
+            "why": "Hugging people overlap heavily, so the second box's IoU with the kept box is above 0.5 and NMS deletes it as a copy. Soft-NMS lowers that box's score instead, so the second person can survive; raising the threshold also helps.",
+            "wrong": {
+              "0": "NMS removes boxes by overlap; the confidence cut is a separate step before it.",
+              "2": "NMS compares two predicted boxes, not ground truth, and Dice is a mask score.",
+              "3": "NMS always keeps the most confident box first; the order is not the problem."
+            }
+          },
+          "source": "L8 worksheet MCQ 4"
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam: write the S6 answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "Why: IoU above threshold → treated as a duplicate.",
+                "x": 500,
+                "y": 130,
+                "w": 900
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "So a real overlapping object is deleted.",
+                "x": 500,
+                "y": 240,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "text",
+                "text": "Example: surgeons at IoU 0.6, threshold 0.5.",
+                "x": 500,
+                "y": 350,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "text",
+                "text": "Fix: Soft-NMS (lower score) or raise threshold.",
+                "x": 500,
+                "y": 460,
+                "w": 900,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S6: why NMS deletes a real object, and which variant fixes it. [[Give the mechanism, the example with numbers, then Soft-NMS]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Use the surgeons: IoU 0.6 is above 0.5, so Y is deleted. Name Soft-NMS and add that raising the threshold also helps.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3",
+                    "a4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Self-check S6; Reflect 3.1"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "One-stage vs two-stage: YOLO and Faster R-CNN",
+      "examLine": "One-stage (YOLO, SSD): one fast pass, real-time. Two-stage (Faster R-CNN): RPN proposes regions, a second stage re-examines them at higher effective resolution, better on small and crowded objects. Contest 1: small crowded cells offline → two-stage.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "60 frames a second, or 5 and sharper?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "box",
+                "text": "fast: 60 per second",
+                "x": 280,
+                "y": 230,
+                "w": 280
+              },
+              {
+                "id": "s",
+                "type": "box",
+                "text": "careful: 5 per second",
+                "x": 720,
+                "y": 230,
+                "w": 280
+              },
+              {
+                "id": "fm",
+                "type": "label",
+                "text": "misses some small things",
+                "x": 280,
+                "y": 310,
+                "tone": "trap"
+              },
+              {
+                "id": "sm",
+                "type": "label",
+                "text": "finds small things",
+                "x": 720,
+                "y": 310,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Two detectors are offered. One processes 60 frames per second but misses some small objects. The other is more accurate on small things but manages only 5 frames per second."
+            },
+            {
+              "text": "Which is better? ==It depends on the job==. A drone needs speed; a lab counting tiny cells overnight needs accuracy. ++To choose well you must know how each one works inside++."
+            }
+          ],
+          "source": "Worksheet L8 Part 4 (hook)"
+        },
+        {
+          "id": "c08-pic",
+          "kind": "picture",
+          "title": "Picture it: skimming vs a magnifying glass",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "sk",
+                "type": "box",
+                "text": "skim the whole page once",
+                "x": 280,
+                "y": 240,
+                "w": 320
+              },
+              {
+                "id": "mg",
+                "type": "box",
+                "text": "mark lines, then magnify",
+                "x": 720,
+                "y": 240,
+                "w": 320
+              },
+              {
+                "id": "sk2",
+                "type": "label",
+                "text": "fast, misses fine print",
+                "x": 280,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "mg2",
+                "type": "label",
+                "text": "slow, reads fine print",
+                "x": 720,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Reading a newspaper, you can skim the whole page in one look. Fast, and you get the headlines, but ==the fine print blurs==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "sk2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Or you first mark the lines that look interesting, then read each marked line with a magnifying glass. ++Slower, but tiny text becomes readable++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "mg2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c08-build1",
+          "kind": "build",
+          "title": "The single pass",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "img",
+                "type": "box",
+                "text": "image",
+                "x": 120,
+                "y": 260,
+                "w": 120
+              },
+              {
+                "id": "cnn",
+                "type": "box",
+                "text": "pretrained CNN",
+                "x": 340,
+                "y": 260,
+                "w": 200
+              },
+              {
+                "id": "head",
+                "type": "box",
+                "text": "grid head",
+                "x": 580,
+                "y": 260,
+                "w": 160
+              },
+              {
+                "id": "out",
+                "type": "box",
+                "text": "boxes + classes",
+                "x": 840,
+                "y": 260,
+                "w": 210
+              },
+              {
+                "id": "full",
+                "type": "label",
+                "text": "convolutional neural network",
+                "x": 340,
+                "y": 340
+              },
+              {
+                "id": "once",
+                "type": "label",
+                "text": "one look",
+                "x": 580,
+                "y": 340,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Design one. The image goes through a pretrained convolutional neural network (CNN), the feature extractor you met in block 06.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "img",
+                  "to": "cnn"
+                }
+              ]
+            },
+            {
+              "text": "A small head on top makes the grid predictions you know: anchors, offsets, classes and scores for every cell, all ==at once==.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "cnn",
+                  "to": "head"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "once"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Then the confidence cut and NMS give the final list. ++Every object is judged from that one coarse look++, which is fast, but a tiny object may cover only part of one cell.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "head",
+                  "to": "out"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 4"
+        },
+        {
+          "id": "c08-build2",
+          "kind": "build",
+          "title": "Propose first, then look again",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "img",
+                "type": "box",
+                "text": "image",
+                "x": 100,
+                "y": 150,
+                "w": 120
+              },
+              {
+                "id": "cnn",
+                "type": "box",
+                "text": "CNN",
+                "x": 280,
+                "y": 150,
+                "w": 110
+              },
+              {
+                "id": "rpn",
+                "type": "box",
+                "text": "proposer",
+                "x": 470,
+                "y": 150,
+                "w": 150
+              },
+              {
+                "id": "r1",
+                "type": "chip",
+                "text": "region 1",
+                "x": 380,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "chip",
+                "text": "region 2",
+                "x": 580,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "z",
+                "type": "box",
+                "text": "zoom + second look",
+                "x": 480,
+                "y": 430,
+                "w": 260
+              },
+              {
+                "id": "out",
+                "type": "box",
+                "text": "refined boxes",
+                "x": 830,
+                "y": 430,
+                "w": 200
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Design two. After the CNN, a first stage ==proposes promising regions==: places where something might be.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "img",
+                  "to": "cnn"
+                },
+                {
+                  "do": "arrow",
+                  "from": "cnn",
+                  "to": "rpn"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r1",
+                    "r2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The second stage takes each proposed region, crops its features and examines it again closely, as if zoomed in. It decides the class and refines the box.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "r1",
+                  "to": "z"
+                },
+                {
+                  "do": "arrow",
+                  "from": "r2",
+                  "to": "z"
+                }
+              ]
+            },
+            {
+              "text": "Two passes cost time. ++But a tiny object that one grid cell would blur gets a dedicated second look at higher effective resolution++. That is why this design wins on small and crowded objects.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "z",
+                  "to": "out"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 4 key insight; Reflect 4.1"
+        },
+        {
+          "id": "c08-name1",
+          "kind": "name",
+          "title": "Name it: one-stage and two-stage",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "one-stage: YOLO, SSD",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "two-stage: Faster R-CNN",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Design one is a **one-stage detector**: YOLO and **SSD**, the Single Shot MultiBox Detector. Design two is a **two-stage detector**; the classic one is **Faster R-CNN**, a faster region-based convolutional neural network.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "One-stage trades a little accuracy for a lot of speed. Two-stage spends an extra proposal step to do better on hard objects. ++Both families are scored with mAP++.",
+              "hinglish": "Yaad rakho: one-stage = ek nazar, tez. two-stage = pehle chuno, phir zoom karke dekho."
+            }
+          ],
+          "source": "Worksheet L8 Part 4; Key terms"
+        },
+        {
+          "id": "c08-name1b",
+          "kind": "name",
+          "title": "Name it: RPN and backbone",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "RPN = region proposal network",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "backbone = pretrained CNN",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              },
+              {
+                "id": "n5",
+                "type": "code",
+                "text": "fine-tune, don't train from scratch",
+                "x": 500,
+                "y": 390,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The first stage of a two-stage detector, the proposer, is the **RPN**, region proposal network. It suggests the promising regions the second stage re-examines."
+            },
+            {
+              "text": "The pretrained CNN that both families sit on is the **backbone**, the feature extractor from block 06. ++Start a new detector by fine-tuning a pretrained one++, never from scratch.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4",
+                    "n5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 4; DECIDE table"
+        },
+        {
+          "id": "c08-name2",
+          "kind": "name",
+          "title": "Name it: the comparison table",
+          "stage": {
+            "kind": "table",
+            "ref": "stages",
+            "hidden": [
+              "speed",
+              "speed:one-stage",
+              "speed:two-stage",
+              "small, dense",
+              "small, dense:one-stage",
+              "small, dense:two-stage",
+              "built on",
+              "built on:one-stage",
+              "built on:two-stage",
+              "reach for",
+              "reach for:one-stage",
+              "reach for:two-stage"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The worksheet's table, row by row. How it works: one pass over a grid, against propose then re-look."
+            },
+            {
+              "text": "Speed: one-stage is fast, real-time; two-stage is slower. Small and dense objects: one-stage is historically weaker, two-stage better.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "speed",
+                    "speed:one-stage",
+                    "speed:two-stage",
+                    "small, dense",
+                    "small, dense:one-stage",
+                    "small, dense:two-stage"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Both are built on a pretrained CNN; two-stage adds the RPN head. Reach for one-stage in video and on edge devices, two-stage offline when accuracy is critical. ++The accuracy gap has narrowed; one-stage is the production default++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "built on",
+                    "built on:one-stage",
+                    "built on:two-stage",
+                    "reach for",
+                    "reach for:one-stage",
+                    "reach for:two-stage"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 4 table"
+        },
+        {
+          "id": "c08-watch",
+          "kind": "watchout",
+          "title": "Watch out: why two-stage wins on small objects",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "because it is bigger ✗",
+                "x": 500,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "because it uses more anchors ✗",
+                "x": 500,
+                "y": 250,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "second look, higher effective resolution ✓",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A weak answer says !!\"two-stage is better because it is a bigger network\"!! or \"because it has more anchors\". Neither is the reason the worksheet gives.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The reason: the RPN picks promising regions and the second stage re-examines each one, ++zoomed in, at higher effective resolution++. A tiny object gets its own look instead of being blurred inside one grid cell.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 4.1"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: small crowded cells, offline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "m",
+                "type": "box",
+                "text": "microscope image: tiny, crowded cells",
+                "x": 500,
+                "y": 300,
+                "w": 520
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real Contest 1 question. Choose the detector family."
+            }
+          ],
+          "check": {
+            "prompt": "You must detect small, crowded cells in microscope images. The job runs offline and accuracy matters most. Which detector family?",
+            "options": [
+              "One-stage (YOLO), because it is the fastest",
+              "Two-stage (Faster R-CNN), because the region proposal step gives small, crowded objects a second, closer look",
+              "No detector: use image classification on each image",
+              "One-stage with a higher NMS threshold, because speed is the bottleneck"
+            ],
+            "answer": 1,
+            "why": "Offline means speed hardly matters, and accuracy on small, dense objects is the goal. A two-stage detector's RPN proposes regions and the second stage re-examines them at higher effective resolution, so tiny cells are not blurred away.",
+            "wrong": {
+              "0": "Speed is the one-stage strength, but this job is offline and accuracy-critical.",
+              "2": "Classification gives one label per image; counting cells needs a box for every cell.",
+              "3": "The question says accuracy, not speed, is what matters."
+            }
+          },
+          "source": "Contest 1 (portal stem and key; options rebuilt)"
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam: write the S5 answer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a1",
+                "type": "text",
+                "text": "One-stage (YOLO, SSD): one pass over a grid; fast.",
+                "x": 500,
+                "y": 110,
+                "w": 900
+              },
+              {
+                "id": "a2",
+                "type": "text",
+                "text": "Historically weaker on small, dense objects.",
+                "x": 500,
+                "y": 200,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "text",
+                "text": "Two-stage (Faster R-CNN): RPN proposes, then refine.",
+                "x": 500,
+                "y": 290,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a4",
+                "type": "text",
+                "text": "Slower; better on small, crowded objects.",
+                "x": 500,
+                "y": 380,
+                "w": 900,
+                "hidden": true
+              },
+              {
+                "id": "a5",
+                "type": "text",
+                "text": "Drone → one-stage · touching cells → two-stage",
+                "x": 500,
+                "y": 480,
+                "w": 900,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S5: explain the trade-off and give a scenario for each. [[Definition and speed of each family, the reason for the accuracy difference, then one scenario each]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Two-stage: the RPN proposes regions, the second stage classifies and refines each one, slower but sharper on small objects.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3",
+                    "a4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Scenarios: real-time person detection on a drone, one-stage; offline counting of touching cells, two-stage.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Self-check S5"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Choosing and justifying: the DECIDE table",
+      "examLine": "The answer is never just \"YOLO\": tie the family to real-time vs offline and small-object accuracy, give the reason, and report mAP at a stated IoU.",
+      "scenes": [
+        {
+          "id": "c09-why",
+          "kind": "why",
+          "title": "\"Just use the most accurate one\"",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "mgr",
+                "type": "box",
+                "text": "manager",
+                "x": 200,
+                "y": 250,
+                "w": 160
+              },
+              {
+                "id": "say",
+                "type": "code",
+                "text": "\"use the most accurate\"",
+                "x": 600,
+                "y": 180,
+                "tone": "trap"
+              },
+              {
+                "id": "fact",
+                "type": "code",
+                "text": "task: real-time video",
+                "x": 600,
+                "y": 320,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A manager says: ==just use the most accurate detector==. It sounds safe. Who would choose a less accurate one?"
+            },
+            {
+              "text": "But the task is live video. Practice P2c asks what you reply. ++\"Most accurate\" is not free: the accurate model is far slower++, and if it cannot keep up with the frames, its accuracy is useless.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fact"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Practice P2c"
+        },
+        {
+          "id": "c09-build1",
+          "kind": "build",
+          "title": "Three jobs, three answers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "j1",
+                "type": "code",
+                "text": "drone, small chip, live",
+                "x": 280,
+                "y": 140
+              },
+              {
+                "id": "a1",
+                "type": "code",
+                "text": "one-stage",
+                "x": 760,
+                "y": 140,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "j2",
+                "type": "code",
+                "text": "touching cells, offline",
+                "x": 280,
+                "y": 270
+              },
+              {
+                "id": "a2",
+                "type": "code",
+                "text": "two-stage + Soft-NMS",
+                "x": 760,
+                "y": 270,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "j3",
+                "type": "code",
+                "text": "phone camera, 30 per s",
+                "x": 280,
+                "y": 400
+              },
+              {
+                "id": "a3",
+                "type": "code",
+                "text": "one-stage",
+                "x": 760,
+                "y": 400,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Job 1: person detection on a drone with a small onboard chip, live. ==Real time on weak hardware== needs a single fast pass: one-stage.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Job 2: counting touching cells under a microscope, offline. Accuracy on small, dense objects: two-stage, plus a higher NMS threshold or Soft-NMS so touching cells survive.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Job 3: a phone camera that must run at 30 frames per second. Edge device plus real time: one-stage, ++and the small accuracy cost is acceptable++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Practice P2a, P2b; L8 MCQ 9"
+        },
+        {
+          "id": "c09-build2",
+          "kind": "build",
+          "title": "Same mAP, eight times slower",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "m",
+                "type": "code",
+                "text": "mAP: equal",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "sp",
+                "type": "code",
+                "text": "two-stage: 8× slower",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "default → one-stage",
+                "x": 500,
+                "y": 330,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "unless: small-object recall, offline",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Reflect 4.2: a one-stage and a two-stage detector reach the ==same overall mAP==, but the two-stage one is 8 times slower. Any reason left to pick it?"
+            },
+            {
+              "text": "Usually no: with equal mAP, the faster model wins.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "But one overall number can hide something. ++If the job is offline and depends on small objects, and two-stage has better recall on them, it can still be justified++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Reflect 4.2"
+        },
+        {
+          "id": "c09-name",
+          "kind": "name",
+          "title": "Name it: the DECIDE table",
+          "stage": {
+            "kind": "table",
+            "ref": "decide",
+            "hidden": [
+              "neighbours merged",
+              "neighbours merged:do this",
+              "report quality",
+              "report quality:do this",
+              "new detector",
+              "new detector:do this"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The worksheet's DECIDE table puts it all together. Raw boxes: confidence cut, then NMS. Real-time or edge: one-stage. Small, dense, offline: two-stage. Duplicates: lower the NMS IoU threshold."
+            },
+            {
+              "text": "Distinct neighbours merged: raise it, or use Soft-NMS. To report quality: mAP at a stated IoU, from block 07. ==Starting a new detector: fine-tune a pretrained one==, never train from scratch.",
+              "hinglish": "Yaad rakho: har jawab ke saath 'kyunki' likho.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "neighbours merged",
+                    "neighbours merged:do this",
+                    "report quality",
+                    "report quality:do this",
+                    "new detector",
+                    "new detector:do this"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 DECIDE table"
+        },
+        {
+          "id": "c09-watch",
+          "kind": "watchout",
+          "title": "Watch out: an answer without a reason",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "\"use YOLO\" ✗",
+                "x": 500,
+                "y": 140,
+                "tone": "trap"
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "\"real-time on edge, so one-stage\" ✓",
+                "x": 500,
+                "y": 260,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "\"small objects offline, so two-stage\" ✓",
+                "x": 500,
+                "y": 370,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The worksheet says the interview answer is !!never just \"YOLO\"!!. A bare name earns little, even when it is the right family.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Always pair the choice with its reason: the deployment target (edge or server, live or offline) and what matters most (speed, or accuracy on small objects). ++The \"so\" in the sentence carries the marks++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Part 4 key insight"
+        },
+        {
+          "id": "c09-check",
+          "kind": "check",
+          "title": "Check: phone camera at 30 frames per second",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "ph",
+                "type": "box",
+                "text": "phone camera · 30 frames per second",
+                "x": 500,
+                "y": 300,
+                "w": 480
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet question with the manager again. Pick the complete answer."
+            }
+          ],
+          "check": {
+            "prompt": "A manager says 'just use the most accurate detector.' You are deploying to a mobile phone camera that must run at 30 frames per second. What is the complete answer the worksheet trains you to give?",
+            "options": [
+              "Agree: accuracy is paramount; optimise the two-stage model until it meets the frame-rate target",
+              "The choice depends only on dataset size; two-stage for large datasets, one-stage for small",
+              "Use the two-stage detector but quantise it to INT8 to hit the frame rate",
+              "Use a one-stage detector such as YOLO: real-time on edge hardware needs one-stage speed, and the accuracy trade-off is acceptable"
+            ],
+            "answer": 3,
+            "why": "The deployment target decides: a phone at 30 frames per second is real-time on edge hardware, which needs a single fast pass. A one-stage detector gives that, and its small accuracy cost is acceptable. The answer names the family and the reason.",
+            "wrong": {
+              "0": "A two-stage model is far slower; chasing accuracy that cannot keep up with the frames helps nobody.",
+              "1": "Dataset size is not what the worksheet uses to pick a family; speed vs accuracy and the target are.",
+              "2": "Shrinking numbers (block 16) helps, but the worksheet's answer is to choose the family that fits real time."
+            }
+          },
+          "source": "L8 worksheet MCQ 9"
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam line: choose and justify",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "live / edge → one-stage, because fast",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "small, dense, offline → two-stage",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "\"most accurate\" is not free",
+                "x": 500,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Scenario questions want the family plus its reason in one sentence]]. Live video or a small chip: one-stage, because a single pass is fast.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Small, crowded objects offline: two-stage, because of the second look. If a manager says \"most accurate\", answer that accuracy costs speed and the task decides.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L8 Practice P2; DECIDE table"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "title": "Recap and the exam card",
+      "examLine": "Contest 1: 507 raw boxes, lower the NMS threshold, two-stage for small crowded cells; worksheet: NMS by hand, S1–S7 written answers.",
+      "scenes": [
+        {
+          "id": "c10-recap1",
+          "kind": "recap",
+          "title": "Recap: the whole pipeline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "1. backbone + grid: S × S × anchors",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "2. confidence threshold (0.25)",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "3. NMS (IoU threshold 0.5)",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "4. final: box, class, score",
+                "x": 500,
+                "y": 350
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "5. score with mAP at a stated IoU",
+                "x": 500,
+                "y": 440,
+                "tone": "exam"
+              },
+              {
+                "id": "r6",
+                "type": "code",
+                "text": "next: L9 tracks · L10 DETR",
+                "x": 500,
+                "y": 530,
+                "tone": "muted"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Self-check S7 in one screen. A detector floods the image with S × S × anchors boxes, each an anchor plus an offset with a confidence = objectness × class score. Step one drops boxes below the confidence threshold; step two, NMS, sorts, keeps the top box and removes copies with IoU above the threshold. The final list is scored with mAP at a stated IoU. Block 09 tracks these boxes over frames; block 10's DETR (DEtection TRansformer) drops anchors and NMS altogether."
+            }
+          ]
+        },
+        {
+          "id": "c10-recap2",
+          "kind": "recap",
+          "title": "Recap: numbers, knobs and families",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "7×7×2 = 98 · 13×13×3 = 507",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "A,B,C,D → A, C · P,Q,R,S → P, R",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "duplicates → lower · merged → raise",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "overlapping real objects → Soft-NMS",
+                "x": 500,
+                "y": 350
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "YOLO(\"yolov8n.pt\") · fasterrcnn_resnet50_fpn",
+                "x": 500,
+                "y": 440
+              },
+              {
+                "id": "r6",
+                "type": "code",
+                "text": "finish screen: 3 PDFs",
+                "x": 500,
+                "y": 530,
+                "tone": "exam"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The numbers to trust: 98 and 507 raw boxes; NMS keeps A and C, then P and R. The knob: duplicates mean lower the IoU threshold, merged neighbours mean raise it, and real overlapping objects need Soft-NMS. In code, YOLO(\"yolov8n.pt\") is one-stage and fasterrcnn_resnet50_fpn is two-stage, both pretrained. The finish screen links the Practice Bank, the Coding Guide and the Syllabus & Exam Guide PDFs."
+            }
+          ]
+        },
+        {
+          "id": "c10-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from detection",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x1",
+                "type": "code",
+                "text": "MCQ: S × S × anchors (507)",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "x2",
+                "type": "code",
+                "text": "MCQ: duplicates → lower threshold",
+                "x": 500,
+                "y": 190,
+                "hidden": true
+              },
+              {
+                "id": "x3",
+                "type": "code",
+                "text": "MCQ: small crowded offline → two-stage",
+                "x": 500,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "x4",
+                "type": "code",
+                "text": "numerical: run NMS by hand",
+                "x": 500,
+                "y": 390,
+                "hidden": true
+              },
+              {
+                "id": "x5",
+                "type": "code",
+                "text": "written: S1, S5, S6, S7",
+                "x": 500,
+                "y": 490,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Contest 1 asked three things from this block: the raw count, the NMS threshold direction, and the detector family]]. Expect them again, possibly with new numbers.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x2",
+                    "x3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "From the worksheet: an NMS run laid out round by round, with the IoU that justifies each removal.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "For written answers use definition, how it works, example, trade-off: detector outputs, one- vs two-stage, the NMS failure and Soft-NMS, and the post-processing order.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x5"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Contest 1; worksheet L8 Self-check"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "nmsA": {
+        "corner": "box",
+        "cols": [
+          "conf",
+          "IoU vs A",
+          "IoU vs C",
+          "result"
+        ],
+        "rows": [
+          {
+            "head": "A",
+            "cells": [
+              "0.95",
+              "·",
+              "·",
+              "·"
+            ]
+          },
+          {
+            "head": "B",
+            "cells": [
+              "0.90",
+              "·",
+              "·",
+              "·"
+            ]
+          },
+          {
+            "head": "C",
+            "cells": [
+              "0.80",
+              "·",
+              "·",
+              "·"
+            ]
+          },
+          {
+            "head": "D",
+            "cells": [
+              "0.70",
+              "·",
+              "·",
+              "·"
+            ]
+          }
+        ]
+      },
+      "nmsP": {
+        "corner": "box",
+        "cols": [
+          "conf",
+          "IoU vs P",
+          "result"
+        ],
+        "rows": [
+          {
+            "head": "P",
+            "cells": [
+              "0.92",
+              "·",
+              "·"
+            ]
+          },
+          {
+            "head": "Q",
+            "cells": [
+              "0.85",
+              "·",
+              "·"
+            ]
+          },
+          {
+            "head": "R",
+            "cells": [
+              "0.78",
+              "·",
+              "·"
+            ]
+          },
+          {
+            "head": "S",
+            "cells": [
+              "0.60",
+              "·",
+              "·"
+            ]
+          }
+        ]
+      },
+      "stages": {
+        "corner": "",
+        "cols": [
+          "one-stage",
+          "two-stage"
+        ],
+        "rows": [
+          {
+            "head": "how",
+            "cells": [
+              "one pass over a grid",
+              "propose, then re-look"
+            ]
+          },
+          {
+            "head": "speed",
+            "cells": [
+              "fast, real-time",
+              "slower"
+            ]
+          },
+          {
+            "head": "small, dense",
+            "cells": [
+              "historically weaker",
+              "better"
+            ]
+          },
+          {
+            "head": "built on",
+            "cells": [
+              "pretrained CNN",
+              "CNN + RPN head"
+            ]
+          },
+          {
+            "head": "reach for",
+            "cells": [
+              "video, edge",
+              "offline, accuracy"
+            ]
+          }
+        ]
+      },
+      "decide": {
+        "corner": "situation",
+        "cols": [
+          "do this"
+        ],
+        "rows": [
+          {
+            "head": "raw boxes out",
+            "cells": [
+              "confidence cut, then NMS"
+            ]
+          },
+          {
+            "head": "real-time, edge",
+            "cells": [
+              "one-stage (YOLO)"
+            ]
+          },
+          {
+            "head": "small, dense, offline",
+            "cells": [
+              "two-stage (Faster R-CNN)"
+            ]
+          },
+          {
+            "head": "duplicates survive",
+            "cells": [
+              "lower the NMS IoU threshold"
+            ]
+          },
+          {
+            "head": "neighbours merged",
+            "cells": [
+              "raise it, or Soft-NMS"
+            ]
+          },
+          {
+            "head": "report quality",
+            "cells": [
+              "mAP at a stated IoU"
+            ]
+          },
+          {
+            "head": "new detector",
+            "cells": [
+              "fine-tune a pretrained one"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/CV_Coding_Guide.pdf",
+      "note": "The 40% coding section: PyTorch syntax sheet, then the instructor's 10 CNN programs with verified outputs, twists and bugs"
+    },
+    {
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/CV_Syllabus_Exam_Guide.pdf",
+      "note": "Worksheets L1–L20 in about 3 pages each: concepts, DECIDE tables, traps, plus the last-hour sheet"
+    },
+    {
+      "label": "Numericals by Pattern PDF",
+      "href": "/pdf/CV_Numericals_by_Pattern.pdf",
+      "note": "Every numerical type in 46 patterns: method, one solved example, the usual slip, and the variants"
+    },
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/CV_Practice_Bank.pdf",
+      "note": "Every portal and worksheet MCQ sorted into 66 patterns, each with a solved real question, plus model written answers"
+    }
+  ]
+}

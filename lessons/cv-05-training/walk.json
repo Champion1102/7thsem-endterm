@@ -1,0 +1,3184 @@
+{
+  "version": 2,
+  "title": "L5 · Watching a model learn",
+  "glossary": {
+    "CNN": "Convolutional neural network.",
+    "LR": "Learning rate.",
+    "NaN": "Not a number: what a loss becomes after the numbers overflow (divergence).",
+    "CIFAR-10": "A 10-class small-image dataset from the Canadian Institute For Advanced Research.",
+    "forward pass": "Running the input through the current weights to get a prediction.",
+    "loss": "One number measuring how wrong the prediction is; training drives it down.",
+    "gradient": "For each weight, the direction (and rate) of change that reduces the loss.",
+    "backpropagation": "The algorithm that computes the gradient of the loss for every weight (the backward pass).",
+    "learning rate": "The step size of each update: w_new = w − lr · gradient. Too high diverges, too low stalls.",
+    "epoch": "One full pass over all the training images.",
+    "batch": "A small group of images processed together in one forward/backward step.",
+    "optimizer": "The rule that turns gradients into weight changes (SGD, Adam).",
+    "gradient descent": "Repeatedly stepping each weight against its gradient to lower the loss.",
+    "training set": "The images the model learns from.",
+    "validation set": "Held-out images the model never trains on; they estimate performance on new images.",
+    "train-to-val gap": "Training score minus validation score: the main health signal; widening = overfitting.",
+    "generalization": "Doing well on data the model did not train on: the real goal.",
+    "divergence": "The loss shooting upward, often to NaN, usually because the learning rate is too high.",
+    "stagnation": "Curves flat from the start (near ln of the number of classes): LR too low or broken data.",
+    "overfitting": "Fitting training noise and incidental cues: train improves while validation worsens.",
+    "regularization": "Any technique that fights overfitting by making memorisation harder or stopping before it.",
+    "image augmentation": "Randomly flipping, cropping and colour-jittering training images each epoch so exact images cannot be memorised.",
+    "dropout": "Randomly zeroing neurons with probability p during training so no single detector is indispensable.",
+    "weight decay": "A penalty on large weights that prefers simpler filters (weight_decay=5e-4).",
+    "early stopping": "Keeping the weights from the best validation epoch and stopping before validation worsens.",
+    "criterion": "The PyTorch loss object, e.g. nn.CrossEntropyLoss() (raw logits + integer labels)."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "The training loop: four moves",
+      "examLine": "Forward → loss → backward (backpropagation gives the gradient) → update (w − lr · gradient). One pass over all images is an epoch.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "Nobody sets a million kernels by hand",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "box",
+                "text": "L1: you chose 9 numbers",
+                "x": 250,
+                "y": 250
+              },
+              {
+                "id": "cnn",
+                "type": "box",
+                "text": "CNN: millions of numbers",
+                "x": 750,
+                "y": 250
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "who sets them?",
+                "x": 750,
+                "y": 340,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "In L1 you set the Gaussian kernel yourself: nine fixed numbers. A CNN (convolutional neural network) has millions of such kernel numbers, its weights.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "l1",
+                  "to": "cnn"
+                }
+              ]
+            },
+            {
+              "text": "Nobody can choose millions of numbers by hand. ==The network must discover them itself==, from labelled images. This block shows how, and how to tell from two curves whether it is working."
+            }
+          ],
+          "source": "Worksheet L5 Part 1 hook"
+        },
+        {
+          "id": "c01-pic",
+          "kind": "picture",
+          "title": "Picture it: walking downhill in fog",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "hill",
+                "type": "box",
+                "text": "foggy hillside",
+                "x": 300,
+                "y": 250
+              },
+              {
+                "id": "val",
+                "type": "box",
+                "text": "valley = few mistakes",
+                "x": 720,
+                "y": 250
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "feel the slope · take a step",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "You are on a hillside in thick fog and want to reach the valley. You cannot see it. But you can feel which way the ground slopes under your feet.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "hill",
+                  "to": "val"
+                }
+              ]
+            },
+            {
+              "text": "So you take a small step downhill, feel again, and repeat. ==The slope gives the direction; your stride is the step size==. Too long a stride and you leap over the valley.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "One turn of the loop",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "1 · predict",
+                "x": 250,
+                "y": 140
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "2 · how wrong?",
+                "x": 750,
+                "y": 140
+              },
+              {
+                "id": "c",
+                "type": "box",
+                "text": "3 · which way?",
+                "x": 750,
+                "y": 440
+              },
+              {
+                "id": "d",
+                "type": "box",
+                "text": "4 · small step",
+                "x": 250,
+                "y": 440
+              },
+              {
+                "id": "ep",
+                "type": "code",
+                "text": "all images once = 1 pass",
+                "x": 500,
+                "y": 290,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Move 1: run an image through the current filters and get a prediction, say \"70% cat\".",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Move 2: compare with the true label and turn the error into one number: how wrong was it?",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "a",
+                  "to": "b"
+                }
+              ]
+            },
+            {
+              "text": "Move 3: work out, for every weight, which direction of change would make that number smaller.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "b",
+                  "to": "c"
+                }
+              ]
+            },
+            {
+              "text": "Move 4: nudge every weight a small step in that direction, then go back to move 1 with the next images. ==One pass over all the images== is followed by many more.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "c",
+                  "to": "d"
+                },
+                {
+                  "do": "arrow",
+                  "from": "d",
+                  "to": "a"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ep"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 1"
+        },
+        {
+          "id": "c01-name1",
+          "kind": "name",
+          "title": "Name it: forward pass, loss, gradient, backpropagation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "1 forward pass → prediction",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "2 loss → how wrong",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "3 backward → gradient",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "4 update",
+                "x": 500,
+                "y": 430
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Move 1 is the **forward pass**. The number from move 2 is the **loss**: bigger means more wrong, and training drives it down."
+            },
+            {
+              "text": "The direction from move 3 is the **gradient**: for each weight, which way and how strongly to change it. The algorithm that computes it for every weight is **backpropagation**, the backward pass.",
+              "hinglish": "Yaad rakho: Forward → Loss → Backward → Update. Yehi order, hamesha."
+            }
+          ],
+          "source": "Worksheet L5 Key terms"
+        },
+        {
+          "id": "c01-name2",
+          "kind": "name",
+          "title": "Name it: learning rate, epoch, batch, optimizer",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "w_new = w − lr · gradient",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "epoch = one pass over all images",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "batch = images processed together",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "optimizer = Adam, …",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Move 4's step size is the **learning rate** (LR): w_new = w − lr · gradient. One full pass over all training images is an **epoch**.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "A small group of images handled in one forward and backward step is a **batch**. The rule that applies the update is the **optimizer**; Adam is the usual choice.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Key terms"
+        },
+        {
+          "id": "c01-watch",
+          "kind": "watchout",
+          "title": "Watch out: the order and the reason for many steps",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "Forward, Backward, Loss, Update ✗",
+                "x": 500,
+                "y": 110,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "Forward, Loss, Backward, Update ✓",
+                "x": 500,
+                "y": 220,
+                "tone": "reason"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "9 weights in a 3×3 kernel: same rule each",
+                "x": 500,
+                "y": 370,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet option swaps two moves. !!Backward cannot come before the loss!!: there is nothing yet to take the gradient of. A real 3×3 kernel has 9 weights; each gets its own gradient and the same update rule.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Why many small steps instead of one big one? ++The gradient is only right near the current weights++, like the slope under your feet. A huge step overshoots, so we take small steps and re-measure."
+            }
+          ],
+          "source": "Worksheet L5 Reflect 1-1, 1-2; MCQ 5.1"
+        },
+        {
+          "id": "c01-check",
+          "kind": "check",
+          "title": "Check: the order",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "?",
+                "x": 300,
+                "y": 280
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "?",
+                "x": 450,
+                "y": 280
+              },
+              {
+                "id": "c",
+                "type": "box",
+                "text": "?",
+                "x": 600,
+                "y": 280
+              },
+              {
+                "id": "d",
+                "type": "box",
+                "text": "?",
+                "x": 750,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ on the four moves of one training step."
+            }
+          ],
+          "check": {
+            "prompt": "In one CNN training step, what is the correct order of the four moves?",
+            "options": [
+              "Backward, Forward, Loss, Update",
+              "Forward, Backward, Loss, Update",
+              "Loss, Forward, Update, Backward",
+              "Forward, Loss, Backward, Update"
+            ],
+            "answer": 3,
+            "why": "You must predict (forward) before you can measure the error (loss); backpropagation (backward) needs that loss to compute the gradient; the update uses the gradient to change the weights.",
+            "wrong": {
+              "0": "Backward needs a loss, which needs a prediction, so it cannot be first.",
+              "1": "Backward needs the loss value, so the loss must come before it.",
+              "2": "The loss needs a prediction first, and the update needs a gradient from backward."
+            }
+          },
+          "source": "L5 worksheet MCQ 1"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: four moves, in words and in code",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "pred = model(images)",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "loss = criterion(pred, labels)",
+                "x": 500,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "loss.backward()",
+                "x": 500,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "optimizer.step()",
+                "x": 500,
+                "y": 400,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S1: name the four moves in order, forward, loss, backward, update, with one line of meaning each]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The worksheet's code lines map one to one: `model(images)` is the forward pass, `criterion` measures the loss, `loss.backward()` runs backpropagation, `optimizer.step()` updates. The training loop near the end of this walk adds one more line.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e3",
+                    "e4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 S1, In code"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "One gradient step by hand",
+      "examLine": "Mid-sem Q14: pred = wx, gradient = 2(pred − y)x, w_new = w − lr · gradient. w = 0.5, x = 4, y = 6, lr = 0.01 → gradient −32 → 0.82.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "How big a nudge, and which way?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "code",
+                "text": "pred = w · x",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "f2",
+                "type": "code",
+                "text": "loss = (pred − y)²",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "f3",
+                "type": "code",
+                "text": "gradient = 2 · (pred − y) · x",
+                "x": 500,
+                "y": 310
+              },
+              {
+                "id": "f4",
+                "type": "code",
+                "text": "w_new = w − lr · gradient",
+                "x": 500,
+                "y": 410
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The paper turns the loop into a 4-mark numerical. Shrink the network to one weight w, a 1×1 filter. Its prediction is w times the input pixel x, and y is the target."
+            },
+            {
+              "text": "The loss is the squared error. Calculus gives its gradient, 2 · (pred − y) · x, and the update subtracts lr times that. ==Four lines, always in this order==."
+            }
+          ],
+          "source": "Worksheet L5 Part 1 formulas"
+        },
+        {
+          "id": "c02-build1",
+          "kind": "build",
+          "title": "The worksheet's step: w = 2, x = 3, y = 10, lr = 0.01",
+          "stage": {
+            "kind": "table",
+            "ref": "step",
+            "hidden": [
+              "pred = w · x:w1 x2 y8 lr0.1",
+              "error = pred − y:w1 x2 y8 lr0.1",
+              "loss = error²:w1 x2 y8 lr0.1",
+              "gradient = 2 · error · x:w1 x2 y8 lr0.1",
+              "w − lr · gradient:w1 x2 y8 lr0.1",
+              "new pred:w1 x2 y8 lr0.1",
+              "col:w1 x2 y8 lr0.1"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Forward: pred = 2 · 3 = 6. The error is 6 − 10 = −4, and the loss is (−4)² = 16.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "pred = w · x:w2 x3 y10 lr0.01",
+                  "text": "6"
+                },
+                {
+                  "do": "set",
+                  "id": "error = pred − y:w2 x3 y10 lr0.01",
+                  "text": "−4"
+                },
+                {
+                  "do": "set",
+                  "id": "loss = error²:w2 x3 y10 lr0.01",
+                  "text": "16"
+                }
+              ]
+            },
+            {
+              "text": "Backward: gradient = 2 · (−4) · 3 = −24. Negative means \"increasing w lowers the loss\".",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "gradient = 2 · error · x:w2 x3 y10 lr0.01",
+                  "text": "−24"
+                }
+              ]
+            },
+            {
+              "text": "Update: w_new = 2 − 0.01 · (−24). ==Minus a negative is plus==: 2 + 0.24 = 2.24.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "w − lr · gradient:w2 x3 y10 lr0.01",
+                  "text": "2 + 0.24 = 2.24"
+                }
+              ]
+            },
+            {
+              "text": "Check: the new prediction is 2.24 · 3 = 6.72, ++closer to 10 than 6 was++. The filter learned.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "new pred:w2 x3 y10 lr0.01",
+                  "text": "6.72"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "new pred:w2 x3 y10 lr0.01"
+                  ],
+                  "tone": "reason"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 1 worked example"
+        },
+        {
+          "id": "c02-build2",
+          "kind": "build",
+          "title": "Practice P1: w = 1, x = 2, y = 8, lr = 0.1",
+          "stage": {
+            "kind": "table",
+            "ref": "step"
+          },
+          "reveals": [
+            {
+              "text": "Your turn, same four lines. Forward: pred = 1 · 2 = 2. Error 2 − 8 = −6; loss 36.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "pred = w · x:w2 x3 y10 lr0.01",
+                  "text": "6"
+                },
+                {
+                  "do": "set",
+                  "id": "error = pred − y:w2 x3 y10 lr0.01",
+                  "text": "−4"
+                },
+                {
+                  "do": "set",
+                  "id": "loss = error²:w2 x3 y10 lr0.01",
+                  "text": "16"
+                },
+                {
+                  "do": "set",
+                  "id": "gradient = 2 · error · x:w2 x3 y10 lr0.01",
+                  "text": "−24"
+                },
+                {
+                  "do": "set",
+                  "id": "w − lr · gradient:w2 x3 y10 lr0.01",
+                  "text": "2 + 0.24 = 2.24"
+                },
+                {
+                  "do": "set",
+                  "id": "new pred:w2 x3 y10 lr0.01",
+                  "text": "6.72"
+                },
+                {
+                  "do": "set",
+                  "id": "pred = w · x:w1 x2 y8 lr0.1",
+                  "text": "2"
+                },
+                {
+                  "do": "set",
+                  "id": "error = pred − y:w1 x2 y8 lr0.1",
+                  "text": "−6"
+                },
+                {
+                  "do": "set",
+                  "id": "loss = error²:w1 x2 y8 lr0.1",
+                  "text": "36"
+                }
+              ]
+            },
+            {
+              "text": "Gradient = 2 · (−6) · 2 = −24. Update: 1 − 0.1 · (−24) = 1 + 2.4 = ==3.4==.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "gradient = 2 · error · x:w1 x2 y8 lr0.1",
+                  "text": "−24"
+                },
+                {
+                  "do": "set",
+                  "id": "w − lr · gradient:w1 x2 y8 lr0.1",
+                  "text": "1 + 2.4 = 3.4"
+                }
+              ]
+            },
+            {
+              "text": "New prediction 3.4 · 2 = 6.8, closer to 8. Notice ++the bigger learning rate made a bigger jump++ from the same gradient.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "new pred:w1 x2 y8 lr0.1",
+                  "text": "6.8"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 P1"
+        },
+        {
+          "id": "c02-build3",
+          "kind": "build",
+          "title": "Too big, too small",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "lr 0.01: w 2.24, loss 16 → 10.76",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "lr 0.2: w 6.8, loss 16 → 108.16",
+                "x": 500,
+                "y": 230,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "lr 0.0001: w 2.0024, loss 16 → 15.94",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "label",
+                "text": "the step size decides",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Same start, w = 2, x = 3, y = 10, three step sizes. With 0.01 the loss falls from 16 to 10.76. Good."
+            },
+            {
+              "text": "With 0.2 the step is 0.2 · 24 = 4.8, so w jumps to 6.8 and the prediction to 20.4. ==It overshot the target by miles==: the loss explodes to 108.16.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "With 0.0001 w barely moves to 2.0024 and the loss hardly changes. Too small means crawling. ++The gradient gives the direction; the learning rate the size++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "d"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 1 KEY INSIGHT (numbers are a new example)"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: gradient descent",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "gradient → direction",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "learning rate → step size",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "too big: overshoot · too small: crawl",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Repeating \"step against the gradient\" is **gradient descent**: training is gradient descent on the loss. It is how a CNN turns L1's hand-set kernels into learned ones."
+            },
+            {
+              "text": "Too big a step overshoots and can blow up; too small barely moves. Every weight of a real network follows this same rule, all at once, every step.",
+              "hinglish": "Yaad rakho: gradient negative ho to w badhta hai: minus minus plus.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 1 KEY INSIGHT"
+        },
+        {
+          "id": "c02-watch",
+          "kind": "watchout",
+          "title": "Watch out: three ways to lose the 4 marks",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "drop the 2: gradient −16 → 0.66 ✗",
+                "x": 500,
+                "y": 110,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "drop the x: gradient −8 → 0.58 ✗",
+                "x": 500,
+                "y": 220,
+                "tone": "trap"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "add instead of subtract → 0.18 ✗",
+                "x": 500,
+                "y": 330,
+                "tone": "trap"
+              },
+              {
+                "id": "w4",
+                "type": "label",
+                "text": "write all four lines",
+                "x": 500,
+                "y": 450,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each mid-sem distractor comes from one slip on the same question: !!forgetting the 2!!, forgetting the x, or flipping the sign of the step."
+            },
+            {
+              "text": "The cure is to ++write all four lines every time++: pred, error, gradient, update. The step costs ten seconds and keeps the sign right. If the prediction was too low, the new weight must be bigger."
+            }
+          ],
+          "source": "Mid-sem Q14 distractors"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: the mid-sem step",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "w 0.5 · x 4 · y 6 · lr 0.01",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the mid-sem paper (Q14, 4 marks), reused in Contest 1. Write the four lines."
+            }
+          ],
+          "check": {
+            "prompt": "A single weight w = 0.5 sees input x = 4 with target y = 6. Loss = (wx − y)², learning rate 0.01. What is w after one gradient-descent step?",
+            "options": [
+              "0.18",
+              "0.66",
+              "0.82",
+              "0.50"
+            ],
+            "answer": 2,
+            "why": "pred = 0.5 · 4 = 2. Gradient = 2 · (2 − 6) · 4 = −32. Update: w = 0.5 − 0.01 · (−32) = 0.5 + 0.32 = 0.82. The prediction was too low, so the weight goes up.",
+            "wrong": {
+              "0": "0.18 = 0.5 − 0.32: the step went the wrong way. Subtracting a negative gradient raises w.",
+              "1": "0.66 comes from dropping the factor 2 (gradient −16).",
+              "3": "The gradient is not zero (2 is far from 6), so w must change."
+            }
+          },
+          "source": "Mid-sem Q14 (also Contest 1)"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: the four-line layout",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "pred = 0.5 · 4 = 2",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "gradient = 2 · (2 − 6) · 4 = −32",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "w = 0.5 − 0.01 · (−32) = 0.82",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Lay the numerical out as pred, gradient, update, then the check that the new prediction moved toward the target]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Self-check S2: the learning rate controls the step size; far too high and the loss shoots up, often to NaN (not a number), within a few steps. Lower the rate."
+            }
+          ],
+          "source": "Mid-sem Q14; S2"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Reading training and validation curves",
+      "examLine": "Mid-sem Q8: both models 99% train; 90% val beats 70% val. The train-to-val gap, not the training number, shows generalization.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Perfect in the lab, useless on the customer's camera",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "lab",
+                "type": "box",
+                "text": "lab images: 99%",
+                "x": 250,
+                "y": 250
+              },
+              {
+                "id": "cust",
+                "type": "box",
+                "text": "customer camera: ?",
+                "x": 750,
+                "y": 250
+              },
+              {
+                "id": "t",
+                "type": "label",
+                "text": "memorised, or learned?",
+                "x": 500,
+                "y": 400,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A model can score 99% on the images it learned from simply by memorising them, the way a student can memorise last year's answers.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lab",
+                  "to": "cust"
+                }
+              ]
+            },
+            {
+              "text": "What matters is how it does on images it has never seen, like those from a customer's camera. ==We need a score on unseen images== while we train, not after we ship."
+            }
+          ],
+          "source": "Worksheet L5 Part 2"
+        },
+        {
+          "id": "c03-build",
+          "kind": "build",
+          "title": "Track two scores, epoch by epoch",
+          "stage": {
+            "kind": "table",
+            "ref": "gap"
+          },
+          "reveals": [
+            {
+              "text": "Keep some labelled images aside and never train on them. Each epoch, score both sets. Practice P3: at epoch 5, 70 and 68, a gap of 2.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "epoch 5:gap",
+                  "text": "2"
+                }
+              ]
+            },
+            {
+              "text": "At epoch 15: 88 and 80, gap 8. At epoch 30: 98 and 79, gap 19. ==The held-out score peaked at epoch 15 and then slipped==, while the training score kept climbing.",
+              "moves": [
+                {
+                  "do": "set",
+                  "id": "epoch 15:gap",
+                  "text": "8"
+                },
+                {
+                  "do": "set",
+                  "id": "epoch 30:gap",
+                  "text": "19"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "epoch 15:val acc"
+                  ],
+                  "tone": "look"
+                }
+              ]
+            },
+            {
+              "text": "A widening gap means the model is learning things that are true only of its own training images. ++The held-out score is the honest one++.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "epoch 30:gap"
+                  ],
+                  "tone": "trap"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 P3"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: training set, validation set, the gap",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "training set: learned from",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "validation set: held out, never trained on",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "gap = train − val",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "small, stable gap = healthy",
+                "x": 500,
+                "y": 450,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Images the model learns from form the **training set**. Held-out images, never trained on, form the **validation set**: they estimate performance on new images, the only thing that matters in deployment."
+            },
+            {
+              "text": "Their difference is the **train-to-val gap**, the main health signal. Doing well on unseen data is **generalization**, the real goal.",
+              "hinglish": "Yaad rakho: training curve jhooth bol sakta hai, validation curve sach batata hai. Gap dekho.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 2 KEY INSIGHT, Key terms"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: equal training scores",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x",
+                "type": "code",
+                "text": "model X: train 99, val 90 → gap 9",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "y",
+                "type": "code",
+                "text": "model Y: train 99, val 70 → gap 29",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "'same train accuracy, so either' ✗",
+                "x": 500,
+                "y": 400,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Two models both reach 99% training accuracy. One trap answer says they are equally good. !!The training number cannot tell them apart!!; both could have memorised.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Compute the gaps: 9 points against 29. ++The smaller gap generalizes better++. Reflect 2-1 gives the reason in one line: validation data were never trained on, so they estimate real performance."
+            }
+          ],
+          "source": "Worksheet L5 Reflect 2-1, 2-2"
+        },
+        {
+          "id": "c03-check",
+          "kind": "check",
+          "title": "Check: which one ships?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "X: 99 / 90 · Y: 99 / 70",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the mid-sem paper (Q8, 4 marks), reused in Contest 1."
+            }
+          ],
+          "check": {
+            "prompt": "Two image classifiers both reach 99% training accuracy. Model X gets 90% on the validation set; model Y gets 70%. Which should you deploy?",
+            "options": [
+              "Y, because it must have trained harder",
+              "X, because its train-to-validation gap is smaller, so it generalizes better",
+              "Either, because their training accuracy is the same",
+              "Neither, because both are overfitting"
+            ],
+            "answer": 1,
+            "why": "Validation accuracy estimates performance on unseen images. The gap is 9 points for X and 29 for Y. Y has memorised training-specific cues; X generalizes, so deploy X.",
+            "wrong": {
+              "0": "Both have the same training accuracy; Y's low validation score shows memorisation, not harder training.",
+              "2": "Training accuracy can be high through memorisation alone; it cannot separate them.",
+              "3": "A 9-point gap is acceptable, and the question asks which is better: clearly X."
+            }
+          },
+          "source": "Mid-sem Q8 (also Contest 1)"
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: always quote the gap",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "gap = train − val",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "smaller gap → deploy",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S5: the validation curve decides, because the training curve can look perfect through memorisation alone]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "In numericals, compute every gap and say whether it widens. In MCQs where training accuracy is equal, pick the model with the higher validation score, the smaller gap."
+            }
+          ],
+          "source": "Worksheet L5 S5"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Four curve signatures: diverge, stagnate, overfit, healthy",
+      "examLine": "Loss → NaN fast: LR too high. Flat at ln(classes) (2.30 for 10): LR too low or broken data. Widening gap: overfitting. Val peaked: early-stop.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "Name the shape, and the fix follows",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "shape 1: shoots up",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "shape 2: flat from the start",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "shape 3: train down, val up",
+                "x": 500,
+                "y": 330
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "shape 4: both down together",
+                "x": 500,
+                "y": 440
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "When a run goes wrong you rarely need to inspect the network. ==Nearly every run shows one of four shapes== on its curves."
+            },
+            {
+              "text": "Learn to name the shape and the fix is almost decided for you. The worksheet's practice P2 gives one real run for each bad shape; we walk through them now."
+            }
+          ],
+          "source": "Worksheet L5 Part 3"
+        },
+        {
+          "id": "c04-build1",
+          "kind": "build",
+          "title": "Shape 1: the loss explodes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s1",
+                "type": "chip",
+                "text": "2.3",
+                "x": 150,
+                "y": 300
+              },
+              {
+                "id": "s2",
+                "type": "chip",
+                "text": "45",
+                "x": 350,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "type": "chip",
+                "text": "9,000",
+                "x": 600,
+                "y": 300,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "type": "chip",
+                "text": "NaN",
+                "x": 850,
+                "y": 300,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "lb",
+                "type": "label",
+                "text": "first 15 steps",
+                "x": 500,
+                "y": 420
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "P2(a): a 10-class model on CIFAR-10 (a dataset from the Canadian Institute For Advanced Research) starts at loss 2.3.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "s1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Within 15 steps the loss jumps to thousands, then to NaN (not a number): ==the numbers overflowed==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "s2",
+                    "s3",
+                    "s4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each step was too big, overshooting further every time, exactly the 0.2 example from concept 2. ++First fix: lower the learning rate++, and add gradient clipping, a cap on how large a gradient may get."
+            }
+          ],
+          "source": "Worksheet L5 P2(a)"
+        },
+        {
+          "id": "c04-build2",
+          "kind": "build",
+          "title": "Shape 2: flat at 2.30",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "train 2.30 · val 2.30 · 12 epochs",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "ln 10 = 2.30",
+                "x": 500,
+                "y": 230,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "3 classes: ln 3 = 1.10",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "cause: LR too low, or broken data",
+                "x": 500,
+                "y": 470,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "P2(b): both losses sit at about 2.30 for 12 epochs and never move.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "2.30 is no accident. A model that guesses all 10 classes equally gets loss ==ln 10 ≈ 2.30==. With 3 classes the guessing loss is ln 3 ≈ 1.10.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b",
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So the model learned nothing. Either the weights barely move, a learning rate far too low, or ++the data are broken++: wrong labels or bad normalisation.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 3 note, P2(b)"
+        },
+        {
+          "id": "c04-build3",
+          "kind": "build",
+          "title": "Shape 3: train improves, val turns back",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "train acc → 98% (500 chest X-rays)",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "val acc: 80% → 74%",
+                "x": 500,
+                "y": 230,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "gap widening = memorising",
+                "x": 500,
+                "y": 350,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "shape 4: both fall, small gap = healthy",
+                "x": 500,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "P2(c): on 500 chest X-rays the training accuracy reaches 98%.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Validation accuracy rose to 80%, then fell to 74% on new patients' scans. ==The gap is widening==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b",
+                    "c"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The model latched onto cues specific to those 500 scans. Shape 4, the healthy run, is the opposite: both curves fall together with a small gap. ++Keep going, and adjust the learning rate later++ (L6).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "d"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 P2(c), Part 2 curve shapes"
+        },
+        {
+          "id": "c04-name1",
+          "kind": "name",
+          "title": "Name it: divergence, stagnation, overfitting",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "divergence: loss → NaN",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "stagnation: flat near ln(classes)",
+                "x": 500,
+                "y": 240
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "overfitting: train ↑, val ↓",
+                "x": 500,
+                "y": 360
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "plateau: flat late may be healthy",
+                "x": 500,
+                "y": 480,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Shape 1 is **divergence**. Shape 2 is **stagnation**: curves flat from the start. Shape 3 is **overfitting**: fitting training noise instead of the pattern, so train improves while validation worsens."
+            },
+            {
+              "text": "A flattening curve is a plateau: fine late in a healthy run, a bad sign if it is flat from the very start.",
+              "hinglish": "Yaad rakho: NaN = LR bada. Flat at ln(classes) = LR chhota ya data kharab. Gap badha = overfitting.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 3, Key terms"
+        },
+        {
+          "id": "c04-name2",
+          "kind": "name",
+          "title": "The worksheet's DECIDE table",
+          "stage": {
+            "kind": "table",
+            "ref": "sig"
+          },
+          "reveals": [
+            {
+              "text": "Here is the worksheet's DECIDE playbook. Read the symptom on the curve, then the diagnosis, then the action; K is the number of classes. Each row is a shape you just saw."
+            },
+            {
+              "text": "The last row is new: validation peaked and then declined because the run went on too long. The action is to keep the weights from the peak; the next concept names that move."
+            }
+          ],
+          "source": "Worksheet L5 DECIDE"
+        },
+        {
+          "id": "c04-watch",
+          "kind": "watchout",
+          "title": "Watch out: two tempting wrong fixes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "NaN → raise the LR ✗",
+                "x": 500,
+                "y": 120,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "flat 1.07 vs ln 3 = 1.10 → 'learning' ✗",
+                "x": 500,
+                "y": 240,
+                "tone": "trap"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "flat: raise LR; no change → check data",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "!!Raising the rate on a NaN run makes it worse!!; NaN means the steps are already too big. And a 3-class model at loss 1.07 after 5 epochs is not learning: that is barely below the guessing value 1.10.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Reflect 3-2 asks how to tell the two causes of a flat run apart. ++Raise the learning rate first++: if the loss starts falling, it was too low; if nothing changes, inspect the labels and normalisation."
+            }
+          ],
+          "source": "Worksheet L5 Reflect 3-1, 3-2; MCQ 5.14"
+        },
+        {
+          "id": "c04-check",
+          "kind": "check",
+          "title": "Check: a flat CIFAR-10 run",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "train 2.30 · val 2.29 · 20 epochs",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ. Use the ln(classes) rule from shape 2."
+            }
+          ],
+          "check": {
+            "prompt": "A 10-class CIFAR-10 model logs train loss 2.30 and validation loss 2.29 for 20 epochs with no movement (ln 10 = 2.30). What is happening and what is the best first fix?",
+            "options": [
+              "Overfit: add weight decay",
+              "Stagnate: the model guesses uniformly; raise the learning rate or check that data, labels and normalisation are right",
+              "Diverge: lower the learning rate",
+              "Healthy: train longer"
+            ],
+            "answer": 1,
+            "why": "A loss of ln(number of classes) is exactly uniform guessing. Flat from the start means the weights are not learning: usually the learning rate is too low, or the data, labels or normalisation are broken.",
+            "wrong": {
+              "0": "Overfitting needs train to improve while validation worsens; nothing moves here.",
+              "2": "Divergence shows the loss shooting upward, not staying flat.",
+              "3": "Sitting at the random-guess loss for 20 epochs is not progress."
+            }
+          },
+          "source": "L5 worksheet MCQ 7"
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: diagnose, then prescribe",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "NaN fast → lower LR, clip",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "flat at ln K → raise LR, check data",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "gap widening → overfitting",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S7: a run hits NaN immediately; first lower the learning rate, then add gradient clipping, and only then think about the architecture]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Self-check S4: flat at ln(classes) has two causes, a learning rate too low or broken data. Always name the signature first, then the fix from the DECIDE table."
+            }
+          ],
+          "source": "Worksheet L5 S4, S7"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Regularization: making memorising hard",
+      "examLine": "Mid-sem Q19: a corner watermark shortcut → image augmentation (random crops/shifts). Dropout, weight decay, early stopping (P3: stop at epoch 15).",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "95% on 500 X-rays, 70% on new ones",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x",
+                "type": "box",
+                "text": "500 chest X-rays",
+                "x": 250,
+                "y": 220
+              },
+              {
+                "id": "tr",
+                "type": "code",
+                "text": "train 95%",
+                "x": 250,
+                "y": 330
+              },
+              {
+                "id": "va",
+                "type": "code",
+                "text": "new scans 70%",
+                "x": 750,
+                "y": 330,
+                "tone": "trap"
+              },
+              {
+                "id": "cue",
+                "type": "label",
+                "text": "hospital watermark in the corner",
+                "x": 750,
+                "y": 220,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A model reaches 95% on its 500 training X-rays but only 70% on new patients. Looking closer, the pneumonia scans in training mostly came from one hospital, ==which stamps a watermark in the corner==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "cue"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The model learned \"watermark means pneumonia\". It also uses the film border, the background, the usual exposure: incidental cues that mean nothing on new images. ++We must make memorising them hard++."
+            }
+          ],
+          "source": "Worksheet L5 Part 4 hook; Mid-sem Q19"
+        },
+        {
+          "id": "c05-pic",
+          "kind": "picture",
+          "title": "Picture it: shuffled question papers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "same paper every year",
+                "x": 250,
+                "y": 260
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "shuffled, reworded papers",
+                "x": 750,
+                "y": 260
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "answer by position ✗ · understand ✓",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "If the same question paper came every year, a student could memorise \"answer C for question 4\" without understanding anything."
+            },
+            {
+              "text": "Shuffle the options and reword the questions, and that trick stops working. ==The only strategy left is to understand the subject==. Training images can be shuffled the same way.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "new analogy"
+        },
+        {
+          "id": "c05-build1",
+          "kind": "build",
+          "title": "Move the watermark every epoch",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "img",
+                "type": "box",
+                "text": "X-ray: pneumonia",
+                "x": 500,
+                "y": 300,
+                "w": 300
+              },
+              {
+                "id": "wm",
+                "type": "chip",
+                "text": "watermark",
+                "x": 300,
+                "y": 200
+              },
+              {
+                "id": "p1",
+                "type": "slot",
+                "text": "",
+                "x": 700,
+                "y": 200
+              },
+              {
+                "id": "p2",
+                "type": "slot",
+                "text": "",
+                "x": 690,
+                "y": 410
+              },
+              {
+                "id": "p3",
+                "type": "slot",
+                "text": "",
+                "x": 310,
+                "y": 410
+              },
+              {
+                "id": "lab",
+                "type": "code",
+                "text": "label stays: pneumonia",
+                "x": 500,
+                "y": 540,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Each epoch, cut a slightly different crop of the image and shift it. The watermark lands somewhere new.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "wm",
+                  "to": "p1"
+                }
+              ]
+            },
+            {
+              "text": "Flip it left to right and it moves again. ==No two epochs see exactly the same image==.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "wm",
+                  "to": "p2"
+                }
+              ]
+            },
+            {
+              "text": "A small colour change alters the exposure too. The disease is still visible, so the label stays true, but the watermark no longer sits in one place. ++It stops predicting the label++.",
+              "moves": [
+                {
+                  "do": "fly",
+                  "id": "wm",
+                  "to": "p3"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 4 table; Reflect 4-1"
+        },
+        {
+          "id": "c05-build2",
+          "kind": "build",
+          "title": "Switch off random neurons",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "char",
+                "text": "●",
+                "x": 200,
+                "y": 330
+              },
+              {
+                "id": "n2",
+                "type": "char",
+                "text": "●",
+                "x": 320,
+                "y": 330
+              },
+              {
+                "id": "n3",
+                "type": "char",
+                "text": "●",
+                "x": 440,
+                "y": 330
+              },
+              {
+                "id": "n4",
+                "type": "char",
+                "text": "●",
+                "x": 560,
+                "y": 330
+              },
+              {
+                "id": "n5",
+                "type": "char",
+                "text": "●",
+                "x": 680,
+                "y": 330
+              },
+              {
+                "id": "n6",
+                "type": "char",
+                "text": "●",
+                "x": 800,
+                "y": 330
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "one layer of the network",
+                "x": 500,
+                "y": 230
+              },
+              {
+                "id": "s",
+                "type": "code",
+                "text": "step 1",
+                "x": 500,
+                "y": 450
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A second trick works inside the network. At every training step, switch off a random few neurons, here about 30%.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "n2",
+                    "n5"
+                  ],
+                  "tone": "muted"
+                }
+              ]
+            },
+            {
+              "text": "Next step, a different random few are off. ==No neuron can be relied on every time==, so the work spreads across many feature detectors.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "n2",
+                    "n5"
+                  ],
+                  "tone": "ink"
+                },
+                {
+                  "do": "tone",
+                  "ids": [
+                    "n1",
+                    "n4"
+                  ],
+                  "tone": "muted"
+                },
+                {
+                  "do": "set",
+                  "id": "s",
+                  "text": "step 2"
+                }
+              ]
+            },
+            {
+              "text": "At test time all neurons are on. ++Making the network unreliable in training makes it robust++.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "n1",
+                    "n4"
+                  ],
+                  "tone": "ink"
+                },
+                {
+                  "do": "set",
+                  "id": "s",
+                  "text": "test: all on"
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 4 table"
+        },
+        {
+          "id": "c05-build3",
+          "kind": "build",
+          "title": "Penalise big weights; stop at the peak",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "loss + penalty × (sum of weights²)",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "al",
+                "type": "label",
+                "text": "big weights cost extra",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "val: 68 → 80 → 79",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "keep epoch 15's weights",
+                "x": 500,
+                "y": 430,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Third: add a penalty to the loss that grows with the size of the weights. Weights stay small unless the data really push them up, so the filters stay simpler."
+            },
+            {
+              "text": "Fourth: watch the validation score. In P3 it went 68, 80, 79.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So save the weights from epoch 15, the peak, and stop. ==Nothing about the model or the images changed==; only when we stopped. ++That alone raised the deployed accuracy++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Part 4 table; P3; Reflect 4-3"
+        },
+        {
+          "id": "c05-name1",
+          "kind": "name",
+          "title": "Name it: the four regularizers",
+          "stage": {
+            "kind": "table",
+            "ref": "reg"
+          },
+          "reveals": [
+            {
+              "text": "Any technique that fights overfitting by making memorising harder, or by stopping before it happens, is **regularization**. Random flips, crops and colour shifts of training images are **image augmentation**; flips and crops are L4's affine transforms."
+            },
+            {
+              "text": "Switching off random neurons with probability p is **dropout**, `nn.Dropout(p=0.3)`."
+            },
+            {
+              "text": "The penalty on large weights is **weight decay**, `weight_decay=5e-4`. Keeping the best validation epoch is **early stopping**.",
+              "hinglish": "Yaad rakho: augmentation = data pe chot, dropout = network pe chot. Dono milke ratta band."
+            }
+          ],
+          "source": "Worksheet L5 Part 4, Key terms, In code"
+        },
+        {
+          "id": "c05-name2",
+          "kind": "name",
+          "title": "Name it: what all four trade",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t1",
+                "type": "code",
+                "text": "a little training accuracy ↓",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "t2",
+                "type": "code",
+                "text": "a lot of validation accuracy ↑",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "t3",
+                "type": "code",
+                "text": "augmentation: most vision-specific",
+                "x": 500,
+                "y": 400,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "All four regularizers make the same trade: they give up a little training accuracy to gain a lot of validation accuracy. That trade is exactly what generalization means."
+            },
+            {
+              "text": "Augmentation is the most specific to vision. It destroys the incidental cues, fixed orientation, fixed crop, fixed colour cast, while keeping the actual content the label depends on."
+            }
+          ],
+          "source": "Worksheet L5 Part 4 KEY INSIGHT"
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: fixes that make it worse",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "train 100 more epochs ✗",
+                "x": 500,
+                "y": 100,
+                "tone": "trap"
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "dropout p=0.3 = skip 30% of images ✗",
+                "x": 500,
+                "y": 210,
+                "tone": "trap"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "horizontal flip on chest X-rays ✗",
+                "x": 500,
+                "y": 320,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "w4",
+                "type": "code",
+                "text": "augment (data) + dropout (network) ✓",
+                "x": 500,
+                "y": 450,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "!!More epochs deepen memorising!!, and dropout zeroes neurons, not images. Also, an augmentation must keep the label true: flipping a chest X-ray swaps the heart's side, so it is invalid there (L11).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Why use augmentation and dropout together? ++They block memorising from two sides++: one on the data, one on the network. MCQ 5.8 rewards exactly that pair.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Worksheet L5 Reflect 4-2; MCQs 5.8, 5.11; Contest 1 (X-ray flip)"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: the watermark shortcut",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x",
+                "type": "box",
+                "text": "X-ray",
+                "x": 500,
+                "y": 260,
+                "w": 240
+              },
+              {
+                "id": "w",
+                "type": "chip",
+                "text": "watermark",
+                "x": 380,
+                "y": 190
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "From the mid-sem paper (Q19, 6 marks), reused in Contest 1."
+            }
+          ],
+          "check": {
+            "prompt": "A pneumonia classifier scores very well on its training X-rays, but you find it relies on a hospital watermark in the image corner. Which fix attacks this most directly?",
+            "options": [
+              "Train for more epochs",
+              "Image augmentation such as random crops and shifts, so the watermark moves or disappears and stops predicting the label",
+              "Raise the learning rate",
+              "Use a deeper network"
+            ],
+            "answer": 1,
+            "why": "The model learned an incidental cue that happens to go with the label in training. Random crops and shifts change the watermark's position every epoch, so it cannot be memorised, while the disease stays visible and must be learned.",
+            "wrong": {
+              "0": "More epochs let the model memorise the watermark even harder.",
+              "2": "The learning rate sets the step size; it does nothing to the cue and may cause divergence.",
+              "3": "A deeper network has more capacity to memorise the shortcut."
+            }
+          },
+          "source": "Mid-sem Q19 (also Contest 1)"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: pick the regularizer for the cause",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "spurious image cue → augmentation",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "big dense head → dropout",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "default → weight decay",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "type": "code",
+                "text": "val peaked → early stopping",
+                "x": 500,
+                "y": 410,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Self-check S6: a memorised watermark is attacked most directly by image augmentation, which destroys the incidental cue and keeps the disease content]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2",
+                    "e3",
+                    "e4"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Self-check S3: train 99%, val 72% and widening means overfitting; give two fixes. For early stopping, say it changes when you stop, not the model or the images."
+            }
+          ],
+          "source": "Worksheet L5 S3, S6, Reflect 4-3"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "The training loop in PyTorch",
+      "examLine": "Coding: zero_grad → forward → loss → backward → step. Forgetting optimizer.zero_grad() lets gradients pile up across steps.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "Five lines the coding paper expects",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "def train(model, images, labels, steps, lr):",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "write the loop from memory",
+                "x": 500,
+                "y": 320,
+                "tone": "exam"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The coding section's program 9 trains a model's last layer for a few steps and prints the losses. You must be able to write its loop from memory."
+            },
+            {
+              "text": "It is the four moves you know, plus ==one line that clears old gradients first==. Let us write it line by line, saying what each line does."
+            }
+          ],
+          "source": "Coding program 9"
+        },
+        {
+          "id": "c06-build",
+          "kind": "build",
+          "title": "Write the loop line by line",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "k1",
+                "type": "code",
+                "text": "optimizer.zero_grad()",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "k2",
+                "type": "code",
+                "text": "logits = model(images)",
+                "x": 500,
+                "y": 180,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "type": "code",
+                "text": "loss = criterion(logits, labels)",
+                "x": 500,
+                "y": 280,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "type": "code",
+                "text": "loss.backward()",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "k5",
+                "type": "code",
+                "text": "optimizer.step()",
+                "x": 500,
+                "y": 480,
+                "hidden": true
+              },
+              {
+                "id": "lp",
+                "type": "label",
+                "text": "repeat for each batch, each epoch",
+                "x": 500,
+                "y": 560,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Line 1 clears the gradients left over from the previous step. PyTorch adds new gradients to old ones, so we wipe them first.",
+              "moves": [
+                {
+                  "do": "mark",
+                  "ids": [
+                    "k1"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Line 2 is the forward pass: raw class scores, called logits. Line 3 measures the loss with `nn.CrossEntropyLoss()`.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k2",
+                    "k3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Line 4 runs backpropagation and stores a gradient in every trainable weight. Line 5 lets the optimizer update the weights.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k4",
+                    "k5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "==Loop these five lines== over every batch and every epoch. In program 9 the loss fell 1.56, 1.20, 0.95, 0.78, 0.68.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "lp"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding program 9 (verified losses 1.5592 … 0.6756)"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: the loss function and evaluation mode",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "criterion = nn.CrossEntropyLoss()",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "optimizer = optim.Adam(params, lr=0.001)",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "model.eval() + torch.no_grad()",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "pred = logits.argmax(dim=1)",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The object that computes the loss is the **criterion**; for classification it is cross-entropy, fed raw logits and integer labels, no softmax first. The optimizer is built from the trainable parameters and a learning rate."
+            },
+            {
+              "text": "To predict, switch to evaluation mode with `model.eval()`, wrap the call in `torch.no_grad()`, and take `argmax(dim=1)` of the logits.",
+              "hinglish": "Yaad rakho: zero_grad → forward → loss → backward → step. Paanch line, ratt lo.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "n3",
+                    "n4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "Coding programs 5, 9"
+        },
+        {
+          "id": "c06-watch",
+          "kind": "watchout",
+          "title": "Watch out: the missing zero_grad",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w1",
+                "type": "code",
+                "text": "step 1 gradient: g1",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "w2",
+                "type": "code",
+                "text": "step 2 without zero_grad: g1 + g2",
+                "x": 500,
+                "y": 240,
+                "tone": "trap"
+              },
+              {
+                "id": "w3",
+                "type": "code",
+                "text": "steps grow → unstable training",
+                "x": 500,
+                "y": 360,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Find-the-bug classic: the loop has no `optimizer.zero_grad()`. !!Gradients then accumulate across steps!!: step 2 uses g1 + g2, step 3 uses g1 + g2 + g3.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "w3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The steps keep growing, much like a learning rate that keeps rising, and training goes unstable. ++Clear the gradients at the top of every step++."
+            }
+          ],
+          "source": "Coding practice variation 7"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: what breaks without zero_grad?",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "c",
+                "type": "code",
+                "text": "loss.backward(); optimizer.step()  # no zero_grad",
+                "x": 500,
+                "y": 280
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The instructor's find-the-bug variation for the training loop."
+            }
+          ],
+          "check": {
+            "prompt": "A training loop calls loss.backward() and optimizer.step() each step but never calls optimizer.zero_grad(). What goes wrong?",
+            "options": [
+              "Nothing; PyTorch clears gradients automatically",
+              "Gradients accumulate across steps, so each update uses the sum of all past gradients and training becomes unstable",
+              "The model stops computing the loss",
+              "The learning rate resets to zero"
+            ],
+            "answer": 1,
+            "why": "loss.backward() adds the new gradient to whatever is already stored. Without zero_grad the stored gradient becomes g1 + g2 + …, so the steps grow and training becomes unstable. Call zero_grad at the start of every step.",
+            "wrong": {
+              "0": "PyTorch deliberately accumulates gradients; clearing them is your job.",
+              "2": "The forward pass and loss still run; only the stored gradients are wrong.",
+              "3": "zero_grad has nothing to do with the learning rate."
+            }
+          },
+          "source": "Coding practice variation 7"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: write the five lines",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "zero_grad → forward → loss",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "→ backward → step",
+                "x": 500,
+                "y": 270,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[In the coding section, write zero_grad, forward, loss, backward, step, in that order, inside the loop]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "e2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Add the regularizers where the worksheet puts them: `RandomHorizontalFlip`, `RandomCrop` and `ColorJitter` in the data pipeline, `nn.Dropout` in the model, `weight_decay` in the optimizer, and an early-stopping check on validation."
+            }
+          ],
+          "source": "Worksheet L5 In code; coding program 9"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Recap and the exam card",
+      "examLine": "Mid-sem Q8 (deploy the smaller gap), Q14 (one gradient step → 0.82), Q19 (watermark → augmentation); the four signatures and their fixes.",
+      "scenes": [
+        {
+          "id": "c07-recap1",
+          "kind": "recap",
+          "title": "Recap: learning",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "forward → loss → backward → update",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "w_new = w − lr · 2(wx − y)x",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "2.24 · 3.4 · mid-sem 0.82",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "lr too big: overshoot · too small: crawl",
+                "x": 500,
+                "y": 390
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "zero_grad, model, loss, backward, step",
+                "x": 500,
+                "y": 490
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Training repeats four moves: the forward pass, the loss, backpropagation for the gradient, and the update w − lr · gradient. By hand: pred, error, gradient 2(pred − y)x, update; the worked example gives 2.24, P1 gives 3.4, the mid-sem gives 0.82. The learning rate is the step size. In PyTorch, clear the gradients first."
+            }
+          ]
+        },
+        {
+          "id": "c07-recap2",
+          "kind": "recap",
+          "title": "Recap: curves and regularization",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "val curve decides; gap = health",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "NaN → LR down · flat ln K → LR up/data",
+                "x": 500,
+                "y": 190
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "widening gap → overfitting",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "augment · dropout · decay · early stop",
+                "x": 500,
+                "y": 390
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "PDFs on the finish screen",
+                "x": 500,
+                "y": 490,
+                "tone": "exam"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Judge a model by validation, and watch the gap. Divergence means the learning rate is too high; flat at ln(classes) means too low or broken data; a widening gap means overfitting. Regularize with augmentation, dropout, weight decay and early stopping. The finish screen links the Practice Bank, the Coding Guide and the Syllabus & Exam Guide PDFs."
+            }
+          ]
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from L5",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x1",
+                "type": "code",
+                "text": "numerical: one gradient step (Q14)",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "x2",
+                "type": "code",
+                "text": "MCQ: deploy the smaller gap (Q8)",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "x3",
+                "type": "code",
+                "text": "MCQ: watermark → augmentation (Q19)",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "x4",
+                "type": "code",
+                "text": "MCQ: name the curve, pick the fix",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "x5",
+                "type": "code",
+                "text": "coding: the 5-line loop",
+                "x": 500,
+                "y": 540,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Three mid-sem questions, all reused in Contest 1: the gradient step to 0.82, deploying the smaller gap, and augmentation for the watermark]].",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x2",
+                    "x3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Worksheet MCQs ask you to name a curve signature and pick its fix, and to explain early stopping and dropout. The coding section expects the five-line loop.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x4",
+                    "x5"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Written answers come from self-checks S1 to S7: the four moves, the learning rate, two causes of a flat loss, and the regularizers. Practise them in the PDFs."
+            }
+          ],
+          "source": "Mid-sem Q8, Q14, Q19"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "step": {
+        "corner": "move",
+        "cols": [
+          "w2 x3 y10 lr0.01",
+          "w1 x2 y8 lr0.1"
+        ],
+        "rows": [
+          {
+            "head": "pred = w · x",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "error = pred − y",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "loss = error²",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "gradient = 2 · error · x",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "w − lr · gradient",
+            "cells": [
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "new pred",
+            "cells": [
+              "–",
+              "–"
+            ]
+          }
+        ]
+      },
+      "gap": {
+        "corner": "P3",
+        "cols": [
+          "train acc",
+          "val acc",
+          "gap"
+        ],
+        "rows": [
+          {
+            "head": "epoch 5",
+            "cells": [
+              "70",
+              "68",
+              "–"
+            ]
+          },
+          {
+            "head": "epoch 15",
+            "cells": [
+              "88",
+              "80",
+              "–"
+            ]
+          },
+          {
+            "head": "epoch 30",
+            "cells": [
+              "98",
+              "79",
+              "–"
+            ]
+          }
+        ]
+      },
+      "sig": {
+        "corner": "symptom",
+        "cols": [
+          "diagnosis",
+          "action"
+        ],
+        "rows": [
+          {
+            "head": "→ NaN fast",
+            "cells": [
+              "LR too high",
+              "lower LR, clip"
+            ]
+          },
+          {
+            "head": "flat at ln(K)",
+            "cells": [
+              "LR low / bad data",
+              "raise LR, check data"
+            ]
+          },
+          {
+            "head": "gap widening",
+            "cells": [
+              "overfitting",
+              "see next concept"
+            ]
+          },
+          {
+            "head": "both falling",
+            "cells": [
+              "healthy",
+              "keep going"
+            ]
+          },
+          {
+            "head": "val peaked",
+            "cells": [
+              "trained too long",
+              "keep peak weights"
+            ]
+          }
+        ]
+      },
+      "reg": {
+        "corner": "regularizer",
+        "cols": [
+          "what it does",
+          "reach for it when"
+        ],
+        "rows": [
+          {
+            "head": "augmentation",
+            "cells": [
+              "random flip/crop/colour",
+              "small data; most tasks"
+            ]
+          },
+          {
+            "head": "dropout",
+            "cells": [
+              "zero random neurons",
+              "big dense head"
+            ]
+          },
+          {
+            "head": "weight decay",
+            "cells": [
+              "penalise big weights",
+              "almost always"
+            ]
+          },
+          {
+            "head": "early stopping",
+            "cells": [
+              "keep best val epoch",
+              "val rises, train falls"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/CV_Coding_Guide.pdf",
+      "note": "The 40% coding section: PyTorch syntax sheet, then the instructor's 10 CNN programs with verified outputs, twists and bugs"
+    },
+    {
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/CV_Syllabus_Exam_Guide.pdf",
+      "note": "Worksheets L1–L20 in about 3 pages each: concepts, DECIDE tables, traps, plus the last-hour sheet"
+    },
+    {
+      "label": "Numericals by Pattern PDF",
+      "href": "/pdf/CV_Numericals_by_Pattern.pdf",
+      "note": "Every numerical type in 46 patterns: method, one solved example, the usual slip, and the variants"
+    },
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/CV_Practice_Bank.pdf",
+      "note": "Every portal and worksheet MCQ sorted into 66 patterns, each with a solved real question, plus model written answers"
+    }
+  ]
+}

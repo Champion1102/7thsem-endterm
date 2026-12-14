@@ -1,0 +1,5 @@
+{
+  "Finding the head in torchvision models and model size": "c10",
+  "Sobel as a frozen conv layer": "c12",
+  "BatchNorm parameters and the instructor's conv-block count": "c04"
+}

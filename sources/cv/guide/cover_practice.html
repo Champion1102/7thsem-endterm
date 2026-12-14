@@ -1,0 +1,79 @@
+<div class="cover"><h1 class="first">Computer Vision End-Sem<br>Practice Bank</h1>
+<p style="font-size:13pt">66 MCQ patterns with solved past questions · model written answers</p>
+<p class="small">Part A sorts every MCQ asked so far into 66 question patterns: all 86 portal questions (Mid Sem 20, Contest 1 28, Contest 2 25, revision quizzes 13) and all 265 worksheet MCQs (L1–L20). Each pattern teaches the idea from zero, lists the other forms it has been asked in with their answers, and solves one real question with its full text and every option. Numerical patterns show the formula, what each symbol means, the full working, why it works and the usual slip. Companion PDFs: <b>CV Syllabus &amp; Exam Guide</b> (full theory) and <b>CV Coding Guide</b> (the 40% coding section).</p></div>
+<div class="box recipe"><span class="bt">How to use it: attempt first, check after</span><ol>
+<li>Read the "Learn it" box of a pattern. For a numerical, cover the working and redo it yourself on paper.</li>
+<li>Try the solved example <b>before</b> reading its answer: pick an option and say why. Then read the answer and why each wrong option is wrong; the wrong options are the traps the exam is built from.</li>
+<li>Go through the "other forms" list. Cover the bold answer, answer each one in your head, then check.</li>
+<li>Short on time? Do the patterns with the most portal appearances first (index below; the instructor reuses questions: Contest 1 repeated 18 of the 20 mid-sem questions word for word), then the numericals.</li>
+<li>For written answers: read the question, write your own 5–8 lines, then compare with the model answer.</li></ol></div>
+<div class="map"><b>Abbreviations used in the index:</b> MID-SEM = Mid Sem (Oct 2026); C1 = Contest 1; C2 = Contest 2; QUIZ = revision quiz; WORKSHEET = asked only in the worksheet MCQs so far. "Times asked" counts portal appearances, with each Contest 1 repeat of a mid-sem question counted separately; a range (e.g. 1–2) means Contest 1 repeated some, but not all, of that block's mid-sem questions and the export does not say which. CLAHE = contrast-limited adaptive histogram equalization; SIFT = scale-invariant feature transform; ORB = Oriented FAST and Rotated BRIEF; RANSAC = random sample consensus; IoU = intersection over union; mAP = mean average precision; NMS = non-maximum suppression; MOTA = multiple object tracking accuracy; RoI = region of interest; ViT = Vision Transformer; MAE = masked autoencoder; CLIP = contrastive language–image pretraining; LoRA = low-rank adaptation; MLLM = multimodal large language model; SAM = Segment Anything Model; DDPM / DDIM = denoising diffusion probabilistic / implicit model; CFG = classifier-free guidance; PTQ / QAT = post-training quantization / quantization-aware training; KV = key–value.</div>
+<h2>Pattern index</h2>
+<table><tr><th>Pattern</th><th>Name</th><th>Block</th><th>Times asked on the portal</th><th>Where</th><th>Worksheet MCQs</th></tr>
+<tr><td>A.1</td><td>Image shape and what a pixel value means</td><td>01</td><td>2</td><td>MID-SEM + C1</td><td>3</td></tr>
+<tr><td>A.2</td><td>Convolution and Gaussian blur by hand</td><td>01</td><td>1</td><td>QUIZ</td><td>5</td></tr>
+<tr><td>A.3</td><td>Median filter by hand</td><td>01</td><td>1</td><td>QUIZ</td><td>4</td></tr>
+<tr><td>A.4</td><td>Which filter for this noise?</td><td>01</td><td>2</td><td>MID-SEM + C1</td><td>2</td></tr>
+<tr><td>A.5</td><td>Bilateral filter and sigmaColor</td><td>01</td><td>3</td><td>MID-SEM + C1 + QUIZ</td><td>1</td></tr>
+<tr><td>A.6</td><td>Which colour space or channel?</td><td>02</td><td>3</td><td>MID-SEM + C1 + QUIZ</td><td>6</td></tr>
+<tr><td>A.7</td><td>Global histogram equalization</td><td>02</td><td>1</td><td>QUIZ</td><td>3</td></tr>
+<tr><td>A.8</td><td>CLAHE: what it fixes and where to apply it</td><td>02</td><td>3</td><td>MID-SEM + C1 + QUIZ</td><td>4</td></tr>
+<tr><td>A.9</td><td>CLAHE parameters: clipLimit and tileGridSize</td><td>02</td><td>3</td><td>MID-SEM + C1 + QUIZ</td><td>2</td></tr>
+<tr><td>A.10</td><td>CLAHE as a front-end for a detector (no retraining)</td><td>02</td><td>2</td><td>C1 + QUIZ</td><td>1</td></tr>
+<tr><td>A.11</td><td>Threshold choice: fixed, Otsu or adaptive</td><td>03</td><td>2</td><td>MID-SEM + C1</td><td>5</td></tr>
+<tr><td>A.12</td><td>Which morphology operation? (and counting blobs)</td><td>03</td><td>2</td><td>MID-SEM + C1</td><td>6</td></tr>
+<tr><td>A.13</td><td>Canny: which stage does what?</td><td>03</td><td>2</td><td>MID-SEM + C1</td><td>4</td></tr>
+<tr><td>A.14</td><td>Affine vs homography: which transform, and when does it work?</td><td>04</td><td>1</td><td>QUIZ</td><td>6</td></tr>
+<tr><td>A.15</td><td>SIFT vs ORB, and L2 vs Hamming distance</td><td>04</td><td>2–3</td><td>MID-SEM (+C1?) + QUIZ</td><td>4</td></tr>
+<tr><td>A.16</td><td>Ratio test, RANSAC and the matching pipeline</td><td>04</td><td>3–4</td><td>MID-SEM (+C1?) + QUIZ</td><td>5</td></tr>
+<tr><td>A.17</td><td>The cost-matrix / nearest-match thread</td><td>04</td><td>1</td><td>QUIZ</td><td>5</td></tr>
+<tr><td>A.18</td><td>Training loop and the gradient-step numerical</td><td>05</td><td>1–2</td><td>MID-SEM (+C1?)</td><td>5</td></tr>
+<tr><td>A.19</td><td>Train/validation curve diagnosis</td><td>05</td><td>1–2</td><td>MID-SEM (+C1?)</td><td>6</td></tr>
+<tr><td>A.20</td><td>Which regularizer, and why does it work?</td><td>05</td><td>1–2</td><td>MID-SEM (+C1?)</td><td>6</td></tr>
+<tr><td>A.21</td><td>Parameter count and receptive field</td><td>06</td><td>2</td><td>MID-SEM + C1</td><td>0</td></tr>
+<tr><td>A.22</td><td>Degradation and skip connections (ResNet)</td><td>06</td><td>2</td><td>MID-SEM + C1</td><td>5</td></tr>
+<tr><td>A.23</td><td>Batch normalization: train mode vs eval mode</td><td>06</td><td>0</td><td>WORKSHEET</td><td>4</td></tr>
+<tr><td>A.24</td><td>Freeze vs fine-tune (transfer learning)</td><td>06</td><td>2</td><td>MID-SEM + C1</td><td>5</td></tr>
+<tr><td>A.25</td><td>Learning-rate schedules and warmup</td><td>06</td><td>0</td><td>WORKSHEET</td><td>4</td></tr>
+<tr><td>A.26</td><td>Precision, recall and which metric for this cost</td><td>07</td><td>2</td><td>MID-SEM + C1</td><td>9</td></tr>
+<tr><td>A.27</td><td>IoU and Dice numericals</td><td>07</td><td>2</td><td>MID-SEM + C1</td><td>8</td></tr>
+<tr><td>A.28</td><td>mAP and IoU thresholds</td><td>07</td><td>2</td><td>MID-SEM + C1</td><td>4</td></tr>
+<tr><td>A.29</td><td>Detector outputs, grid × anchors, and anchors</td><td>08</td><td>1</td><td>C1</td><td>5</td></tr>
+<tr><td>A.30</td><td>NMS by hand and the NMS-threshold effect</td><td>08</td><td>1</td><td>C1</td><td>7</td></tr>
+<tr><td>A.31</td><td>One-stage vs two-stage detector</td><td>08</td><td>1</td><td>C1</td><td>3</td></tr>
+<tr><td>A.32</td><td>Hungarian assignment by hand (cost = 1 − IoU)</td><td>09</td><td>1</td><td>C1</td><td>5</td></tr>
+<tr><td>A.33</td><td>Tracking ideas: Kalman, ByteTrack, DeepSORT, MOTA</td><td>09</td><td>1</td><td>C1</td><td>10</td></tr>
+<tr><td>A.34</td><td>Which segmentation type?</td><td>10</td><td>1</td><td>C1</td><td>3</td></tr>
+<tr><td>A.35</td><td>U-Net skip vs ResNet skip</td><td>10</td><td>1</td><td>C1</td><td>4</td></tr>
+<tr><td>A.36</td><td>Mask R-CNN and RoIAlign</td><td>10</td><td>1</td><td>C1</td><td>3</td></tr>
+<tr><td>A.37</td><td>Class-imbalance fixes: weights, focal loss, threshold</td><td>11</td><td>0</td><td>WORKSHEET</td><td>7</td></tr>
+<tr><td>A.38</td><td>Domain-valid augmentation and honest validation</td><td>11</td><td>1</td><td>C1</td><td>3</td></tr>
+<tr><td>A.39</td><td>Which data villain? Shift, occlusion, small data and the hybrid pipeline</td><td>11</td><td>0</td><td>WORKSHEET</td><td>8</td></tr>
+<tr><td>A.40</td><td>Attention: Q, K, V roles and why attention is global</td><td>12</td><td>1</td><td>C2</td><td>6</td></tr>
+<tr><td>A.41</td><td>Why divide by √d<sub>k</sub>?</td><td>12</td><td>1</td><td>C2</td><td>1</td></tr>
+<tr><td>A.42</td><td>Attention by hand</td><td>12</td><td>1</td><td>C2</td><td>1</td></tr>
+<tr><td>A.43</td><td>ViT token count and the ViT pipeline</td><td>12</td><td>1</td><td>C2</td><td>5</td></tr>
+<tr><td>A.44</td><td>Inductive bias: ViT vs CNN and data size</td><td>12</td><td>1</td><td>C2</td><td>2</td></tr>
+<tr><td>A.45</td><td>What makes a foundation model (and when not to use one)</td><td>13</td><td>1</td><td>C2</td><td>3</td></tr>
+<tr><td>A.46</td><td>Which pretext task? (and why MAE masks 75%)</td><td>13</td><td>2</td><td>C2</td><td>2</td></tr>
+<tr><td>A.47</td><td>Representation collapse</td><td>13</td><td>1</td><td>C2</td><td>2</td></tr>
+<tr><td>A.48</td><td>The adaptation spectrum: zero-shot → linear probe → LoRA → full fine-tune</td><td>13</td><td>0</td><td>WORKSHEET</td><td>2</td></tr>
+<tr><td>A.49</td><td>CLIP: where the supervision comes from, and zero-shot steps</td><td>13</td><td>1</td><td>C2</td><td>5</td></tr>
+<tr><td>A.50</td><td>CLIP prompts and CLIP's limits</td><td>13</td><td>2</td><td>C2</td><td>4</td></tr>
+<tr><td>A.51</td><td>Cosine similarity and the contrastive-loss numerical</td><td>13</td><td>1</td><td>C2</td><td>2</td></tr>
+<tr><td>A.52</td><td>MLLM parts and the two training stages</td><td>14</td><td>2</td><td>C2</td><td>4</td></tr>
+<tr><td>A.53</td><td>Visual-token count, tiling and the token budget</td><td>14</td><td>1</td><td>C2</td><td>4</td></tr>
+<tr><td>A.54</td><td>Hallucination and how to evaluate an MLLM</td><td>14</td><td>1</td><td>C2</td><td>2</td></tr>
+<tr><td>A.55</td><td>SAM's three parts and the encode-once cost numerical</td><td>14</td><td>2</td><td>C2</td><td>5</td></tr>
+<tr><td>A.56</td><td>SAM's ambiguity: several masks per click; which prompt is strongest</td><td>14</td><td>1</td><td>C2</td><td>2</td></tr>
+<tr><td>A.57</td><td>Composing SAM with a detector or CLIP</td><td>14</td><td>1</td><td>C2</td><td>3</td></tr>
+<tr><td>A.58</td><td>Diffusion's forward process and the x<sub>t</sub> numerical</td><td>15</td><td>1</td><td>C2</td><td>3</td></tr>
+<tr><td>A.59</td><td>Training objective, DDPM vs DDIM, latent diffusion</td><td>15</td><td>1</td><td>C2</td><td>2</td></tr>
+<tr><td>A.60</td><td>Classifier-free guidance (CFG) numerical and text conditioning</td><td>15</td><td>1</td><td>C2</td><td>2</td></tr>
+<tr><td>A.61</td><td>Editing tools and synthetic-data risks</td><td>15</td><td>1</td><td>C2</td><td>3</td></tr>
+<tr><td>A.62</td><td>Latency vs throughput, batching and the latency budget</td><td>16</td><td>0</td><td>WORKSHEET</td><td>5</td></tr>
+<tr><td>A.63</td><td>Quantization: size numerical, PTQ vs QAT</td><td>16</td><td>0</td><td>WORKSHEET</td><td>3</td></tr>
+<tr><td>A.64</td><td>Pruning, distillation and depthwise-separable convolution</td><td>16</td><td>0</td><td>WORKSHEET</td><td>3</td></tr>
+<tr><td>A.65</td><td>Compute-bound vs memory-bound, runtimes, fusion and the KV cache</td><td>16</td><td>0</td><td>WORKSHEET</td><td>5</td></tr>
+<tr><td>A.66</td><td>Edge vs cloud, cost per inference and monitoring</td><td>16</td><td>0</td><td>WORKSHEET</td><td>4</td></tr>
+</table>

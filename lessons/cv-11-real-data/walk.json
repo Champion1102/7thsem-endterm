@@ -1,0 +1,4457 @@
+{
+  "version": 2,
+  "title": "L11 · Surviving real data",
+  "glossary": {
+    "CLAHE": "Contrast-limited adaptive histogram equalization: local contrast boost with a clip limit (L2).",
+    "NMS": "Non-maximum suppression: deletes boxes that overlap a higher-scoring box (L8).",
+    "IoU": "Intersection over union: overlap ÷ union of two boxes or masks.",
+    "ROC-AUC": "Area under the receiver operating characteristic curve; flattering on imbalanced data.",
+    "CLIP": "Contrastive Language–Image Pre-training: zero-shot classification from text prompts (L15).",
+    "SAM": "Segment Anything Model: segmentation from a click, no task training (L17).",
+    "HSV": "Hue, saturation, value: a colour space that separates colour from brightness (L2).",
+    "YOLO": "You Only Look Once: a one-stage real-time detector (L8).",
+    "class imbalance": "One class far rarer than the others; accuracy becomes misleading.",
+    "small data": "Too few labels to train from scratch without overfitting.",
+    "occlusion": "Objects partly hidden, overlapping or crowded; breaks detectors and trackers.",
+    "distribution shift": "Inference data differs from training data (night, new camera, new site).",
+    "minority class": "The rare class you usually care about; the common one is the majority class.",
+    "oversampling": "Repeat or augment minority examples until batches balance; risks memorising the copies.",
+    "undersampling": "Drop majority examples to balance; cheap but discards data.",
+    "class-balanced sampling": "Draw each class equally per batch.",
+    "class weighting": "Scale each class's loss by w = N/(K·n) so minority mistakes cost more.",
+    "focal loss": "Multiplies each example's loss by (1 − pₜ)^γ to down-weight easy examples.",
+    "modulating factor": "The (1 − pₜ)^γ term of focal loss: near 0 when confident and correct, near 1 when wrong.",
+    "threshold moving": "Choosing a cutoff other than 0.5 to trade precision for recall.",
+    "PR-AUC": "Area under the precision-recall curve: the imbalance-honest summary metric.",
+    "foundation-model fallback": "Using CLIP or SAM zero-shot when labels are scarce.",
+    "cross-validation": "Rotate the validation split and average; needed when data is small.",
+    "geometric augmentation": "Flip, rotate, crop, scale: the affine transforms of L4.",
+    "photometric augmentation": "Brightness, contrast, colour jitter: the HSV and LAB shifts of L2.",
+    "random erasing": "Cutout: hide a random patch in training so the model handles partial objects.",
+    "mixup": "Mixup / CutMix: blend two images and their labels to regularize.",
+    "augment-train-only rule": "Never augment validation or test data; it leaks and inflates the score.",
+    "domain-valid augmentation": "Only transforms under which the label stays true (no X-ray flip).",
+    "Soft-NMS": "Decay overlapping boxes' scores instead of deleting them; helps crowds.",
+    "classical front-end": "CLAHE, denoise or a colour-space change before the model; fixes inputs without retraining.",
+    "domain adaptation": "Techniques, up to re-collecting data, for a shifted target domain.",
+    "hybrid pipeline": "Classical pre- and post-processing wrapped around a deep core, plus tracking."
+  },
+  "concepts": [
+    {
+      "id": "c01",
+      "title": "Why the benchmark lied: the four villains",
+      "examLine": "Real data has four villains: class imbalance, small data, occlusion, distribution shift. Fix the data and the pipeline before the model.",
+      "scenes": [
+        {
+          "id": "c01-why",
+          "kind": "why",
+          "title": "94% in the lab, useless on the factory line",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "lab",
+                "type": "box",
+                "text": "public dataset: 94%",
+                "x": 280,
+                "y": 200,
+                "w": 260
+              },
+              {
+                "id": "fac",
+                "type": "box",
+                "text": "factory line: collapses",
+                "x": 720,
+                "y": 200,
+                "w": 300
+              },
+              {
+                "id": "same",
+                "type": "label",
+                "text": "the model did not change; the data did",
+                "x": 500,
+                "y": 330,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A model scores 94% on a clean public dataset. On the real factory line it collapses. ==Nothing about the model changed.==",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lab",
+                  "to": "fac"
+                }
+              ]
+            },
+            {
+              "text": "Public datasets are curated: balanced classes, clean lighting, centred objects, and a test set from the same source as training. ++Real data is none of those++, and that difference is what broke it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "same"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 1 (hook)"
+        },
+        {
+          "id": "c01-pic",
+          "kind": "picture",
+          "title": "Picture it: the neat textbook and the real paper",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "tb",
+                "type": "box",
+                "text": "practised from one neat textbook",
+                "x": 500,
+                "y": 150,
+                "w": 420
+              },
+              {
+                "id": "ex",
+                "type": "box",
+                "text": "exam: smudged, odd topics, new layout",
+                "x": 500,
+                "y": 300,
+                "w": 470,
+                "hidden": true
+              },
+              {
+                "id": "fix",
+                "type": "label",
+                "text": "fix: better practice + a checklist, not a bigger brain",
+                "x": 500,
+                "y": 430,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A student practised only from one neat textbook. Then the real paper arrives: handwritten, smudged, with the rare topic they skipped and a layout they never saw.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ex"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Their brain did not get worse; the paper got harder. ==The fix is better practice material and a checklist around the brain==, not a bigger brain.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "fix"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "New analogy for L11 Part 1"
+        },
+        {
+          "id": "c01-build",
+          "kind": "build",
+          "title": "Four ways real data differs",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "v1",
+                "type": "chip",
+                "text": "rare thing you care about",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "v2",
+                "type": "chip",
+                "text": "only hundreds of labels",
+                "x": 500,
+                "y": 220,
+                "hidden": true
+              },
+              {
+                "id": "v3",
+                "type": "chip",
+                "text": "objects half-hidden",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "v4",
+                "type": "chip",
+                "text": "new camera, night, fog",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "One: the thing you care about is rare (defects, tumours, fraud). The model scores high by ignoring it."
+            },
+            {
+              "text": "Two: you have hundreds of labelled images, not millions, so training from scratch overfits.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Three: objects are half-hidden, overlapping, crowded. Detectors and trackers break.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Four: the test data comes from a new camera, new site, low light or blur. ==It is not the training distribution.==",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 1 (four villains)"
+        },
+        {
+          "id": "c01-name",
+          "kind": "name",
+          "title": "Name it: the four villains",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n1",
+                "type": "code",
+                "text": "1 class imbalance",
+                "x": 500,
+                "y": 110
+              },
+              {
+                "id": "n2",
+                "type": "code",
+                "text": "2 small data",
+                "x": 500,
+                "y": 210
+              },
+              {
+                "id": "n3",
+                "type": "code",
+                "text": "3 occlusion",
+                "x": 500,
+                "y": 310
+              },
+              {
+                "id": "n4",
+                "type": "code",
+                "text": "4 distribution shift",
+                "x": 500,
+                "y": 410
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The four villains are **class imbalance**, **small data**, **occlusion** (objects partly hidden), and **distribution shift** (test data differs from training)."
+            },
+            {
+              "text": "The course thesis: you rarely fix these with a bigger network. ++Fix the data and the pipeline around the model first.++ Interviewers check whether you reach for those fixes before architecture.",
+              "hinglish": "Yaad rakho: pehle data aur pipeline theek karo, model baad mein."
+            }
+          ],
+          "source": "L11 Part 1 Key insight"
+        },
+        {
+          "id": "c01-exam",
+          "kind": "exam",
+          "title": "Exam line: name the villain",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "calls everything healthy → imbalance",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "California → snowy Boston → shift",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "touching parcels merge → occlusion",
+                "x": 500,
+                "y": 370
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Reflect R1: a pneumonia model that calls almost everything healthy is imbalance; a sign detector trained in California failing in snowy Boston is shift; touching parcels merging is occlusion.]]"
+            },
+            {
+              "text": "Self-check S1 adds one fix per villain. You will have all four by the end of this walk."
+            }
+          ],
+          "source": "L11 R1, S1"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Why accuracy lies on imbalanced data",
+      "examLine": "900 normal : 100 defect → \"always normal\" is 90% accurate and catches zero defects. High accuracy + near-zero rare-class recall = the imbalance signature.",
+      "scenes": [
+        {
+          "id": "c02-why",
+          "kind": "why",
+          "title": "A model that never says \"defect\"",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d0",
+                "type": "chip",
+                "text": "N",
+                "x": 140,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d1",
+                "type": "chip",
+                "text": "N",
+                "x": 220,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d2",
+                "type": "chip",
+                "text": "N",
+                "x": 300,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d3",
+                "type": "chip",
+                "text": "N",
+                "x": 380,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d4",
+                "type": "chip",
+                "text": "N",
+                "x": 460,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d5",
+                "type": "chip",
+                "text": "N",
+                "x": 540,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d6",
+                "type": "chip",
+                "text": "N",
+                "x": 620,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d7",
+                "type": "chip",
+                "text": "N",
+                "x": 700,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d8",
+                "type": "chip",
+                "text": "N",
+                "x": 780,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d9",
+                "type": "chip",
+                "text": "D",
+                "x": 860,
+                "y": 180,
+                "w": 60,
+                "tone": "trap"
+              },
+              {
+                "id": "l",
+                "type": "label",
+                "text": "9 normal for every 1 defect",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "m",
+                "type": "code",
+                "text": "model: \"normal\", always",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A factory has 900 normal parts and 100 defects: nine normal for every defect. Imagine a lazy model that ==always answers \"normal\"==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "m"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "It never even looks at a part. How good does such a model look on paper? ++Count what it gets right.++"
+            }
+          ],
+          "source": "L11 Part 2 (figure)"
+        },
+        {
+          "id": "c02-build",
+          "kind": "build",
+          "title": "90% accurate, zero defects caught",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d0",
+                "type": "chip",
+                "text": "N",
+                "x": 140,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d1",
+                "type": "chip",
+                "text": "N",
+                "x": 220,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d2",
+                "type": "chip",
+                "text": "N",
+                "x": 300,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d3",
+                "type": "chip",
+                "text": "N",
+                "x": 380,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d4",
+                "type": "chip",
+                "text": "N",
+                "x": 460,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d5",
+                "type": "chip",
+                "text": "N",
+                "x": 540,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d6",
+                "type": "chip",
+                "text": "N",
+                "x": 620,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d7",
+                "type": "chip",
+                "text": "N",
+                "x": 700,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d8",
+                "type": "chip",
+                "text": "N",
+                "x": 780,
+                "y": 180,
+                "w": 60,
+                "tone": "muted"
+              },
+              {
+                "id": "d9",
+                "type": "chip",
+                "text": "D",
+                "x": 860,
+                "y": 180,
+                "w": 60,
+                "tone": "trap"
+              },
+              {
+                "id": "a",
+                "type": "code",
+                "text": "right on 900 of 1000 = 90%",
+                "x": 500,
+                "y": 330,
+                "hidden": true
+              },
+              {
+                "id": "r",
+                "type": "code",
+                "text": "defects caught: 0 of 100",
+                "x": 500,
+                "y": 430,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Every normal part is \"right\": 900 of 1000. Accuracy = 900 ÷ 1000 = 90%.",
+              "moves": [
+                {
+                  "do": "tone",
+                  "ids": [
+                    "d0",
+                    "d1",
+                    "d2",
+                    "d3",
+                    "d4",
+                    "d5",
+                    "d6",
+                    "d7",
+                    "d8"
+                  ],
+                  "tone": "reason"
+                },
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Every defect is missed: ==0 of 100 caught==. The one thing the factory cares about, it never finds.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "r"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "So accuracy rewards the lazy answer. ++When one class is rare, a high accuracy can hide a useless model.++ The same trap appeared in L7 and with pixel accuracy in L10."
+            }
+          ],
+          "source": "L11 Part 2"
+        },
+        {
+          "id": "c02-name",
+          "kind": "name",
+          "title": "Name it: majority and minority class",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "maj",
+                "type": "code",
+                "text": "majority class: normal (900)",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "min",
+                "type": "code",
+                "text": "minority class: defect (100)",
+                "x": 500,
+                "y": 290,
+                "tone": "look"
+              },
+              {
+                "id": "sig",
+                "type": "code",
+                "text": "high accuracy + low minority recall",
+                "x": 500,
+                "y": 410,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The common class is the majority class; the rare class you usually care about is the **minority class**. Imbalance means the minority is far rarer."
+            },
+            {
+              "text": "The signature to spot in a question: ==very high accuracy together with very low recall on the rare class==. That combination means imbalance, whatever else the stem says.",
+              "hinglish": "Yaad rakho: accuracy 98% aur rare class recall 0.12? imbalance hai."
+            }
+          ],
+          "source": "L11 Key terms"
+        },
+        {
+          "id": "c02-check",
+          "kind": "check",
+          "title": "Check: the retinal classifier",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "98.5% accurate · 98% healthy · recall 0.12",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ. Find the villain and the first fix."
+            }
+          ],
+          "check": {
+            "prompt": "A retinal classifier is 98.5% accurate on a test set that is 98% healthy. Recall on the disease class is 0.12. A colleague suggests a lower learning rate. What is the real villain and the first fix?",
+            "options": [
+              "Small data; collect more diseased images first",
+              "Class imbalance; move the threshold down and report per-class recall or F1",
+              "Class imbalance; raise the learning rate",
+              "Distribution shift; get a test set from another hospital"
+            ],
+            "answer": 1,
+            "why": "High accuracy with near-zero recall on the rare class is the imbalance signature: always answering healthy already scores 98%. The cheapest fix is free: lower the decision threshold, and report per-class recall or F1 instead of accuracy.",
+            "wrong": {
+              "0": "More data may help later, but the symptom points to imbalance, and the threshold costs nothing.",
+              "2": "The learning rate is a training knob; it does not change how rare the disease is.",
+              "3": "Nothing in the stem shows a deployment mismatch; the test set itself is imbalanced."
+            }
+          },
+          "source": "L11 worksheet MCQ 6"
+        },
+        {
+          "id": "c02-exam",
+          "kind": "exam",
+          "title": "Exam line: the lazy baseline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "900 : 100 → always normal = 90%",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "97% on 96% data ≈ the lazy baseline",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Compare any accuracy with the lazy baseline: always predicting the majority. 97% on data that is 96% one class is barely better than doing nothing (L12 Q15).]]"
+            },
+            {
+              "text": "Then say what you report instead: precision, recall, F1, per-class recall and the area under the precision-recall curve."
+            }
+          ],
+          "source": "L11 Part 2; L12 Q15"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Level: resampling the data",
+      "examLine": "Oversample the minority (about 9× for 900:100, with augmentation), undersample the majority (down to 100, wastes data), or draw classes equally per batch.",
+      "scenes": [
+        {
+          "id": "c03-why",
+          "kind": "why",
+          "title": "Change what the model sees",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b",
+                "type": "box",
+                "text": "a batch of 10: 9 normal, 1 defect",
+                "x": 500,
+                "y": 200,
+                "w": 420
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "make the batches balanced?",
+                "x": 500,
+                "y": 340,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The first lever acts on the data itself. In a typical batch of 10 images, about 9 are normal and 1 is a defect, so ==the model hears about defects rarely==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "What if the batches it trains on were balanced? ++There are two directions: add rare examples, or remove common ones.++"
+            }
+          ],
+          "source": "L11 Part 2 Level 1"
+        },
+        {
+          "id": "c03-build",
+          "kind": "build",
+          "title": "Add rare ones, or drop common ones",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "code",
+                "text": "repeat defects ≈ 9×: 900 : 900",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "u",
+                "type": "code",
+                "text": "drop normals to 100: 100 : 100",
+                "x": 500,
+                "y": 260,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "each batch: half and half",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "r",
+                "type": "label",
+                "text": "repeats the SAME 100 images",
+                "x": 500,
+                "y": 470,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Option one: repeat (or augment) the 100 defects about ==9 times==, until there are about 900. Now the batches are balanced."
+            },
+            {
+              "text": "Option two: keep only 100 of the 900 normals. Cheap, but it throws 800 real images away.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Option three: leave the data alone and draw each class equally when building each batch. Note the catch in option one: ++it shows the same 100 defect images over and over++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "c",
+                    "r"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 2 Level 1 (by hand)"
+        },
+        {
+          "id": "c03-name",
+          "kind": "name",
+          "title": "Name it: oversampling, undersampling, class-balanced sampling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "code",
+                "text": "oversampling: repeat the minority",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "u",
+                "type": "code",
+                "text": "undersampling: drop the majority",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "class-balanced sampling: equal per batch",
+                "x": 500,
+                "y": 390
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Repeating or augmenting the minority is **oversampling**. Dropping majority examples is **undersampling**. Drawing each class equally per batch is **class-balanced sampling**."
+            },
+            {
+              "text": "All three change the data the model sees. ==None of them changes the loss or the model.==",
+              "hinglish": "Yaad rakho: over = rare ko badhao, under = common ko ghatao."
+            }
+          ],
+          "source": "L11 Key terms"
+        },
+        {
+          "id": "c03-watch",
+          "kind": "watchout",
+          "title": "Watch out: oversampling can memorise",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "o",
+                "type": "code",
+                "text": "oversample alone: memorises 100 images ✗",
+                "x": 500,
+                "y": 170,
+                "tone": "trap"
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "oversample + augment the copies ✓",
+                "x": 500,
+                "y": 300,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Reflect R2: oversampling literally repeats the same rare images about 9 times, so the network can ==memorise those exact pixels== instead of learning what a defect is."
+            },
+            {
+              "text": "Reweighting the loss (next concept) sees each image once per epoch, so nothing is duplicated. If you oversample, ++pair it with augmentation++ so the copies at least differ.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Reflect R2"
+        },
+        {
+          "id": "c03-exam",
+          "kind": "exam",
+          "title": "Exam line: resampling",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "900 : 100 → oversample ≈ 9× or undersample to 100",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "trade-off: memorise vs waste data",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Oversample the minority (risk: memorising repeats, so augment) or undersample the majority (risk: throwing data away).]] Give the numbers: about 9×, or down to 100."
+            },
+            {
+              "text": "In the four-level answer this is the data level; the L12 key ranks it third, after the threshold and the loss."
+            }
+          ],
+          "source": "L11 Part 2; L12 Q32"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Level: reweighting the loss with class weights",
+      "examLine": "w = N / (K × n): 900:100 → 0.556 and 5.000 (9 : 1); 800:200 → 0.625 and 2.5 (4 : 1); 1500:300 → 0.600 and 3.000 (5 : 1). The ratio is the inverse of the counts.",
+      "scenes": [
+        {
+          "id": "c04-why",
+          "kind": "why",
+          "title": "Make a missed defect cost more",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "n",
+                "type": "code",
+                "text": "900 normal mistakes count ×1",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "d",
+                "type": "code",
+                "text": "100 defect mistakes count ×1",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "what if defects counted more?",
+                "x": 500,
+                "y": 400,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Instead of changing the data, change the scoring. Right now every mistake costs the same, and normal images outnumber defects nine to one, so ==the loss is mostly about normals==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Give each class a multiplier, larger for the rare class, so ++both classes pull equally on training++. The worksheet's formula picks the multiplier."
+            }
+          ],
+          "source": "L11 Part 2 Level 2"
+        },
+        {
+          "id": "c04-build",
+          "kind": "build",
+          "title": "The formula on 900 : 100",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "code",
+                "text": "w = N ÷ (K × n)",
+                "x": 500,
+                "y": 80
+              },
+              {
+                "id": "fl",
+                "type": "label",
+                "text": "N = total images · K = classes · n = this class's count",
+                "x": 500,
+                "y": 140
+              },
+              {
+                "id": "wn",
+                "type": "code",
+                "text": "normal: 1000 ÷ (2 × 900) = 0.556",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "wd",
+                "type": "code",
+                "text": "defect: 1000 ÷ (2 × 100) = 5.000",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "ra",
+                "type": "code",
+                "text": "ratio 5.000 : 0.556 = 9 : 1",
+                "x": 500,
+                "y": 440,
+                "tone": "look",
+                "hidden": true
+              },
+              {
+                "id": "chk",
+                "type": "label",
+                "text": "check: 0.556 × 900 = 5 × 100 = 500",
+                "x": 500,
+                "y": 520,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Here N = 1000 images and K = 2 classes. Normal: n = 900, so w = 1000 ÷ 1800 = 0.556.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "wn"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Defect: n = 100, so w = 1000 ÷ 200 = 5.000.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "wd"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The ratio is 9 : 1, ==exactly the inverse of 900 : 100==. Check: each class's weight × its count is 500, so ++both classes contribute equally++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ra",
+                    "chk"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 2 Level 2 worked"
+        },
+        {
+          "id": "c04-b2",
+          "kind": "build",
+          "title": "Practice P1(a): 1,500 : 300",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "code",
+                "text": "N = 1800 · K = 2",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "wb",
+                "type": "code",
+                "text": "background: 1800 ÷ 3000 = 0.600",
+                "x": 500,
+                "y": 240,
+                "hidden": true
+              },
+              {
+                "id": "wd",
+                "type": "code",
+                "text": "defect: 1800 ÷ 600 = 3.000",
+                "x": 500,
+                "y": 350,
+                "hidden": true
+              },
+              {
+                "id": "ra",
+                "type": "code",
+                "text": "ratio 5 : 1 (inverse of 1500 : 300)",
+                "x": 500,
+                "y": 460,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Practice P1(a), the same formula on new counts: 1,500 background images and 300 defect images. So N = 1800 images in total and K = 2 classes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "wb"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Background: 1800 ÷ (2 × 1500) = 0.600. Defect: 1800 ÷ (2 × 300) = 3.000.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "wd"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "The ratio is 5 : 1, the inverse of 1500 : 300. ==Always end with the ratio check==: it catches a swapped or mistyped weight.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ra"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Practice P1(a)"
+        },
+        {
+          "id": "c04-name",
+          "kind": "name",
+          "title": "Name it: class weighting",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "cw",
+                "type": "code",
+                "text": "class weighting: w = N / (K · n)",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "cd",
+                "type": "code",
+                "text": "CrossEntropyLoss(weight=w)",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Multiplying each class's loss by w = N / (K · n) is **class weighting** (the \"balanced\" rule). Minority mistakes now cost more."
+            },
+            {
+              "text": "In code it is one argument to the loss. ==Each image is still seen once per epoch==, which is why it does not memorise like oversampling.",
+              "hinglish": "Yaad rakho: weight = N ÷ (K × n); rare class ka weight bada."
+            }
+          ],
+          "source": "L11 Part 2; In code"
+        },
+        {
+          "id": "c04-check",
+          "kind": "check",
+          "title": "Check: 800 normal, 200 defect",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "code",
+                "text": "w = N ÷ (K × n)",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The L12 checkpoint's own numerical. Compute both weights."
+            }
+          ],
+          "check": {
+            "prompt": "A defect classifier has 800 normal and 200 defect images. Using balanced class weights w = N / (K × n), what are the weights?",
+            "options": [
+              "normal 0.625, defect 2.5 (ratio 4 : 1)",
+              "normal 0.8, defect 0.2",
+              "normal 2.5, defect 0.625",
+              "normal 1.0, defect 4.0"
+            ],
+            "answer": 0,
+            "why": "N = 1000, K = 2. Normal: 1000 / (2 × 800) = 0.625. Defect: 1000 / (2 × 200) = 2.5. The ratio 4 : 1 is the inverse of 800 : 200, so each class contributes equally to the loss.",
+            "wrong": {
+              "1": "These are the class frequencies, not weights; they would favour the majority even more.",
+              "2": "Swapped: the rare class must get the bigger weight.",
+              "3": "The ratio is right, but the formula gives 0.625 and 2.5."
+            }
+          },
+          "source": "L12 Practice (checkpoint Q33)"
+        },
+        {
+          "id": "c04-exam",
+          "kind": "exam",
+          "title": "Exam line: class weights",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "800 : 200 → 0.625, 2.5 (4 : 1)",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "900 : 100 → 0.556, 5.000 (9 : 1)",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Write w = N/(K·n), substitute for each class, then state the ratio and check it is the inverse of the counts.]] Self-check S3 and L12 Q33 are exactly this."
+            },
+            {
+              "text": "L12 Q33 then asks how a different loss would change training further. That is the next concept."
+            }
+          ],
+          "source": "L11 S3; L12 Q33"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Focal loss",
+      "examLine": "Focal loss multiplies each example's loss by (1 − pₜ)^γ: at γ = 2, pₜ 0.9 → 0.01, 0.5 → 0.25, 0.2 → 0.64; 0.95 → 0.0025 vs 0.30 → 0.49 (196×).",
+      "scenes": [
+        {
+          "id": "c05-why",
+          "kind": "why",
+          "title": "A wall of easy examples",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e",
+                "type": "code",
+                "text": "800 easy normals, already right",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "h",
+                "type": "code",
+                "text": "a few hard defects, still wrong",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "quiet the easy ones?",
+                "x": 500,
+                "y": 420,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Even with weights, hundreds of easy normal images that the model already gets right ==keep adding small losses==. Together they drown out the few hard defects.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "What if each example's loss shrank once the model was confident and correct on it? ++Easy examples would fade; hard ones would drive training.++"
+            }
+          ],
+          "source": "L11 Part 2 Level 2 (focal)"
+        },
+        {
+          "id": "c05-build",
+          "kind": "build",
+          "title": "Shrink by (1 − confidence)²",
+          "stage": {
+            "kind": "table",
+            "ref": "focal",
+            "hidden": [
+              "easy, pₜ = 0.9:1 − pₜ",
+              "borderline, 0.5:1 − pₜ",
+              "hard, pₜ = 0.2:1 − pₜ",
+              "easy, pₜ = 0.9:(1 − pₜ)²",
+              "borderline, 0.5:(1 − pₜ)²",
+              "hard, pₜ = 0.2:(1 − pₜ)²",
+              "easy, pₜ = 0.9:loss kept",
+              "borderline, 0.5:loss kept",
+              "hard, pₜ = 0.2:loss kept"
+            ],
+            "reason": "pₜ = the model's confidence on the TRUE class · γ = 2"
+          },
+          "reveals": [
+            {
+              "text": "Let pₜ be the model's confidence on the true class. Multiply the loss by (1 − pₜ) squared. Easy example, pₜ = 0.9: 0.1² = 0.01. ==It keeps 1% of its loss.==",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "easy, pₜ = 0.9:1 − pₜ",
+                    "easy, pₜ = 0.9:(1 − pₜ)²",
+                    "easy, pₜ = 0.9:loss kept"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Borderline, pₜ = 0.5: 0.5² = 0.25, a quarter.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "borderline, 0.5:1 − pₜ",
+                    "borderline, 0.5:(1 − pₜ)²",
+                    "borderline, 0.5:loss kept"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Hard, pₜ = 0.2: 0.8² = 0.64. It keeps 64%. ++The rare hard cases now dominate the gradient.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "hard, pₜ = 0.2:1 − pₜ",
+                    "hard, pₜ = 0.2:(1 − pₜ)²",
+                    "hard, pₜ = 0.2:loss kept"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 2 worked (γ = 2)"
+        },
+        {
+          "id": "c05-name",
+          "kind": "name",
+          "title": "Name it: focal loss, modulating factor",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f",
+                "type": "code",
+                "text": "loss × (1 − pₜ)^γ",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "g0",
+                "type": "code",
+                "text": "γ = 0: plain cross-entropy",
+                "x": 500,
+                "y": 280
+              },
+              {
+                "id": "g2",
+                "type": "code",
+                "text": "γ = 2: easy examples fade",
+                "x": 500,
+                "y": 400
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "This is **focal loss**. The multiplier (1 − pₜ)^γ is the **modulating factor**: near 0 for confident-correct examples, near 1 for wrong ones."
+            },
+            {
+              "text": "γ (gamma) sets how hard it bites. At γ = 0 every example has full weight, which is plain cross-entropy. At γ = 2 the weight ==collapses as pₜ rises==.",
+              "hinglish": "Yaad rakho: focal = aasaan examples ko chup karao, mushkil pe dhyan do."
+            }
+          ],
+          "source": "L11 Part 2; Key terms"
+        },
+        {
+          "id": "c05-watch",
+          "kind": "watchout",
+          "title": "Watch out: square (1 − pₜ), not pₜ",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "w",
+                "type": "code",
+                "text": "pₜ²: easy 0.81, hard 0.04 ✗",
+                "x": 500,
+                "y": 160,
+                "tone": "trap"
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "(1 − pₜ)²: easy 0.01, hard 0.64 ✓",
+                "x": 500,
+                "y": 280,
+                "tone": "reason"
+              },
+              {
+                "id": "p1",
+                "type": "code",
+                "text": "P1(b): 0.95 → 0.0025 · 0.30 → 0.49",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              },
+              {
+                "id": "x",
+                "type": "label",
+                "text": "hard ≈ 196× the easy one",
+                "x": 500,
+                "y": 500,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The trap option squares pₜ itself. That ==silences the hard example and keeps the easy one==: the exact opposite of focal loss."
+            },
+            {
+              "text": "Practice P1(b): easy pₜ = 0.95 gives 0.05² = 0.0025; hard pₜ = 0.30 gives 0.70² = 0.49. The hard one weighs about 0.49 ÷ 0.0025 = 196 times more.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p1",
+                    "x"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 P1(b); L11 worksheet MCQ 3"
+        },
+        {
+          "id": "c05-check",
+          "kind": "check",
+          "title": "Check: easy and hard at γ = 2",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "pₜ = 0.9 and pₜ = 0.2 · γ = 2",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ. Compute both modulating factors before you look at the options."
+            }
+          ],
+          "check": {
+            "prompt": "Focal loss with γ = 2 is applied to an easy example (pₜ = 0.9) and a hard one (pₜ = 0.2). What fraction of its cross-entropy loss does each keep?",
+            "options": [
+              "easy 0.81, hard 0.04",
+              "easy 0.45, hard 0.10",
+              "easy 0.01, hard 0.64",
+              "easy 0.01, hard 0.04"
+            ],
+            "answer": 2,
+            "why": "The factor is (1 − pₜ) to the power γ. Easy: (1 − 0.9)² = 0.01, so 1% is kept. Hard: (1 − 0.2)² = 0.64, so 64% is kept. Easy examples nearly vanish and hard ones dominate.",
+            "wrong": {
+              "0": "That squares pₜ, which silences the hard example: the opposite of focal loss.",
+              "1": "Dividing by γ is not the focal formula.",
+              "3": "For the hard example 1 − 0.2 = 0.8, so the factor is 0.64."
+            }
+          },
+          "source": "L11 worksheet MCQ 3"
+        },
+        {
+          "id": "c05-exam",
+          "kind": "exam",
+          "title": "Exam line: focal loss",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "factor (1 − pₜ)^γ",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "0.9 → 0.01 · 0.2 → 0.64",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Focal loss multiplies each example's loss by (1 − pₜ)^γ, so the many easy, confident examples nearly stop counting and training concentrates on the rare, hard ones.]]"
+            },
+            {
+              "text": "Show one easy and one hard factor with numbers. The DECIDE table's row \"easy majority swamps training\" points here."
+            }
+          ],
+          "source": "L11 Part 2; L12 Q33"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Level: moving the decision threshold",
+      "examLine": "Lowering the threshold raises recall and lowers precision: at 0.50 recall 0.67, precision 1.00; at 0.44 recall 1.00, precision 0.75. Free, so try it first.",
+      "scenes": [
+        {
+          "id": "c06-why",
+          "kind": "why",
+          "title": "0.5 is a choice, not a law",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p",
+                "type": "code",
+                "text": "model output: 0.45 for a sick patient",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "cutoff 0.5 → \"healthy\"",
+                "x": 500,
+                "y": 290,
+                "tone": "trap"
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "who chose 0.5?",
+                "x": 500,
+                "y": 410,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The model outputs a probability, say 0.45 for a patient who is actually sick. With the usual cutoff of 0.5, that patient is sent home as healthy.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "But ==nobody proved 0.5 is right==. It is a choice, like the confidence cutoff in L8 and the mask cutoff in L10. ++Moving it costs nothing: no retraining, no new data.++"
+            }
+          ],
+          "source": "L11 Part 2 Level 3"
+        },
+        {
+          "id": "c06-build",
+          "kind": "build",
+          "title": "Six samples at two cutoffs",
+          "stage": {
+            "kind": "table",
+            "ref": "thr",
+            "hidden": [
+              "at 0.50",
+              "at 0.44",
+              "at 0.50:A",
+              "at 0.44:A",
+              "at 0.50:B",
+              "at 0.44:B",
+              "at 0.50:C",
+              "at 0.44:C",
+              "at 0.50:D",
+              "at 0.44:D",
+              "at 0.50:E",
+              "at 0.44:E",
+              "at 0.50:F",
+              "at 0.44:F"
+            ],
+            "reason": "positives are A, B and D"
+          },
+          "reveals": [
+            {
+              "text": "Six samples, ranked by score. The true positives are A, B and D."
+            },
+            {
+              "text": "Cutoff 0.50: only A and B are called positive. D (0.45) is missed. TP = 2, FN = 1, FP = 0. ==Recall 2/3 = 0.67, precision 2/2 = 1.00.==",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "at 0.50",
+                    "at 0.50:A",
+                    "at 0.50:B",
+                    "at 0.50:C",
+                    "at 0.50:D",
+                    "at 0.50:E",
+                    "at 0.50:F"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Cutoff 0.44: A, B, C, D are called positive. D is caught, but negative C (0.48) sneaks in. TP = 3, FP = 1. ++Recall 3/3 = 1.00, precision 3/4 = 0.75.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "at 0.44",
+                    "at 0.44:A",
+                    "at 0.44:B",
+                    "at 0.44:C",
+                    "at 0.44:D",
+                    "at 0.44:E",
+                    "at 0.44:F"
+                  ]
+                },
+                {
+                  "do": "mark",
+                  "ids": [
+                    "at 0.44:C"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 2 Level 3 worked"
+        },
+        {
+          "id": "c06-b2",
+          "kind": "build",
+          "title": "Your turn: practice P1(c)",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s",
+                "type": "code",
+                "text": "G .88 P · H .52 P · I .49 N · J .46 P · K .31 N",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "lowest positive: J = 0.46 → t = 0.46",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "in",
+                "type": "code",
+                "text": "called positive: G, H, I, J",
+                "x": 500,
+                "y": 360,
+                "hidden": true
+              },
+              {
+                "id": "y",
+                "type": "label",
+                "text": "TP = ? · FP = ?",
+                "x": 500,
+                "y": 450,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Practice P1(c): five samples. We need recall 1.0, so every positive must be caught."
+            },
+            {
+              "text": "The lowest-scoring positive is J at 0.46, so the threshold is 0.46. Everything at or above it is called positive: G, H, I and J.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t",
+                    "in"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "I (0.49) is a negative that ==sneaks in==. Count the true and false positives yourself, then type the precision.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "y"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Practice P1(c)"
+        },
+        {
+          "id": "c06-name",
+          "kind": "name",
+          "title": "Name it: threshold moving",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "lower cutoff → recall ↑, precision ↓",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "cd",
+                "type": "code",
+                "text": "preds = probs > t, t chosen on the PR curve",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Choosing a cutoff other than 0.5 on purpose is **threshold moving**. Lowering it raises recall and lowers precision; raising it does the opposite."
+            },
+            {
+              "text": "For a rare but critical class (disease, defect), move it down deliberately. In code you compare the probabilities with t, ==choosing t on the precision-recall curve==.",
+              "hinglish": "Yaad rakho: threshold neeche = zyada pakdo, par galat alarm bhi zyada."
+            }
+          ],
+          "source": "L11 Part 2; In code"
+        },
+        {
+          "id": "c06-check",
+          "kind": "check",
+          "title": "Check: precision at recall 1.0",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "called positive: G, H, I, J",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Three of the four are real positives. Type the precision."
+            }
+          ],
+          "check": {
+            "prompt": "Scores: G = 0.88 (positive), H = 0.52 (positive), I = 0.49 (negative), J = 0.46 (positive), K = 0.31 (negative). At the threshold that just reaches recall = 1.0, what is the precision?",
+            "answer": "0.75",
+            "why": "The threshold is 0.46, the lowest positive. Called positive: G, H, I and J. True positives are G, H and J (3); I is a false positive (1). Precision = 3 ÷ 4 = 0.75, at recall 1.0.",
+            "wrong": {
+              "1": "That ignores I, the negative at 0.49 that is also above the threshold.",
+              "0.6": "That divides by all five samples; precision divides by the predicted positives only."
+            }
+          },
+          "source": "L11 Practice P1(c)"
+        },
+        {
+          "id": "c06-exam",
+          "kind": "exam",
+          "title": "Exam line: threshold moving",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "0.50: R 0.67, P 1.00",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "0.44: R 1.00, P 0.75",
+                "x": 500,
+                "y": 290
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Lowering the threshold raises recall and lowers precision; it is free, so it is the first fix for a rare, critical class.]] Show TP, FP and FN at each cutoff."
+            },
+            {
+              "text": "Raising the threshold to \"catch more\" is the classic wrong option: a higher cutoff calls fewer positives and misses more."
+            }
+          ],
+          "source": "L11 Part 2; L11 worksheet MCQ 4"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Level: the metric, and the four levels in order",
+      "examLine": "Report F1, per-class recall or PR-AUC, not accuracy; PR-AUC beats ROC-AUC on imbalance. Cheapest first (L12 A32): threshold → loss → resampling → metric.",
+      "scenes": [
+        {
+          "id": "c07-why",
+          "kind": "why",
+          "title": "A metric can hide the failure",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "roc",
+                "type": "code",
+                "text": "fraud model: ROC-AUC 0.96",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "f",
+                "type": "code",
+                "text": "fraud = 0.5% of data",
+                "x": 500,
+                "y": 290
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "is 0.96 good news?",
+                "x": 500,
+                "y": 410,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A fraud model reports ROC-AUC (area under the receiver operating characteristic curve) of 0.96. Fraud is only 0.5% of transactions.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "ROC uses the false-positive rate, whose denominator is the ==huge count of true negatives==. Many false alarms barely move it, so the curve stays flatteringly high."
+            }
+          ],
+          "source": "L11 Part 2 Level 4; L12 Q20"
+        },
+        {
+          "id": "c07-build",
+          "kind": "build",
+          "title": "Four levels, cheapest first",
+          "stage": {
+            "kind": "table",
+            "ref": "levels",
+            "hidden": [
+              "1 threshold:fix",
+              "2 loss:fix",
+              "3 data:fix",
+              "4 metric:fix",
+              "1 threshold:trade-off",
+              "2 loss:trade-off",
+              "3 data:trade-off",
+              "4 metric:trade-off"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Level 1, the threshold: free, so do it first. Trade-off: recall up, precision down.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "1 threshold:fix",
+                    "1 threshold:trade-off"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Level 2, the loss: class weights or focal loss. Over-tuned, training can become unstable. Level 3, the data: oversample (memorising risk) or undersample (wastes data).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "2 loss:fix",
+                    "2 loss:trade-off",
+                    "3 data:fix",
+                    "3 data:trade-off"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Level 4, the metric: stop reporting accuracy. ==This changes what you judge, not the model.== Architecture comes rarely, and last.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "4 metric:fix",
+                    "4 metric:trade-off"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 S2; L12 A32"
+        },
+        {
+          "id": "c07-name",
+          "kind": "name",
+          "title": "Name it: PR-AUC",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "pr",
+                "type": "code",
+                "text": "PR-AUC: precision vs recall, rare class",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "f1",
+                "type": "code",
+                "text": "F1 · per-class recall",
+                "x": 500,
+                "y": 290
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The area under the precision-recall curve is **PR-AUC**. Precision counts false alarms against predicted positives, so ==a weak rare-class model cannot hide==. It is the imbalance-honest summary."
+            },
+            {
+              "text": "Alongside it, report F1 and per-class recall. The worksheet lists the levels as data, loss, threshold, metric; the L12 key orders them cheapest first.",
+              "hinglish": "Yaad rakho: imbalance pe accuracy nahi, PR-AUC aur recall."
+            }
+          ],
+          "source": "L11 Part 2; Key terms; S2 note"
+        },
+        {
+          "id": "c07-check",
+          "kind": "check",
+          "title": "Check: ROC-AUC 0.96 on fraud",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "0.5% fraud · ROC-AUC 0.96",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ. Why does the reviewer want PR-AUC?"
+            }
+          ],
+          "check": {
+            "prompt": "A fraud model on data with 0.5% fraud reports ROC-AUC = 0.96. A reviewer demands PR-AUC instead. Why is the reviewer right?",
+            "options": [
+              "ROC-AUC rewards ranking the huge number of easy negatives; PR-AUC uses precision and recall, which track the rare positive class",
+              "ROC-AUC is harder to compute, so there may be an arithmetic error",
+              "PR-AUC is always higher under imbalance",
+              "ROC-AUC is defined only for multi-class problems"
+            ],
+            "answer": 0,
+            "why": "The false-positive rate divides by the huge number of true negatives, so many false alarms barely move it. Precision divides by predicted positives, so false alarms show up at once. PR-AUC therefore reflects the rare class honestly.",
+            "wrong": {
+              "1": "Both are easy to compute; correctness is not the problem.",
+              "2": "PR-AUC is usually lower, more honest, under imbalance.",
+              "3": "ROC-AUC is the standard binary metric; fraud or not is binary."
+            }
+          },
+          "source": "L11 worksheet MCQ 9"
+        },
+        {
+          "id": "c07-exam",
+          "kind": "exam",
+          "title": "Exam line: the four levels",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "threshold → loss → data → metric",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "each with its trade-off",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[List the four levels cheapest first (threshold, loss reweighting or focal, resampling, metric) and give the trade-off of each.]] That is self-check S2 and L12 Q32."
+            },
+            {
+              "text": "The interview point: name the level and its trade-off, never just \"use focal loss\"."
+            }
+          ],
+          "source": "L11 S2, Key insight; L12 Q32"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Small data: pretrain first",
+      "examLine": "Four levers: transfer learning (freeze more on less data; freeze BN statistics), augmentation, regularization, foundation-model fallbacks; cross-validate small sets.",
+      "scenes": [
+        {
+          "id": "c08-why",
+          "kind": "why",
+          "title": "3,000 X-rays and a deadline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "\"3,000 chest X-rays, build a pneumonia classifier\"",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "s",
+                "type": "code",
+                "text": "train from scratch → overfits",
+                "x": 500,
+                "y": 300,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A classic interview brief: we have 3,000 chest X-rays and need a pneumonia classifier. From scratch, a network ==memorises 3,000 images== instead of learning what pneumonia looks like."
+            },
+            {
+              "text": "Collecting more is often impossible. ++So small data is fought with four levers++, roughly in order of impact."
+            }
+          ],
+          "source": "L11 Part 3 (hook)"
+        },
+        {
+          "id": "c08-build",
+          "kind": "build",
+          "title": "Four levers",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "l1",
+                "type": "chip",
+                "text": "1 start pretrained (L6)",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "l2",
+                "type": "chip",
+                "text": "2 augment the data",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "chip",
+                "text": "3 regularize (L5)",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "type": "chip",
+                "text": "4 zero-shot big models",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "fr",
+                "type": "label",
+                "text": "less data → freeze more",
+                "x": 500,
+                "y": 520,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Lever 1: start from an ImageNet-pretrained backbone (L6). ==Less data, freeze more==: on tiny data freeze the whole backbone and train only the head. Freeze the batch-norm running statistics too."
+            },
+            {
+              "text": "Lever 2: multiply the data with augmentation. Lever 3: regularize harder: dropout, weight decay, early stopping (L5).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l2",
+                    "l3"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Lever 4: with almost no labels, use big pretrained models that work with no task training: CLIP (Contrastive Language–Image Pre-training) zero-shot and SAM (Segment Anything Model). Diffusion can also synthesise rare cases.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "l4"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 3 four levers"
+        },
+        {
+          "id": "c08-name",
+          "kind": "name",
+          "title": "Name it: foundation-model fallback, cross-validation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "fm",
+                "type": "code",
+                "text": "fallback: CLIP / SAM, no training",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "cv",
+                "type": "code",
+                "text": "cross-validation: rotate the val split",
+                "x": 500,
+                "y": 300
+              },
+              {
+                "id": "w",
+                "type": "label",
+                "text": "200 images: one split is too noisy",
+                "x": 500,
+                "y": 400,
+                "tone": "reason"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Lever 4 is the **foundation-model fallback**: CLIP or SAM used zero-shot when labels are scarce. You give up some accuracy and control (L12 Q36)."
+            },
+            {
+              "text": "With small data, a single validation split is noisy. **Cross-validation** rotates which part is held out and averages the scores, so ==every image is validated once==.",
+              "hinglish": "Yaad rakho: kam data: pretrained lo, zyada freeze karo, cross-validate karo."
+            }
+          ],
+          "source": "L11 Part 3; L12 Q36"
+        },
+        {
+          "id": "c08-check",
+          "kind": "check",
+          "title": "Check: 400 dermoscopy images",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "400 images · ResNet-50 from scratch",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ. What is wrong with the plan?"
+            }
+          ],
+          "check": {
+            "prompt": "A hospital has 400 labelled dermoscopy images. A team member proposes training ResNet-50 from random initialisation with heavy dropout. What is wrong, and what should they do?",
+            "options": [
+              "Nothing: dropout is the main small-data defence",
+              "They should use k-fold validation before choosing an architecture",
+              "They should add flips and colour jitter before dropout",
+              "It ignores transfer learning: start from a pretrained backbone and fine-tune with a low learning rate and heavy regularization"
+            ],
+            "answer": 3,
+            "why": "400 images cannot teach good features from scratch; the model will overfit. Transfer learning is the first lever: start from pretrained weights, freeze more on smaller data, and fine-tune at a low learning rate with regularization.",
+            "wrong": {
+              "0": "Dropout helps, but on random weights with 400 images it cannot replace pretrained features.",
+              "1": "Cross-validation is good practice but does not fix training from scratch.",
+              "2": "Heavy colour jitter is risky for skin lesions, and it still leaves the from-scratch mistake."
+            }
+          },
+          "source": "L11 worksheet MCQ 7"
+        },
+        {
+          "id": "c08-exam",
+          "kind": "exam",
+          "title": "Exam line: small data",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "pretrain → freeze more → augment",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "regularize → fallback → cross-validate",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Beat small data with transfer learning (freeze more on less data), label-safe augmentation on train only, heavier regularization, and foundation-model fallbacks; cross-validate.]]"
+            },
+            {
+              "text": "Practice P2(b) needs label-safe augmentation. P2(a): 200 images is tiny, so freeze the backbone and train only the head, freezing batch-norm statistics. P2(c): k-fold cross-validation, report malignant recall."
+            }
+          ],
+          "source": "L11 Part 3 Key insight; P2"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Augmentation: the toolbox and its two rules",
+      "examLine": "Families: geometric, photometric, occlusion-style, mixing. Rules: augment train only; the label must survive (no horizontal flip for chest X-rays, Contest 1).",
+      "scenes": [
+        {
+          "id": "c09-why",
+          "kind": "why",
+          "title": "Make 3,000 images look like more",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "one",
+                "type": "code",
+                "text": "one X-ray",
+                "x": 200,
+                "y": 250
+              },
+              {
+                "id": "many",
+                "type": "code",
+                "text": "rotated · brighter · cropped",
+                "x": 640,
+                "y": 250
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "variety without new labels",
+                "x": 500,
+                "y": 380,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Take one image and make variants: rotate it a little, brighten it, crop it, hide a patch. ==The label stays the same==, so you get variety for free.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "one",
+                  "to": "many"
+                }
+              ]
+            },
+            {
+              "text": "Each epoch the model sees slightly different versions, so it cannot memorise exact pixels. ++But only some transforms are safe.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 3 lever 2"
+        },
+        {
+          "id": "c09-build",
+          "kind": "build",
+          "title": "Four families",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "g",
+                "type": "chip",
+                "text": "flip, rotate, crop, scale",
+                "x": 500,
+                "y": 100
+              },
+              {
+                "id": "p",
+                "type": "chip",
+                "text": "brightness, contrast, colour",
+                "x": 500,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "o",
+                "type": "chip",
+                "text": "hide a random patch",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "m",
+                "type": "chip",
+                "text": "blend two images + labels",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Family one changes geometry: flip, rotate, crop, scale. These are the affine transforms of L4."
+            },
+            {
+              "text": "Family two changes the pixels' colour and light: brightness, contrast, colour jitter, the HSV (hue, saturation, value) and LAB shifts of L2.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Family three hides a random patch so the model learns partial objects. Family four ==blends two images and their labels==, a strong regularizer.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "o",
+                    "m"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 3 families"
+        },
+        {
+          "id": "c09-b2",
+          "kind": "build",
+          "title": "Does the label survive?",
+          "stage": {
+            "kind": "table",
+            "ref": "aug",
+            "hidden": [
+              "flip a car:safe?",
+              "flip a chest X-ray:safe?",
+              "flip a 6 or text:safe?",
+              "colour shift, skin:safe?",
+              "small rotation, X-ray:safe?",
+              "flip a car:why",
+              "flip a chest X-ray:why",
+              "flip a 6 or text:why",
+              "colour shift, skin:why",
+              "small rotation, X-ray:why"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Flip a car: a mirrored car is still a car. Safe.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "flip a car:safe?",
+                    "flip a car:why"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Flip a chest X-ray: left and right anatomy swap, so the heart sits on the wrong side. ==Not safe.== Flip a 6 or text: the label changes.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "flip a chest X-ray:safe?",
+                    "flip a chest X-ray:why",
+                    "flip a 6 or text:safe?",
+                    "flip a 6 or text:why"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Heavy colour shift on skin lesions: colour is how doctors judge them, so no (flips are fine for skin photos, P2(b)). Small rotation on X-rays: real scans vary like that, so yes. ++Encode only invariances that are true for your images.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "colour shift, skin:safe?",
+                    "colour shift, skin:why",
+                    "small rotation, X-ray:safe?",
+                    "small rotation, X-ray:why"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 3 rule 2; Reflect R3; P2(b)"
+        },
+        {
+          "id": "c09-name",
+          "kind": "name",
+          "title": "Name it: the four augmentation families",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "code",
+                "text": "geometric · photometric",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "b",
+                "type": "code",
+                "text": "random erasing · mixup",
+                "x": 500,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "The four families are **geometric augmentation** (flip, rotate, crop, scale), **photometric augmentation** (brightness, contrast, colour), **random erasing** (also called cutout), and **mixup** (or its cousin CutMix)."
+            },
+            {
+              "text": "Geometric and photometric are the everyday ones. Random erasing returns in the occlusion concept; mixup is the strongest regularizer of the four, because ==labels get blended too==."
+            }
+          ],
+          "source": "L11 Key terms"
+        },
+        {
+          "id": "c09-name2",
+          "kind": "name",
+          "title": "Name it: the two rules",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "rule 1: augment train only",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "rule 2: domain-valid augmentation",
+                "x": 500,
+                "y": 330
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Rule 1 is the **augment-train-only rule**: never augment validation or test data, because they must look like real deployment data."
+            },
+            {
+              "text": "Rule 2 is **domain-valid augmentation**: use only transforms under which the label stays true. Flip a car, yes; flip a chest X-ray, ==never==.",
+              "hinglish": "Yaad rakho: augmentation sirf train pe, aur woh jo label na badle."
+            }
+          ],
+          "source": "L11 Key terms; Part 3 rules"
+        },
+        {
+          "id": "c09-watch",
+          "kind": "watchout",
+          "title": "Watch out: augmented validation, and fake variety",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "v",
+                "type": "code",
+                "text": "augment val \"for robustness\" ✗",
+                "x": 500,
+                "y": 150,
+                "tone": "trap"
+              },
+              {
+                "id": "v2",
+                "type": "code",
+                "text": "leaks, inflates the score",
+                "x": 500,
+                "y": 250,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "k",
+                "type": "code",
+                "text": "3,000 × k ≠ 3,000k new cases",
+                "x": 500,
+                "y": 380,
+                "tone": "trap",
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "type": "label",
+                "text": "copies are correlated",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A new team member augments the validation set to \"make evaluation more robust\". Wrong: validation must look like real deployment data, or ==the score leaks and inflates== (S4).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "And 3,000 images × k variants is not 3,000 × k independent cases. ++The variants are correlated.++ Augmentation curbs overfitting; it does not manufacture genuinely new examples.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "k",
+                    "k2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 3; S4; L11 worksheet MCQ 12"
+        },
+        {
+          "id": "c09-check",
+          "kind": "check",
+          "title": "Check: the invalid augmentation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "chest X-ray classifier",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A real Contest 1 question. Which transform breaks the label?"
+            }
+          ],
+          "check": {
+            "prompt": "Which augmentation is NOT valid for a chest X-ray classifier?",
+            "options": [
+              "Small random rotation (about ±10°)",
+              "Brightness and contrast jitter",
+              "Horizontal flip",
+              "Small random crop"
+            ],
+            "answer": 2,
+            "why": "An augmentation is valid only if the label survives it. A horizontal flip swaps left and right anatomy, so the heart appears on the wrong side and the image no longer shows a real patient. The other three imitate normal variation between scans.",
+            "wrong": {
+              "0": "Patients are positioned slightly differently, so small rotations are a true invariance.",
+              "1": "Exposure varies between machines; brightness and contrast jitter imitate that.",
+              "3": "Small crops change framing, not anatomy."
+            }
+          },
+          "source": "Contest 1 (augmentation not valid for chest X-ray)"
+        },
+        {
+          "id": "c09-exam",
+          "kind": "exam",
+          "title": "Exam line: augmentation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "train only · label must survive",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "X-ray / text / 6–9: no horizontal flip",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Augment the training set only, and use only transforms under which the label stays true: no horizontal flip for chest X-rays (laterality) or for text and 6/9.]]"
+            },
+            {
+              "text": "Self-check S4 wants both halves: why train only (leak, inflated score) and one domain where flipping is unsafe, with the reason."
+            }
+          ],
+          "source": "Contest 1; L11 S4; L12 Q34"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "title": "Occlusion: three fixes",
+      "examLine": "Cutout / random erasing in training, temporal tracking (ByteTrack keeps low-confidence boxes, L9), and raising the NMS IoU threshold or Soft-NMS for crowds (L8).",
+      "scenes": [
+        {
+          "id": "c10-why",
+          "kind": "why",
+          "title": "A person behind a pole",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "lab",
+                "type": "box",
+                "text": "lab: fully visible",
+                "x": 260,
+                "y": 200,
+                "w": 300
+              },
+              {
+                "id": "st",
+                "type": "box",
+                "text": "street: poles, crowds",
+                "x": 720,
+                "y": 200,
+                "w": 340
+              },
+              {
+                "id": "q",
+                "type": "label",
+                "text": "the model is fine; the world hides things",
+                "x": 500,
+                "y": 330,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A pedestrian detector is perfect in the lab and loses people behind a pole or inside a crowd. ==It never saw half-hidden people in training.==",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "lab",
+                  "to": "st"
+                }
+              ]
+            },
+            {
+              "text": "There are three fixes, each from an earlier lecture. ++Notice that none of them is \"buy a bigger model\".++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 4 (hook)"
+        },
+        {
+          "id": "c10-build",
+          "kind": "build",
+          "title": "Hide, track, and stop deleting neighbours",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "f1",
+                "type": "chip",
+                "text": "train with patches hidden",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "f2",
+                "type": "chip",
+                "text": "carry IDs through time (L9)",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "type": "chip",
+                "text": "keep overlapping boxes (L8)",
+                "x": 500,
+                "y": 380,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "raise the IoU cutoff, or lower scores instead",
+                "x": 500,
+                "y": 460,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fix one: during training, hide random patches of each image, so the model ==learns to recognise partial objects==."
+            },
+            {
+              "text": "Fix two: in video, a tracker carries an object's identity through a brief disappearance. ByteTrack keeps faint, low-confidence detections for a second matching pass (L9).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fix three: in a crowd, real boxes overlap heavily and NMS (non-maximum suppression) deletes true neighbours. Raise the NMS IoU (intersection over union) threshold, or lower a neighbour's score instead of deleting it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "f3",
+                    "l3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 4; S5; L12 Q35"
+        },
+        {
+          "id": "c10-name",
+          "kind": "name",
+          "title": "Name it: Soft-NMS",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s",
+                "type": "code",
+                "text": "Soft-NMS: decay, don't delete",
+                "x": 500,
+                "y": 170
+              },
+              {
+                "id": "c",
+                "type": "code",
+                "text": "cutout = random erasing",
+                "x": 500,
+                "y": 290
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Lowering an overlapping box's score instead of deleting it is **Soft-NMS**. Use it when distinct real objects overlap, such as crowds or touching parcels."
+            },
+            {
+              "text": "Hiding patches in training is the random-erasing family from the toolbox. ==Occlusion is fought with cutout, tracking and NMS tuning.==",
+              "hinglish": "Yaad rakho: chhupi cheez: cutout se seekho, tracking se pakdo, Soft-NMS se mat mitao."
+            }
+          ],
+          "source": "L11 Part 4; Key terms"
+        },
+        {
+          "id": "c10-watch",
+          "kind": "watchout",
+          "title": "Watch out: lowering the threshold is not an occlusion fix",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "t",
+                "type": "code",
+                "text": "\"just lower the confidence threshold\" ✗",
+                "x": 500,
+                "y": 170,
+                "tone": "trap"
+              },
+              {
+                "id": "ok",
+                "type": "code",
+                "text": "teach partial objects: cutout + NMS tuning ✓",
+                "x": 500,
+                "y": 300,
+                "tone": "reason",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A shelf detector misses products half-hidden behind dividers. A colleague says: lower the confidence threshold. ==That mostly adds false positives on background==; the model never learned what half a product looks like."
+            },
+            {
+              "text": "The real fix teaches partial objects: occlusion augmentation (random erasing), plus NMS tuning where products overlap. ++Threshold moving is an imbalance fix, not an occlusion fix.++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "ok"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 worksheet MCQ 13"
+        },
+        {
+          "id": "c10-exam",
+          "kind": "exam",
+          "title": "Exam line: occlusion",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "cutout (augmentation)",
+                "x": 500,
+                "y": 150
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "ByteTrack second pass (L9)",
+                "x": 500,
+                "y": 260
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "Soft-NMS / raise NMS IoU (L8)",
+                "x": 500,
+                "y": 370
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Give two or three occlusion fixes and the worksheet behind each: cutout augmentation, temporal tracking with ByteTrack (L9), and Soft-NMS or a higher NMS IoU threshold (L8).]]"
+            },
+            {
+              "text": "That is self-check S5 and L12 Q35. Naming the callback lecture is what earns the mark."
+            }
+          ],
+          "source": "L11 S5; L12 Q35"
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "title": "Distribution shift: fix the input first",
+      "examLine": "Classical front-end (CLAHE on L, bilateral denoise) before an unchanged model; augment for the shift; collect target-site data when the gap is large. Val great, deploy bad: leak, shift, wrong metric, overfit val.",
+      "scenes": [
+        {
+          "id": "c11-why",
+          "kind": "why",
+          "title": "Night falls, the camera changes",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "box",
+                "text": "trained on daytime images",
+                "x": 280,
+                "y": 200,
+                "w": 330
+              },
+              {
+                "id": "n",
+                "type": "box",
+                "text": "deployed at night",
+                "x": 730,
+                "y": 200,
+                "w": 260
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "fix it without retraining?",
+                "x": 500,
+                "y": 360,
+                "tone": "look",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A detector trained on daytime images now runs at night, or on a new camera, or in fog. ==The test distribution is no longer the training one==, and recall drops.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "d",
+                  "to": "n"
+                }
+              ]
+            },
+            {
+              "text": "Retraining needs labelled night images, which you may not have. ++Can we change the images instead of the model?++",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 4 (quality shift)"
+        },
+        {
+          "id": "c11-build",
+          "kind": "build",
+          "title": "Three fixes, cheapest first",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "raw",
+                "type": "box",
+                "text": "night frame",
+                "x": 130,
+                "y": 160,
+                "w": 170
+              },
+              {
+                "id": "lab",
+                "type": "box",
+                "text": "BGR → LAB",
+                "x": 340,
+                "y": 160,
+                "w": 170
+              },
+              {
+                "id": "cl",
+                "type": "box",
+                "text": "CLAHE on L",
+                "x": 550,
+                "y": 160,
+                "w": 170
+              },
+              {
+                "id": "yo",
+                "type": "box",
+                "text": "same detector",
+                "x": 790,
+                "y": 160,
+                "w": 200
+              },
+              {
+                "id": "a2",
+                "type": "code",
+                "text": "2 train with darkened, blurred copies",
+                "x": 500,
+                "y": 320,
+                "hidden": true
+              },
+              {
+                "id": "a3",
+                "type": "code",
+                "text": "3 large gap: collect target-site data",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Fix one, a classical pre-processing step: convert to LAB, apply CLAHE (contrast-limited adaptive histogram equalization, L2) to the lightness channel L, add a bilateral denoise, then feed the ==unchanged detector==. No labels, no retraining.",
+              "moves": [
+                {
+                  "do": "arrow",
+                  "from": "raw",
+                  "to": "lab"
+                },
+                {
+                  "do": "arrow",
+                  "from": "lab",
+                  "to": "cl"
+                },
+                {
+                  "do": "arrow",
+                  "from": "cl",
+                  "to": "yo"
+                }
+              ]
+            },
+            {
+              "text": "Fix two: simulate the deployment conditions during training: darken, blur, add noise.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fix three: when the shift is large, ++you eventually need labelled data from the target site++.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a3"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 4; L12 Q1"
+        },
+        {
+          "id": "c11-name",
+          "kind": "name",
+          "title": "Name it: classical front-end, domain adaptation",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "fe",
+                "type": "code",
+                "text": "classical front-end: CLAHE, denoise, colour space",
+                "x": 500,
+                "y": 170,
+                "w": 900
+              },
+              {
+                "id": "da",
+                "type": "code",
+                "text": "domain adaptation: handle a shifted target",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Classical operations placed before the model are a **classical front-end**. They fix bad inputs without retraining, which makes this the answer to \"improve low-light detection without retraining\"."
+            },
+            {
+              "text": "Techniques for a shifted target domain, up to re-collecting its data, are **domain adaptation**. ==Front-end first, data last.==",
+              "hinglish": "Yaad rakho: raat ka data? pehle CLAHE, phir retrain."
+            }
+          ],
+          "source": "L11 Part 4; Key terms"
+        },
+        {
+          "id": "c11-b2",
+          "kind": "watchout",
+          "title": "Watch out: the front-end is not always enough",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "a",
+                "type": "box",
+                "text": "CLAHE front-end",
+                "x": 280,
+                "y": 120,
+                "w": 240
+              },
+              {
+                "id": "b",
+                "type": "box",
+                "text": "fine-tune on night data",
+                "x": 720,
+                "y": 120,
+                "w": 300
+              },
+              {
+                "id": "a1",
+                "type": "label",
+                "text": "no labels · fast · no retraining",
+                "x": 280,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "type": "label",
+                "text": "needs labels + time",
+                "x": 720,
+                "y": 210,
+                "hidden": true
+              },
+              {
+                "id": "a2",
+                "type": "label",
+                "text": "wins: no night data",
+                "x": 280,
+                "y": 280,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "type": "label",
+                "text": "wins: gap too large",
+                "x": 720,
+                "y": 280,
+                "tone": "reason",
+                "hidden": true
+              },
+              {
+                "id": "v",
+                "type": "code",
+                "text": "val ✓ deploy ✗: leak · shift · metric · small val",
+                "x": 500,
+                "y": 440,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Reflect R4 compares the two fixes. The front-end is classical and data-free. ==It wins when you have no labelled night data or need a fix today.==",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a1",
+                    "a2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Fine-tuning wins when you have labelled night images and the gap is too big for pre-processing. Cheapest first: try CLAHE plus darkening augmentation, then fine-tune if the gap remains.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "b1",
+                    "b2"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Related: great on validation but bad in production? Four suspects: a train/val leak, shift, a wrong metric, or ++a small validation set it overfitted++ (L12 Q39).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "v"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Reflect R4; L12 Q39"
+        },
+        {
+          "id": "c11-check",
+          "kind": "check",
+          "title": "Check: great on validation, bad in production",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "val ✓ · production ✗",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A checkpoint MCQ. Pick the four causes with their tests."
+            }
+          ],
+          "check": {
+            "prompt": "A model scores well on validation but fails in production. Which list gives the four most likely causes with a test for each?",
+            "options": [
+              "Underfitting, wrong architecture, bad augmentation, hardware mismatch",
+              "Overfitting, distribution shift, class imbalance, low learning rate",
+              "Train/val leak (re-split by source); distribution shift (compare train vs production input statistics); wrong metric hiding the failure (recompute per-class recall / PR-AUC); overfitting a small val set (cross-validate, inspect with Grad-CAM)",
+              "Leak, shift, imbalance (reweight), low capacity (add layers)"
+            ],
+            "answer": 2,
+            "why": "This is the L12 answer key A39: a leak, a shift, a metric that hides the failure, and an over-fitted small validation set. Each comes with a test: re-split cleanly, compare input statistics, recompute an honest metric, cross-validate and inspect failures.",
+            "wrong": {
+              "0": "Underfitting would show on validation too.",
+              "1": "A low learning rate shows up during training, not only in production.",
+              "3": "The last two are fixes, not tests, and \"add layers\" is not one of the causes."
+            }
+          },
+          "source": "L12 worksheet MCQ 9 (checkpoint Q39)"
+        },
+        {
+          "id": "c11-exam",
+          "kind": "exam",
+          "title": "Exam line: low light, no retraining",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "LAB → CLAHE(L) → BGR → detector",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "+ bilateral denoise",
+                "x": 500,
+                "y": 270
+              },
+              {
+                "id": "e3",
+                "type": "code",
+                "text": "+ lower confidence cutoff · tracking",
+                "x": 500,
+                "y": 380
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[\"YOLO (You Only Look Once) misses detections at night, improve it without retraining\": add a classical front-end, BGR → LAB, CLAHE on L, back to BGR, bilateral denoise, then the unchanged detector.]]"
+            },
+            {
+              "text": "Self-check S7 adds two more sentences: lower the confidence threshold on the precision-recall curve, and let a tracker such as ByteTrack recover faint detections across frames."
+            }
+          ],
+          "source": "Contest 1 (night front-end); L11 S7; L12 Q1"
+        }
+      ]
+    },
+    {
+      "id": "c12",
+      "title": "Hybrid pipelines, and how to defend one",
+      "examLine": "raw → classical pre (colour space, CLAHE, denoise) → deep core (detect/segment) → classical post (morphology, NMS) → track (IDs) → decision. Defend: failure fixed, cheapest fix, metric, unfixable failure.",
+      "scenes": [
+        {
+          "id": "c12-why",
+          "kind": "why",
+          "title": "A real system is a chain",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "m",
+                "type": "box",
+                "text": "one big model",
+                "x": 500,
+                "y": 180,
+                "w": 220
+              },
+              {
+                "id": "q",
+                "type": "code",
+                "text": "clean input · model · clean output · over time",
+                "x": 500,
+                "y": 330,
+                "w": 860,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Beginners picture a single model doing everything. Real CV systems are chains: ==clean the input, run the deep model, clean its output, reason over time==.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "q"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Each link does what it is best at. ++This lecture is the course's hinge++: the classical tools of L1–L4 and the deep models of L5–L10 meet as one pipeline."
+            }
+          ],
+          "source": "L11 Part 5"
+        },
+        {
+          "id": "c12-build",
+          "kind": "build",
+          "title": "Build the canonical pipeline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "p1",
+                "type": "box",
+                "text": "pre",
+                "x": 110,
+                "y": 200,
+                "w": 170,
+                "hidden": false
+              },
+              {
+                "id": "p2",
+                "type": "box",
+                "text": "deep core",
+                "x": 320,
+                "y": 200,
+                "w": 170,
+                "hidden": true,
+                "tone": "look"
+              },
+              {
+                "id": "p3",
+                "type": "box",
+                "text": "post",
+                "x": 530,
+                "y": 200,
+                "w": 170,
+                "hidden": true
+              },
+              {
+                "id": "p4",
+                "type": "box",
+                "text": "track",
+                "x": 720,
+                "y": 200,
+                "w": 170,
+                "hidden": true
+              },
+              {
+                "id": "p5",
+                "type": "box",
+                "text": "decision",
+                "x": 890,
+                "y": 200,
+                "w": 140,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "type": "label",
+                "text": "classical: CLAHE",
+                "x": 110,
+                "y": 290
+              },
+              {
+                "id": "l2",
+                "type": "label",
+                "text": "detect / segment",
+                "x": 320,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "type": "label",
+                "text": "classical: NMS",
+                "x": 530,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "type": "label",
+                "text": "IDs (L9)",
+                "x": 720,
+                "y": 290,
+                "hidden": true
+              },
+              {
+                "id": "why",
+                "type": "code",
+                "text": "classical: cheap, no data, interpretable, edge",
+                "x": 500,
+                "y": 440,
+                "tone": "reason",
+                "hidden": true,
+                "w": 880
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Stage one, classical pre-processing: colour space, CLAHE, denoise (L1, L2)."
+            },
+            {
+              "text": "Stage two, the learned deep core: a detector or segmenter (L8, L10). Stage three, classical post-processing: morphology and NMS (L3, L8, L10).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p2",
+                    "l2",
+                    "p3",
+                    "l3"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "p1",
+                  "to": "p2"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p2",
+                  "to": "p3"
+                }
+              ]
+            },
+            {
+              "text": "Stage four, tracking assigns IDs over time (L9), then a decision. ==Classical stages are cheap, need no data, are interpretable and run on the edge==; the core handles what is too complex to hand-code.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "p4",
+                    "l4",
+                    "p5",
+                    "why"
+                  ]
+                },
+                {
+                  "do": "arrow",
+                  "from": "p3",
+                  "to": "p4"
+                },
+                {
+                  "do": "arrow",
+                  "from": "p4",
+                  "to": "p5"
+                }
+              ]
+            }
+          ],
+          "source": "L11 Part 5; S6"
+        },
+        {
+          "id": "c12-name",
+          "kind": "name",
+          "title": "Name it: hybrid pipeline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "h",
+                "type": "code",
+                "text": "hybrid pipeline = classical + deep",
+                "x": 500,
+                "y": 120
+              },
+              {
+                "id": "d1",
+                "type": "code",
+                "text": "1 the failure each stage fixes",
+                "x": 500,
+                "y": 240
+              },
+              {
+                "id": "d2",
+                "type": "code",
+                "text": "2 the cheapest fix that works",
+                "x": 500,
+                "y": 320
+              },
+              {
+                "id": "d3",
+                "type": "code",
+                "text": "3 the honest metric",
+                "x": 500,
+                "y": 400
+              },
+              {
+                "id": "d4",
+                "type": "code",
+                "text": "4 the failure nothing fixes",
+                "x": 500,
+                "y": 480,
+                "tone": "trap"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Classical pre- and post-processing wrapped around a deep core is a **hybrid pipeline**."
+            },
+            {
+              "text": "To defend one, say four things: the failure each stage fixes, the cheapest fix that works (threshold and classical ops before retraining), the imbalance-honest metric, and ==the failure no configuration fixes==, said honestly.",
+              "hinglish": "Yaad rakho: har stage ka kaam batao, aur jo theek nahi ho sakta woh bhi."
+            }
+          ],
+          "source": "L11 Part 5 design discipline"
+        },
+        {
+          "id": "c12-check",
+          "kind": "check",
+          "title": "Check: what hybrid adds",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "q",
+                "type": "code",
+                "text": "classical + deep: why both?",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "A worksheet MCQ on the hinge idea of this lecture."
+            }
+          ],
+          "check": {
+            "prompt": "What does the hybrid-pipeline principle add that neither classical CV nor deep learning gives alone?",
+            "options": [
+              "Formal accuracy guarantees that make the pipeline certifiable",
+              "Higher leaderboard scores than any pure deep model",
+              "Cheap classical pre-processing handles shift and normalisation before the deep core, and classical post-processing enforces structure (holes, duplicates) the network's loss does not; together they work within a real data and compute budget",
+              "Mainly lower latency, by moving work from the GPU to the CPU"
+            ],
+            "answer": 2,
+            "why": "Classical stages are cheap, need no data, are interpretable and run on the edge; the learned core does the perception too complex to hand-code. Each stage does what it is best at, within the real budget of data and compute.",
+            "wrong": {
+              "0": "Classical steps give no formal correctness guarantees.",
+              "1": "The aim is robustness on real data, not leaderboard scores.",
+              "3": "Speed is a side benefit; deployment speed is the L19–L20 topic."
+            }
+          },
+          "source": "L11 worksheet MCQ 15"
+        },
+        {
+          "id": "c12-exam",
+          "kind": "exam",
+          "title": "Exam line: draw the pipeline",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "e1",
+                "type": "code",
+                "text": "pre (classical) → core (learned)",
+                "x": 500,
+                "y": 180
+              },
+              {
+                "id": "e2",
+                "type": "code",
+                "text": "→ post (classical) → track → decision",
+                "x": 500,
+                "y": 300
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Draw raw image → classical pre → deep core → classical post → track → decision, and label which stages are classical and which are learned.]] That is self-check S6."
+            },
+            {
+              "text": "In a design question, attach a failure to every stage and end with the one failure no configuration fixes."
+            }
+          ],
+          "source": "L11 S6"
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "title": "Decide: symptom, villain, first fix",
+      "examLine": "The DECIDE table, the factory brief (P3) and the 3,000 X-ray plan are the long answers of this block.",
+      "scenes": [
+        {
+          "id": "c13-why",
+          "kind": "why",
+          "title": "Symptom in, fix out",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "s",
+                "type": "code",
+                "text": "symptom → villain → first fix",
+                "x": 500,
+                "y": 220
+              },
+              {
+                "id": "a",
+                "type": "code",
+                "text": "the worksheet's DECIDE table",
+                "x": 500,
+                "y": 340,
+                "tone": "look"
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Scenario questions give a symptom and ask for the fix. The worksheet's decision table answers them in three columns: ==symptom, villain, first fix==."
+            },
+            {
+              "text": "Every row is something this walk has already built. ++Read the symptom, name the villain, then give the cheapest fix that targets it.++"
+            }
+          ],
+          "source": "L11 DECIDE"
+        },
+        {
+          "id": "c13-build",
+          "kind": "build",
+          "title": "The DECIDE table",
+          "stage": {
+            "kind": "table",
+            "ref": "decide",
+            "hidden": [
+              "misses rare class:villain",
+              "easy majority wins:villain",
+              "few hundred images:villain",
+              "no labels at all:villain",
+              "half-hidden:villain",
+              "crowd boxes lost:villain",
+              "fails at night:villain",
+              "val ✓, deploy ✗:villain",
+              "mask holes:villain",
+              "misses rare class:first fix",
+              "easy majority wins:first fix",
+              "few hundred images:first fix",
+              "no labels at all:first fix",
+              "half-hidden:first fix",
+              "crowd boxes lost:first fix",
+              "fails at night:first fix",
+              "val ✓, deploy ✗:first fix",
+              "mask holes:first fix"
+            ]
+          },
+          "reveals": [
+            {
+              "text": "High accuracy but the rare class is missed, or an easy majority wins training: imbalance. Threshold and reweighting, or focal loss.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "misses rare class:villain",
+                    "easy majority wins:villain",
+                    "misses rare class:first fix",
+                    "easy majority wins:first fix"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Hundreds of images, or no labels at all: small data. Pretrain and augment, or fall back to CLIP or SAM zero-shot.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "few hundred images:villain",
+                    "no labels at all:villain",
+                    "few hundred images:first fix",
+                    "no labels at all:first fix"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Half-hidden objects or deleted crowd boxes: occlusion. Fails at night: shift, CLAHE front-end.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "half-hidden:villain",
+                    "crowd boxes lost:villain",
+                    "fails at night:villain",
+                    "half-hidden:first fix",
+                    "crowd boxes lost:first fix",
+                    "fails at night:first fix"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Great validation, bad deployment: a leak or shift. Holes in masks: post-processing with closing (L3, L10).",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "val ✓, deploy ✗:villain",
+                    "mask holes:villain",
+                    "val ✓, deploy ✗:first fix",
+                    "mask holes:first fix"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 DECIDE"
+        },
+        {
+          "id": "c13-b2",
+          "kind": "build",
+          "title": "Practice P3: the factory brief",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "b",
+                "type": "code",
+                "text": "2,000 imgs · 3% bad · light · rim · touching",
+                "x": 500,
+                "y": 60
+              },
+              {
+                "id": "a",
+                "type": "code",
+                "text": "pre: CLAHE · core: fine-tune pretrained",
+                "x": 500,
+                "y": 160,
+                "hidden": true
+              },
+              {
+                "id": "p",
+                "type": "code",
+                "text": "post: Soft-NMS · closing · low threshold",
+                "x": 500,
+                "y": 250,
+                "hidden": true
+              },
+              {
+                "id": "i",
+                "type": "code",
+                "text": "imbalance: weights/focal · PR-AUC",
+                "x": 500,
+                "y": 340,
+                "hidden": true
+              },
+              {
+                "id": "o",
+                "type": "code",
+                "text": "occlusion: cutout · light: brightness aug",
+                "x": 500,
+                "y": 430,
+                "hidden": true
+              },
+              {
+                "id": "u",
+                "type": "code",
+                "text": "unfixable: a defect type never seen",
+                "x": 500,
+                "y": 520,
+                "tone": "trap",
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Practice P3 gives every villain at once. Pipeline: a CLAHE front-end for the lighting, a fine-tuned pretrained detector or segmenter, then Soft-NMS for touching parts, closing on masks, and a threshold tuned for defect recall.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "a",
+                    "p"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Imbalance at 3%: reweight or focal loss, move the threshold, report per-class recall and PR-AUC. Occlusion by the rim: cutout. Lighting: brightness augmentation.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "i",
+                    "o"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "And the honest line: ==a defect type absent from the 2,000 images will be missed by any configuration==; only collecting examples fixes it.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "u"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 Practice P3; L12 Q38"
+        },
+        {
+          "id": "c13-exam",
+          "kind": "exam",
+          "title": "Model answer: 3,000 chest X-rays",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "d",
+                "type": "code",
+                "text": "1 pretrained, freeze most, freeze BN stats",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "h",
+                "type": "code",
+                "text": "2 train-only aug, no horizontal flip",
+                "x": 500,
+                "y": 200,
+                "hidden": true
+              },
+              {
+                "id": "x",
+                "type": "code",
+                "text": "3 weights/focal, PR-curve threshold, recall",
+                "x": 500,
+                "y": 310,
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "type": "code",
+                "text": "4 CLAHE; hardest: scanner shift",
+                "x": 500,
+                "y": 420,
+                "hidden": true
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "\"The real question\" from the worksheet. [[Start from an ImageNet-pretrained backbone, freeze most of it and its batch-norm statistics, and fine-tune the head.]]"
+            },
+            {
+              "text": "Augment the training split only: small rotations, crops, brightness and contrast, no horizontal flip. Regularize and cross-validate.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "h"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Handle imbalance with class weights or focal loss and a threshold chosen on the precision-recall curve; report recall, F1 and PR-AUC.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "x"
+                  ]
+                }
+              ]
+            },
+            {
+              "text": "Add CLAHE or intensity normalisation for scanner differences, and name the hardest failure: distribution shift across scanners.",
+              "moves": [
+                {
+                  "do": "appear",
+                  "ids": [
+                    "t"
+                  ]
+                }
+              ]
+            }
+          ],
+          "source": "L11 The real question; L12 Q31"
+        }
+      ]
+    },
+    {
+      "id": "c14",
+      "title": "Recap and the exam card",
+      "examLine": "Contest 1 asked the invalid X-ray augmentation and the no-retraining front-end; the L12 checkpoint supplies the numericals and long answers.",
+      "scenes": [
+        {
+          "id": "c14-recap",
+          "kind": "recap",
+          "title": "Recap: surviving real data",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "r1",
+                "type": "code",
+                "text": "villains: imbalance · small · occlusion · shift",
+                "x": 500,
+                "y": 70,
+                "w": 900
+              },
+              {
+                "id": "r2",
+                "type": "code",
+                "text": "w = N/(K·n) · focal (1 − pₜ)^γ",
+                "x": 500,
+                "y": 160
+              },
+              {
+                "id": "r3",
+                "type": "code",
+                "text": "lower threshold: recall ↑ precision ↓",
+                "x": 500,
+                "y": 250
+              },
+              {
+                "id": "r4",
+                "type": "code",
+                "text": "PR-AUC, not accuracy",
+                "x": 500,
+                "y": 340
+              },
+              {
+                "id": "r5",
+                "type": "code",
+                "text": "augment train only, label must survive",
+                "x": 500,
+                "y": 430
+              },
+              {
+                "id": "r6",
+                "type": "code",
+                "text": "classical pre → deep → post → track",
+                "x": 500,
+                "y": 520
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "Four villains. Imbalance has four levels: threshold, loss (weights, focal), data (resampling), metric (PR-AUC, recall). Small data: pretrain, augment on train only with label-safe transforms, regularize, cross-validate."
+            },
+            {
+              "text": "Occlusion: cutout, tracking, Soft-NMS. Shift: a classical front-end first. Wrap it all in a hybrid pipeline and name what nothing fixes. The finish screen links the Practice Bank, Coding Guide and Syllabus PDFs."
+            }
+          ],
+          "source": "L11 takeaways"
+        },
+        {
+          "id": "c14-exam",
+          "kind": "exam",
+          "title": "Exam card: what the paper asks from L11",
+          "stage": {
+            "kind": "elements",
+            "items": [
+              {
+                "id": "x1",
+                "type": "code",
+                "text": "C1: X-ray → no horizontal flip",
+                "x": 500,
+                "y": 90
+              },
+              {
+                "id": "x2",
+                "type": "code",
+                "text": "C1: night, no retraining → CLAHE on L",
+                "x": 500,
+                "y": 200
+              },
+              {
+                "id": "x3",
+                "type": "code",
+                "text": "Q33: 800/200 → 0.625, 2.5, 4 : 1",
+                "x": 500,
+                "y": 310
+              },
+              {
+                "id": "x4",
+                "type": "code",
+                "text": "Q32: four levels with trade-offs",
+                "x": 500,
+                "y": 420
+              },
+              {
+                "id": "x5",
+                "type": "code",
+                "text": "Q37–Q38: design and defend",
+                "x": 500,
+                "y": 520
+              }
+            ]
+          },
+          "reveals": [
+            {
+              "text": "[[Contest 1 asked the invalid chest X-ray augmentation and the no-retraining night front-end; the L12 checkpoint is the instructor's own bank of long answers.]]"
+            },
+            {
+              "text": "Expect a class-weight or focal numerical, a threshold trade-off, and one \"design and defend a pipeline\" answer that ends with the failure no configuration fixes."
+            }
+          ],
+          "source": "Contest 1; L12 Q31–Q39; L11 S1–S7"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "tables": {
+      "focal": {
+        "corner": "example",
+        "cols": [
+          "1 − pₜ",
+          "(1 − pₜ)²",
+          "loss kept"
+        ],
+        "rows": [
+          {
+            "head": "easy, pₜ = 0.9",
+            "cells": [
+              "0.1",
+              "0.01",
+              "1%"
+            ]
+          },
+          {
+            "head": "borderline, 0.5",
+            "cells": [
+              "0.5",
+              "0.25",
+              "25%"
+            ]
+          },
+          {
+            "head": "hard, pₜ = 0.2",
+            "cells": [
+              "0.8",
+              "0.64",
+              "64%"
+            ]
+          }
+        ]
+      },
+      "thr": {
+        "corner": "sample",
+        "cols": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "rows": [
+          {
+            "head": "score",
+            "cells": [
+              "0.92",
+              "0.61",
+              "0.48",
+              "0.45",
+              "0.30",
+              "0.10"
+            ]
+          },
+          {
+            "head": "truth",
+            "cells": [
+              "P",
+              "P",
+              "N",
+              "P",
+              "N",
+              "N"
+            ]
+          },
+          {
+            "head": "at 0.50",
+            "cells": [
+              "P",
+              "P",
+              "–",
+              "–",
+              "–",
+              "–"
+            ]
+          },
+          {
+            "head": "at 0.44",
+            "cells": [
+              "P",
+              "P",
+              "P",
+              "P",
+              "–",
+              "–"
+            ]
+          }
+        ]
+      },
+      "levels": {
+        "corner": "level",
+        "cols": [
+          "fix",
+          "trade-off"
+        ],
+        "rows": [
+          {
+            "head": "1 threshold",
+            "cells": [
+              "move the cutoff",
+              "recall ↑, precision ↓"
+            ]
+          },
+          {
+            "head": "2 loss",
+            "cells": [
+              "weights / focal",
+              "unstable if over-tuned"
+            ]
+          },
+          {
+            "head": "3 data",
+            "cells": [
+              "over / undersample",
+              "memorise / waste data"
+            ]
+          },
+          {
+            "head": "4 metric",
+            "cells": [
+              "F1, recall, PR curve",
+              "changes what you judge"
+            ]
+          }
+        ]
+      },
+      "aug": {
+        "corner": "transform",
+        "cols": [
+          "safe?",
+          "why"
+        ],
+        "rows": [
+          {
+            "head": "flip a car",
+            "cells": [
+              "yes",
+              "a mirrored car is a car"
+            ]
+          },
+          {
+            "head": "flip a chest X-ray",
+            "cells": [
+              "no",
+              "left and right swap"
+            ]
+          },
+          {
+            "head": "flip a 6 or text",
+            "cells": [
+              "no",
+              "label changes"
+            ]
+          },
+          {
+            "head": "colour shift, skin",
+            "cells": [
+              "no",
+              "colour is diagnostic"
+            ]
+          },
+          {
+            "head": "small rotation, X-ray",
+            "cells": [
+              "yes",
+              "real scans vary"
+            ]
+          }
+        ]
+      },
+      "decide": {
+        "corner": "symptom",
+        "cols": [
+          "villain",
+          "first fix"
+        ],
+        "rows": [
+          {
+            "head": "misses rare class",
+            "cells": [
+              "imbalance",
+              "threshold, weights"
+            ]
+          },
+          {
+            "head": "easy majority wins",
+            "cells": [
+              "imbalance",
+              "focal loss"
+            ]
+          },
+          {
+            "head": "few hundred images",
+            "cells": [
+              "small data",
+              "pretrain, augment"
+            ]
+          },
+          {
+            "head": "no labels at all",
+            "cells": [
+              "small data",
+              "CLIP / SAM"
+            ]
+          },
+          {
+            "head": "half-hidden",
+            "cells": [
+              "occlusion",
+              "cutout, tracking"
+            ]
+          },
+          {
+            "head": "crowd boxes lost",
+            "cells": [
+              "occlusion",
+              "Soft-NMS"
+            ]
+          },
+          {
+            "head": "fails at night",
+            "cells": [
+              "shift",
+              "CLAHE first"
+            ]
+          },
+          {
+            "head": "val ✓, deploy ✗",
+            "cells": [
+              "leak / shift",
+              "re-split, target data"
+            ]
+          },
+          {
+            "head": "mask holes",
+            "cells": [
+              "post-process",
+              "closing"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "label": "Coding Guide PDF",
+      "href": "/pdf/CV_Coding_Guide.pdf",
+      "note": "The 40% coding section: PyTorch syntax sheet, then the instructor's 10 CNN programs with verified outputs, twists and bugs"
+    },
+    {
+      "label": "Syllabus & Exam Guide PDF",
+      "href": "/pdf/CV_Syllabus_Exam_Guide.pdf",
+      "note": "Worksheets L1–L20 in about 3 pages each: concepts, DECIDE tables, traps, plus the last-hour sheet"
+    },
+    {
+      "label": "Numericals by Pattern PDF",
+      "href": "/pdf/CV_Numericals_by_Pattern.pdf",
+      "note": "Every numerical type in 46 patterns: method, one solved example, the usual slip, and the variants"
+    },
+    {
+      "label": "Practice Bank PDF",
+      "href": "/pdf/CV_Practice_Bank.pdf",
+      "note": "Every portal and worksheet MCQ sorted into 66 patterns, each with a solved real question, plus model written answers"
+    }
+  ]
+}

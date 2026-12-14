@@ -1,0 +1,109 @@
+<div class="syn">
+<h1>PyTorch, torchvision and OpenCV syntax sheet</h1>
+<div class="map">Each row: <b>signature</b> · <b>example</b> (outputs verified) · <b>gotcha</b>. Imports used everywhere: <code>import torch, torch.nn as nn, torch.nn.functional as F</code>, <code>from torch import optim</code>, <code>from torchvision import models</code>, <code>import cv2, numpy as np</code>.</div>
+
+<h2>1 · Tensors: shape order is (N, C, H, W)</h2>
+<p class="small">N = batch size (number of images), C = channels (3 for RGB, 1 for gray), H = height, W = width. Every image tensor in PyTorch is in this order.</p>
+<table>
+<tr><th>Call</th><th>Example → result</th><th>Gotcha</th></tr>
+<tr><td><code>torch.randn(N, C, H, W)</code></td><td><code>x = torch.randn(2, 3, 32, 32)</code> → 2 fake RGB images</td><td>channels come <b>before</b> H, W (OpenCV/numpy images are H, W, C)</td></tr>
+<tr><td><code>x.shape</code> / <code>x.size(0)</code></td><td><code>torch.Size([2, 3, 32, 32])</code>; <code>x.size(0)</code> → 2</td><td>prints as <code>torch.Size([...])</code>; <code>tuple(x.shape)</code> gives <code>(2, 3, 32, 32)</code></td></tr>
+<tr><td><code>x.flatten(1)</code> / <code>torch.flatten(x, 1)</code></td><td>(2, 3, 32, 32) → <b>(2, 3072)</b> (3·32·32)</td><td><code>torch.flatten(x)</code> with no 1 also merges the batch → (6144,)</td></tr>
+<tr><td><code>x.view(N, -1)</code> / <code>x.reshape(...)</code></td><td><code>x.view(2, -1)</code> → (2, 3072); <code>-1</code> = "work it out"</td><td><code>view</code> fails after <code>permute</code> (not contiguous): use <code>reshape</code></td></tr>
+<tr><td><code>x.permute(0, 2, 3, 1)</code></td><td>(2, 3, 32, 32) → <b>(2, 32, 32, 3)</b>: to H, W, C for plotting</td><td>lists the <b>old</b> dim numbers in the new order</td></tr>
+<tr><td><code>x.unsqueeze(0)</code> / <code>x.squeeze(0)</code></td><td>one image (3, 32, 32) → (1, 3, 32, 32)</td><td>models need the batch dim even for one image</td></tr>
+<tr><td><code>t.item()</code></td><td><code>torch.tensor([2.5]).item()</code> → 2.5 (a Python float)</td><td>only for one-element tensors; use for <code>loss.item()</code></td></tr>
+<tr><td><code>logits.argmax(dim=1)</code></td><td><code>[[0.1, 2.0, 0.3], [1.5, 0.2, 0.1]]</code> → <code>tensor([1, 0])</code></td><td><code>dim=1</code> = best class per image; <code>dim=0</code> = best image per class</td></tr>
+</table>
+
+<h2>2 · nn.Module, nn.Sequential and the layer signatures</h2>
+<pre>class Net(nn.Module):
+    def __init__(self, num_classes):
+        super().__init__()                         # FIRST line, registers the layers
+        self.conv = nn.Conv2d(3, 16, 3, padding=1) # layers are created HERE
+        self.pool = nn.MaxPool2d(2)
+        self.fc   = nn.Linear(16 * 16 * 16, num_classes)
+    def forward(self, x):                          # called by model(x), never model.forward(x)
+        x = self.pool(torch.relu(self.conv(x)))    # (2,3,32,32) -&gt; (2,16,16,16)
+        return self.fc(torch.flatten(x, 1))        # (2,4096) -&gt; (2,10)
+
+m = nn.Sequential(nn.Conv2d(3, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
+                  nn.Flatten(), nn.Linear(16 * 16 * 16, 10))   # same net, no class
+m(torch.randn(2, 3, 32, 32)).shape   # torch.Size([2, 10]); 41,418 params (448 + 40,970)</pre>
+<table>
+<tr><th>Layer</th><th>Params</th><th>Example</th><th>Gotcha</th></tr>
+<tr><td><code>nn.Conv2d(in, out, k, stride=1, padding=0)</code></td><td>out·in·k·k + out</td><td><code>Conv2d(3, 64, 3, padding=1)</code>: 1,792; size kept</td><td>default padding is <b>0</b>; weight shape is <b>(out, in, k, k)</b></td></tr>
+<tr><td><code>nn.BatchNorm2d(C)</code></td><td>2·C</td><td><code>BatchNorm2d(64)</code>: 128</td><td>C = the <b>previous conv's out</b>; running mean/var are buffers, not params</td></tr>
+<tr><td><code>nn.ReLU()</code></td><td>0</td><td>or <code>torch.relu(x)</code> / <code>F.relu(x)</code></td><td>no size change</td></tr>
+<tr><td><code>nn.MaxPool2d(k)</code></td><td>0</td><td><code>MaxPool2d(2)</code>: 224 → 112, 127 → 63</td><td>stride defaults to k; rounds <b>down</b></td></tr>
+<tr><td><code>nn.Linear(in, out)</code></td><td>in·out + out</td><td><code>Linear(512, 10)</code>: 5,130</td><td>in must equal the flattened C·H·W exactly</td></tr>
+<tr><td><code>nn.Dropout(p)</code></td><td>0</td><td><code>Dropout(0.5)</code> zeroes half the values in training</td><td>off in <code>eval()</code>; p is the <b>drop</b> probability</td></tr>
+<tr><td><code>nn.AdaptiveAvgPool2d(size)</code></td><td>0</td><td><code>(1)</code>: (2, 512, 7, 7) → (2, 512, 1, 1); <code>((7, 7))</code>: any H, W → 7×7</td><td>you give the <b>output</b> size, not a kernel; why VGG/AlexNet accept 80×80 input</td></tr>
+<tr><td><code>nn.Flatten()</code></td><td>0</td><td>(2, 512, 1, 1) → (2, 512)</td><td>the layer version of <code>torch.flatten(x, 1)</code> (keeps the batch)</td></tr>
+</table>
+
+<h2>3 · Counting parameters and freezing</h2>
+<table>
+<tr><th>Task</th><th>Code</th><th>Gotcha</th></tr>
+<tr><td>total params</td><td><code>sum(p.numel() for p in m.parameters())</code></td><td><code>numel()</code> = number of elements; frozen params still count</td></tr>
+<tr><td>trainable params</td><td><code>sum(p.numel() for p in m.parameters() if p.requires_grad)</code></td><td>this is what "trainable" prints in every program</td></tr>
+<tr><td>freeze everything</td><td><code>for p in model.parameters(): p.requires_grad = False</code></td><td>set the attribute on <b>each</b> parameter; <code>model.requires_grad = False</code> does nothing useful</td></tr>
+<tr><td>new head (after freezing)</td><td><code>model.fc = nn.Linear(model.fc.in_features, 7)</code></td><td>a new layer is trainable by default; created <b>before</b> the freeze loop it gets frozen</td></tr>
+<tr><td>unfreeze one stage</td><td><code>for p in model.layer4.parameters(): p.requires_grad = True</code></td><td>must come <b>after</b> the freeze-all loop</td></tr>
+</table>
+
+<h2>4 · torchvision models and where the head lives</h2>
+<p><code>model = models.resnet18(weights=None)</code> (random weights; in a real project <code>weights="DEFAULT"</code> = ImageNet). Same for <code>models.resnet50</code>, <code>models.vgg16</code>, … or <code>getattr(models, "vgg16")(weights=None)</code>. Unsure? <code>print(model)</code> and read the last lines.</p>
+<table>
+<tr><th>Model</th><th>Head path</th><th>in_features</th><th>Model</th><th>Head path</th><th>in_features</th></tr>
+<tr><td>resnet18 / resnet34</td><td><code>model.fc</code></td><td>512</td><td>efficientnet_b0</td><td><code>model.classifier[1]</code></td><td>1280</td></tr>
+<tr><td>resnet50</td><td><code>model.fc</code></td><td>2048</td><td>mobilenet_v2</td><td><code>model.classifier[1]</code></td><td>1280</td></tr>
+<tr><td>alexnet</td><td><code>model.classifier[6]</code></td><td>4096</td><td>densenet121</td><td><code>model.classifier</code> (no index)</td><td>1024</td></tr>
+<tr><td>vgg16 / vgg11_bn</td><td><code>model.classifier[6]</code></td><td>4096</td><td colspan="3">Yaad rakho: <b>ResNet → fc, DenseNet → classifier, Mobile/Efficient → [1], Alex/VGG → [6]</b></td></tr>
+</table>
+<p class="small"><b>Head gotchas:</b> <code>model.fc</code> on EfficientNet → AttributeError · <code>model.classifier[1]</code> on DenseNet → "'Linear' object is not subscriptable" · <code>model.classifier = new_head</code> on VGG replaces the whole classifier → shape error · <code>h = model.fc; h = new</code> changes nothing in the model.</p>
+
+<h2>5 · Optimizer, loss, training loop, eval</h2>
+<table>
+<tr><th>Call</th><th>Example</th><th>Gotcha</th></tr>
+<tr><td><code>optim.Adam(params, lr=...)</code></td><td><code>optim.Adam(model.fc.parameters(), lr=0.0005)</code></td><td>after freezing, give it only the trainable part; an empty list → "optimizer got an empty parameter list"</td></tr>
+<tr><td>parameter groups</td><td><code>optim.Adam([{"params": model.layer4.parameters(), "lr": 1e-4}, {"params": model.fc.parameters(), "lr": 1e-3}])</code></td><td>key is <code>"params"</code> (plural); pretrained part gets the <b>smaller</b> LR; <code>[g["lr"] for g in optimizer.param_groups]</code></td></tr>
+<tr><td><code>nn.CrossEntropyLoss()</code></td><td><code>criterion(logits, labels)</code>: logits (N, classes) float, labels (N,) int</td><td>takes <b>raw logits</b> (softmax is inside); all-zero logits over 10 classes → ln 10 = 2.3026</td></tr>
+</table>
+<div class="two"><div><pre>model.train()                  # or eval() for a frozen backbone
+for _ in range(steps):
+    optimizer.zero_grad()      # 1 clear (grads ADD UP)
+    logits = model(images)     # 2 forward
+    loss = criterion(logits, labels)  # 3 loss
+    loss.backward()            # 4 fills p.grad
+    optimizer.step()           # 5 update
+    losses.append(loss.item())</pre></div>
+<div><pre>model.eval()                   # BN: running stats, Dropout off
+with torch.no_grad():          # no graph: faster, less memory
+    logits = model(images)
+    pred = logits.argmax(dim=1)
+    probs = logits.softmax(dim=1)</pre>
+<p class="small"><b>train() vs eval()</b> changes only BatchNorm and Dropout. <code>no_grad()</code> only stops gradient tracking: a forward pass in <code>train()</code> under <code>no_grad</code> still moves BN running stats.</p></div></div>
+
+<h2>6 · A conv with a hand-made weight</h2>
+<table>
+<tr><th>Call</th><th>Example</th><th>Gotcha</th></tr>
+<tr><td><code>F.conv2d(x, w, bias=None, stride=1, padding=0)</code></td><td><code>w = torch.ones(1, 1, 3, 3) / 9</code> (3×3 mean filter); x (1, 1, 5, 5) → (1, 1, 3, 3); with <code>padding=1</code> → (1, 1, 5, 5)</td><td>w must be 4-D <b>(out, in, k, k)</b>; a (3, 3) tensor errors. PyTorch conv does not flip the kernel (correlation)</td></tr>
+<tr><td>set an <code>nn.Conv2d</code> weight</td><td><code>with torch.no_grad(): conv.weight[0, 0] = gx</code> then <code>conv.weight.requires_grad = False</code></td><td>without <code>no_grad</code> → "a view of a leaf Variable … in-place operation"; <code>conv.weight = gx</code> → TypeError (needs nn.Parameter)</td></tr>
+</table>
+
+<h2>7 · OpenCV (cv2): the calls that get asked</h2>
+<table>
+<tr><th style="width:56%">Call with example</th><th>Gotcha</th></tr>
+<tr><td><code>img = cv2.imread("a.jpg")</code> → (H, W, 3) uint8</td><td><b>BGR</b>, not RGB; wrong path → <code>None</code>, no error</td></tr>
+<tr><td><code>cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)</code> (also <code>BGR2RGB</code>, <code>BGR2HSV</code>, <code>BGR2LAB</code>)</td><td><code>RGB2GRAY</code> on BGR: wrong brightness, no error; HSV hue 0–179</td></tr>
+<tr><td><code>cv2.GaussianBlur(img, (5, 5), 1.4)</code>: Gaussian grain noise</td><td>kernel is an odd <b>tuple</b>; <code>5</code> alone → error</td></tr>
+<tr><td><code>cv2.medianBlur(img, 3)</code>: salt-and-pepper noise</td><td>k is one odd <b>int</b></td></tr>
+<tr><td><code>cv2.bilateralFilter(img, 9, 75, 75)</code> (d, sigmaColor, sigmaSpace)</td><td>smooths but <b>keeps edges</b>; slow</td></tr>
+<tr><td><code>cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(L)</code></td><td>CLAHE = contrast-limited adaptive histogram equalization; 1-channel uint8: use <b>L of LAB</b>, not B, G, R</td></tr>
+<tr><td><code>_, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)</code></td><td>returns <b>two</b> values; with Otsu the 0 is ignored</td></tr>
+<tr><td><code>edges = cv2.Canny(gray, 100, 200)</code> → 0/255</td><td>hysteresis thresholds low &lt; high</td></tr>
+<tr><td><code>cv2.morphologyEx(bw, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))</code></td><td>OPEN = erode then dilate (removes specks); CLOSE fills holes</td></tr>
+<tr><td><code>cnts, _ = cv2.findContours(bw, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)</code></td><td>2 return values (OpenCV 4); binary input; <code>len(cnts)</code> = object count</td></tr>
+</table>
+</div>

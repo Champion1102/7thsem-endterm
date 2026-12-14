@@ -1,0 +1,741 @@
+<!-- ===================== CHAPTER 7 · L7 METRICS ===================== -->
+<h1>7 · L7 · Measuring whether it works</h1>
+<div class="map"><b>Why this chapter is top priority:</b> three mid-sem questions came from here, and Contest 1 reused all three word for word: <span class="prio">ASKED</span> precision for costly false alarms (Mid-sem Q2), <span class="prio">ASKED</span> Dice from IoU (Mid-sem Q9, 4 marks), <span class="prio">ASKED</span> mAP@0.5:0.95 is lower than mAP@0.5 (Mid-sem Q10, 4 marks). Every later chapter is scored with these metrics, so learn the formulas cold and practise the arithmetic.<br>
+<b>Order of the worksheet:</b> why accuracy lies → confusion matrix (precision, recall, F1, specificity) → IoU → PR curve, AP, mAP → Dice vs IoU → choosing the metric.</div>
+
+<h2>7.1 Accuracy and class imbalance</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p><b>Accuracy</b> = the fraction of all predictions that were correct. It sounds fair, but it counts every answer equally.</p>
+<p><b>Analogy:</b> a security guard at a building where 999 of every 1,000 visitors are honest. A guard who sleeps all day and waves everyone in is "right" 99.9% of the time, and catches zero thieves. That sleeping guard is the <b>lazy majority-class predictor</b>.</p>
+<p><b>Exam term: class imbalance</b> = one class vastly outnumbers another. Most real computer-vision (CV) problems are imbalanced: defects and tumours are rare, and the object is often a small part of the image. On imbalanced data, accuracy rewards the lazy model.</p></div>
+
+<div class="calc"><span class="bt">Worked: the 99% cancer screen</span>
+<p><b>Formula:</b> Accuracy = correct predictions ÷ all predictions.</p>
+<p><b>Data:</b> 1,000 scans: 990 healthy, 10 cancer. The model says "healthy" for every scan.</p>
+<p><b>Steps:</b> correct = the 990 healthy scans → Accuracy = 990 ÷ 1,000 = <b>0.99 = 99%</b>. Cancers caught = <b>0 of 10</b>.</p>
+<p><b>What it means:</b> the metric says "excellent", the model is worthless. Accuracy squashes all errors into one number, so it cannot tell a useful model from a lazy guesser. The rarer the class you care about, the more accuracy lies.</p>
+<p><b>Common slip:</b> calling 97% "impressive" without asking the class balance. If 96% of the data is one class, 97% is one point above a useless baseline (Self-check S1).</p></div>
+<p><b>Yaad rakho:</b> "Pehle balance poochho." First question for any classifier: what is the class balance?</p>
+
+<h2>7.2 The confusion matrix: precision, recall, F1, specificity</h2>
+<div class="box idea"><span class="bt">Plain meaning: the four outcomes</span>
+<p>Every prediction lands in one of four boxes. Read the name as <b>(was I right?) + (what did I say?)</b>:</p>
+<table><tr><th></th><th>Model says POSITIVE</th><th>Model says NEGATIVE</th></tr>
+<tr><td><b>Really positive</b></td><td><b>TP</b> (true positive): flagged, and it was</td><td><b>FN</b> (false negative): a <b>miss</b></td></tr>
+<tr><td><b>Really negative</b></td><td><b>FP</b> (false positive): a <b>false alarm</b></td><td><b>TN</b> (true negative): correctly cleared</td></tr></table>
+<p><b>Analogy:</b> a smoke alarm. FP = it beeps when you make toast. FN = it stays silent during a real fire.</p></div>
+
+<div class="box formula"><span class="bt">The family</span>
+<table><tr><th>Metric</th><th>Formula</th><th>Plain question it answers</th><th>Punishes</th></tr>
+<tr><td><b>Precision</b></td><td>TP / (TP + FP)</td><td>Of everything I flagged, how much was right?</td><td>False alarms</td></tr>
+<tr><td><b>Recall</b> (= sensitivity)</td><td>TP / (TP + FN)</td><td>Of the real positives, how many did I catch?</td><td>Misses</td></tr>
+<tr><td><b>F1 score</b></td><td>2·P·R / (P + R)</td><td>One number balancing both (harmonic mean)</td><td>Whichever of P, R is low</td></tr>
+<tr><td><b>Specificity</b></td><td>TN / (TN + FP)</td><td>Of the real negatives, how many did I clear?</td><td>False alarms, seen from the negatives</td></tr></table>
+<p>Memory trick: <b>P</b>recision has <b>FP</b> in the denominator (Precision ↔ false Positives); <b>R</b>ecall has FN (Recall ↔ the ones you failed to Retrieve).</p></div>
+
+<div class="calc"><span class="bt">Worked: cancer model after retraining (worksheet example)</span>
+<p><b>Data:</b> TP = 8, FN = 2, FP = 30, TN = 960 (total 1,000).</p>
+<p><b>Symbols:</b> P = precision, R = recall.</p>
+<p><b>Steps:</b></p>
+<ul>
+<li>Precision = 8 / (8 + 30) = 8 / 38 = <b>0.21</b></li>
+<li>Recall = 8 / (8 + 2) = 8 / 10 = <b>0.80</b></li>
+<li>F1 = 2 × 0.21 × 0.80 / (0.21 + 0.80) = 0.336 / 1.01 = <b>0.33</b></li>
+<li>Specificity = 960 / (960 + 30) = 960 / 990 = <b>0.97</b></li>
+<li>Accuracy = (8 + 960) / 1000 = <b>96.8%</b></li></ul>
+<p><b>What it means:</b> it catches 80% of cancers (good recall), but 30 of its 38 alarms are false (poor precision). Accuracy (96.8%) and specificity (0.97) both look great because the 960 easy negatives swamp them.</p>
+<p><b>Common slip:</b> the arithmetic mean of P and R is (0.21 + 0.80)/2 ≈ 0.5, which flatters the model. F1 uses the <b>harmonic</b> mean, which is dragged toward the smaller value: 0.33.</p></div>
+
+<div class="calc"><span class="bt">Practice P1: the defect detector</span>
+<p><b>Data:</b> TP = 45, FP = 5, FN = 15, TN = 935. A missed defect ships a broken product; a false alarm costs a 2-minute check.</p>
+<p><b>Steps:</b> Precision = 45 / 50 = <b>0.90</b>. Recall = 45 / 60 = <b>0.75</b>. F1 = 2 × 0.90 × 0.75 / (0.90 + 0.75) = 1.35 / 1.65 = <b>0.82</b>. (Specificity = 935 / 940 = 0.995.)</p>
+<p><b>What it means:</b> a miss is the costly error, so optimise <b>recall</b>. At 0.75 the model lets a quarter of defects through: not good enough on the metric that matters, even though precision is high.</p>
+<p><b>Common slip:</b> putting FN in the precision denominator. Precision never looks at misses.</p></div>
+
+<div class="box compare"><span class="bt">Which one do you optimise? <span class="prio">ASKED</span> Mid-sem Q2</span>
+<p>Ask: <b>which error costs more here?</b></p>
+<ul><li><b>Miss is dangerous</b> (cancer, tumour, fraud, defect, intruder) → optimise <b>recall</b>.</li>
+<li><b>False alarm is expensive</b> (spam filter deleting real mail, rejecting good parts on a line) → optimise <b>precision</b>. Mid-sem Q2: "false alarms are costly, a good part gets rejected" → <b>precision = TP/(TP+FP)</b>.</li>
+<li><b>Both matter</b> → F1.</li></ul>
+<p>Reading a model in words (Reflect): precision 0.95, recall 0.40 = "when it flags, it is almost always right, but it is cautious and lets 60% of positives slip through."</p></div>
+
+<h2>7.3 IoU: is the box right?</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>A box is not simply right or wrong; it is right <b>by degree</b>. <b>IoU (intersection over union)</b> = area the two boxes share ÷ area they cover together. 1 = perfect overlap, 0 = no overlap.</p>
+<p><b>Analogy:</b> two people each shade a region on the same map. IoU = (the part both shaded) ÷ (everything anyone shaded).</p>
+<p>A detection counts as a <b>TP only if its IoU with a real object clears a threshold, conventionally 0.5</b>. Below it, the box is an FP (and the object is still missed).</p></div>
+<div class="calc"><span class="bt">Worked: two shifted 4×4 boxes</span>
+<p><b>Formula:</b> IoU = |A ∩ B| / |A ∪ B|, with |A ∪ B| = |A| + |B| − |A ∩ B|.</p>
+<p><b>Symbols:</b> A = ground-truth (GT) box, B = predicted box, ∩ = overlap, ∪ = combined area, |·| = area.</p>
+<p><b>Steps:</b> |A| = 16, |B| = 16, overlap = 2 × 4 = 8. Union = 16 + 16 − 8 = 24. IoU = 8 / 24 = <b>0.33</b>.</p>
+<p><b>What it means:</b> 0.33 &lt; 0.5, so this is <b>not</b> a correct detection: the boxes mostly miss each other.</p>
+<p><b>Common slip:</b> forgetting to subtract the overlap in the union (8/32 = 0.25 would be wrong here). The overlap would otherwise be counted twice.</p></div>
+<div class="calc"><span class="bt">Practice P2 and Self-check S4</span>
+<p><b>P2:</b> GT 6×4 = 24, prediction 6×6 = 36, overlap 3×4 = 12. Union = 24 + 36 − 12 = 48. IoU = 12/48 = <b>0.25</b> → fails at 0.5.</p>
+<p><b>S4 / L12 Q17:</b> GT 5×4 = 20, prediction area 20, overlap 2×4 = 8. Union = 20 + 20 − 8 = 32. IoU = 8/32 = <b>0.25</b> → fails (it is an FP).</p>
+<p><b>Why it works:</b> dividing by the union punishes both a box that is too big (extra area inflates the union) and one that is shifted (overlap shrinks).</p></div>
+
+<h2>7.4 Precision-recall curve, AP and mAP</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>A detector gives every box a <b>confidence score</b>. Where you set the confidence cut-off changes the answer: a high cut-off gives few, sure boxes (high precision, low recall); a low cut-off gives many boxes (high recall, lower precision).</p>
+<p><b>Analogy:</b> a fishing net. A fine net (low cut-off) catches every fish but also lots of junk; a coarse net (high cut-off) brings up only fish but lets small ones escape. Judging a net at one mesh size is unfair; judge it across all sizes.</p>
+<p><b>The chain to say aloud:</b> fix an IoU threshold → label each box TP or FP → sweep the confidence threshold high → low, compute (precision, recall) at each step → that is the <b>PR curve (precision-recall curve)</b> → <b>area under it = AP (average precision)</b> for one class → <b>average AP over all classes = mAP (mean average precision)</b>, the standard detection metric.</p></div>
+<div class="box formula"><span class="bt">mAP@0.5 vs mAP@0.5:0.95 <span class="prio">ASKED</span> Mid-sem Q10</span>
+<p><b>mAP@0.5</b>: a box is a TP if IoU ≥ 0.5. <b>mAP@0.5:0.95</b>: compute mAP at IoU thresholds 0.50, 0.55, …, 0.95 (10 values) and average them. This is the COCO (Common Objects in Context benchmark) standard.</p>
+<p>mAP@0.5:0.95 is <b>always lower or equal</b>, because at strict thresholds (0.75, 0.9) loosely placed boxes turn into FPs. A <b>big gap</b> (say 0.72 vs 0.41) tells you the detector finds objects but its boxes are not tight.</p></div>
+
+<div class="calc"><span class="bt">AP by hand (practice illustration, not a worksheet number)</span>
+<p><b>Formula:</b> AP = area under the PR curve. Hand method (all-point interpolation): at each recall step, use the <b>best precision at that recall or any higher recall</b>, and add (recall gained) × (that precision).</p>
+<p><b>Data:</b> one class, 3 GT objects. 5 detections sorted by confidence turn out to be: TP, TP, FP, TP, FP.</p>
+<p><b>Symbols:</b> precision@k = TPs so far ÷ k boxes taken; recall@k = TPs so far ÷ 3 GT objects.</p>
+<table><tr><th>k</th><th>Box</th><th>TP so far</th><th>Precision</th><th>Recall</th></tr>
+<tr><td>1</td><td>TP</td><td>1</td><td>1/1 = 1.00</td><td>1/3 = 0.33</td></tr>
+<tr><td>2</td><td>TP</td><td>2</td><td>2/2 = 1.00</td><td>2/3 = 0.67</td></tr>
+<tr><td>3</td><td>FP</td><td>2</td><td>2/3 = 0.67</td><td>0.67</td></tr>
+<tr><td>4</td><td>TP</td><td>3</td><td>3/4 = 0.75</td><td>3/3 = 1.00</td></tr>
+<tr><td>5</td><td>FP</td><td>3</td><td>3/5 = 0.60</td><td>1.00</td></tr></table>
+<p><b>Steps:</b> recall 0 → 0.33: best precision = 1.00 → 0.333 × 1.00 = 0.333. Recall 0.33 → 0.67: best = 1.00 → 0.333. Recall 0.67 → 1.00: best precision at recall ≥ 0.67 is 0.75 → 0.333 × 0.75 = 0.250. <b>AP = 0.333 + 0.333 + 0.250 = 0.917.</b></p>
+<p>If a second class had AP = 0.50, then <b>mAP = (0.917 + 0.50) / 2 = 0.708</b>.</p>
+<p><b>Why it works:</b> AP rewards a detector that ranks its true boxes <b>above</b> its false ones; one number summarises every possible cut-off.</p>
+<p><b>Common slip:</b> dividing precision by the number of GT objects (that is recall), or forgetting that recall's denominator is the GT count, not the number of boxes.</p></div>
+
+<p><b>ROC-AUC</b> (area under the receiver operating characteristic curve: recall vs false-positive rate as the threshold sweeps) = the chance a random positive is scored above a random negative. It is <b>threshold-free</b>, so use it before an operating threshold is fixed. On heavy imbalance prefer <b>PR-AUC</b>: FPR = FP/(FP+TN) hardly moves when TN is huge (L12 Q20).</p>
+
+<h2>7.5 Dice vs IoU</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p><b>Dice coefficient</b> = 2 × overlap ÷ (size of A + size of B). It is the standard <b>segmentation</b> metric, especially in medical imaging. Same idea as IoU (both 0–1, both reward overlap), but the shared region is counted twice and not subtracted below, so <b>Dice reads higher</b> and is more forgiving on small masks (small lesions).</p>
+<p><b>Analogy:</b> two friends each list songs they like. IoU = shared songs ÷ all distinct songs. Dice = shared songs ÷ the average list length. Same friendship, Dice sounds friendlier.</p></div>
+<div class="box formula"><span class="bt">The conversion you must memorise <span class="prio">ASKED</span> Mid-sem Q9</span>
+<pre>Dice = 2·|A∩B| / (|A| + |B|)          IoU = |A∩B| / (|A| + |B| − |A∩B|)
+Dice = 2·IoU / (1 + IoU)              IoU  = Dice / (2 − Dice)
+Why: let I = overlap, U = union. Then |A| + |B| = U + I, so
+     Dice = 2I/(U + I) = 2(I/U) / (1 + I/U) = 2·IoU/(1 + IoU)</pre></div>
+<div class="calc"><span class="bt">Mid-sem Q9: IoU = 0.25 → Dice?</span>
+<p><b>Formula:</b> Dice = 2·IoU / (1 + IoU). <b>Symbols:</b> IoU = the given overlap score.</p>
+<p><b>Steps:</b> 2 × 0.25 = 0.50; 1 + 0.25 = 1.25; Dice = 0.50 / 1.25 = <b>0.40</b>.</p>
+<p><b>What it means:</b> the same masks read 0.40 on Dice and 0.25 on IoU; neither is "better", they are two scales.</p>
+<p><b>Common slip:</b> answering 0.50 (just doubling IoU). The denominator 1 + IoU is what keeps Dice ≤ 1.</p></div>
+<div class="calc"><span class="bt">Worksheet example and Practice P3</span>
+<p><b>Worked:</b> predicted 100 px, GT 120 px, overlap 80 px. Dice = 2·80 / (100 + 120) = 160/220 = <b>0.73</b>. IoU = 80 / (100 + 120 − 80) = 80/140 = <b>0.57</b>. Check: 2·0.571/1.571 = 0.727 ✓.</p>
+<p><b>P3:</b> predicted 200 px, GT 150 px, overlap 120 px. Dice = 240/350 = <b>0.69</b>. IoU = 120/230 = <b>0.52</b>. Dice is higher, and <b>always ≥ IoU</b> for the same overlap (equal only at 0 and 1). They rank models identically.</p>
+<p><b>Common slip:</b> using |A| + |B| as the IoU denominator (that is Dice's, without the 2).</p></div>
+
+<h2>7.6 Choosing the metric for the task (the DECIDE table)</h2>
+<p>There is no universal metric: the task and the cost of each error set it, and you must justify it in one line ("imbalanced defect data, a miss ships a bad part, so I report recall and F1, not accuracy").</p>
+<table><tr><th>Situation ("I need to evaluate this…")</th><th>Report</th><th>Watch out for</th></tr>
+<tr><td>Any classifier, first question</td><td>Check the class balance</td><td>Accuracy is meaningless until you know it</td></tr>
+<tr><td>Imbalanced classes</td><td>Precision, recall, F1</td><td>A high-accuracy lazy baseline</td></tr>
+<tr><td>Miss is the costly error</td><td>Recall</td><td>Don't let precision-chasing hide misses</td></tr>
+<tr><td>False alarm is the costly error</td><td>Precision</td><td>Don't let recall-chasing flood false alarms</td></tr>
+<tr><td>Detector</td><td>mAP @ a stated IoU</td><td>Always state the IoU threshold</td></tr>
+<tr><td>Segmentation</td><td>Dice (or IoU)</td><td>Report which; they differ on the same overlap</td></tr>
+<tr><td>No fixed threshold yet</td><td>ROC-AUC</td><td>It ignores the operating point you'll pick</td></tr></table>
+<p class="small">Practice P4: retail shelf detector → mAP at a stated IoU; skin-lesion segmentation → Dice; rare-defect classifier where a shipped defect triggers a recall → recall first, then precision/F1.</p>
+
+<h2>7.7 How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><b>"Which metric?" scenario</b> <span class="prio">ASKED</span>: the stem names the costly error. False alarm costly → precision; miss costly → recall; detection → mAP; segmentation → Dice. Find the cost sentence first.</li>
+<li><b>Dice ↔ IoU conversion</b> <span class="prio">ASKED</span>: plug into 2·IoU/(1 + IoU). Also asked as pixel counts (compute both from |A|, |B|, overlap).</li>
+<li><b>mAP@0.5 vs @0.5:0.95</b> <span class="prio">ASKED</span>: the stricter average is lower; a big gap = loose boxes.</li>
+<li><b>Accuracy trap</b>: "99% accurate on 99% healthy data": the answer always says "compare to the lazy baseline, report recall/F1".</li>
+<li><b>Compute P/R/F1 from four counts</b>, or IoU from box sizes (does it pass 0.5?).</li></ul></div>
+<div class="box mcq"><span class="bt">Solved: the mAP gap (worksheet bank 7.8, same idea as Mid-sem Q10)</span>
+<p class="q">A pedestrian detector scores 0.72 mAP@0.5 but only 0.41 mAP@0.5:0.95. What does this gap reveal?</p>
+<p class="opts">A. It localises objects well enough to clear the loose 0.5 IoU threshold, but its boxes are not tight enough for stricter thresholds<br>
+B. The model overfits: high train accuracy, low val accuracy<br>
+C. It does worse on rare pedestrian classes because mAP@0.5:0.95 averages over more classes<br>
+D. The gap is normal and means nothing</p>
+<div class="sol"><span class="ans">A.</span> 0.5:0.95 averages over stricter <b>IoU</b> thresholds, so loose boxes fail there. B confuses a metric gap with the train/val gap of L5. C is wrong: both versions average over the <b>same classes</b>; only the IoU thresholds differ. D: the number is always lower, but the <b>size</b> of the gap is diagnostic.</div></div>
+
+<h3>Likely theory questions</h3>
+<p class="q">Short: Write the F1 formula and say why it is a harmonic mean. (S3)</p>
+<div class="write">F1 = 2·P·R/(P + R). The harmonic mean punishes the smaller value, so a model cannot hide a terrible recall behind high precision. E.g. P = 0.21, R = 0.80 gives F1 ≈ 0.33, far below the arithmetic mean ≈ 0.5.</div>
+<p class="q">Long: Walk through how mAP is computed, from confidence threshold to the final number. (S5)</p>
+<div class="write">(1) Fix an IoU threshold (e.g. 0.5); label each predicted box TP if IoU with an unmatched GT box ≥ threshold, else FP. (2) Sort boxes by confidence and sweep the confidence threshold from high to low; at each setting compute precision = TP/(TP+FP) and recall = TP/(TP+FN). (3) Plot the PR curve; its area is AP for that class. (4) Average AP over all classes → mAP. (5) mAP@0.5:0.95 repeats this at IoU 0.50, 0.55 … 0.95 and averages, rewarding tight boxes. Averaging over all confidence thresholds avoids defending one arbitrary operating point.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>Precision's denominator has <b>FP</b>; recall's has <b>FN</b>. Swapping them is the most common lost mark.</li>
+<li>Dice from IoU is <b>not</b> 2 × IoU. IoU 0.25 → Dice 0.40, not 0.50.</li>
+<li>IoU union = |A| + |B| − overlap. Forgetting "− overlap" gives a too-small IoU.</li>
+<li>mAP@0.5:0.95 averages over <b>IoU thresholds</b>, not over classes or confidence values.</li>
+<li>"Always state the IoU threshold" when you report mAP; "mAP = 0.6" alone is incomplete.</li>
+</ul></div>
+<div class="box recipe"><span class="bt">In code</span>
+<pre>from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
+confusion_matrix(y_true, y_pred)   # sklearn layout: [[TN, FP], [FN, TP]]  (negatives first!)
+precision_recall_fscore_support(y_true, y_pred, average='binary')
+torchvision.ops.box_iou(boxes_a, boxes_b)        # boxes as (x1, y1, x2, y2)
+# mAP: torchmetrics MeanAveragePrecision or pycocotools (nobody hand-rolls it)
+dice = 2 * (pred &amp; gt).sum() / (pred.sum() + gt.sum())   # boolean masks</pre></div>
+<div class="take">Takeaway: check the balance; precision punishes false alarms, recall punishes misses; IoU ≥ 0.5 makes a TP; PR curve → AP → mAP; Dice = 2·IoU/(1+IoU).</div>
+
+<!-- ===================== CHAPTER 8 · L8 DETECTION ===================== -->
+<h1>8 · L8 · Finding objects in images</h1>
+<div class="map"><b>Portal evidence:</b> Contest 1 asked three questions from this sheet: <span class="prio">ASKED</span> 13×13 grid × 3 anchors = 507 raw boxes, <span class="prio">ASKED</span> "every car gets 2 boxes" → lower the NMS IoU threshold, <span class="prio">ASKED</span> small, crowded cells offline → two-stage detector. NMS (non-maximum suppression) by hand is the classic numerical.<br>
+<b>Order of the worksheet:</b> what detection outputs → grid and anchors → NMS → one-stage (YOLO) vs two-stage (Faster R-CNN). CNN = convolutional neural network.</div>
+
+<h2>8.1 Detection output: box, class, confidence</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>A <b>classifier</b> gives one label for the whole image ("there is a dog"). An <b>object detector</b> finds <b>every</b> object and, for each, outputs three things: a <b>bounding box</b> (where), a <b>class</b> (what) and a <b>confidence score</b> (how sure). The output is a <b>list, one row per object</b>, e.g. (box, person, 0.94), (box, person, 0.89), (box, car, 0.91).</p>
+<p><b>Analogy:</b> a classifier is a guest who says "there are people at this party". A detector is the host who points at each one: "that's Riya by the door, 94% sure; that's Aman by the window…"</p>
+<p>Two jobs at once: <b>localisation</b> (draw the box) + <b>classification</b> (name it), for an <b>unknown number</b> of objects.</p></div>
+<p>Why it is hard: a classifier has a fixed number of outputs, but an image can hold zero or fifty objects, so a detector <b>proposes many candidates and prunes them</b>. "Accuracy" means nothing for a box (it is right by degree, IoU), so detectors are scored with <b>mAP</b> (L7).</p>
+
+<h2>8.2 Grid cells and anchor boxes</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>There are millions of possible rectangles in an image; you cannot test them all. <b>YOLO (You Only Look Once)</b> splits the image into an <b>S×S grid</b>; every cell predicts a few boxes, each with a class and a confidence, all in <b>one forward pass</b> of the network.</p>
+<p><b>Anchors</b> (anchor boxes) are a few <b>preset box shapes</b> per cell (tall, wide, square) at a few sizes. The network predicts a small <b>offset</b> (correction) from each anchor instead of a box from scratch.</p>
+<p><b>Analogy:</b> a tailor keeps ready-made shirts in S, M, L, slim and broad. For each customer he picks the closest one and only adjusts it. Adjusting is much easier than sewing from zero; that is why predicting offsets is easier to learn.</p>
+<p><b>Anchor-free</b> detectors (YOLOv8, FCOS = Fully Convolutional One-Stage detector) predict boxes directly from points, with no preset shapes. Anchors are still asked about and still used in production (Faster R-CNN, early YOLO, SSD = Single Shot MultiBox Detector).</p></div>
+<div class="calc"><span class="bt">Grid × anchors: counting raw boxes</span>
+<p><b>Formula:</b> raw boxes = S × S × B.</p>
+<p><b>Symbols:</b> S = grid size per side, B = boxes (anchors) predicted per cell.</p>
+<p><b>Worksheet (original YOLO):</b> 7 × 7 grid, 2 boxes per cell → 7 × 7 = 49 cells; 49 × 2 = <b>98 raw boxes</b>.</p>
+<p><b>Contest 1 <span class="prio">ASKED</span>:</b> 13 × 13 grid, 3 anchors → 13 × 13 = 169 cells; 169 × 3 = <b>507 raw boxes</b>.</p>
+<p><b>What it means:</b> far more candidates than objects. The worksheet's flow: 98 raw → confidence filter at 0.25 → say 9 survive → those 9 still hold duplicates → NMS leaves the final detections.</p>
+<p><b>Common slip:</b> multiplying 13 × 3 (forgetting the grid is S × S), or adding the class count. Classes change what each box predicts, not how many boxes there are.</p></div>
+<div class="box formula"><span class="bt">The fixed post-processing order (interviewers ask both steps, in order)</span>
+<pre>predict many boxes → (1) confidence threshold: drop low-confidence boxes → (2) NMS: remove duplicates → final detections</pre>
+<p>Both steps are cheap compared to the forward pass: step 1 is a simple comparison that removes most boxes, so NMS only sorts a few survivors. This is why 507 boxes still run in real time.</p></div>
+
+<h2>8.3 Confidence threshold and non-maximum suppression (NMS)</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>Five boxes sit tightly on the same dog (0.95, 0.91, 0.88, 0.60, 0.55). You want one. <b>NMS</b> keeps the best box per object and removes its duplicates, using <b>IoU</b> to decide "these two boxes are the same object". The confidence used to sort is <b>objectness × class score</b> (objectness = probability the box contains any object).</p>
+<p><b>Analogy:</b> five classmates submit nearly the same answer. The teacher keeps the best-written one and throws away every copy that overlaps it heavily, then looks at what is left.</p></div>
+<div class="box formula"><span class="bt">The NMS algorithm</span>
+<ol><li>Sort all boxes by confidence, highest first.</li>
+<li>Take the top box; add it to the <b>keep</b> list.</li>
+<li>Remove every remaining box whose IoU with it is <b>above the threshold</b> (often 0.5).</li>
+<li>Go back to step 2 with the highest box still remaining.</li>
+<li>Stop when no boxes remain; the keep list = final detections.</li></ol>
+<p>Why sort first: in every clash the most confident box must survive. Suppressing in random order could keep a weak, badly fitted box and delete the best one.</p></div>
+<div class="calc"><span class="bt">NMS by hand: worksheet example</span>
+<p><b>Rule:</b> suppress a box if IoU with the kept box &gt; 0.5. <b>Data:</b> A 0.95, B 0.90, C 0.80, D 0.70. IoU: A-B 0.80, A-C 0.10, A-D 0.15, B-C 0.12, C-D 0.75.</p>
+<p><b>Steps:</b></p>
+<ul><li>Sort: A, B, C, D.</li>
+<li>Keep <b>A</b>. Check others against A: B 0.80 &gt; 0.5 → <b>remove B</b>; C 0.10, D 0.15 stay. Left: C, D.</li>
+<li>Keep <b>C</b> (highest left). Check D against C: 0.75 &gt; 0.5 → <b>remove D</b>. Nothing left.</li></ul>
+<p><b>Final: A and C</b> (two objects; B and D were duplicates).</p>
+<p><b>Why it works:</b> high IoU = "same place", so the lower-confidence box is a duplicate of the kept one.</p>
+<p><b>Common slip:</b> comparing D with B. B was already removed, so its IoU with D never matters; always compare with the box you just <b>kept</b>.</p></div>
+<div class="calc"><span class="bt">Practice P1</span>
+<p><b>Data:</b> P 0.92, Q 0.85, R 0.78, S 0.60. IoU: P-Q 0.70, P-R 0.05, P-S 0.08, Q-R 0.10, R-S 0.65. Threshold 0.5.</p>
+<p><b>Steps:</b> sort P, Q, R, S → keep <b>P</b>; Q (0.70) removed; R (0.05), S (0.08) stay → keep <b>R</b>; S (0.65) removed.</p>
+<p><b>Final: P and R.</b></p></div>
+<div class="box compare"><span class="bt">The threshold dial <span class="prio">ASKED</span> Contest 1</span>
+<table><tr><th>NMS IoU threshold</th><th>Effect</th><th>Symptom</th><th>Fix</th></tr>
+<tr><td><b>Too high</b> (e.g. 0.9)</td><td>Only near-identical boxes are suppressed</td><td><b>Duplicates survive</b>: every car gets 2 boxes</td><td><b>Lower</b> the NMS IoU threshold</td></tr>
+<tr><td><b>Too low</b> (e.g. 0.2)</td><td>Even mildly overlapping boxes are suppressed</td><td>Distinct nearby objects get <b>merged</b></td><td><b>Raise</b> it, or use Soft-NMS</td></tr></table>
+<p><b>Known failure:</b> two real objects that genuinely overlap (two people hugging, two surgeons shoulder to shoulder with IoU 0.6, touching cells). Standard NMS at 0.5 deletes the second as a "duplicate". This is NMS working as designed but giving the wrong answer. Fix: raise the threshold above 0.6, or <b>Soft-NMS</b>, which <b>lowers</b> the neighbour's confidence instead of deleting it.</p></div>
+<p><b>Yaad rakho:</b> "Duplicates bache? Threshold ghatao. Asli objects mite? Threshold badhao ya Soft-NMS."</p>
+
+<h2>8.4 One-stage (YOLO) vs two-stage (Faster R-CNN)</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p><b>One-stage</b> (YOLO, SSD): predict boxes and classes directly over the grid in a <b>single pass</b>. <b>Two-stage</b> (Faster R-CNN, Faster Region-based Convolutional Neural Network): first a <b>region proposal network (RPN)</b> suggests promising regions, then a second head classifies and refines each one.</p>
+<p><b>Analogy:</b> a one-stage detector is a security guard scanning a crowd in one sweep. A two-stage detector first marks "look closer here" spots, then walks over with a magnifying glass. The second look is slower but catches small things.</p></div>
+<table><tr><th></th><th>One-stage (YOLO, SSD)</th><th>Two-stage (Faster R-CNN)</th></tr>
+<tr><td>How it works</td><td>Single pass: predict boxes + classes over a grid</td><td>RPN proposes regions, then classify + refine each</td></tr>
+<tr><td>Speed</td><td>Fast, real-time</td><td>Slower</td></tr>
+<tr><td>Accuracy</td><td>Strong; historically weaker on small/dense objects</td><td>Higher on small and crowded objects</td></tr>
+<tr><td>Backbone</td><td>Pretrained CNN (L6)</td><td>Pretrained CNN + RPN head</td></tr>
+<tr><td>Reach for it</td><td>Video, real-time, edge devices</td><td>Offline, accuracy-critical, small-object tasks</td></tr></table>
+<div class="box formula"><span class="bt">Why two-stage wins on small objects <span class="prio">ASKED</span> Contest 1</span>
+<p>The proposal step <b>zooms in and re-examines promising regions at higher effective resolution</b>, so tiny objects that one grid cell would blur get a dedicated second look. Contest 1: "small, crowded cells, offline, accuracy matters most" → <b>two-stage (Faster R-CNN)</b>. The gap has narrowed: modern one-stage detectors are the default in production; two-stage is kept for accuracy-critical or small-object cases. Never answer just "YOLO": give the reason ("real-time on the edge, so one-stage").</p>
+<p class="small">FPN (feature pyramid network), asked in L12 Q23: builds multi-scale feature maps, so small objects are found on high-resolution levels and large ones on coarse levels.</p></div>
+
+<h2>8.5 DECIDE: "I need to detect objects and…"</h2>
+<table><tr><th>Situation</th><th>Do this</th></tr>
+<tr><td>Detector returns raw boxes</td><td>Confidence-threshold first, then NMS (the fixed order)</td></tr>
+<tr><td>Need real-time / video / edge</td><td>One-stage (YOLO); single pass is fast</td></tr>
+<tr><td>Accuracy-critical, small or dense objects, offline</td><td>Two-stage (Faster R-CNN)</td></tr>
+<tr><td>Duplicates surviving after NMS</td><td>Lower the NMS IoU threshold</td></tr>
+<tr><td>Distinct nearby objects getting merged</td><td>Raise the threshold, or use Soft-NMS</td></tr>
+<tr><td>Need to report how good the detector is</td><td>mAP at a stated IoU (L7)</td></tr>
+<tr><td>Starting a new detector</td><td>Fine-tune a pretrained one (L6), don't train from scratch</td></tr></table>
+
+<h2>8.6 How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><b>Count the raw boxes</b> <span class="prio">ASKED</span>: S × S × anchors. Expect a new grid (e.g. 19 × 19 × 3 = 1,083).</li>
+<li><b>Fix the NMS symptom</b> <span class="prio">ASKED</span>: duplicates → lower the threshold; real neighbours deleted → raise it or Soft-NMS. If the stem says "model and confidence threshold are fine", the answer is the NMS IoU threshold.</li>
+<li><b>Pick the family</b> <span class="prio">ASKED</span>: real-time / drone / phone → one-stage; offline + small + crowded → two-stage.</li>
+<li><b>Run NMS on 4 boxes</b>: sort, keep, suppress, repeat.</li>
+<li><b>Order of post-processing</b>: confidence threshold, then NMS; scored by mAP.</li></ul></div>
+<div class="box mcq"><span class="bt">Solved (worksheet bank 8.7, the reverse of the Contest 1 question)</span>
+<p class="q">An NMS threshold is set to 0.9 (very high). A factory defect detector fires 12 overlapping boxes on a single large scratch. What happens, and why is this wrong?</p>
+<p class="opts">A. All 12 boxes are suppressed, because 0.9 means only perfect boxes survive<br>
+B. The top box is kept and all others are suppressed, regardless of the threshold<br>
+C. Most of the 12 boxes survive as separate detections, because their pairwise IoU rarely exceeds 0.9, inflating the count<br>
+D. Confidence scores are recalibrated to the 0.9 threshold, so only the most confident box is reported</p>
+<div class="sol"><span class="ans">C.</span> A box is suppressed only if its IoU with the kept box <b>exceeds</b> 0.9; duplicates at IoU 0.7–0.8 survive, so one scratch is counted many times. A reverses the logic (a high threshold makes suppression <b>harder</b>). B ignores that the threshold decides what is suppressed. D describes nothing NMS does (Soft-NMS decays scores, it does not "recalibrate to the threshold").</div></div>
+
+<h3>Likely theory questions</h3>
+<p class="q">Long: Explain NMS, run it on an example, and state its failure and the fix. (S6 + P1)</p>
+<div class="write">NMS removes duplicate boxes: sort by confidence; keep the top box; delete every remaining box whose IoU with it exceeds the threshold (0.5); repeat with the highest remaining box until none are left. Example P 0.92, Q 0.85, R 0.78, S 0.60 with IoU P-Q 0.70, R-S 0.65, others ≤ 0.10: keep P, drop Q; keep R, drop S → final P, R. Failure: two real objects that overlap heavily (people hugging, touching cells) have IoU above the threshold, so the second is deleted as a duplicate. Fix: raise the threshold or use Soft-NMS, which lowers the neighbour's confidence instead of deleting it.</div>
+<p class="q">Short: A manager says "just use the most accurate detector". Reply. (P2c)</p>
+<div class="write">"Most accurate" is not free: the two-stage model is far slower, and a real-time task (drone, phone at 30 frames per second) cannot wait for it. The speed-vs-accuracy need and the deployment target decide: one-stage for real-time/edge, two-stage for offline, small, crowded objects.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>NMS suppresses boxes with IoU <b>above</b> the threshold. A higher threshold = <b>fewer</b> suppressions = more duplicates.</li>
+<li>Order is fixed: <b>confidence threshold first, then NMS</b>. Not the other way round.</li>
+<li>Raw box count = S × S × anchors; classes do not multiply the count.</li>
+<li>In NMS, compare each box only with the box you just <b>kept</b>, not with boxes already removed.</li>
+<li>Two IoU uses: in NMS it compares two <b>predicted</b> boxes; in mAP it compares a prediction with <b>ground truth</b>.</li>
+</ul></div>
+<div class="box recipe"><span class="bt">In code</span>
+<pre>out = model(image)       # list of dicts: out[0]['boxes'], ['labels'], ['scores']
+keep = torchvision.ops.nms(boxes, scores, iou_threshold=0.5)   # indices to keep, best first
+YOLO("yolov8n.pt")(image)                                       # one-stage, pretrained
+fasterrcnn_resnet50_fpn(weights="DEFAULT")                      # two-stage, pretrained
+# grid, anchors and counts live inside the model; you set input size and confidence threshold</pre></div>
+<div class="take">Takeaway: detection = list of (box, class, confidence); grid × anchors floods candidates; confidence threshold → NMS; one-stage for speed, two-stage for small crowded objects.</div>
+
+<!-- ===================== CHAPTER 9 · L9 TRACKING ===================== -->
+<h1>9 · L9 · Following objects across frames</h1>
+<div class="map"><b>Portal evidence:</b> <span class="prio">ASKED</span> Contest 1: Hungarian assignment on cost = 1 − IoU (answer: T1→D2, T2→D1, total 1.2); <span class="prio">ASKED</span> Contest 1: ByteTrack's key idea (keep low-confidence boxes for a second pass); <span class="prio">ASKED</span> revision quiz: "what else uses nearest neighbour in some space?" → shredder, ByteTrack association, DETR's Hungarian loss.<br>
+<b>Order of the worksheet:</b> what tracking adds → cost matrix and Hungarian → predict-match-update with a Kalman filter → ByteTrack and tracking metrics.</div>
+
+<h2>9.1 Tracking by detection and persistent IDs</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>A detector works one frame at a time and <b>forgets</b> between frames: it finds three cars in frame 1 and three in frame 2, but cannot say which car is which. <b>MOT (multi-object tracking)</b> adds a <b>persistent ID</b> per object: "car #2" stays car #2 across the video.</p>
+<p><b>Analogy:</b> a teacher taking attendance in every period. The detector only counts heads; the tracker knows that the student in the third row is Riya in every period.</p>
+<p><b>Tracking-by-detection</b> (the dominant approach) = run a detector (L8) every frame, then <b>match</b> the new detections to the existing tracks. Tracking = detection + matching, and the matching is a <b>cost matrix</b>.</p>
+<p>Why IDs matter: speed needs the same car in two frames; counting people through a door would count each person once per frame without IDs.</p></div>
+
+<h2>9.2 Cost matrix and the Hungarian algorithm</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>Build a table: <b>one row per existing track, one column per new detection</b>; each cell = the <b>cost</b> of saying "this detection continues that track". The natural cost is <b>1 − IoU</b>: boxes in the same place overlap a lot, so they are cheap to match.</p>
+<p>The <b>Hungarian algorithm</b> picks the <b>one-to-one</b> assignment (each track gets at most one detection and vice versa) with the <b>lowest total cost</b>. You only need to treat it as a black box: "assign rows to columns at minimum total cost" (the <b>assignment problem</b>).</p>
+<p><b>Analogy:</b> assigning delivery riders to orders. Each rider takes one order; you want the least total travel, not the shortest single trip.</p>
+<p>Why 1 − IoU and not IoU: the solver <b>minimises</b>, so a good match must have a <b>low</b> number.</p></div>
+<div class="calc"><span class="bt">Hungarian by hand: worksheet example</span>
+<p><b>Formula:</b> cost = 1 − IoU; total = sum of the chosen cells; pick the one-to-one assignment with the smallest total. For 2 tracks × 2 detections there are only <b>2</b> possible assignments: "straight" (T1→D1, T2→D2) and "cross" (T1→D2, T2→D1). Compute both totals.</p>
+<p><b>Data:</b> IoU T1D1 0.9, T1D2 0.1, T2D1 0.2, T2D2 0.8.</p>
+<table><tr><th>cost = 1 − IoU</th><th>D1</th><th>D2</th></tr>
+<tr><td>T1</td><td><b>0.1</b></td><td>0.9</td></tr><tr><td>T2</td><td>0.8</td><td><b>0.2</b></td></tr></table>
+<p><b>Steps:</b> straight = 0.1 + 0.2 = <b>0.3</b>; cross = 0.9 + 0.8 = 1.7. Pick straight.</p>
+<p><b>What it means:</b> T1 keeps D1, T2 keeps D2; both IDs preserved.</p>
+<p><b>Common slip:</b> adding IoUs and picking the smaller total. Convert to cost first (or pick the <b>largest</b> IoU total).</p></div>
+<div class="calc"><span class="bt">Contest 1 <span class="prio">ASKED</span>: the answer is the cross assignment</span>
+<p><b>Data:</b> IoU T1D1 0.6, T1D2 0.3, T2D1 0.5, T2D2 0.1; cost = 1 − IoU.</p>
+<p><b>Step 1, costs:</b> T1: D1 = 1 − 0.6 = 0.4, D2 = 1 − 0.3 = 0.7. T2: D1 = 1 − 0.5 = 0.5, D2 = 1 − 0.1 = 0.9.</p>
+<p><b>Step 2, both totals:</b> straight T1→D1 + T2→D2 = 0.4 + 0.9 = 1.3. Cross T1→D2 + T2→D1 = 0.7 + 0.5 = <b>1.2</b>.</p>
+<p><b>Answer: T1→D2, T2→D1, total 1.2.</b></p>
+<p><b>Check with the textbook Hungarian steps</b> (works for any size): subtract each row's minimum → T1 [0, 0.3], T2 [0, 0.4]; subtract each column's minimum (0 and 0.3) → T1 [0, 0], T2 [0, 0.1]. Choose zeros, one per row and column: T2 can only take D1 (its only zero), so T1 takes D2. Same answer; read the total from the <b>original</b> costs: 0.7 + 0.5 = 1.2.</p>
+<p><b>Why it works:</b> T1's best cell (0.4) and T2's best cell (0.5) both want D1. Someone must give way, and it is cheaper for T1 to move (0.7 − 0.4 = 0.3 extra) than for T2 (0.9 − 0.5 = 0.4 extra).</p>
+<p><b>Common slip:</b> grabbing the single cheapest cell (T1→D1 = 0.4) and forcing the rest (1.3). Greedy is not optimal.</p></div>
+<div class="calc"><span class="bt">Practice P1 (a) and (b): greedy vs optimal</span>
+<p><b>(a)</b> IoU T1D1 0.7, T1D2 0.3, T2D1 0.2, T2D2 0.6 → costs T1 [0.3, 0.7], T2 [0.8, 0.4]. Straight 0.3 + 0.4 = <b>0.7</b>; cross 0.7 + 0.8 = 1.5. → T1→D1, T2→D2, total 0.7. (L12 Q25 uses T1D2 = 0.1, so its cross total is 0.9 + 0.8 = 1.7; the answer is still 0.7.)</p>
+<p><b>(b)</b> Costs T1 [0.10, 0.40], T2 [0.20, 0.95]. Greedy grabs T1→D1 (0.10), forcing T2→D2 (0.95): total <b>1.05</b>. Optimal: T1→D2 + T2→D1 = 0.40 + 0.20 = <b>0.60</b>. They <b>disagree</b>: grabbing one cheap cell can lock you into an expensive rest, so association needs a real solver.</p></div>
+<div class="box compare"><span class="bt">The cost-matrix thread (third appearance)</span>
+<p>Shredder opener (L1: match strip edges) → SIFT (scale-invariant feature transform) / ORB (Oriented FAST and Rotated BRIEF) descriptor matching (L4) → <b>track-to-detection association (L9)</b> → DETR's Hungarian matching loss (L10). Same recipe each time: rows, columns, costs, cheapest assignment. A detection that matches no track (cost ≈ 1 to all, IoU ≈ 0) <b>starts a new track with a new ID</b>.</p></div>
+
+<h2>9.3 Kalman filter: predict, match, update</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>A moving pedestrian's box this frame is not where last frame's box was. Matching against the stale box gives low IoU and lost IDs, especially for fast objects. So first <b>predict</b> where each track should be now, then match detections against the <b>prediction</b>.</p>
+<p>The <b>Kalman filter</b> (black box) keeps a small estimate of each track's <b>position and velocity</b>, predicts the next position, and <b>corrects</b> itself when the real detection arrives: "predict then correct".</p>
+<p><b>Analogy:</b> a cricket fielder does not run to where the ball <i>is</i>; he runs to where it <i>will be</i>, then adjusts when he sees it again.</p>
+<p>Tiny illustration: a car at x = 100 px moving +5 px per frame is predicted at x = 105 next frame; the new detection near 105 overlaps the prediction well, so its 1 − IoU cost is low.</p></div>
+<div class="box formula"><span class="bt">The per-frame loop</span>
+<pre>PREDICT every track forward (Kalman)  →  MATCH detections to predictions (cost matrix + Hungarian)  →  UPDATE each track with its matched detection
+unmatched detection → new track (new ID)        unmatched track → coast on its prediction for a few frames, then end</pre>
+<p>During a short occlusion (behind a pole) the motion model <b>coasts</b>: it keeps predicting from velocity with no detection, so when the object reappears near the prediction it is matched back to the same ID.</p>
+<p><b>Yaad rakho:</b> "Detect, predict, match, update": the answer to "how would you track objects in a video?"</p></div>
+
+<h2>9.4 SORT, DeepSORT and ByteTrack</h2>
+<table><tr><th>Tracker</th><th>What it adds</th><th>Failure it fixes</th></tr>
+<tr><td><b>SORT</b> (Simple Online and Realtime Tracking)</td><td>The basic loop above: Kalman prediction + Hungarian on 1 − IoU</td><td>Lost IDs on moving objects</td></tr>
+<tr><td><b>DeepSORT</b></td><td>Adds an <b>appearance feature (re-ID, re-identification descriptor)</b> to the cost, so how an object looks, not just where it is, decides</td><td><b>ID swaps when two objects cross</b> (their boxes overlap, IoU alone picks wrong)</td></tr>
+<tr><td><b>ByteTrack</b> <span class="prio">ASKED</span></td><td><b>Keeps low-confidence detections</b> and uses them in a <b>second association pass</b>: match high-confidence boxes first, then match the leftover tracks to the low-confidence boxes before giving up. No new network.</td><td><b>ID switches after brief occlusion</b> (a half-hidden object gives a faint box; most trackers drop it, the track dies, it returns with a new ID)</td></tr></table>
+<p><b>Analogy for ByteTrack:</b> at a crowded station you first match the faces you see clearly, then, before giving up on a missing friend, you check the half-hidden faces too.</p>
+
+<h2>9.5 Tracking metrics: MOTA and ID switches</h2>
+<div class="box formula"><span class="bt">Metrics</span>
+<p><b>ID switch</b> = an object's ID changes when it should have stayed the same. It is tracking's headline failure: the boxes look right, but the labels jump ("person 3" becomes "person 7", or two people swap labels).</p>
+<p><b>MOTA (multi-object tracking accuracy)</b> combines <b>misses, false positives and ID switches</b> into one number:</p>
+<pre>MOTA = 1 − (FN + FP + IDSW) / GT       (sums over all frames)</pre>
+<p class="small">FN = missed objects, FP = false boxes, IDSW = ID switches, GT = number of ground-truth object appearances. The worksheet only names the three parts; the formula is the standard definition used in the worksheet MCQ bank.</p></div>
+<div class="calc"><span class="bt">MOTA (practice illustration)</span>
+<p><b>Data:</b> 100 ground-truth object appearances over a clip; 10 misses, 5 false positives, 3 ID switches.</p>
+<p><b>Steps:</b> errors = 10 + 5 + 3 = 18; 18 / 100 = 0.18; MOTA = 1 − 0.18 = <b>0.82</b>.</p>
+<p><b>What it means:</b> one number for detection + identity quality. Low MOTA with very few ID switches → the problem is detection (misses/FPs), not association. Read the ID-switch count separately: it is what the user sees.</p>
+<p><b>Common slip:</b> treating MOTA as a 0–1 score like accuracy. With many errors it can even go <b>negative</b>. And per-frame mAP alone hides ID switches entirely.</p></div>
+
+<h2>9.6 DECIDE: "My tracker is doing this…"</h2>
+<table><tr><th>Situation</th><th>Cause / do this</th></tr>
+<tr><td>Need IDs across a video, not just per-frame boxes</td><td>Tracking-by-detection: detector + association</td></tr>
+<tr><td>Deciding which detection continues which track</td><td>Cost matrix (1 − IoU), Hungarian assignment</td></tr>
+<tr><td>Fast objects lose IDs</td><td>Add/trust the motion model (predict before matching)</td></tr>
+<tr><td>IDs drop when objects are briefly occluded</td><td>Keep low-confidence detections (ByteTrack second pass)</td></tr>
+<tr><td>IDs swap when two objects cross</td><td>Add appearance features to the cost (DeepSORT)</td></tr>
+<tr><td>A detection matches no track</td><td>Start a new track (new ID)</td></tr>
+<tr><td>Reporting tracker quality</td><td>MOTA and ID switches, not per-frame mAP alone</td></tr></table>
+<p class="small">Practice P2: new IDs behind a lamppost → ByteTrack second pass or coasting; IDs swap when two people cross → DeepSORT appearance; fast cyclist loses ID though never hidden → predict with the motion model before matching.</p>
+
+<h2>9.7 How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><b>Hungarian on 1 − IoU</b> <span class="prio">ASKED</span>: convert, compute both 2×2 totals, pick the smaller. The portal deliberately made the <b>cross</b> assignment win; never assume the diagonal.</li>
+<li><b>ByteTrack's key idea</b> <span class="prio">ASKED</span>: "keeps low-confidence boxes for a second matching pass". Distractors: new network, appearance features (that is DeepSORT), higher frame rate.</li>
+<li><b>Symptom → fix</b> (DECIDE table): occlusion → ByteTrack; crossing → DeepSORT; fast motion → Kalman.</li>
+<li><b>The nearest-neighbour thread</b> <span class="prio">ASKED</span> (revision quiz): shredder strips, SIFT matching, ByteTrack association, DETR's Hungarian loss. NMS is <b>not</b> an assignment problem (it is greedy suppression).</li></ul></div>
+<div class="box mcq"><span class="bt">Solved (worksheet bank 9.7 = Practice P1b)</span>
+<p class="q">Cost matrix T1-D1 = 0.10, T1-D2 = 0.40, T2-D1 = 0.20, T2-D2 = 0.95. Greedy takes the cheapest cell first (T1→D1, 0.10), then T2→D2 (0.95). What is the optimal assignment, and what does the disagreement show?</p>
+<p class="opts">A. Optimal is T1→D1 and T2→D2 at 1.05; greedy is always sufficient<br>
+B. Optimal is T1→D2 and T2→D1 at 0.60; greedy gives 1.05, so a solver like Hungarian is needed<br>
+C. Optimal is T1→D1 and T2→D1 at 0.30; greedy ties<br>
+D. Optimal is T1→D2 and T2→D2 at 1.35; greedy is cheaper</p>
+<div class="sol"><span class="ans">B.</span> 0.40 + 0.20 = 0.60 &lt; 1.05. A is the greedy answer, not the optimum. C gives D1 to both tracks, D gives D2 to both: neither is one-to-one, so both are invalid.</div></div>
+
+<h3>Likely theory questions</h3>
+<p class="q">Short: What is ByteTrack's one key idea, and which failure does it reduce? (S5)</p>
+<div class="write">ByteTrack keeps low-confidence detections instead of discarding them and uses them in a second association pass: high-confidence boxes are matched to tracks first, then leftover tracks are matched to the low-confidence boxes. This rescues briefly faint or half-occluded objects and reduces ID switches. No new network, just smarter use of the cost matrix.</div>
+<p class="q">Long: Explain the predict-match-update loop and what the Kalman filter contributes. (S4)</p>
+<div class="write">Every frame: (1) predict each track forward to where it should be now; (2) match the new detections to those predictions with a cost matrix (1 − IoU, optionally plus appearance) solved by the Hungarian algorithm; (3) update each matched track with its detection; unmatched detections start new tracks, unmatched tracks coast briefly then end. The Kalman filter keeps each track's position and velocity, supplies the prediction the cost matrix matches against, and corrects itself when the detection arrives. This keeps IDs on fast objects and lets tracks coast through short occlusions.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>Hungarian <b>minimises cost</b>: convert IoU to 1 − IoU first. Picking the smaller IoU sum gives the worst assignment.</li>
+<li>Greedy (take the cheapest cell first) is <b>not</b> Hungarian; it can lose (1.05 vs 0.60).</li>
+<li>ByteTrack = <b>low-confidence boxes, second pass</b>. Appearance features = DeepSORT. Do not swap them.</li>
+<li>Assignments must be one-to-one: an option that gives one detection to two tracks is invalid.</li>
+</ul></div>
+<div class="box recipe"><span class="bt">In code</span>
+<pre>from scipy.optimize import linear_sum_assignment
+cost = 1 - iou                              # rows = tracks, cols = detections
+rows, cols = linear_sum_assignment(cost)    # Contest-1 matrix → rows [0 1], cols [1 0], total 1.2
+tracker = ByteTrack()
+tracks = tracker.update(detections)         # feed ALL raw boxes, including low-confidence ones</pre></div>
+<div class="take">Takeaway: tracking = detect, predict (Kalman), match (1 − IoU + Hungarian), update; ByteTrack keeps faint boxes for a second pass; judge by MOTA and ID switches.</div>
+
+<!-- ===================== CHAPTER 10 · L10 SEGMENTATION ===================== -->
+<h1>10 · L10 · Labelling every pixel</h1>
+<div class="map"><b>Portal evidence:</b> Contest 1 asked three questions from here: <span class="prio">ASKED</span> separate masks for touching cells → instance segmentation (Mask R-CNN); <span class="prio">ASKED</span> why RoIAlign (region-of-interest align) instead of RoIPool; <span class="prio">ASKED</span> U-Net skip concatenates, ResNet skip adds. Mid-sem Q9 (Dice from IoU) <span class="prio">ASKED</span> belongs here too.<br>
+<b>Order of the worksheet:</b> three kinds of segmentation → U-Net → Mask R-CNN and RoIAlign → scoring and cleaning a mask → DETR (carry-forward).</div>
+
+<h2>10.1 Semantic, instance and panoptic segmentation</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p><b>Segmentation = "classify every pixel".</b> A classifier pools everything down to one vector near the end, deliberately throwing away <i>where</i>. A segmenter must carry spatial detail all the way to the output.</p>
+<pre>classifier: 256 × 256 image → 4 numbers           (one score per class)
+segmenter : 256 × 256 image → 256 × 256 × 4 map    (4 scores at every one of 256 × 256 = 65,536 pixels)</pre>
+<p><b>Analogy:</b> a colouring book. Semantic = colour every pixel by what it is (all people red). Instance = give each person their own colour (Riya red, Aman blue), ignoring the background. Panoptic = both: background coloured by type and every person their own colour.</p></div>
+<table><tr><th>Kind</th><th>Output</th><th>Two touching cells</th><th>Background</th><th>Typical model</th></tr>
+<tr><td><b>Semantic</b></td><td>A class for every pixel</td><td><b>Merge into one blob</b></td><td>Labelled ("stuff")</td><td>U-Net, FCN (fully convolutional network), DeepLab</td></tr>
+<tr><td><b>Instance</b></td><td>A separate mask per object</td><td><b>Two masks</b> (cell 1, cell 2)</td><td>Ignored ("things" only)</td><td>Mask R-CNN</td></tr>
+<tr><td><b>Panoptic</b></td><td>Class for every pixel + an ID for every thing</td><td>Two masks</td><td>Labelled</td><td>A panoptic model</td></tr></table>
+<p><b>"Things"</b> = countable objects (cells, cars, people). <b>"Stuff"</b> = amorphous background (road, sky, slide).</p>
+<div class="box formula"><span class="bt">The classic trap <span class="prio">ASKED</span> Contest 1</span>
+<p><b>Semantic segmentation cannot separate two adjacent objects of the same class.</b> To <b>count</b> objects or mask them one by one (touching cells), you need <b>instance</b> segmentation (Mask R-CNN). Contest 1: "separate masks for touching cells of the same type?" → instance segmentation.</p></div>
+
+<h2>10.2 U-Net: encoder, decoder and skip connections</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>Two jobs pull in opposite directions. <b>What</b> a region is needs wide context → downsample (the <b>encoder</b>, or contracting path). <b>Where</b> the boundary is needs full resolution → upsample back (the <b>decoder</b>, or expanding path). U-Net does both: down the left side, across the bottom (the <b>bottleneck</b>: rich "what", no "where"), up the right side.</p>
+<p>Problem: the decoder redraws a detailed map from a thumbnail, so boundaries come out <b>blurry</b>. Fix: <b>skip connections</b>. At each encoder stage, before downsampling, save the high-resolution feature map and <b>concatenate</b> it onto the matching decoder stage.</p>
+<p><b>Analogy:</b> an artist painting a city from a tiny thumbnail gets the layout right but the coastline vague. Hand them the original close-up photos of each area (the skips) and the coastline becomes sharp.</p>
+<p>Decoder upsampling = <b>transposed convolution</b> (learnable upsampling) or bilinear upsample then convolve.</p></div>
+<div class="calc"><span class="bt">Resolution trace (each step down halves, each step up doubles)</span>
+<table><tr><th>Encoder (down)</th><th>Skip carries across</th><th>Decoder (up)</th></tr>
+<tr><td>256×256, save 256</td><td>→</td><td>256×256 (output mask)</td></tr>
+<tr><td>128×128, save 128</td><td>→</td><td>128×128</td></tr>
+<tr><td>64×64, save 64</td><td>→</td><td>64×64</td></tr>
+<tr><td>32×32, save 32</td><td>→</td><td>32×32</td></tr>
+<tr><td colspan="3">16×16 = bottleneck (256 → 16 is four halvings: 256/2/2/2/2 = 16)</td></tr></table>
+<p><b>Practice P1(a):</b> the 64×64 decoder stage receives (1) the map <b>upsampled from below</b> (32×32 doubled to 64×64) and (2) the <b>saved 64×64 encoder map</b> across its skip; the two are <b>concatenated</b> (same height and width, channels stack).</p>
+<p><b>Why:</b> each skip joins two maps of the <b>same size</b>. The shallowest skip (256) carries the finest detail; the deepest (32) the least, because detail is lost with every halving.</p>
+<p><b>Common slip:</b> saying the skip <i>adds</i>. Concatenation stacks channels: 64 + 64 channels in → 128 channels out.</p></div>
+<div class="box compare"><span class="bt">U-Net skip vs ResNet skip <span class="prio">ASKED</span> Contest 1</span>
+<table><tr><th></th><th>ResNet skip (L6)</th><th>U-Net skip (L10)</th></tr>
+<tr><td>Operation</td><td><b>Add</b> the input back: F(x) + x</td><td><b>Concatenate</b> the feature maps</td></tr>
+<tr><td>Connects</td><td>Same resolution, inside a block</td><td>Encoder stage → matching decoder stage</td></tr>
+<tr><td>Purpose</td><td>Gradient flow; fixes degradation; train deeper</td><td>Recover fine spatial detail; sharpen the mask</td></tr></table>
+<p>A full answer names <b>add vs concatenate</b> and <b>gradient flow vs detail recovery</b>. "Skip connections help training" alone loses marks. Delete all U-Net skips → the mask is <b>blurry with imprecise boundaries</b>.</p>
+<p><b>Yaad rakho:</b> "ResNet <b>jodta</b> hai (add), U-Net <b>chipkata</b> hai (concat)."</p></div>
+
+<h2>10.3 Mask R-CNN and RoIAlign</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>Recall Faster R-CNN (L8): an RPN proposes regions, then a head classifies each region and refines its box. <b>Mask R-CNN = Faster R-CNN + one more head in parallel</b> that predicts a small <b>binary mask</b> inside each region. So <b>three heads per region: class, box, mask</b>. Each object already has its own region, so it gets its own mask: two touching cells = two detections = two masks.</p>
+<p>It predicts <b>one binary mask per class</b>, and the classification head picks which to read, so the mask head never has classes competing; it only answers "is this pixel part of <i>this</i> class's object?"</p>
+<p><b>Analogy:</b> a detective first circles each suspect in the photo (box), then traces each one's exact outline with a fine pen (mask).</p></div>
+<div class="box formula"><span class="bt">RoIPool vs RoIAlign <span class="prio">ASKED</span> Contest 1</span>
+<p>To predict a mask, each region's features are cropped onto a fixed small grid (say 7×7). RoI = region of interest. The true region edges almost never fall on whole feature-grid lines.</p>
+<ul><li><b>RoIPool</b> (old, from detection) <b>rounds</b> the region coordinates to the feature grid, then rounds the cell boundaries again. Each rounding shifts the crop by up to one feature cell (= several image pixels). Fine for a box; <b>misaligns a per-pixel mask</b>.</li>
+<li><b>RoIAlign</b> (Mask R-CNN's fix) does <b>not round</b>; it samples features at exact fractional positions with <b>bilinear interpolation</b> (a weighted blend of the four neighbouring cells). No quantisation → the mask lines up with the object.</li></ul></div>
+<div class="calc"><span class="bt">Why rounding hurts (illustration, not a worksheet number)</span>
+<p><b>Setup:</b> the backbone shrinks the image 16× (stride 16). A box edge at image x = 100 px sits at feature x = 100 / 16 = <b>6.25</b>.</p>
+<p><b>RoIPool:</b> rounds 6.25 → 6. Shift = 0.25 cell × 16 px = <b>4 image pixels</b>, before the second rounding of the bins. A box's IoU barely changes; a mask boundary is now 4 px off everywhere.</p>
+<p><b>RoIAlign (1-D bilinear):</b> if feature cell 6 holds 10 and cell 7 holds 30, the value at 6.25 = 10 × (1 − 0.25) + 30 × 0.25 = 7.5 + 7.5 = <b>15</b>. The nearer cell gets the larger weight; nothing is rounded.</p>
+<p><b>Why it matters:</b> a box is scored over a whole rectangle, so a few pixels hardly matter; a mask must match at every boundary pixel.</p></div>
+
+<h2>10.4 Scoring masks: Dice, IoU and mIoU</h2>
+<div class="box idea"><span class="bt">The pipeline: soft → hard → score → clean</span>
+<p><b>1. Soft to hard:</b> the network outputs a probability per pixel; threshold at <b>0.5</b>. Probabilities 0.20, 0.70, 0.55, 0.40, 0.90 → <b>0, 1, 1, 0, 1</b>.</p>
+<p><b>2. Why pixel accuracy lies:</b> a tumour is 1% of the pixels, so "all background" is <b>99% pixel-accurate and finds nothing</b> (the L7 imbalance trap). Use overlap metrics, which ignore the easy background.</p>
+<p><b>3. Score with IoU and Dice</b> (G = ground-truth foreground pixels, P = predicted): IoU (also called the <b>Jaccard index</b>) = |G ∩ P| / |G ∪ P|; Dice = 2|G ∩ P| / (|G| + |P|).</p>
+<p><b>4. Which number:</b> <b>mIoU (mean IoU over classes)</b> = the semantic-segmentation benchmark (Cityscapes, Pascal VOC = Visual Object Classes). <b>Dice</b> = the medical-imaging default (tiny foregrounds; more forgiving and more stable to train against; Dice loss = 1 − soft Dice). Panoptic uses <b>PQ (Panoptic Quality)</b>.</p>
+<p><b>5. Clean (hybrid pipeline, L3):</b> raw masks have small holes and ragged edges → <b>morphological closing</b> (dilate, then erode) fills holes and smooths the boundary. Classical CV as the post-processor of a deep model.</p></div>
+<div class="calc"><span class="bt">Worked: two 4×4 masks (worksheet)</span>
+<pre>G (truth)      P (predicted)    G ∩ P
+1 1 1 1        0 0 1 1          0 0 1 1
+1 1 1 1        1 1 1 1          1 1 1 1
+0 0 0 0        1 1 0 0          0 0 0 0
+0 0 0 0        0 0 0 0          0 0 0 0</pre>
+<p><b>Steps:</b> |G| = 8, |P| = 8, |G ∩ P| = 2 + 4 = 6. Union = 8 + 8 − 6 = 10. IoU = 6/10 = <b>0.60</b>. Dice = 2 × 6 / (8 + 8) = 12/16 = <b>0.75</b>.</p>
+<p><b>Check with the relationship:</b> Dice = 2 × 0.60 / (1 + 0.60) = 1.20 / 1.60 = 0.75 ✓.</p>
+<p><b>What it means:</b> Dice ≥ IoU always; both rank models the same and differ only in the number reported.</p>
+<p><b>Common slip:</b> counting the 1s in P's third row as overlap. Overlap = pixels that are 1 in <b>both</b>.</p></div>
+<div class="calc"><span class="bt">Practice P2 and Self-check S6</span>
+<p><b>P2:</b> G row 1 = 1 1 1 0, row 2 = 1 1 0 0; P row 1 = 1 1 0 0, row 2 = 1 1 1 0. |G| = 5, |P| = 5, overlap = 2 + 2 = 4. (a) union = 5 + 5 − 4 = <b>6</b>; (b) IoU = 4/6 = <b>0.667</b>; (c) Dice = 8/10 = <b>0.80</b>; (d) a colleague's IoU 0.80 → Dice = 1.60 / 1.80 = <b>0.889</b>.</p>
+<p><b>S6:</b> overlap 6, |G| = 10, |P| = 8. Dice = 12/18 = <b>0.667</b>. Union = 10 + 8 − 6 = 12, IoU = 6/12 = <b>0.50</b>. Check: 2 × 0.5 / 1.5 = 0.667 ✓.</p>
+<p><b>Common slip:</b> in the Dice denominator use |G| + |P| (18), <b>not</b> the union (12).</p></div>
+
+<h2>10.5 DETR and set prediction</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p><b>DETR (DEtection TRansformer)</b> reframes detection as <b>direct set prediction</b>: a transformer encoder-decoder emits a <b>fixed set</b> of predictions at once (some of them "no object"). There are <b>no anchors and no NMS</b>. During training, predictions are matched one-to-one to the ground-truth objects with <b>Hungarian matching inside the loss</b>, then each matched pair is scored.</p>
+<p><b>Analogy:</b> instead of everyone shouting guesses and a referee deleting repeats (anchors + NMS), each of N slots makes one guess and a seating chart (Hungarian) pairs slots with real objects.</p>
+<p>This is the <b>fourth appearance of the cost matrix</b>: shredder → SIFT (L4) → ByteTrack (L9) → DETR (L10). Transformer mechanics come in L13. The U-Net encoder-decoder returns as the backbone of diffusion models (L18), and promptable segmentation (SAM, Segment Anything Model) appears in L17.</p></div>
+
+<h2>10.6 DECIDE: "I need to segment, and…"</h2>
+<table><tr><th>Situation</th><th>Do this</th></tr>
+<tr><td>Label every pixel by class, instances not needed (road surface, land cover, organ)</td><td>Semantic: <b>U-Net</b> (or FCN / DeepLab)</td></tr>
+<tr><td>Separate individual objects, including touching same-class ones (count cells)</td><td>Instance: <b>Mask R-CNN</b></td></tr>
+<tr><td>Per-pixel class <i>and</i> per-object IDs for the whole scene</td><td><b>Panoptic</b></td></tr>
+<tr><td>Mask boundaries come out blurry</td><td>Keep / strengthen the skip connections; they carry the detail</td></tr>
+<tr><td>Instance masks misaligned by a pixel or two</td><td><b>RoIAlign</b>, not RoIPool</td></tr>
+<tr><td>Foreground tiny, accuracy suspiciously high</td><td>Score with <b>Dice / IoU</b>, not pixel accuracy (L7)</td></tr>
+<tr><td>Raw mask has holes and ragged edges</td><td>Morphological <b>closing</b> (L3)</td></tr>
+<tr><td>Starting a new segmenter</td><td>Fine-tune a pretrained backbone (L6); do not train from scratch</td></tr></table>
+
+<h2>10.7 How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><b>Which segmentation type?</b> <span class="prio">ASKED</span>: "touching objects of the same class must be separated / counted" → instance. "Every pixel, no instances" → semantic. "Both" → panoptic.</li>
+<li><b>RoIAlign vs RoIPool</b> <span class="prio">ASKED</span>: RoIPool <b>rounds/quantises</b> coordinates → masks misalign; RoIAlign uses <b>bilinear interpolation</b>.</li>
+<li><b>U-Net vs ResNet skip</b> <span class="prio">ASKED</span>: concatenate vs add; detail vs gradient flow.</li>
+<li><b>Dice / IoU numerical</b> <span class="prio">ASKED</span>: from IoU (2·IoU/(1+IoU)) or from pixel counts.</li>
+<li><b>Output shape</b>: 256 × 256 image, 4 classes → 256 × 256 × 4.</li></ul></div>
+<div class="box mcq"><span class="bt">Solved (worksheet bank 10.7, the RoIAlign idea from Contest 1)</span>
+<p class="q">Faster R-CNN already draws tight boxes around defects. The quality team now needs pixel-accurate outlines to measure defect area. An engineer proposes Mask R-CNN with RoIAlign; a colleague says RoIPool is enough because the boxes are already accurate. Who is right?</p>
+<p class="opts">A. The colleague: RoIPool misalignment is at most one feature cell, negligible for area<br>
+B. Both wrong: only a fully convolutional network like U-Net can give accurate outlines<br>
+C. The engineer: RoIPool rounds region coordinates to the feature grid, shifting the crop by up to a cell and misaligning every mask boundary even when the box is accurate<br>
+D. The colleague: the mask head's convolutions correct any RoIPool misalignment</p>
+<div class="sol"><span class="ans">C.</span> One feature cell is 16–32 image pixels at a typical stride, which is large for an area measurement (so A is wrong). B is false: Mask R-CNN does give pixel-accurate instance masks. D: the mask head only sees the already-shifted crop; it cannot undo a misalignment made before its input.</div></div>
+
+<h3>Likely theory questions</h3>
+<p class="q">Long: In U-Net, what do the encoder, decoder and skip connections contribute, and how do U-Net skips differ from ResNet skips? (S2 + S3)</p>
+<div class="write">Encoder (contracting path): convolve and downsample, growing context to learn <i>what</i>; it ends in a bottleneck with rich "what" but no "where". Decoder (expanding path): upsample (transposed conv or bilinear + conv) back to full resolution to say <i>where</i>, producing the per-pixel map. Skip connections save each encoder stage's high-resolution map and concatenate it onto the matching decoder stage, so boundaries are sharp instead of blurry. ResNet skip: adds the input back, F(x) + x, at the same resolution inside a block, for gradient flow and to fix degradation. U-Net skip: concatenates across the U, to recover spatial detail.</div>
+<p class="q">Long: How does Mask R-CNN differ from Faster R-CNN, what does RoIAlign fix, and how does DETR remove anchors and NMS? (S4 + S7)</p>
+<div class="write">Mask R-CNN = Faster R-CNN + a parallel mask head: three heads per region (class, box, binary mask, one mask per class chosen by the classifier). RoIAlign replaces RoIPool: RoIPool rounds region coordinates to the feature grid, shifting the crop by up to a cell, which a box tolerates but a pixel mask does not; RoIAlign samples exact fractional positions with bilinear interpolation, so masks align. DETR treats detection as set prediction: a transformer emits a fixed set of predictions, so there are no anchors and no NMS, and training matches predictions to ground truth one-to-one with Hungarian matching inside the loss, the cost-matrix idea's fourth appearance.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>Semantic segmentation <b>merges</b> touching same-class objects. "Count" or "separate" in the stem → instance.</li>
+<li>U-Net <b>concatenates</b>, ResNet <b>adds</b>. Name both operation and purpose.</li>
+<li>RoIAlign uses <b>bilinear interpolation</b>, not "more rounding" or "max pooling".</li>
+<li>Dice denominator = |G| + |P|; IoU denominator = union = |G| + |P| − overlap.</li>
+<li>Closing = dilate → erode (fills holes); opening = erode → dilate (removes specks).</li>
+</ul></div>
+<div class="box recipe"><span class="bt">In code</span>
+<pre>smp.Unet(encoder_name="resnet34", classes=N)      # pretrained ResNet encoder + U-Net decoder
+maskrcnn_resnet50_fpn(weights="DEFAULT")          # pretrained instance segmenter
+mask = (probs &gt; 0.5)                               # soft → hard
+dice = 2*(P &amp; G).sum() / (P.sum() + G.sum())
+clean = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k) # fill holes, smooth edges</pre></div>
+<div class="take">Takeaway: semantic = class per pixel, instance = mask per object, panoptic = both; U-Net concatenates skips for sharp edges; Mask R-CNN = Faster R-CNN + mask head + RoIAlign; score with Dice/IoU, clean with closing.</div>
+
+<!-- ===================== CHAPTER 11 · L11 REAL DATA ===================== -->
+<h1>11 · L11 · Surviving real data</h1>
+<div class="map"><b>Portal evidence:</b> <span class="prio">ASKED</span> Contest 1: which augmentation is NOT valid for chest X-rays (horizontal flip); <span class="prio">ASKED</span> Contest 1 + revision quiz: YOLO misses people at night, no retraining → BGR→LAB, CLAHE on L, back to BGR (BGR = OpenCV's blue-green-red channel order; LAB = lightness + two colour axes; CLAHE = contrast-limited adaptive histogram equalization: the classical front-end, taught in L2, used here); <span class="prio">ASKED</span> Mid-sem Q19: a pneumonia model latches onto a corner watermark → augmentation (L5). The L12 checkpoint's whole Section E comes from this sheet. Class weights and focal loss are the two numericals.<br>
+<b>Order of the worksheet:</b> why the benchmark lied (four villains) → class imbalance (four levels) → small data and augmentation → occlusion and shift → hybrid pipelines.</div>
+
+<h2>11.1 Why the benchmark lied: the four villains</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>A model scores 94% on a clean public dataset and collapses on the factory line. The model did not change; the <b>data</b> did. Benchmarks are curated: balanced classes, clean lighting, centred unhidden objects, a test set from the same distribution as training. Real data is none of those.</p>
+<p><b>Analogy:</b> a student who practised only neat textbook problems fails a messy real exam; more cramming of the same book (a bigger network) does not help.</p>
+<ol><li><b>Class imbalance</b>: the thing you care about is rare (defects, tumours, fraud).</li>
+<li><b>Small data</b>: hundreds of labelled images, not millions; training from scratch overfits.</li>
+<li><b>Occlusion and clutter</b>: objects half-hidden, overlapping, crowded.</li>
+<li><b>Distribution and quality shift</b>: low light, blur, a new camera, a new site.</li></ol>
+<p><b>Thesis of the course:</b> you rarely fix these with a bigger network. You fix the data and the <b>hybrid pipeline</b> around the model. The interview signal is reaching for data-and-pipeline fixes <b>before</b> architecture.</p></div>
+
+<h2>11.2 Class imbalance: resampling, class weights, focal loss, threshold moving</h2>
+<p>Figure from the sheet: <b>900 normal : 100 defect</b>. An "always normal" model scores 900/1000 = <b>90% accuracy</b> and catches <b>no</b> defects. There are <b>four levels</b> to intervene at.</p>
+
+<h3>Level 1: the data (resampling)</h3>
+<div class="box idea"><span class="bt">Oversample, undersample, balance the batch</span>
+<p><b>Oversample</b> the minority (repeat or augment rare images until batches balance), <b>undersample</b> the majority (cheap, but throws data away), or <b>class-balanced sampling</b> (draw each class equally per batch). By hand for 900 : 100: oversample defects about <b>9×</b> (900 / 100), or undersample normals down to <b>100</b>.</p>
+<p>Risk of oversampling: the network memorises the repeated images, so pair it with augmentation.</p>
+<p><b>Symbols:</b> N = total images, K = number of classes, n<sub>m</sub> = images in class m, w<sub>m</sub> = loss weight for class m.</p>
+<p><b>Worksheet (900 normal, 100 defect):</b> N = 1000, K = 2. w<sub>normal</sub> = 1000 / (2 × 900) = 1000/1800 = <b>0.556</b>. w<sub>defect</sub> = 1000 / (2 × 100) = 1000/200 = <b>5.000</b>. Ratio defect : normal = 5 / 0.556 = <b>9 : 1</b>.</p>
+<p><b>Why it works:</b> the weight ratio is exactly the inverse of the count ratio (900 : 100), so each class contributes equally to the total loss: 900 × 0.556 = 500 and 100 × 5 = 500.</p>
+<p><b>Common slip:</b> using n of the other class, or forgetting K. Plugging 900 into the defect formula gives 0.556, the normal weight (a favourite distractor).</p></div>
+<div class="calc"><span class="bt">Practice P1(a), Self-check S3 / L12 Q33, and bank 11.2</span>
+<p><b>P1(a):</b> 1,500 background, 300 defect. N = 1800, K = 2. w<sub>bg</sub> = 1800 / 3000 = <b>0.600</b>; w<sub>defect</sub> = 1800 / 600 = <b>3.000</b>; ratio <b>5 : 1</b> (inverse of 1500 : 300).</p>
+<p><b>S3:</b> 800 normal, 200 defect. N = 1000. w<sub>normal</sub> = 1000 / 1600 = <b>0.625</b>; w<sub>defect</sub> = 1000 / 400 = <b>2.5</b>; ratio <b>4 : 1</b>.</p>
+<p><b>Bank 11.2:</b> 1,200 normal, 300 defect, N = 1500. w<sub>defect</sub> = 1500 / (2 × 300) = <b>2.5</b> (and w<sub>normal</sub> = 1500/2400 = 0.625).</p></div>
+
+<div class="box idea"><span class="bt">Focal loss: plain meaning + analogy</span>
+<p><b>Focal loss</b> down-weights <b>easy</b> examples so training focuses on hard, rare ones. It multiplies each example's loss by the <b>modulating factor (1 − p<sub>t</sub>)<sup>γ</sup></b>.</p>
+<p><b>Analogy:</b> a coach who stops drilling the shots you already make every time and spends practice on the shots you miss.</p></div>
+<div class="calc"><span class="bt">Focal loss modulating factor</span>
+<p><b>Formula:</b> factor = (1 − p<sub>t</sub>)<sup>γ</sup>; full focal loss = −(1 − p<sub>t</sub>)<sup>γ</sup> · log(p<sub>t</sub>) = factor × ordinary cross-entropy.</p>
+<p><b>Symbols:</b> p<sub>t</sub> = the model's probability for the <b>true</b> class (high = easy, already right); γ (gamma) = focusing strength. γ = 0 → factor 1 → plain cross-entropy.</p>
+<p><b>Worksheet, γ = 2:</b></p>
+<ul><li>Easy, p<sub>t</sub> = 0.9: (1 − 0.9)² = 0.1² = <b>0.01</b> → keeps 1% of its loss.</li>
+<li>Borderline, p<sub>t</sub> = 0.5: 0.5² = <b>0.25</b>.</li>
+<li>Hard, p<sub>t</sub> = 0.2: 0.8² = <b>0.64</b> → keeps 64%.</li></ul>
+<p><b>Practice P1(b):</b> easy p<sub>t</sub> = 0.95 → 0.05² = <b>0.0025</b>; hard p<sub>t</sub> = 0.30 → 0.7² = <b>0.49</b>. Ratio 0.49 / 0.0025 = <b>196×</b>: the hard example dominates.</p>
+<p><b>Why it works:</b> a wall of easy majority examples nearly stops contributing to the gradient, so the rare hard cases drive learning. (Full loss: easy 0.01 × 0.105 = 0.001; hard 0.64 × 1.609 = 1.03.)</p>
+<p><b>Common slip:</b> using p<sub>t</sub><sup>γ</sup> instead of (1 − p<sub>t</sub>)<sup>γ</sup>. That would silence the hard examples, the exact opposite.</p></div>
+
+<h3>Level 3: the decision threshold (free, try it first)</h3>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>The model outputs a probability; <b>0.5 is a choice, not a law</b>. Lowering the threshold raises recall at the cost of precision. <b>Analogy:</b> a smoke alarm's sensitivity knob: turn it up and it never misses a fire, but it also beeps at toast.</p></div>
+<div class="calc"><span class="bt">Threshold moving: worksheet table</span>
+<table><tr><th>sample</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr>
+<tr><td>score</td><td>0.92</td><td>0.61</td><td>0.48</td><td>0.45</td><td>0.30</td><td>0.10</td></tr>
+<tr><td>truth</td><td>P</td><td>P</td><td>N</td><td>P</td><td>N</td><td>N</td></tr></table>
+<p><b>Formulas:</b> recall = TP / (TP + FN); precision = TP / (TP + FP). Real positives: A, B, D (3).</p>
+<p><b>Threshold 0.50:</b> predict P for A, B → TP = 2, FP = 0, FN = 1 (D missed). Recall = 2/3 = <b>0.67</b>, precision = 2/2 = <b>1.00</b>.</p>
+<p><b>Threshold 0.44:</b> predict P for A, B, C, D → TP = 3, FP = 1 (C sneaks in), FN = 0. Recall = 3/3 = <b>1.00</b>, precision = 3/4 = <b>0.75</b>.</p>
+<p><b>Practice P1(c):</b> G 0.88 (P), H 0.52 (P), I 0.49 (N), J 0.46 (P), K 0.31 (N). For recall = 1.0 the threshold must reach the lowest positive, J: <b>threshold = 0.46</b>. That also admits I (0.49) → TP = 3, FP = 1 → precision = <b>0.75</b>.</p>
+<p><b>Why:</b> to catch every positive, set the threshold at the lowest-scoring positive; every negative scoring above it becomes a false positive.</p>
+<p><b>Common slip:</b> setting the threshold just above J (e.g. 0.47) and missing it. Choose t on the PR curve in practice.</p></div>
+
+<h3>Level 4: the metric</h3>
+<p>Stop reporting accuracy: use <b>F1, per-class recall or PR-AUC</b> (area under the precision-recall curve). On imbalance, <b>PR-AUC is more honest than ROC-AUC</b>.</p>
+<div class="box compare"><span class="bt">The four levels, cheapest first (L12 A32 order)</span>
+<table><tr><th>Level</th><th>Lever</th><th>Tradeoff</th></tr>
+<tr><td>1</td><td><b>Move the threshold</b></td><td>Free; trades precision for recall</td></tr>
+<tr><td>2</td><td><b>Reweight the loss / focal loss</b></td><td>Minority errors cost more; unstable if over-tuned</td></tr>
+<tr><td>3</td><td><b>Resample</b></td><td>Oversampling → overfit on repeats; undersampling → discards data</td></tr>
+<tr><td>4</td><td><b>Change the metric</b></td><td>Changes what you judge, not the model</td></tr></table>
+<p>The answer names the <b>level and the tradeoff</b>, never just "use focal loss". Architecture changes come rarely and last.</p>
+<p><b>Yaad rakho:</b> "Pehle threshold, phir weight, phir sampling, aur accuracy band."</p></div>
+
+<h2>11.3 Small data: transfer learning and domain-valid augmentation</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy</span>
+<p>"We have 3,000 chest X-rays and need a pneumonia classifier." Training from scratch on 3,000 images overfits hard. Often you cannot collect more. <b>Analogy:</b> a new employee who already knows the trade (pretrained) needs a week of on-site training, not four years of school.</p></div>
+<table><tr><th>Lever (in order of impact)</th><th>What to do</th></tr>
+<tr><td><b>1. Transfer learning</b> (L6)</td><td>Start from an ImageNet-pretrained backbone. Smaller data → <b>freeze more, fine-tune less</b>; tiny data → freeze the whole backbone, train only the head. <b>Freeze the batch-norm running statistics</b> on small sets.</td></tr>
+<tr><td><b>2. Data augmentation</b></td><td><b>Geometric</b> (flip, rotate, crop, scale: the affine transforms of L4); <b>photometric</b> (brightness, contrast, colour jitter: the HSV (hue, saturation, value) / LAB shifts of L2); <b>occlusion-style</b> (random erasing, cutout); <b>mixing</b> (mixup, CutMix: blend two images and their labels).</td></tr>
+<tr><td><b>3. Regularisation</b> (L5)</td><td>Strong augmentation, dropout, weight decay, early stopping; small data needs more.</td></tr>
+<tr><td><b>4. Foundation-model and synthetic fallbacks</b></td><td>CLIP (Contrastive Language–Image Pre-training) zero-shot (L15) and SAM (L17) work with no task training; diffusion (L18) synthesises rare cases. Use <b>cross-validation</b>: one small validation split is noisy.</td></tr></table>
+<div class="box formula"><span class="bt">Two augmentation rules (interview gold)</span>
+<p><b>Rule 1: augment the training set only, never validation or test.</b> Augmenting val leaks training-style variation into evaluation and inflates the score.</p>
+<p><b>Rule 2: augmentation must respect the domain</b> <span class="prio">ASKED</span> Contest 1. An augmentation is valid only if the label survives it. A mirrored car is still a car; a <b>horizontally flipped chest X-ray swaps left and right anatomy</b> (changes laterality: the heart appears on the wrong side), and flipping text or a "6"/"9" destroys the label. For skin lesions, heavy hue shifts are wrong because <b>colour is diagnostic</b> (P2).</p>
+<p>3,000 images × k augmentations shows more variety, but the variants are <b>correlated, not k new samples</b>: augmentation curbs overfitting, it does not create genuinely new cases.</p></div>
+
+<h2>11.4 Occlusion</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy + fixes</span>
+<p>A pedestrian detector perfect in the lab loses people behind a pole or in a crowd. The model is fine; the world is occluded. <b>Analogy:</b> you still recognise a friend whose face is half behind a pillar, because you have seen partial faces before. Train the model the same way.</p>
+<ul><li><b>Occlusion-style augmentation:</b> random erasing / cutout hides patches during training, so the model learns partial objects.</li>
+<li><b>Temporal information:</b> in video a tracker carries identity through a brief occlusion; <b>ByteTrack</b> keeps low-confidence detections for a second pass (L9).</li>
+<li><b>Crowding:</b> when true objects overlap heavily, NMS deletes real detections → <b>raise the NMS IoU threshold or use Soft-NMS</b> (L8).</li></ul></div>
+
+<h2>11.5 Distribution shift</h2>
+<div class="box idea"><span class="bt">Plain meaning + analogy + fixes</span>
+<p><b>Distribution shift</b> = the data at inference differs from training (night, fog, blur, a new camera, a new site). <b>Analogy:</b> a driver who only ever drove in daylight on dry roads, now at night in the rain.</p>
+<ul><li><b>Classical front-end</b> <span class="prio">ASKED</span> (L1, L2): CLAHE (contrast-limited adaptive histogram equalization) for low-light contrast, applied to L after converting BGR → LAB (a lightness + two colour-axis space) so colours do not shift; bilateral denoise; a robust colour space. All <b>before</b> the unchanged detector: the "improve low-light detection without retraining" answer.</li>
+<li><b>Augment for the shift:</b> simulate deployment conditions (darken, blur, add noise) during training.</li>
+<li><b>Domain adaptation / re-collection:</b> when the shift is large, you eventually need data from the target site.</li></ul>
+<p>CLAHE vs fine-tuning on night images (R4): CLAHE needs no labels and no retraining (fast fix); fine-tuning wins when labelled night data exists and the shift is too big. Try the cheap one first.</p>
+<p><b>Analogy:</b> a restaurant kitchen: washing and chopping (pre) and plating (post) are simple routines; the chef (deep core) does the hard creative part.</p></div>
+<div class="box recipe"><span class="bt">How to defend a pipeline (four steps)</span>
+<ol><li>State the <b>failure you are fixing</b> at each stage (low light, duplicates, broken masks, lost identity).</li>
+<li>Use the <b>cheapest fix that works</b> (threshold move and classical op before retraining).</li>
+<li>Name the <b>metric</b> you will judge it by (imbalance-honest, L7).</li>
+<li>Name the <b>failure no configuration fixes</b>, honestly (e.g. a defect type absent from the training data).</li></ol></div>
+
+<h2>11.7 DECIDE: symptom → villain → first fix</h2>
+<table><tr><th>Symptom</th><th>Villain</th><th>First fix</th></tr>
+<tr><td>High accuracy, misses the rare class</td><td>Imbalance</td><td>Move the threshold; reweight loss; report recall / F1</td></tr>
+<tr><td>Easy majority swamps training</td><td>Imbalance</td><td>Focal loss (down-weight easy examples)</td></tr>
+<tr><td>Overfits, only hundreds of images</td><td>Small data</td><td>Pretrained backbone, freeze more; augment; regularize</td></tr>
+<tr><td>No labels, need it now</td><td>Small data</td><td>CLIP zero-shot / SAM (L15, L17); synthetic data (L18)</td></tr>
+<tr><td>Objects half-hidden, lost</td><td>Occlusion</td><td>Cutout augmentation; track through time (L9)</td></tr>
+<tr><td>Crowded, real boxes deleted</td><td>Occlusion</td><td>Raise NMS IoU or Soft-NMS (L8)</td></tr>
+<tr><td>Fails at night / new camera</td><td>Shift</td><td>Classical front-end (CLAHE, denoise, L2); simulate the shift in aug</td></tr>
+<tr><td>Val score great, deploy bad</td><td>Leak / shift</td><td>Check augmentation leaked into val; collect target-domain data</td></tr>
+<tr><td>Mask has holes, ragged edges</td><td>Post-processing</td><td>Morphological closing (L3, L10)</td></tr></table>
+
+<h2>11.8 How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><b>Which augmentation is invalid?</b> <span class="prio">ASKED</span>: look for the one that changes the label's meaning in that domain (flip for X-rays, text, digits; hue shift for skin lesions).</li>
+<li><b>Fix without retraining</b> <span class="prio">ASKED</span>: classical front-end (BGR → LAB → CLAHE on L → BGR → same detector). Any option that retrains or swaps the model is wrong when the stem says "no retraining".</li>
+<li><b>Shortcut learning</b> <span class="prio">ASKED</span> (Mid-sem Q19): model uses a watermark → augmentation (random crops/shifts) breaks the shortcut.</li>
+<li><b>Class-weight / focal numericals</b>: N/(K·n); (1 − p<sub>t</sub>)<sup>γ</sup>. Distractors swap the class or use p<sub>t</sub> instead of 1 − p<sub>t</sub>.</li>
+<li><b>Name the villain</b> from a symptom (the DECIDE table).</li></ul></div>
+<div class="box mcq"><span class="bt">Solved (worksheet bank 11.2)</span>
+<p class="q">A binary defect classifier is trained on 1,200 normal and 300 defective images (N = 1,500, K = 2). Using w = N / (K × n), what is the weight of the defective class?</p>
+<p class="opts">A. 1,500 / (2 × 1,200) = 0.625<br>B. 1,500 / (2 × 300) = 2.5<br>C. 300 / 1,500 = 0.2<br>D. 1,200 / 300 = 4.0</p>
+<div class="sol"><span class="ans">B.</span> Use the defect count in the denominator. A is the <b>normal</b> class's weight. C is the defect class's share of the data, not a weight. D is the count ratio; it equals the weight <b>ratio</b> (2.5 : 0.625 = 4 : 1), not a weight.</div></div>
+
+<h3>Likely theory questions</h3>
+<p class="q">Short: "Your YOLO model misses detections in a low-light feed. Improve it without retraining." (S7)</p>
+<div class="write">Add a classical front-end before YOLO: convert BGR → LAB, apply CLAHE to L to boost low-light contrast, convert back, plus a bilateral denoise. Lower the detection confidence threshold (chosen on the PR curve) so faint true objects are kept, accepting some precision loss. In video, ByteTrack recovers low-confidence detections across frames. None of this touches the weights.</div>
+<p class="q">Long: Factory camera, 2,000 images, 3% defective, lighting varies, parts partly hidden by the conveyor rim, two parts sometimes touch. Design and defend the pipeline. (P3 / L12 Q38)</p>
+<div class="write">Pre: CLAHE / colour-space normalisation for time-of-day lighting (classical). Core: fine-tune a pretrained detector or segmenter on the 2,000 images (learned). Post: raise the NMS IoU threshold or use Soft-NMS so touching parts are not merged or deleted; morphological closing on masks. Decision: threshold tuned for high defect recall. Imbalance (3%): reweight the loss or focal loss, plus a threshold move; report per-class recall / PR-AUC, never accuracy. Occlusion: cutout augmentation for the rim; lighting: CLAHE + brightness augmentation. Unfixable: a defect type absent from the 2,000 images (or one fully hidden in every frame); only new labelled data fixes it.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>Focal factor is (1 − p<sub>t</sub>)<sup>γ</sup>: <b>easy</b> examples (high p<sub>t</sub>) get the <b>small</b> weight.</li>
+<li>w = N/(K·n<sub>m</sub>): the rare class gets the <b>big</b> weight; the weight ratio is the inverse of the count ratio.</li>
+<li>Lowering the threshold raises <b>recall</b> and lowers precision, never both up.</li>
+<li>Never augment validation/test data.</li>
+<li>"Without retraining" rules out fine-tuning, new data and focal loss; only pre/post-processing and thresholds remain.</li>
+</ul></div>
+<div class="box recipe"><span class="bt">In code</span>
+<pre>w = torch.tensor([1000/(2*900), 1000/(2*100)])       # [0.556, 5.0]
+loss_fn = nn.CrossEntropyLoss(weight=w)               # class-weighted loss
+torchvision.ops.sigmoid_focal_loss(logits, targets, gamma=2)   # focal loss
+pred = (probs &gt; t)                                    # t chosen on the PR curve</pre></div>
+<div class="take">Takeaway: four villains; imbalance has four levers (threshold, reweight/focal, resample, metric); small data = pretrain + valid augmentation (train only); occlusion = cutout, tracking, Soft-NMS; shift = classical front-end; defend every stage by the failure it fixes.</div>
+
+<!-- ===================== L12 · INTEGRATION MAP ===================== -->
+<h1>L12 · Mid-sem integration checkpoint: how the course connects</h1>
+<div class="map">L12 is not new content: it is 42 interview questions that <b>connect</b> L1–L11 (they are in the Practice Bank). This page is the map behind them. If you can draw the three pictures below from memory, most cross-topic questions answer themselves.</div>
+
+<h2>1. One line per worksheet</h2>
+<table><tr><th>Sheet</th><th>Core idea</th></tr>
+<tr><td>L1 Images and filters</td><td>Image = array; median for salt-and-pepper, Gaussian/bilateral for smoothing</td></tr>
+<tr><td>L2 Colour and contrast</td><td>HSV hue for colour, CLAHE on LAB-L for contrast</td></tr>
+<tr><td>L3 Pixels to shapes</td><td>Canny, Otsu/adaptive threshold, opening/closing, contours</td></tr>
+<tr><td>L4 Aligning views</td><td>SIFT/ORB keypoints, ratio test, RANSAC (random sample consensus), homography</td></tr>
+<tr><td>L5 Training</td><td>Forward → loss → backward → update; overfitting gap</td></tr>
+<tr><td>L6 CNNs and transfer</td><td>ResNet skip (add), freeze early / fine-tune late</td></tr>
+<tr><td>L7 Metrics</td><td>Precision/recall/F1, IoU, AP/mAP, Dice</td></tr>
+<tr><td>L8 Detection</td><td>Grid × anchors → confidence threshold → NMS</td></tr>
+<tr><td>L9 Tracking</td><td>Detect, predict, match (Hungarian on 1 − IoU), update</td></tr>
+<tr><td>L10 Segmentation</td><td>U-Net (concat skips), Mask R-CNN + RoIAlign, Dice</td></tr>
+<tr><td>L11 Real data</td><td>Four villains; hybrid pipeline; cheapest fix first</td></tr></table>
+
+<h2>2. Thread 1: the cost matrix (nearest match in some space)</h2>
+<div class="box compare"><span class="bt">Same recipe, four places (L12 Q40)</span>
+<table><tr><th>Where</th><th>Rows × columns</th><th>Cost</th><th>How the match is picked</th></tr>
+<tr><td>Shredder opener (L1)</td><td>strip edges × strip edges</td><td>edge SSD (sum of squared differences)</td><td>cheapest neighbour</td></tr>
+<tr><td>SIFT / ORB matching (L4)</td><td>keypoints × keypoints</td><td>L2 (SIFT) or Hamming (ORB) distance</td><td>nearest neighbour + ratio test, then RANSAC</td></tr>
+<tr><td>Tracking (L9)</td><td>tracks × detections</td><td>1 − IoU (+ appearance)</td><td>Hungarian, one-to-one</td></tr>
+<tr><td>DETR (L10)</td><td>predictions × ground truths</td><td>class + box cost</td><td>Hungarian, inside the loss</td></tr></table>
+<p><b>IoU is the other recurring engine:</b> the TP test in mAP (L7), the duplicate test in NMS (L8), the matching cost in tracking (L9), and Dice's twin in segmentation (L10). NMS is greedy suppression, <b>not</b> an assignment problem.</p></div>
+
+<h2>3. Thread 2: the hybrid pipeline</h2>
+<div class="box formula"><span class="bt">Classical wraps deep</span>
+<pre>raw → classical PRE   (HSV/LAB, CLAHE, bilateral)           L1, L2
+    → deep CORE       (detector / segmenter, pretrained)      L6, L8, L10
+    → classical POST  (conf. threshold → NMS, open/close)     L3, L8, L10
+    → TRACK           (Kalman + Hungarian + ByteTrack)        L9
+    → decision        (threshold set for the costly error)    L7, L11</pre>
+<p>Classical stages are cheap, data-free, interpretable and edge-friendly; the learned core handles patterns too complex to hand-code. Every stage is justified by the failure it fixes.</p></div>
+
+<h2>4. Thread 3: the DECIDE logic</h2>
+<div class="box idea"><span class="bt">Every scenario MCQ follows the same three moves</span>
+<ol><li><b>Read the symptom</b> (misses the rare class, duplicates, blurry boundaries, IDs swap, fails at night, val great / deploy bad).</li>
+<li><b>Name the cause</b> (imbalance, NMS threshold, missing skips, IoU-only cost, shift, leak).</li>
+<li><b>Pick the cheapest fix at the right level</b>: threshold or classical op → loss / augmentation → data → architecture last. State the metric, and the failure no configuration fixes.</li></ol>
+<p><b>Playbook</b> (L12 Q42): task + data → pretrained → classical pre/post → valid train-only augmentation → honest metric + threshold → diagnose → name the unfixable failure.</p></div>
+<div class="take">Takeaway: one matching idea (cost matrix + IoU), one architecture of thought (classical → deep → classical → track), one decision habit (symptom → cause → cheapest fix).</div>

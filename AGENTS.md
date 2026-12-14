@@ -322,3 +322,20 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/cd-manim-env/bin/manimgl lessons/dfa-tracing/dfa_
   use chapter marks only (YouTube blocked captions). The PDF guide was renamed
   "SESD Syllabus & Exam Guide" (`SESD_Syllabus_Exam_Guide.pdf`, 56 pages); the user
   likes its airy layout, so shorten it by content, not by tighter spacing.
+- **Computer Vision subject (2026-12-14, exam 2026-12-15).** `subjects/cv/` has 17
+  blocks: one per worksheet L1–L20 (L14–L15, L16–L17 and L19–L20 are merged; L12 is
+  a checkpoint folded into block 11) plus block 17, the instructor's 10 PyTorch CNN
+  programs (the 40% coding section). Each block has notes, a quiz bank (real portal
+  questions first; the portal export has no wrong options, so they are rebuilt and
+  labelled) and a walkthrough `lessons/cv-NN-slug/`. Briefs: `research/cv/brief.md`,
+  `walk-brief.md`, `videos-brief.md`. Sources: `sources/cv/` (portal questions,
+  worksheet notes, verified teacher code). Video paths were merged from
+  `research/cv/videos/blocks-*.json`. Four PDFs are built by `sources/cv/guide/build.sh`
+  into `web/public/pdf/`: Coding Guide (22 pp), Syllabus & Exam Guide (54 pp),
+  Numericals by Pattern (29 pp, 46 patterns) and Practice Bank (48 pp, 66 MCQ patterns
+  + written answers). Each also has a `_FULL_reference` version. The user asked for
+  them short: teach each thing once, put numerical working in the Numericals book
+  only, and assume students know Python (teach PyTorch/OpenCV syntax). Every CV
+  `walk.json` lists the 4 PDFs in `links`; each `verify_walk.mjs` checks that list.
+  Notes were built with `tools/build_notes.py` using a Python that has `markdown`. A
+  different `markdown` version rewrites other subjects' notes `.js`, so revert those.

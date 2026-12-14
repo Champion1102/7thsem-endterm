@@ -1,0 +1,39 @@
+<style>/* concise coding guide: tighter code and tables, still airy */
+body { font-size: 10.4pt; line-height: 1.45; }
+pre { font-size: 8.8pt; line-height: 1.38; padding: 2mm 3mm; break-inside: auto; page-break-inside: auto; }
+table { font-size: 9pt; } th, td { padding: 0.9mm 1.6mm; }
+h2 { margin: 5mm 0 2mm; } .box { margin: 2.5mm 0; padding: 2.5mm 3.5mm; }
+ul { margin: 0.5mm 0 1.5mm; } li { margin: 0.3mm 0; }
+.cover { padding-top: 0; }
+.syn table { font-size: 8.6pt; } .syn td, .syn th { padding: 0.5mm 1.4mm; } .syn { line-height: 1.4; } .syn pre { font-size: 8.4pt; line-height: 1.3; } .syn h2 { margin: 3.5mm 0 1.5mm; }
+.cov { font-size: 10pt; line-height: 1.4; } .cov .box, .cov .map { margin: 2mm 0; } .cov table { font-size: 8.8pt; } .cover h1 { font-size: 24pt; }
+.prg pre { font-size: 9.3pt; line-height: 1.45; padding: 2.5mm 3.5mm; } .prg { line-height: 1.5; } .prg h2 { margin: 8mm 0 2.5mm; } .prg .box { margin: 3.5mm 0; padding: 3mm 4mm; } .prg li { margin: 0.8mm 0; }
+.snp pre { font-size: 9.4pt; line-height: 1.5; padding: 3mm 4mm; } .snp h2 { margin: 9mm 0 3mm; } .snp { line-height: 1.55; } .snp p.small { font-size: 9.4pt; line-height: 1.5; }
+</style>
+<div class="cov">
+<div class="cover"><h1 class="first">CV Coding Guide (concise)</h1>
+<p style="font-size:13pt">The instructor's 10 PyTorch CNN programs · syntax sheet · course snippets</p>
+<p class="small">Computer Vision (CV) end-sem, 40% coding. Every output was produced by running the code (CPU, <code>weights=None</code>). Long version: <b>CV Coding Guide (full reference)</b>.</p></div>
+
+<div class="box idea"><span class="bt">Full forms</span>
+<p><b>CNN</b> = convolutional neural network · <b>Conv</b> = convolution layer · <b>BN</b> = batch normalization · <b>ReLU</b> = rectified linear unit, max(0, x) · <b>FC</b> = fully connected (<code>nn.Linear</code>) layer · <b>VGG</b> = Visual Geometry Group network · <b>ResNet</b> = residual network · <b>LR</b> = learning rate · <b>Adam</b> = adaptive moment estimation optimizer · <b>CE</b> = cross-entropy · <b>FP32 / FP16 / INT8</b> = 32-bit float / 16-bit float / 8-bit integer · <b>MB</b> = megabyte · <b>OpenCV</b> = Open Source Computer Vision library · <b>BGR</b> = blue-green-red order. <b>Head</b> = the last Linear layer (one score per class). <b>Freeze</b> = <code>requires_grad = False</code>. <b>Logits</b> = raw scores before softmax.</p></div>
+
+<h2>What the coding questions probably look like</h2>
+<div class="map">The instructor: <i>"For coding questions I have collected all the important codes at one place, prepare them well."</i> That place is his Colab <b>"CNN_Practice_Codes"</b>: 10 programs, each <b>write one function, then print shapes / parameter counts / trainable counts</b>. Program 3 has a <b>"Test Case 1 Passed"</b> checker, the usual auto-graded format.</div>
+<table>
+<tr><th>Type</th><th>Example</th><th>What earns the marks</th></tr>
+<tr><td><b>Write the function</b> (most likely)</td><td>complete <code>replace_head(model, arch, num_classes)</code> / <code>conv_block</code> so the test passes</td><td>exact head path; freeze first, then swap; in = previous out</td></tr>
+<tr><td><b>Predict the shape or count</b></td><td>"What does <code>print(output.shape)</code> / the trainable count print?"</td><td>output side ⌊(n+2p−k)/s⌋+1; conv = C<sub>out</sub>·C<sub>in</sub>·k·k + C<sub>out</sub>; BN = 2C; Linear = in·out + out; MB = params·4/1024²</td></tr>
+<tr><td><b>Find the bug</b></td><td>runs but trains nothing, or a shape error</td><td>head swapped before freezing, no <code>zero_grad</code>, wrong fc size, BN in train mode</td></tr>
+<tr><td><b>Fill the blank / order the lines</b></td><td><code>nn.Linear(model.fc.____, 7)</code>; shuffled loop lines</td><td><code>in_features</code>; zero_grad → forward → loss → backward → step</td></tr>
+</table>
+<div class="box trap"><span class="bt">How marks are lost</span><p>Forgetting the bias (512·7 = 3,584 instead of <b>3,591</b>) · keeping the input's 3 channels ((1, 3, 112, 112) instead of <b>(1, 64, 112, 112)</b>) · assigning the new head to a local variable instead of <code>model.fc</code> / <code>model.classifier[6]</code> · MB: the instructor divides by <b>1024²</b> (25M params → 95.4 MB, not 100).</p></div>
+
+<h2>Study order for tonight</h2>
+<ol>
+<li><b>Syntax sheet</b> (20 min) → <b>programs 5, 7, 8</b> (freeze and swap, head paths, model size: "write the function").</li>
+<li><b>Programs 1–4</b> (blocks, shape tracing, output-size formula: "predict the output"); do every twist with the answer covered.</li>
+<li><b>Programs 6, 9, 10</b> ("find the bug") → <b>master bug table</b> twice → <b>course snippets</b> (second priority).</li>
+</ol>
+
+</div>

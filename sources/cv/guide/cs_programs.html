@@ -1,0 +1,574 @@
+<div class="prg">
+<h1>The instructor's 10 programs</h1>
+<div class="box formula"><span class="bt">The 5 formulas behind every number</span>
+<p><b>F1</b> side = ⌊(n + 2p − k)/s⌋ + 1 (n input side, k kernel, p padding, s stride) · <b>F2</b> conv = C<sub>out</sub>·C<sub>in</sub>·k·k + C<sub>out</sub> · <b>F3</b> BN = 2·C; ReLU, pool, flatten = 0 · <b>F4</b> Linear = in·out + out, flatten = C·H·W · <b>F5</b> MB = params × bytes ÷ 1024² (4 bytes FP32, 2 FP16, 1 INT8).</p>
+<p class="small">Shortcuts: <code>padding = k // 2</code> with stride 1 keeps the size; every stride-2 conv or <code>MaxPool2d(2)</code> halves it. Parameters never depend on H×W.</p></div>
+
+<!-- ============ P1 ============ -->
+<h2>Program 1 · Conv → BatchNorm → ReLU → MaxPool block <span class="prio">likely</span></h2>
+<p><b>Task:</b> write <code>conv_block(in_channels, out_channels, kernel_size, stride=1, padding=1)</code> returning the four layers in one <code>nn.Sequential</code>; run it on a 224×224 RGB image.</p>
+<pre>import torch
+import torch.nn as nn
+from torchsummary import summary
+
+def conv_block(in_channels, out_channels, kernel_size, stride=1, padding=1):
+    return nn.Sequential(
+        nn.Conv2d(in_channels, out_channels, kernel_size, stride, padding),
+        nn.BatchNorm2d(out_channels),        # out_channels, NOT in_channels
+        nn.ReLU(),
+        nn.MaxPool2d(2),                     # halves H and W
+    )
+
+block = conv_block(3, 64, 3)
+print(block)
+dummy_input = torch.randn(1, 3, 224, 224)    # (batch, channels, H, W)
+output = block(dummy_input)
+print(str(output.shape))
+a = summary(block, (3, 224, 224))            # size WITHOUT the batch dim</pre>
+<p><b>Output</b> (key lines; the <code>print(block)</code> listing and the rest of the summary table are left out)</p>
+<pre>torch.Size([1, 64, 112, 112])
+            Conv2d-1         [-1, 64, 224, 224]           1,792
+       BatchNorm2d-2         [-1, 64, 224, 224]             128
+              ReLU-3         [-1, 64, 224, 224]               0
+         MaxPool2d-4         [-1, 64, 112, 112]               0
+Total params: 1,920
+Trainable params: 1,920</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>Shape: conv (224 + 2 − 3)/1 + 1 = 224 → pool 224/2 = 112 → <b>(1, 64, 112, 112)</b><br>
+Conv2d(3, 64, 3): 64·3·3·3 + 64 = <b>1,792</b> · BN(64): 2·64 = <b>128</b> · total <b>1,920</b></p></div>
+<p><b>Twists</b></p><ul>
+<li><code>conv_block(3, 32, 5, padding=2)</code> on 1×3×64×64 → <b>(1, 32, 32, 32)</b>; 32·3·25 + 32 = 2,432 + BN 64 = <b>2,496</b></li>
+<li>Grayscale <code>conv_block(1, 16, 3)</code> on 1×1×28×28 → <b>(1, 16, 14, 14)</b>; 160 + 32 = <b>192</b></li>
+<li><code>padding=0</code> → 222 → <b>(1, 64, 111, 111)</b>; <code>stride=2</code> → 112 → <b>(1, 64, 56, 56)</b>; params stay <b>1,920</b> in both</li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li><code>BatchNorm2d(in_channels)</code> → "running_mean should contain 64 elements not 3".</li>
+<li><code>summary(block, (1, 3, 224, 224))</code> → wrong: torchsummary wants <code>(3, 224, 224)</code>.</li>
+</ul></div>
+
+<!-- ============ P2 ============ -->
+<h2>Program 2 · Double conv block (VGG / U-Net style), two 3×3 vs one 5×5</h2>
+<p><b>Task:</b> write <code>double_conv_block(in_channels, out_channels, kernel_size=3)</code>: (Conv → BN → ReLU) × 2, then one MaxPool, padding = <code>kernel_size // 2</code>; run on a 1×1×128×128 X-ray.</p>
+<pre>IN_CH, OUT_CH, KERNEL, IMG_SIZE = 1, 32, 3, 128
+
+def double_conv_block(in_channels, out_channels, kernel_size=3):
+    padding = kernel_size // 2               # "same" padding: 3-&gt;1, 5-&gt;2
+    return nn.Sequential(
+        nn.Conv2d(in_channels, out_channels, kernel_size, padding=padding),
+        nn.BatchNorm2d(out_channels), nn.ReLU(),
+        nn.Conv2d(out_channels, out_channels, kernel_size, padding=padding),  # in = previous out
+        nn.BatchNorm2d(out_channels), nn.ReLU(),
+        nn.MaxPool2d(2),                     # ONE pool, at the end
+    )
+
+torch.manual_seed(42)
+xray = torch.randn(1, IN_CH, IMG_SIZE, IMG_SIZE)
+block2 = double_conv_block(IN_CH, OUT_CH, KERNEL)
+out2 = block2(xray)
+n_params = sum(p.numel() for p in block2.parameters())
+print("output:", tuple(out2.shape), "| parameters:", n_params)
+two_3x3 = 2 * (OUT_CH * OUT_CH * 3 * 3)      # weights only, no bias
+one_5x5 = OUT_CH * OUT_CH * 5 * 5
+print("two 3x3:", two_3x3, "| one 5x5:", one_5x5)</pre>
+<p><b>Output</b></p>
+<pre>output: (1, 32, 64, 64) | parameters: 9696
+two 3x3: 18432 | one 5x5: 25600</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>conv1 32·1·9 + 32 = 320 · BN 64 · conv2 32·32·9 + 32 = 9,248 · BN 64 → <b>9,696</b><br>
+Two 3×3: 2·(32·32·9) = <b>18,432</b> · one 5×5: 32·32·25 = <b>25,600</b> → 28% fewer weights, same 5×5 receptive field (3 + 3 − 1), one more ReLU (Mid-Sem Q20)</p></div>
+<p><b>Twists</b></p><ul>
+<li><code>double_conv_block(3, 16)</code> on 1×3×128×128 → <b>(1, 16, 64, 64)</b>; 448 + 32 + 2,320 + 32 = <b>2,832</b></li>
+<li>KERNEL = 5 → padding 2, still <b>(1, 32, 64, 64)</b>; 832 + 64 + 25,632 + 64 = <b>26,592</b> (hard-coded <code>padding=1</code> → 128 → 126 → 124 → pool 62)</li>
+<li>Input 127×127 → pool ⌊(127 − 2)/2⌋ + 1 = <b>63</b> → (1, 32, 63, 63)</li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li>Second conv <code>Conv2d(in_channels, ...)</code> → "expected input to have 1 channels, but got 32".</li>
+<li><code>padding = kernel_size / 2</code> → 1.5, a float → TypeError. Use <code>//</code>.</li>
+<li>A pool after each conv → 32×32 instead of 64×64.</li>
+</ul></div>
+
+<!-- ============ P3 ============ -->
+<h2>Program 3 · VGG-like class, shape tracing and the test case <span class="prio">likely</span></h2>
+<p><b>Task:</b> write <code>class SimpleVGG(nn.Module)</code>: four Conv(3×3, padding 1) + MaxPool(2) stages 3 → 64 → 128 → 256 → 512, printing the shape after each layer, so that the test prints "Test Case 1 Passed".</p>
+<pre>class SimpleVGG(nn.Module):
+    def __init__(self):
+        super(SimpleVGG, self).__init__()    # ALWAYS first
+        self.conv1 = nn.Conv2d(3, 64, kernel_size=3, padding=1)
+        self.pool1 = nn.MaxPool2d(2, 2)
+        self.conv2 = nn.Conv2d(64, 128, kernel_size=3, padding=1)   # in = conv1's out
+        self.pool2 = nn.MaxPool2d(2, 2)
+        self.conv3 = nn.Conv2d(128, 256, kernel_size=3, padding=1)
+        self.pool3 = nn.MaxPool2d(2, 2)
+        self.conv4 = nn.Conv2d(256, 512, kernel_size=3, padding=1)
+        self.pool4 = nn.MaxPool2d(2, 2)
+
+    def forward(self, x):
+        x = self.conv1(x); print(f"After conv1: {x.shape}")
+        x = self.pool1(x); print(f"After pool1: {x.shape}")
+        x = self.conv2(x); print(f"After conv2: {x.shape}")
+        x = self.pool2(x); print(f"After pool2: {x.shape}")
+        x = self.conv3(x); print(f"After conv3: {x.shape}")
+        x = self.pool3(x); print(f"After pool3: {x.shape}")
+        x = self.conv4(x); print(f"After conv4: {x.shape}")
+        x = self.pool4(x); print(f"After pool4: {x.shape}")
+        return x
+
+sample_image = torch.randn(1, 3, 224, 224)
+model = SimpleVGG()
+output = model(sample_image)
+
+def test_model_instantiation():
+    try:
+        model = SimpleVGG()
+        sample_image = torch.randn(1, 3, 224, 224)
+        model(sample_image)                  # fails only if a channel number is wrong
+        result = "Test Case 1 Passed: Model forward pass successful!"
+    except Exception as e:
+        result = f"Test Case 1 Failed: {str(e)}"
+    return str(result)
+
+print(test_model_instantiation())</pre>
+<p><b>Output</b> (the 8 shape lines print <b>twice</b>: once for <code>output = model(...)</code>, once inside the test)</p>
+<pre>After conv1: torch.Size([1, 64, 224, 224])
+After pool1: torch.Size([1, 64, 112, 112])
+After conv2: torch.Size([1, 128, 112, 112])
+After pool2: torch.Size([1, 128, 56, 56])
+After conv3: torch.Size([1, 256, 56, 56])
+After pool3: torch.Size([1, 256, 28, 28])
+After conv4: torch.Size([1, 512, 28, 28])
+After pool4: torch.Size([1, 512, 14, 14])
+... (the same 8 lines again) ...
+Test Case 1 Passed: Model forward pass successful!</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>Side: convs keep it, four pools: 224 / 2⁴ = <b>14</b> → (1, 512, 14, 14)<br>
+Params: 1,792 + 73,856 (128·64·9 + 128) + 295,168 (256·128·9 + 256) + 1,180,160 (512·256·9 + 512) = <b>1,550,976</b></p></div>
+<p><b>Twists</b></p><ul>
+<li>Input 256 → <b>(1, 512, 16, 16)</b>; input 100 → 50 → 25 → 12 → <b>(1, 512, 6, 6)</b> (pools round down)</li>
+<li>Add a 10-class head: flatten 512·14·14 = 100,352 → <code>nn.Linear(100352, 10)</code> = <b>1,003,530</b> params</li>
+<li>conv2 = <code>Conv2d(32, 128, ...)</code> → <code>Test Case 1 Failed: Given groups=1, weight of size [128, 32, 3, 3], expected input[1, 64, 224, 224] to have 32 channels, but got 64 channels instead</code></li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li>Missing <code>super().__init__()</code> → "cannot assign module before Module.__init__() call".</li>
+<li>Layers created inside <code>forward</code> → new random weights every call; the optimizer never sees them.</li>
+<li>Channel chain broken (in ≠ previous out) → the test prints "Failed".</li>
+</ul></div>
+
+<!-- ============ P4 ============ -->
+<h2>Program 4 · Strided convs and the output-size formula <span class="prio">likely</span></h2>
+<p><b>Task:</b> write <code>out_size(n, k, s, p)</code> and a <code>StridedNet</code> with three stride-2 convs (3 → 16 → 32 → 64) whose <code>fc</code> size is <b>computed</b> with <code>out_size</code>.</p>
+<pre>NUM_CLASSES, N_IMAGES, IMG_SIZE = 2, 2, 96
+
+def out_size(n, k, s, p):
+    return (n + 2 * p - k) // s + 1          # // = floor division
+
+class StridedNet(nn.Module):
+    def __init__(self, img_size, num_classes):
+        super().__init__()
+        self.conv1 = nn.Conv2d(3, 16, kernel_size=3, stride=2, padding=1)
+        self.conv2 = nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1)
+        self.conv3 = nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1)
+        side = img_size
+        for _ in range(3):
+            side = out_size(side, 3, 2, 1)
+        self.fc = nn.Linear(64 * side * side, num_classes)   # computed, never typed
+
+    def forward(self, x):
+        self.shapes = []
+        for conv in [self.conv1, self.conv2, self.conv3]:
+            x = torch.relu(conv(x))
+            self.shapes.append(tuple(x.shape))
+        x = torch.flatten(x, 1)              # keep the batch dim
+        self.shapes.append(tuple(x.shape))
+        x = self.fc(x)
+        self.shapes.append(tuple(x.shape))
+        return x
+
+torch.manual_seed(42)
+images = torch.randn(N_IMAGES, 3, IMG_SIZE, IMG_SIZE)
+model = StridedNet(IMG_SIZE, NUM_CLASSES)
+logits = model(images)
+for s in model.shapes:
+    print(s)
+predicted_sides = []
+side = IMG_SIZE
+for _ in range(3):
+    side = out_size(side, 3, 2, 1)
+    predicted_sides.append(side)
+print("predicted sides:", predicted_sides)</pre>
+<p><b>Output</b></p>
+<pre>(2, 16, 48, 48)
+(2, 32, 24, 24)
+(2, 64, 12, 12)
+(2, 9216)
+(2, 2)
+predicted sides: [48, 24, 12]</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>⌊(96 + 2 − 3)/2⌋ + 1 = 47 + 1 = <b>48</b> → ⌊47/2⌋ + 1 = <b>24</b> → ⌊23/2⌋ + 1 = <b>12</b><br>
+Flatten 64·12·12 = <b>9,216</b> → fc 9,216·2 + 2 = <b>18,434</b>; output (2, 2)</p></div>
+<p><b>Twists</b></p><ul>
+<li>IMG_SIZE 64 → 32 → 16 → 8, fc in <b>4,096</b> · 100 → 50 → 25 → 13, fc in <b>10,816</b> (odd sides round <b>up</b> here) · 224 → 112 → 56 → 28, fc in <b>50,176</b></li>
+<li>padding = 0 on 96 → 47 → 23 → 11, fc in 64·11·11 = <b>7,744</b></li>
+<li>kernel 5, stride 2, padding 2 on 96 → 48 → 24 → 12 (same as k 3, p 1)</li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li><code>nn.Linear(64*96*96, ...)</code> → <code>mat1 and mat2 shapes cannot be multiplied (2x9216 and 589824x2)</code>; "2x9216" is the real input.</li>
+<li>Single <code>/</code> in <code>out_size</code> → float 48.5 → TypeError in <code>nn.Linear</code>.</li>
+<li><code>torch.flatten(x)</code> or <code>x.view(-1)</code> → (18432,), batch merged; use <code>torch.flatten(x, 1)</code>.</li>
+</ul></div>
+
+<!-- ============ P5 ============ -->
+<h2>Program 5 · Transfer learning: freeze ResNet18, replace the head <span class="prio">top</span></h2>
+<p><b>Task:</b> write <code>freeze_and_swap(net, num_classes)</code>: freeze every parameter, then put a new <code>nn.Linear(net.fc.in_features, num_classes)</code> in <code>net.fc</code>.</p>
+<pre>import torch
+from torch import nn, optim
+from torchvision import models
+NUM_CLASSES, LR, N_IMAGES, IMG_SIZE = 7, 0.0005, 3, 96
+torch.manual_seed(42)
+model = models.resnet18(weights=None)
+images = torch.randn(N_IMAGES, 3, IMG_SIZE, IMG_SIZE)
+
+def count_trainable(net):
+    return sum(p.numel() for p in net.parameters() if p.requires_grad)
+
+print("trainable before freezing:", count_trainable(model))
+
+def freeze_and_swap(net, num_classes):
+    for param in net.parameters():           # 1. freeze everything FIRST
+        param.requires_grad = False
+    net.fc = nn.Linear(net.fc.in_features, num_classes)   # 2. new head, trainable
+    return net
+
+model = freeze_and_swap(model, NUM_CLASSES)
+print("new head:", model.fc)
+trainable = count_trainable(model)
+total = sum(p.numel() for p in model.parameters())
+percent = 100 * trainable / total
+print(f"trainable: {trainable:,} of {total:,} ({percent:.3f}%)")
+optimizer = optim.Adam(model.fc.parameters(), lr=LR)      # ONLY the head
+model.eval()
+with torch.no_grad():
+    logits = model(images)
+predicted = logits.argmax(dim=1).tolist()
+print(logits.shape, predicted)
+wide_net = freeze_and_swap(models.resnet50(weights=None), 4)
+print("ResNet50 head:", wide_net.fc, "| trainable:", count_trainable(wide_net))</pre>
+<p><b>Output</b> (<code>[3, 3, 3]</code> comes from random weights; it means nothing)</p>
+<pre>trainable before freezing: 11689512
+new head: Linear(in_features=512, out_features=7, bias=True)
+trainable: 3,591 of 11,180,103 (0.032%)
+torch.Size([3, 7]) [3, 3, 3]
+ResNet50 head: Linear(in_features=2048, out_features=4, bias=True) | trainable: 8196</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>New head Linear(512, 7): 512·7 + 7 = <b>3,591</b> · old head Linear(512, 1000) = 513,000<br>
+New total = 11,689,512 − 513,000 + 3,591 = <b>11,180,103</b> · 100·3,591/11,180,103 = <b>0.032%</b><br>
+ResNet50 Linear(2048, 4): 2,048·4 + 4 = <b>8,196</b> · logits (N_IMAGES, NUM_CLASSES) = <b>(3, 7)</b></p></div>
+<p><b>Twists</b></p><ul>
+<li>ResNet18, 10 classes → 512·10 + 10 = <b>5,130</b> · ResNet50, 10 classes → <b>20,490</b></li>
+<li><code>argmax(dim=1)</code> → one class per image (3 numbers); <code>dim=0</code> → 7 numbers (wrong)</li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li><b>Head swapped before the freeze loop</b> → trainable = <b>0</b>; the optimizer on trainable params raises "optimizer got an empty parameter list".</li>
+<li><code>nn.Linear(512, ...)</code> typed by hand on ResNet50 → shape error; always read <code>net.fc.in_features</code>.</li>
+<li><code>optim.Adam(model.parameters())</code> after freezing runs but hands it 11M frozen tensors; pass <code>model.fc.parameters()</code>.</li>
+<li>Inference without <code>model.eval()</code> → BatchNorm uses batch stats and updates its running stats.</li>
+</ul></div>
+
+<!-- ============ P6 ============ -->
+<h2>Program 6 · Partial fine-tuning: unfreeze layer4, two learning rates</h2>
+<p><b>Task:</b> write <code>unfreeze_last_stage(net, num_classes)</code>: freeze all, new 6-class head, unfreeze <code>net.layer4</code>; Adam with two parameter groups (layer4 at LR/10, head at LR).</p>
+<pre>NUM_CLASSES, LR = 6, 0.001
+model = models.resnet18(weights=None)
+
+def unfreeze_last_stage(net, num_classes):
+    for param in net.parameters():           # 1. freeze everything
+        param.requires_grad = False
+    net.fc = nn.Linear(net.fc.in_features, num_classes)   # 2. new head
+    for param in net.layer4.parameters():    # 3. THEN unfreeze the last stage
+        param.requires_grad = True
+    return net
+
+model = unfreeze_last_stage(model, NUM_CLASSES)
+trainable = count_trainable(model)
+total = sum(p.numel() for p in model.parameters())
+print(f"trainable: {trainable:,} of {total:,} ({100 * trainable / total:.2f}%)")
+print("trainable parts:", sorted({name.split(".")[0]
+                                  for name, p in model.named_parameters()
+                                  if p.requires_grad}))
+optimizer = optim.Adam([
+    {"params": model.layer4.parameters(), "lr": LR / 10},   # pretrained: slow
+    {"params": model.fc.parameters(), "lr": LR},            # new head: fast
+])
+print("learning rates:", [group["lr"] for group in optimizer.param_groups])</pre>
+<p><b>Output</b></p>
+<pre>trainable: 8,396,806 of 11,179,590 (75.11%)
+trainable parts: ['fc', 'layer4']
+learning rates: [0.0001, 0.001]</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>layer4 = 8,393,728 · head 512·6 + 6 = 3,078 → trainable <b>8,396,806</b><br>
+Total = 11,689,512 − 513,000 + 3,078 = <b>11,179,590</b> → <b>75.11%</b> (the last stage is about ¾ of ResNet18) · LRs 0.001/10 = <b>0.0001</b>, <b>0.001</b></p></div>
+<p><b>Twists</b></p><ul>
+<li>10 classes → 8,393,728 + 5,130 = <b>8,398,858</b></li>
+<li>Unfreeze layer3 + layer4, 6 classes → 2,099,712 + 8,393,728 + 3,078 = <b>10,496,518</b></li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li>Unfreezing layer4 <b>before</b> the freeze loop → frozen again; trainable = head only, <b>3,078</b>.</li>
+<li><code>{"param": ...}</code> instead of <code>"params"</code> → <code>KeyError: 'params'</code>.</li>
+<li>LRs reversed (high LR on the pretrained stage) → wrecks the pretrained features.</li>
+</ul></div>
+
+<!-- ============ P7 ============ -->
+<h2>Program 7 · Find and replace the head: AlexNet, VGG16, ResNet18, EfficientNet-B0 <span class="prio">top</span></h2>
+<p><b>Task:</b> write <code>get_head(model, arch)</code> (return the last Linear) and <code>replace_head(model, arch, num_classes)</code> (freeze, then a new Linear in that exact place). Run all four on three 80×80 images.</p>
+<pre>ARCHS = ["alexnet", "vgg16", "resnet18", "efficientnet_b0"]
+NUM_CLASSES = {"alexnet": 8, "vgg16": 3, "resnet18": 10, "efficientnet_b0": 6}
+
+def get_head(model, arch):
+    if arch == "alexnet" or arch == "vgg16":
+        return model.classifier[6]
+    elif arch == "resnet18":
+        return model.fc
+    elif arch == "efficientnet_b0":
+        return model.classifier[1]
+
+def replace_head(model, arch, num_classes):
+    for param in model.parameters():
+        param.requires_grad = False
+    new_head = nn.Linear(get_head(model, arch).in_features, num_classes)
+    if arch == "alexnet" or arch == "vgg16":
+        model.classifier[6] = new_head       # assign to the index ...
+    elif arch == "resnet18":
+        model.fc = new_head                  # ... or to the attribute
+    elif arch == "efficientnet_b0":
+        model.classifier[1] = new_head
+    return model
+
+torch.manual_seed(42)
+images = torch.randn(3, 3, 80, 80)
+nets, outputs = {}, {}
+for arch in ARCHS:
+    net = getattr(models, arch)(weights=None)  # = models.alexnet(weights=None) ...
+    print(arch, "old head:", get_head(net, arch))
+    nets[arch] = replace_head(net, arch, NUM_CLASSES[arch])
+    nets[arch].eval()
+    with torch.no_grad():
+        outputs[arch] = nets[arch](images)
+    print("   new head:", get_head(nets[arch], arch),
+          "| output:", tuple(outputs[arch].shape))</pre>
+<p><b>Output</b></p>
+<pre>alexnet old head: Linear(in_features=4096, out_features=1000, bias=True)
+   new head: Linear(in_features=4096, out_features=8, bias=True) | output: (3, 8)
+vgg16 old head: Linear(in_features=4096, out_features=1000, bias=True)
+   new head: Linear(in_features=4096, out_features=3, bias=True) | output: (3, 3)
+resnet18 old head: Linear(in_features=512, out_features=1000, bias=True)
+   new head: Linear(in_features=512, out_features=10, bias=True) | output: (3, 10)
+efficientnet_b0 old head: Linear(in_features=1280, out_features=1000, bias=True)
+   new head: Linear(in_features=1280, out_features=6, bias=True) | output: (3, 6)</pre>
+<div class="box formula"><span class="bt">Numbers (trainable = in·out + out)</span>
+<p>AlexNet 4,096·8 + 8 = <b>32,776</b> · VGG16 4,096·3 + 3 = <b>12,291</b> · ResNet18 512·10 + 10 = <b>5,130</b> · EfficientNet-B0 1,280·6 + 6 = <b>7,686</b><br>
+80×80 works because AlexNet/VGG have <code>AdaptiveAvgPool2d</code> (fixed 6×6 / 7×7) before the classifier. Output batch = 3 images.</p></div>
+<p><b>Twists</b></p><ul>
+<li>Other models (vgg11_bn, densenet121, mobilenet_v2, resnet34) → Program 8, same pattern</li>
+<li>VGG16, 5 classes → <b>20,485</b> · DenseNet121, 5 classes → 1,024·5 + 5 = <b>5,125</b></li>
+<li>AlexNet <code>classifier</code>: index 6 = last Linear, index 0 = <b>Dropout</b>; in VGG index 0 = <b>Linear(25088, 4096)</b></li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li><code>get_head(model, arch) = new_head</code> → SyntaxError: cannot assign to function call.</li>
+<li><code>h = get_head(model, arch); h = new_head</code> → runs, but the model still has 1000 outputs.</li>
+<li><code>model.classifier = new_head</code> on VGG/AlexNet → whole classifier replaced → shape error.</li>
+<li><code>model.fc</code> on EfficientNet → <code>AttributeError: 'EfficientNet' object has no attribute 'fc'</code>.</li>
+</ul></div>
+
+<!-- ============ P8 ============ -->
+<h2>Program 8 · More heads + model size: MobileNetV2, DenseNet121, ResNet34, VGG11-BN <span class="prio">top</span></h2>
+<p><b>Task:</b> same <code>get_head</code> / <code>replace_head</code> for four more models (DenseNet: no index), plus <code>model_size_mb(net)</code>; which fit a 20 MB budget?</p>
+<pre>ARCHS = ["mobilenet_v2", "densenet121", "resnet34", "vgg11_bn"]
+NUM_CLASSES = {"mobilenet_v2": 4, "densenet121": 5, "resnet34": 3, "vgg11_bn": 2}
+N_IMAGES, IMG_SIZE, BUDGET_MB = 2, 64, 20
+
+def get_head(model, arch):
+    if arch == "mobilenet_v2":   return model.classifier[1]
+    elif arch == "densenet121":  return model.classifier       # single Linear, no index
+    elif arch == "resnet34":     return model.fc
+    elif arch == "vgg11_bn":     return model.classifier[6]
+
+def replace_head(model, arch, num_classes):
+    for param in model.parameters():
+        param.requires_grad = False
+    new_head = nn.Linear(get_head(model, arch).in_features, num_classes)
+    if arch == "mobilenet_v2":   model.classifier[1] = new_head
+    elif arch == "densenet121":  model.classifier = new_head
+    elif arch == "resnet34":     model.fc = new_head
+    elif arch == "vgg11_bn":     model.classifier[6] = new_head
+    return model
+
+def model_size_mb(net):
+    return sum(p.numel() for p in net.parameters()) * 4 / 1024 ** 2   # FP32 = 4 bytes
+
+torch.manual_seed(42)
+images = torch.randn(N_IMAGES, 3, IMG_SIZE, IMG_SIZE)
+nets = {}
+for arch in ARCHS:
+    net = getattr(models, arch)(weights=None)
+    nets[arch] = replace_head(net, arch, NUM_CLASSES[arch])
+    nets[arch].eval()
+    with torch.no_grad():
+        out = nets[arch](images)
+    print(f"{arch:13s} head in={get_head(nets[arch], arch).in_features:5d} "
+          f"| size {model_size_mb(nets[arch]):6.1f} MB | output {tuple(out.shape)}")
+fits = [a for a in ARCHS if model_size_mb(nets[a]) &lt;= BUDGET_MB]
+smallest = min(ARCHS, key=lambda a: model_size_mb(nets[a]))
+print("fits the budget:", fits, "| smallest:", smallest)</pre>
+<p><b>Output</b></p>
+<pre>mobilenet_v2  head in= 1280 | size    8.5 MB | output (2, 4)
+densenet121   head in= 1024 | size   26.5 MB | output (2, 5)
+resnet34      head in=  512 | size   81.2 MB | output (2, 3)
+vgg11_bn      head in= 4096 | size  491.3 MB | output (2, 2)
+fits the budget: ['mobilenet_v2'] | smallest: mobilenet_v2</pre>
+<div class="box formula"><span class="bt">Numbers (MB = params × 4 ÷ 1,048,576; frozen params count too)</span>
+<p>MobileNetV2 2,228,996 → <b>8.5</b> · DenseNet121 6,958,981 → <b>26.5</b> · ResNet34 21,286,211 → <b>81.2</b> · VGG11-BN 128,780,034 → <b>491.3</b><br>
+Trainable: 1,280·4 + 4 = <b>5,124</b> · 1,024·5 + 5 = <b>5,125</b> · 512·3 + 3 = <b>1,539</b> · 4,096·2 + 2 = <b>8,194</b></p></div>
+<p><b>Twists</b></p><ul>
+<li>MobileNetV2 FP16 → 2,228,996·2/1,048,576 = <b>4.25 MB</b>; INT8 → <b>2.13 MB</b> (INT8 = 1 byte, not 8)</li>
+<li>25M-param FP32 model → <b>95.4 MB</b>; INT8 → <b>23.8 MB</b> (ResNet50: 25,557,032 params → 97.5 MB)</li>
+<li>Dividing by 10⁶ instead of 1024² → 8.9 instead of 8.5</li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li><code>model.classifier[1]</code> on DenseNet → <code>TypeError: 'Linear' object is not subscriptable</code>.</li>
+<li><code>* 4 / 1024 * 2</code> instead of <code>/ 1024 ** 2</code> → wildly wrong.</li>
+<li><code>min(ARCHS, key=model_size_mb)</code> → the key gets a string; needs <code>lambda a: model_size_mb(nets[a])</code>.</li>
+</ul></div>
+
+<!-- ============ P9 ============ -->
+<h2>Program 9 · Train only the head of a frozen ResNet18 <span class="prio">likely</span></h2>
+<p><b>Task:</b> write <code>train_head(model, images, labels, steps, lr)</code>: Adam on <code>model.fc.parameters()</code>, <code>CrossEntropyLoss</code>, <code>model.eval()</code> (BN frozen), the 5-line loop; then check what changed.</p>
+<pre>NUM_CLASSES, N_IMAGES, IMG_SIZE, STEPS, LR = 4, 8, 64, 5, 0.001
+torch.manual_seed(42)
+model = models.resnet18(weights=None)
+for param in model.parameters():
+    param.requires_grad = False
+model.fc = nn.Linear(model.fc.in_features, NUM_CLASSES)
+images = torch.randn(N_IMAGES, 3, IMG_SIZE, IMG_SIZE)
+labels = torch.randint(0, NUM_CLASSES, (N_IMAGES,))    # int class ids, shape (8,)
+conv_before = model.conv1.weight.clone()
+bn_mean_before = model.bn1.running_mean.clone()
+head_before = model.fc.weight.clone()
+
+def train_head(model, images, labels, steps, lr):
+    optimizer = optim.Adam(model.fc.parameters(), lr=lr)
+    criterion = nn.CrossEntropyLoss()        # raw logits + int labels
+    model.eval()                             # keep BN running stats fixed
+    losses = []
+    for _ in range(steps):
+        optimizer.zero_grad()                # 1
+        logits = model(images)               # 2
+        loss = criterion(logits, labels)     # 3
+        loss.backward()                      # 4
+        optimizer.step()                     # 5
+        losses.append(loss.item())
+    return losses
+
+losses = train_head(model, images, labels, STEPS, LR)
+print("losses:", [round(l, 4) for l in losses])
+print("loss dropped:", losses[-1] &lt; losses[0])
+print("backbone weights unchanged:", torch.equal(conv_before, model.conv1.weight))
+print("BatchNorm running stats unchanged:",
+      torch.equal(bn_mean_before, model.bn1.running_mean))
+print("head unchanged:", torch.equal(head_before, model.fc.weight))
+model.train()                                # the trap: train mode ...
+with torch.no_grad():                        # ... even under no_grad ...
+    model(images)
+model.eval()
+print("BatchNorm stats unchanged after a train-mode pass:",
+      torch.equal(bn_mean_before, model.bn1.running_mean))   # ... BN moved</pre>
+<p><b>Output</b></p>
+<pre>losses: [1.5592, 1.2042, 0.9536, 0.7847, 0.6756]
+loss dropped: True
+backbone weights unchanged: True
+BatchNorm running stats unchanged: True
+head unchanged: False
+BatchNorm stats unchanged after a train-mode pass: False</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>Chance loss with 4 classes = −ln(1/4) = ln 4 = <b>1.386</b>; first loss 1.5592 is near it, then it falls → "loss dropped: True"<br>
+CE expects logits <b>(8, 4)</b> float and labels <b>(8,)</b> int. Head trainable: 512·4 + 4 = 2,052</p></div>
+<p><b>Twists</b></p><ul>
+<li>Shuffled lines → zero_grad → forward → loss → backward → step</li>
+<li>Training in <code>model.train()</code> → loss still drops, but "BatchNorm running stats unchanged" = <b>False</b> (<code>bn1.num_batches_tracked</code> = 5)</li>
+<li>No <code>zero_grad()</code> → bias-gradient size 1.2441 → 2.4883 → 3.7324 over 3 backward calls (×1, ×2, ×3)</li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li>Missing <code>zero_grad()</code> → gradients add up.</li>
+<li><code>loss.backward()</code> after <code>optimizer.step()</code> → updates with stale (or no) gradients.</li>
+<li>BN in train mode on a frozen backbone → running mean/var drift; <code>requires_grad=False</code> does not stop it, only <code>eval()</code>.</li>
+<li><code>nn.Softmax</code> as last layer + <code>CrossEntropyLoss</code> → softmax twice, loss stalls.</li>
+<li><code>losses.append(loss)</code> instead of <code>loss.item()</code> → keeps the graph alive.</li>
+</ul></div>
+
+<!-- ============ P10 ============ -->
+<h2>Program 10 · Sobel edge detection as a frozen conv layer</h2>
+<p><b>Task:</b> write <code>sobel_conv()</code>: a frozen <code>Conv2d(1, 2, 3, bias=False)</code> holding Sobel G<sub>x</sub> and G<sub>y</sub> = G<sub>x</sub>ᵀ.</p>
+<pre>IMG_SIZE = 32
+image = torch.zeros(1, 1, IMG_SIZE, IMG_SIZE)
+image[..., IMG_SIZE // 2:] = 1.0             # bright right half: one vertical edge
+
+def sobel_conv():
+    gx = torch.tensor([[-1., 0., 1.],
+                       [-2., 0., 2.],
+                       [-1., 0., 1.]])        # Sobel x: left-right change
+    conv = nn.Conv2d(1, 2, kernel_size=3, padding=0, bias=False)
+    with torch.no_grad():                    # in-place edit needs no_grad
+        conv.weight[0, 0] = gx               # out channel 0: Gx
+        conv.weight[1, 0] = gx.t()           # out channel 1: Gy = Gx transposed
+    conv.weight.requires_grad = False
+    return conv
+
+sobel = sobel_conv()
+print("weight:", tuple(sobel.weight.shape), "| trainable:", sobel.weight.requires_grad)
+with torch.no_grad():
+    grads = sobel(image)
+print("output:", tuple(grads.shape))
+gx, gy = grads[0, 0], grads[0, 1]
+magnitude = torch.sqrt(gx ** 2 + gy ** 2)
+print("max |Gx|:", gx.abs().max().item(), "| max |Gy|:", gy.abs().max().item())
+edge_cols = torch.nonzero(magnitude[0] &gt; 0).flatten().tolist()
+print("edge columns:", edge_cols)</pre>
+<p><b>Output</b></p>
+<pre>weight: (2, 1, 3, 3) | trainable: False
+output: (1, 2, 30, 30)
+max |Gx|: 4.0 | max |Gy|: 0.0
+edge columns: [14, 15]</pre>
+<div class="box formula"><span class="bt">Numbers</span>
+<p>Weight (C<sub>out</sub>, C<sub>in</sub>, k, k) = (2, 1, 3, 3) = 18 numbers (out first; not (1, 2, 3, 3)) · side (32 − 3)/1 + 1 = <b>30</b><br>
+Output col 14 sees input cols (0, 0, 1) → (1) + (2) + (1) = <b>4</b>; col 15 sees (0, 1, 1) → 4; col 13 and col 16 → 0 → edges <b>[14, 15]</b>. G<sub>y</sub> = 0: rows are identical top to bottom.</p></div>
+<p><b>Twists</b></p><ul>
+<li>Horizontal edge (<code>image[..., 16:, :] = 1</code>) → max |Gx| = <b>0</b>, max |Gy| = <b>4</b> (+4), edge <b>rows</b> [14, 15]</li>
+<li><code>padding=1</code> → (1, 2, 32, 32); edges <b>[15, 16, 31]</b> (31 = fake edge at the zero padding)</li>
+</ul>
+<div class="box trap"><span class="bt">Bugs</span><ul>
+<li>No <code>torch.no_grad()</code> around the assignment → RuntimeError "a view of a leaf Variable that requires grad is being used in an in-place operation".</li>
+<li><code>conv.weight = gx</code> → TypeError (needs <code>nn.Parameter</code>, shape (2, 1, 3, 3)) · <code>bias=True</code> (default) → all 30 columns become "edges".</li>
+</ul></div>
+
+<h1>Master bug table</h1>
+<table>
+<tr><th>Bug</th><th>What you see</th><th>Fix</th></tr>
+<tr><td>Head swapped <b>before</b> the freeze loop</td><td>trainable = 0; "optimizer got an empty parameter list"</td><td>freeze first, then <code>net.fc = nn.Linear(...)</code></td></tr>
+<tr><td>layer4 unfrozen before the freeze loop</td><td>trainable = head only (3,078)</td><td>freeze all → new head → unfreeze</td></tr>
+<tr><td>No <code>optimizer.zero_grad()</code></td><td>gradients ×1, ×2, ×3 …</td><td>zero_grad at the start of every step</td></tr>
+<tr><td><code>backward()</code> after <code>step()</code></td><td>update uses stale gradients</td><td>zero_grad → forward → loss → backward → step</td></tr>
+<tr><td>Wrong fc size (<code>64*96*96</code>)</td><td>"mat1 and mat2 shapes cannot be multiplied (2x9216 and 589824x2)"</td><td>compute with <code>out_size</code>: 64·12·12 = 9216</td></tr>
+<tr><td><code>torch.flatten(x)</code> / <code>x.view(-1)</code></td><td>batch merged, (18432,)</td><td><code>torch.flatten(x, 1)</code></td></tr>
+<tr><td>Single <code>/</code> for sizes or padding</td><td>float → TypeError in Conv2d / Linear</td><td><code>//</code></td></tr>
+<tr><td>Channel chain broken</td><td>"expected input … to have 32 channels, but got 64"</td><td>in_channels = previous out_channels</td></tr>
+<tr><td><code>BatchNorm2d(in_channels)</code></td><td>"running_mean should contain 64 elements not 3"</td><td><code>BatchNorm2d(out_channels)</code></td></tr>
+<tr><td>BatchNorm in train mode, frozen backbone</td><td>running mean/var change despite <code>requires_grad=False</code></td><td><code>model.eval()</code></td></tr>
+<tr><td>Wrong head path</td><td>AttributeError (no <code>fc</code>) / "'Linear' object is not subscriptable" / 1000 outputs remain</td><td>use the 8-head table</td></tr>
+<tr><td>Head assigned to a local name or to a call</td><td>no change / SyntaxError "cannot assign to function call"</td><td>assign to <code>model.fc</code> / <code>model.classifier[6]</code></td></tr>
+<tr><td><code>{"param": ...}</code> in a param group</td><td><code>KeyError: 'params'</code></td><td>key <code>"params"</code></td></tr>
+<tr><td>Softmax before <code>CrossEntropyLoss</code></td><td>slow or stuck training</td><td>give CE raw logits</td></tr>
+<tr><td>Editing weights without <code>no_grad</code></td><td>"a view of a leaf Variable … in-place operation"</td><td><code>with torch.no_grad():</code></td></tr>
+<tr><td>Missing <code>super().__init__()</code></td><td>"cannot assign module before Module.__init__() call"</td><td>first line of <code>__init__</code></td></tr>
+<tr><td><code>summary(block, (1, 3, 224, 224))</code></td><td>wrong sizes</td><td><code>(3, 224, 224)</code>, no batch dim</td></tr>
+<tr><td><code>/ 1024 * 2</code> for MB</td><td>absurd size</td><td><code>/ 1024 ** 2</code></td></tr>
+</table>
+<div class="take">If time is short: programs 5, 7, 8 (freeze + head paths) and 4 (output-size formula) carry the most marks; program 9's loop is the most likely "order the lines / find the bug".</div>
+</div>

@@ -1,0 +1,35 @@
+<div class="cover"><h1 class="first">Computer Vision End-Sem<br>Coding Guide (40% of the paper)</h1>
+<p style="font-size:13pt">The instructor's 10 CNN programs · verified outputs · the formula behind every number · exam twists · bug hunts</p>
+<p class="small">PyTorch and OpenCV. Every printed output in this guide was produced by running the code. Companion PDFs: <b>CV Syllabus &amp; Exam Guide</b> (theory, worksheets L1–L20) and <b>CV Practice Bank</b> (past MCQs and written answers).</p></div>
+
+<div class="box idea"><span class="bt">Terms used in this guide</span>
+<p><b>CNN</b> = convolutional neural network · <b>Conv</b> = convolution layer · <b>BN</b> = batch normalization · <b>ReLU</b> = rectified linear unit · <b>FC</b> = fully connected (Linear) layer · <b>VGG</b> = Visual Geometry Group network · <b>ResNet</b> = residual network · <b>LR</b> = learning rate · <b>Adam</b> = adaptive moment estimation optimizer · <b>FP32 / FP16 / INT8</b> = 32-bit float / 16-bit float / 8-bit integer · <b>MB</b> = megabyte · <b>OpenCV</b> = Open Source Computer Vision library · <b>IoU</b> = intersection over union · <b>NMS</b> = non-maximum suppression · <b>ViT</b> = Vision Transformer · <b>CLIP</b> = Contrastive Language–Image Pre-training. <b>Head</b> = the last layer that outputs one score per class. <b>Freeze</b> = set <code>requires_grad = False</code> so a layer stops learning. <b>Logits</b> = raw scores before softmax.</p></div>
+
+<h2>How the coding section probably looks</h2>
+<div class="map">The instructor said: <i>"40% Coding Weightage, 60% Theory. For coding questions I have collected all the important codes at one place, prepare them well."</i> That place is his Colab <b>"CNN_Practice_Codes"</b>: 10 PyTorch programs. Every one has the same shape: <b>one function to write, then printed checks</b> (shapes, parameter counts, trainable counts). Program 3 contains a <b>"Test Case 1 Passed"</b> checker, which is how auto-graded coding questions are built.</div>
+<table>
+<tr><th>Question type</th><th>What it looks like</th><th>What earns the marks</th></tr>
+<tr><td><b>Write the function</b> (most likely)</td><td>"Complete <code>replace_head(model, arch, num_classes)</code> so the test passes" / "write <code>conv_block</code>"</td><td>the exact head path, freeze-then-swap order, correct in/out channels</td></tr>
+<tr><td><b>Predict the output</b></td><td>"What does <code>print(output.shape)</code> / the trainable count print?"</td><td>the 5 formulas: output side, conv params, BN params, Linear params, model MB</td></tr>
+<tr><td><b>Find the bug</b></td><td>a program that runs but trains nothing, or crashes with a shape error</td><td>head swapped before freezing, missing <code>zero_grad</code>, wrong fc size, BatchNorm in train mode</td></tr>
+<tr><td><b>Fill the blank / order the lines</b></td><td><code>nn.Linear(model.fc.____, 7)</code>; shuffled training-loop lines</td><td><code>in_features</code>; zero_grad → forward → loss → backward → step</td></tr>
+<tr><td>Classical / modern snippets (less likely)</td><td>OpenCV calls, IoU / NMS / Dice functions, ViT shapes, CLIP, diffusion</td><td>Part B of this guide</td></tr>
+</table>
+<div class="box trap"><span class="bt">How marks are usually lost</span><ul>
+<li>A count that is off by the bias (512·7 = 3,584 instead of 3,591) or by the batch dimension.</li>
+<li>Writing (1, 3, 112, 112) when the channels changed to 64.</li>
+<li>The right idea, but assigning the new head to a local variable instead of <code>model.fc</code> / <code>model.classifier[6]</code>.</li>
+<li>Megabytes: the instructor's code divides by <b>1024²</b> (25M params → 95.4 MB). The L19 worksheet's quick estimate uses 10⁶ bytes (→ 100 MB). Use the convention the question's code uses, and write the unit.</li>
+</ul></div>
+
+<h2>Study order for tonight</h2>
+<ol>
+<li><b>A.0, the one-page box</b> (15 min): 5 formulas, 8 head locations, 5-line loop. Write it out once from memory.</li>
+<li><b>Programs 5, 7, 8</b> (freeze and swap, head paths, model size): the most likely "write the function" questions.</li>
+<li><b>Programs 1, 2, 3, 4</b> (blocks, shape tracing, output-size formula): the most likely "predict the output" questions. Do every twist with the answer covered.</li>
+<li><b>Programs 6 and 9</b> (partial fine-tuning, training loop, BatchNorm trap): the most likely "find the bug" questions.</li>
+<li><b>Program 10</b> (Sobel as a conv): links L3 to CNNs; short and easy marks.</li>
+<li><b>A.11 bug-hunt list</b>: read it twice.</li>
+<li><b>Part B</b> (second priority): IoU / NMS / Dice, U-Net, ViT shapes, attention, CLIP, diffusion, OpenCV calls. One practice question each.</li>
+</ol>
+<div class="take">Rule for every numerical: write the formula, say what each symbol is, show every step, then the answer with its unit or shape. Partial marks come from the steps.</div>

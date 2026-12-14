@@ -1,0 +1,978 @@
+{
+  "subject": "cv",
+  "blocks": [
+    {
+      "block": "01",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "06OHflWNCOE",
+              "title": "Digital Images - Computerphile",
+              "channel": "Computerphile",
+              "start": 0,
+              "end": 290,
+              "label": "A digital image is a grid of pixels stored row by row: 0–255 per channel, three channels (R, G, B) for colour, one for grayscale, and why colour images take three times the memory",
+              "covers": [
+                "Images as arrays: grayscale H×W, colour H×W×3"
+              ]
+            },
+            {
+              "youtubeId": "C_zFhWdM4ic",
+              "title": "How Blurs & Filters Work - Computerphile",
+              "channel": "Computerphile",
+              "start": 40,
+              "end": 425,
+              "label": "Kernel convolution by hand on a 5×5 image: slide a 3×3 grid, multiply, sum, divide by the kernel total; mean blur (÷9) vs a Gaussian kernel (÷16) on an edge, worked to 66.6 and 62.5",
+              "covers": [
+                "Convolution and kernels",
+                "Gaussian blur"
+              ]
+            },
+            {
+              "youtubeId": "7FP7ndMEfsc",
+              "title": "Non-Linear Image Filters | Image Processing I",
+              "channel": "First Principles of Computer Vision",
+              "start": 0,
+              "end": 921,
+              "label": "Why a Gaussian only smears salt-and-pepper noise while a 3×3 median removes it; median fails on low-light noise; the bilateral filter adds a brightness Gaussian so pixels across an edge get no weight, keeping edges sharp",
+              "covers": [
+                "Median filter and salt-and-pepper noise",
+                "Bilateral filter and edge preservation",
+                "Choosing a filter for the noise"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "tDZg2BVG8_g",
+              "title": "NumPy, Images and RBG Channels Explained in Hindi | Computer Vision Course",
+              "channel": "5 Minutes Engineering",
+              "start": 90,
+              "end": 375,
+              "label": "An image as a NumPy array: shape is rows × columns × 3 channels (R, G, B), each 0–255; grayscale has one layer",
+              "covers": [
+                "Images as arrays: grayscale H×W, colour H×W×3"
+              ]
+            },
+            {
+              "youtubeId": "T0jHO-udCi0",
+              "title": "Introduction to Convolution | Computer Vision",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 235,
+              "label": "Convolution: a small filter slides over the image to pick out patterns; blur, sharpen and edge filters",
+              "covers": [
+                "Convolution and kernels"
+              ]
+            },
+            {
+              "youtubeId": "wmw00dJSnnw",
+              "title": "Image Filtering | Averaging vs Median vs Bilateral vs Gaussian",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 305,
+              "label": "Averaging vs Gaussian (÷16) vs median vs bilateral, worked on a pixel grid with a 255 spike: median removes it, bilateral weighs by distance and intensity",
+              "covers": [
+                "Gaussian blur",
+                "Median filter and salt-and-pepper noise",
+                "Bilateral filter and edge preservation",
+                "Choosing a filter for the noise"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "-LD9MxBUFQo",
+          "title": "Linear Image Filters | Image Processing I",
+          "channel": "First Principles of Computer Vision",
+          "lang": "en",
+          "durationSec": 944,
+          "covers": [
+            "Convolution and kernels",
+            "Gaussian blur"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "02",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "MmBBVTniWFg",
+              "title": "Color Spaces in Computer Vision - RGB, HSV and LAB (theory + code)",
+              "channel": "Hummingbird",
+              "start": 0,
+              "end": 520,
+              "label": "RGB vs OpenCV’s BGR order, HSV (hue as an angle, saturation, value ≈ grayscale) and LAB (L = lightness, a = green–red, b = blue–yellow), then segmenting a yellow car by an HSV hue range and by LAB’s b channel",
+              "covers": [
+                "RGB/BGR and why it breaks under lighting changes",
+                "HSV and thresholding hue",
+                "LAB and enhancing L"
+              ]
+            },
+            {
+              "youtubeId": "jWShMEhMZI4",
+              "title": "113 - Histogram equalization and CLAHE",
+              "channel": "DigitalSreeni",
+              "start": 22,
+              "end": 340,
+              "label": "The histogram, global histogram equalization (stretches the histogram, washes out bright and dark regions), then CLAHE: 8×8 tiles equalized separately, a clip limit that caps noise amplification, bilinear blending at tile borders",
+              "covers": [
+                "Histograms and global histogram equalization",
+                "CLAHE: clipLimit and tileGridSize"
+              ]
+            },
+            {
+              "youtubeId": "jWShMEhMZI4",
+              "title": "113 - Histogram equalization and CLAHE",
+              "channel": "DigitalSreeni",
+              "start": 414,
+              "end": 960,
+              "label": "Code: convert BGR → LAB, equalize only the L channel so colours are untouched, merge back; then cv2.createCLAHE(clipLimit=3, tileGridSize=(8, 8)) on L and compare",
+              "covers": [
+                "LAB and enhancing L",
+                "CLAHE: clipLimit and tileGridSize"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "tn2kmbUVK50",
+          "title": "OpenCV Python Histogram Equalization and CLAHE",
+          "channel": "Kevin Wood | Robotics & AI",
+          "lang": "en",
+          "durationSec": 766,
+          "covers": [
+            "Histograms and global histogram equalization",
+            "CLAHE: clipLimit and tileGridSize"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "G3PW5ysKDxc",
+          "title": "OpenCV Python HSV Color Space",
+          "channel": "Kevin Wood | Robotics & AI",
+          "lang": "en",
+          "durationSec": 772,
+          "covers": [
+            "HSV and thresholding hue"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "4VYg3uCqpfQ",
+          "title": "HSL and HSV Colorspaces Explained in Hindi l Computer Vision Course",
+          "channel": "5 Minutes Engineering",
+          "lang": "hi",
+          "durationSec": 482,
+          "covers": [
+            "HSV and thresholding hue"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "03",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "jUUkMaNuHP8",
+              "title": "Otsu's Method",
+              "channel": "Jian Wei Tay",
+              "start": 0,
+              "end": 365,
+              "label": "Otsu’s method on a worked histogram: try every threshold, compute weights and class means, keep the one with the largest between-class variance; it needs a two-peaked histogram and is global, so uneven light breaks it",
+              "covers": [
+                "Thresholding: global, Otsu and adaptive"
+              ]
+            },
+            {
+              "youtubeId": "UFWLkN5dIpQ",
+              "title": "OpenCV Python Adaptive Thresholding",
+              "channel": "Kevin Wood | Robotics & AI",
+              "start": 0,
+              "end": 95,
+              "label": "Adaptive thresholding: a threshold per local block (mean or Gaussian of the neighbourhood minus an offset C) for uneven lighting",
+              "covers": [
+                "Thresholding: global, Otsu and adaptive"
+              ]
+            },
+            {
+              "youtubeId": "uUweXBmm978",
+              "title": "Dilation and Erosion",
+              "channel": "Udacity",
+              "start": 0,
+              "end": 125,
+              "label": "Dilation grows the white region and fills holes; erosion shrinks it and removes thin bits",
+              "covers": [
+                "Morphology: erosion, dilation, opening, closing"
+              ]
+            },
+            {
+              "youtubeId": "H1uQMfJtbKA",
+              "title": "Opening and Closing | Morphological Image Processing",
+              "channel": "sinc",
+              "start": 0,
+              "end": 412,
+              "label": "Opening = erode then dilate (removes small specks and thin bridges); closing = dilate then erode (fills gaps); worked on a noisy fingerprint",
+              "covers": [
+                "Morphology: erosion, dilation, opening, closing"
+              ]
+            },
+            {
+              "youtubeId": "oXlwWbU8l2o",
+              "title": "OpenCV Course - Full Tutorial with Python",
+              "channel": "freeCodeCamp.org",
+              "start": 3426,
+              "end": 4005,
+              "label": "Contours with cv.findContours on Canny edges or a thresholded image; len(contours) counts them, and blurring first cuts 2,794 contours to 380",
+              "covers": [
+                "Contours and counting objects"
+              ]
+            },
+            {
+              "youtubeId": "sRFM5IEqR2w",
+              "title": "Canny Edge Detector - Computerphile",
+              "channel": "Computerphile",
+              "start": 0,
+              "end": 455,
+              "label": "Canny: Gaussian blur, Sobel gradient magnitude and direction, non-maximum suppression along the gradient to thin edges to one pixel, then hysteresis with a high and a low threshold (weak edges kept only if connected to strong ones)",
+              "covers": [
+                "Canny edge detection: smoothing, gradient, non-maximum suppression, hysteresis"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "hUC1uoigH6s",
+          "title": "Canny Edge Detector | Edge Detection",
+          "channel": "First Principles of Computer Vision",
+          "lang": "en",
+          "durationSec": 362,
+          "covers": [
+            "Canny edge detection: smoothing, gradient, non-maximum suppression, hysteresis"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "SKmz_sh6aOE",
+          "title": "Image Thresholding Part-1 Explained in Hindi l Computer Vision",
+          "channel": "5 Minutes Engineering",
+          "lang": "hi",
+          "durationSec": 394,
+          "covers": [
+            "Thresholding: global, Otsu and adaptive"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "04",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "B8kMB6Hv2eI",
+              "title": "3x3 Image Transformations | Image Stitching",
+              "channel": "First Principles of Computer Vision",
+              "start": 0,
+              "end": 595,
+              "label": "Homogeneous coordinates; a 3×3 matrix with last row 0 0 1 is affine (6 parameters, parallel lines stay parallel); a full 3×3 projective matrix is a homography (8 degrees of freedom, parallel lines can meet)",
+              "covers": [
+                "Geometric transforms: affine and homography"
+              ]
+            },
+            {
+              "youtubeId": "4AvTMVD9ig0",
+              "title": "SIFT - 5 Minutes with Cyrill",
+              "channel": "Cyrill Stachniss",
+              "start": 0,
+              "end": 305,
+              "label": "SIFT: keypoints from difference-of-Gaussians over an image pyramid, descriptor = 4×4 cells × 8-bin gradient histograms = 128 numbers",
+              "covers": [
+                "Keypoints and descriptors: SIFT vs ORB"
+              ]
+            },
+            {
+              "youtubeId": "0sPlnrEMyYk",
+              "title": "OpenCV Python ORB Feature Detection (ORB Algorithm Explained)",
+              "channel": "Kevin Wood | Robotics & AI",
+              "start": 0,
+              "end": 195,
+              "label": "ORB: FAST corners, a scale pyramid, orientation from the intensity centroid, rotated BRIEF binary descriptor, matched with Hamming distance; much faster than SIFT",
+              "covers": [
+                "Keypoints and descriptors: SIFT vs ORB"
+              ]
+            },
+            {
+              "youtubeId": "AaI-jvUhTHo",
+              "title": "Feature Matching Explained: SIFT, Lowe’s Ratio Test & RANSAC | CV Ep. 17",
+              "channel": "Heshan Ranasinghe",
+              "start": 255,
+              "end": 835,
+              "label": "Matching by numbers: Hamming distance by XOR on binary (ORB) descriptors vs Euclidean (L2) on SIFT, the M×N distance matrix, brute-force nearest neighbour, Lowe’s ratio test (nearest ÷ second nearest < 0.75, worked: 0.2/0.8 kept, 0.2/0.22 rejected), mutual matching and FLANN’s approximate k-d-tree search",
+              "covers": [
+                "Matching: cost matrix, brute force and FLANN, Hamming vs L2",
+                "Lowe ratio test"
+              ]
+            },
+            {
+              "youtubeId": "EkYXjmiolBg",
+              "title": "Dealing with Outliers: RANSAC | Image Stitching",
+              "channel": "First Principles of Computer Vision",
+              "start": 0,
+              "end": 477,
+              "label": "RANSAC: pick 4 random matches, fit a homography, count matches that agree within ε (inliers), repeat, keep the model with most inliers, refit on all inliers",
+              "covers": [
+                "RANSAC and the verified homography"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "l_qjO4cM74o",
+          "title": "Computing Homography | Image Stitching",
+          "channel": "First Principles of Computer Vision",
+          "lang": "en",
+          "durationSec": 702,
+          "covers": [
+            "Geometric transforms: affine and homography"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "KgsHoJYJ4S8",
+          "title": "Overview | SIFT Detector",
+          "channel": "First Principles of Computer Vision",
+          "lang": "en",
+          "durationSec": 406,
+          "covers": [
+            "Keypoints and descriptors: SIFT vs ORB"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "05",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "VVDHU_TWwUg",
+              "title": "PyTorch Tutorial 06 - Training Pipeline: Model, Loss, and Optimizer",
+              "channel": "Patrick Loeber",
+              "start": 51,
+              "end": 290,
+              "label": "The PyTorch training pipeline: design the model, pick a loss and an optimizer, then loop: forward pass, loss, loss.backward(), optimizer.step(), optimizer.zero_grad()",
+              "covers": [
+                "The training loop: forward, loss, backward, update"
+              ]
+            },
+            {
+              "youtubeId": "jWT-AX9677k",
+              "title": "Learning Rate in a Neural Network explained",
+              "channel": "deeplizard",
+              "start": 30,
+              "end": 150,
+              "label": "The update step: new weight = old weight − learning rate × gradient; a learning rate too high overshoots the minimum (divergence), too low crawls",
+              "covers": [
+                "The training loop: forward, loss, backward, update",
+                "Overfitting, underfitting and divergence"
+              ]
+            },
+            {
+              "youtubeId": "nt5DwCuYY5c",
+              "title": "A Critical Skill People Learn Too LATE: Learning Curves In Machine Learning.",
+              "channel": "Underfitted",
+              "start": 0,
+              "end": 380,
+              "label": "Learning curves (loss vs epochs): high training loss = underfitting; low training loss but rising validation loss = overfitting; both low = good",
+              "covers": [
+                "Reading training and validation curves",
+                "Overfitting, underfitting and divergence"
+              ]
+            },
+            {
+              "youtubeId": "hpFzuMSYg9k",
+              "title": "Regularization | L1 & L2 | Dropout | Data Augmentation | Early Stopping |  Deep Learning Part 4",
+              "channel": "ByteQuest",
+              "start": 95,
+              "end": 833,
+              "label": "Regularization: L2 penalty (weight decay) and L1, dropout (inverted dropout scaling), data augmentation, and early stopping at the lowest validation loss",
+              "covers": [
+                "Regularization: augmentation, dropout, weight decay, early stopping"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "m5E6QxKFYlM",
+              "title": "Hindi- Overfitting, Underfitting,Bias And Variance Explained In Hindi| Machine Learning",
+              "channel": "Krish Naik Hindi",
+              "start": 20,
+              "end": 735,
+              "label": "Overfitting vs underfitting through training error and test error (bias and variance), with a worked three-model example",
+              "covers": [
+                "Overfitting, underfitting and divergence"
+              ]
+            },
+            {
+              "youtubeId": "Ygvskt5HadI",
+              "title": "Early Stopping In Neural Networks | End to End Deep Learning Course",
+              "channel": "CampusX",
+              "start": 25,
+              "end": 480,
+              "label": "Reading the train and validation loss curves: validation loss turns up around epoch 300; early stopping on val_loss stops there",
+              "covers": [
+                "Reading training and validation curves",
+                "Regularization: augmentation, dropout, weight decay, early stopping"
+              ]
+            },
+            {
+              "youtubeId": "gyTlcHVeBjM",
+              "title": "Dropout Layer in Deep Learning | Dropouts in ANN | End to End Deep Learning",
+              "channel": "CampusX",
+              "start": 360,
+              "end": 1500,
+              "label": "Dropout: randomly drop neurons each epoch so the network cannot rely on a few; why it reduces overfitting (an ensemble of thinned networks)",
+              "covers": [
+                "Regularization: augmentation, dropout, weight decay, early stopping"
+              ]
+            },
+            {
+              "youtubeId": "sM2C-SsREgM",
+              "title": "Data Augmentation in Deep Learning | CNN",
+              "channel": "CampusX",
+              "start": 72,
+              "end": 360,
+              "label": "Data augmentation: create new training images by rotating, shifting, flipping, zooming when data is scarce",
+              "covers": [
+                "Regularization: augmentation, dropout, weight decay, early stopping"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "p3CcfIjycBA",
+          "title": "154 - Understanding the training and validation loss curves",
+          "channel": "DigitalSreeni",
+          "lang": "en",
+          "durationSec": 1667,
+          "covers": [
+            "Reading training and validation curves",
+            "Overfitting, underfitting and divergence"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "06",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "bikmA-VmSbY",
+              "title": "[DL] How to calculate the number of parameters in a convolutional neural network? Some examples",
+              "channel": "Badri Adhikari",
+              "start": 0,
+              "end": 545,
+              "label": "Parameter counts by hand: a 3×3 filter on 1 channel = 9 + 1 bias = 10; on 5 channels = 45 + 1 = 46 per filter; 8 filters of 3×3×3 = 8 × 28 = 224; valid convolution shrinks 10×10 to 8×8",
+              "covers": [
+                "CNN building blocks: conv, pooling, receptive field and parameter counts"
+              ]
+            },
+            {
+              "youtubeId": "ip2HYPC_T9Q",
+              "title": "CNN Receptive Field | Deep Learning Animated",
+              "channel": "Deepia",
+              "start": 60,
+              "end": 455,
+              "label": "Receptive field: two stacked 3×3 layers see 5×5, each 3×3 layer adds 2, and a 2×2 stride-2 pooling layer doubles the growth",
+              "covers": [
+                "CNN building blocks: conv, pooling, receptive field and parameter counts"
+              ]
+            },
+            {
+              "youtubeId": "dZVkygnKh1M",
+              "title": "C4W2L02 Classic Network",
+              "channel": "DeepLearningAI",
+              "start": 0,
+              "end": 1080,
+              "label": "Classic networks: LeNet-5 (32→28→14→10→5, about 60 thousand parameters), AlexNet (11×11 stride 4, ReLU, about 60 million parameters) and VGG-16 (only 3×3 convs and 2×2 pools, about 138 million parameters)",
+              "covers": [
+                "LeNet, AlexNet, VGG and ResNet"
+              ]
+            },
+            {
+              "youtubeId": "ZILIbUvp5lk",
+              "title": "C4W2L03 Resnets",
+              "channel": "DeepLearningAI",
+              "start": 0,
+              "end": 425,
+              "label": "ResNet: a residual block adds a[l] to the output two layers later (the shortcut); a plain network’s training error rises as it gets deeper, a ResNet’s keeps falling",
+              "covers": [
+                "LeNet, AlexNet, VGG and ResNet",
+                "Skip connections and the degradation problem"
+              ]
+            },
+            {
+              "youtubeId": "dXB-KQYkzNU",
+              "title": "Batch Normalization (“batch norm”) explained",
+              "channel": "deeplizard",
+              "start": 0,
+              "end": 300,
+              "label": "Batch normalization: normalise a layer’s outputs over the batch, then scale and shift with two learned parameters (γ, β); faster, more stable training",
+              "covers": [
+                "Batch normalization"
+              ]
+            },
+            {
+              "youtubeId": "5T-iXNNiwIs",
+              "title": "Fine-tuning a Neural Network explained",
+              "channel": "deeplizard",
+              "start": 10,
+              "end": 279,
+              "label": "Fine-tuning a pretrained model: drop the last layer, freeze the kept layers so their weights do not update, train the new head; how many layers to replace depends on how similar the tasks are",
+              "covers": [
+                "Transfer learning: freeze vs fine-tune"
+              ]
+            },
+            {
+              "youtubeId": "Lqauh9dJzNc",
+              "title": "L41: Learning rate schemes explained with warmup & cosine annealing",
+              "channel": "IIT Madras - B.S. Degree Programme",
+              "start": 0,
+              "end": 55,
+              "label": "Learning-rate schedules: step decay after epochs",
+              "covers": [
+                "Learning-rate schedules and warmup"
+              ]
+            },
+            {
+              "youtubeId": "Lqauh9dJzNc",
+              "title": "L41: Learning rate schemes explained with warmup & cosine annealing",
+              "channel": "IIT Madras - B.S. Degree Programme",
+              "start": 705,
+              "end": 830,
+              "label": "Cosine schedule with warm restarts, then warmup: raise the learning rate gradually to its peak (for example over 4,000 steps) before decaying",
+              "covers": [
+                "Learning-rate schedules and warmup"
+              ]
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "cgJx3GvQ5y8",
+              "title": "CNN Part 3 | Convolution Operation",
+              "channel": "CampusX",
+              "start": 289,
+              "end": 1754,
+              "label": "Images as 0–255 grids, the convolution operation worked with an edge filter, feature maps, and the output size n − f + 1 for an n×n input and f×f filter",
+              "covers": [
+                "CNN building blocks: conv, pooling, receptive field and parameter counts"
+              ]
+            },
+            {
+              "youtubeId": "DwmGefkowCU",
+              "title": "Pooling Layer in CNN | MaxPooling in Convolutional Neural Network",
+              "channel": "CampusX",
+              "start": 90,
+              "end": 1300,
+              "label": "Pooling: why it cuts memory and adds translation invariance, max vs average pooling, worked on a feature map",
+              "covers": [
+                "CNN building blocks: conv, pooling, receptive field and parameter counts"
+              ]
+            },
+            {
+              "youtubeId": "ewsvsJQOuTI",
+              "title": "CNN Architecture | LeNet -5 Architecture",
+              "channel": "CampusX",
+              "start": 0,
+              "end": 1195,
+              "label": "LeNet-5 layer by layer, and the conv → pool → fully connected pattern",
+              "covers": [
+                "LeNet, AlexNet, VGG and ResNet"
+              ]
+            },
+            {
+              "youtubeId": "0MVXteg7TB4",
+              "title": "Pretrained models in CNN | ImageNET Dataset | ILSVRC | Keras Code",
+              "channel": "CampusX",
+              "start": 300,
+              "end": 1040,
+              "label": "ImageNet and the ILSVRC competition: AlexNet (2012) starts the deep-learning wave, then ZFNet, VGG, GoogLeNet and ResNet",
+              "covers": [
+                "LeNet, AlexNet, VGG and ResNet"
+              ]
+            },
+            {
+              "youtubeId": "2AscwXePInA",
+              "title": "Batch Normalization in Deep Learning | Batch Learning in Keras",
+              "channel": "CampusX",
+              "start": 437,
+              "end": 1780,
+              "label": "Batch normalization: internal covariate shift, normalise each layer’s activations to mean 0 and standard deviation 1, then learned γ and β",
+              "covers": [
+                "Batch normalization"
+              ]
+            },
+            {
+              "youtubeId": "WWcgHjuKVqA",
+              "title": "What is Transfer Learning? Transfer Learning in Keras | Fine Tuning Vs Feature Extraction",
+              "channel": "CampusX",
+              "start": 60,
+              "end": 1260,
+              "label": "Transfer learning: reuse an ImageNet-trained convolutional base, freeze it, add your own dense layers; feature extraction vs fine-tuning",
+              "covers": [
+                "Transfer learning: freeze vs fine-tune"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "o_3mboe1jYI",
+          "title": "ResNet (actually) explained in under 10 minutes",
+          "channel": "rupert ai",
+          "lang": "en",
+          "durationSec": 587,
+          "covers": [
+            "LeNet, AlexNet, VGG and ResNet",
+            "Skip connections and the degradation problem"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "FQM13HkEfBk",
+          "title": "C4W2L09 Transfer Learning",
+          "channel": "DeepLearningAI",
+          "lang": "en",
+          "durationSec": 528,
+          "covers": [
+            "Transfer learning: freeze vs fine-tune"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "07",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "rNLByGjvJ8c",
+              "title": "F1 Score: Better than Accuracy for Imbalanced Data",
+              "channel": "BlackBoard AI",
+              "start": 0,
+              "end": 270,
+              "label": "99% accuracy can be useless on imbalanced data; TP, TN, FP, FN; precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = harmonic mean, worked on a spam filter (0.90 / 0.90 / 0.90)",
+              "covers": [
+                "Accuracy and class imbalance",
+                "Confusion matrix: precision, recall, F1, specificity"
+              ]
+            },
+            {
+              "youtubeId": "vP06aMoz4v8",
+              "title": "Machine Learning Fundamentals: Sensitivity and Specificity",
+              "channel": "StatQuest with Josh Starmer",
+              "start": 60,
+              "end": 340,
+              "label": "Sensitivity (= recall) and specificity = TN/(TN+FP) from a confusion matrix, and picking the model whose strength matches what matters more",
+              "covers": [
+                "Confusion matrix: precision, recall, F1, specificity",
+                "Choosing the metric for the task"
+              ]
+            },
+            {
+              "youtubeId": "qWfzIYCvBqo",
+              "title": "Never Forget Again! // Precision vs Recall with a Clear Example of Precision and Recall",
+              "channel": "Kimberly Fessel",
+              "start": 190,
+              "end": 310,
+              "label": "Moving the decision threshold trades precision against recall; precision when a false alarm is costly, recall when a miss is costly",
+              "covers": [
+                "Choosing the metric for the task"
+              ]
+            },
+            {
+              "youtubeId": "RgQbweTwrkU",
+              "title": "Intersection Over Union (IoU) in Object Detection &  Segmentation",
+              "channel": "LearnOpenCV",
+              "start": 60,
+              "end": 215,
+              "label": "IoU = overlap area ÷ union area, from 0 to 1; with an IoU threshold a prediction becomes a true or false positive; for masks it is computed pixel by pixel",
+              "covers": [
+                "IoU"
+              ]
+            },
+            {
+              "youtubeId": "oqXDdxF_Wuw",
+              "title": "What is Mean Average Precision (mAP)?",
+              "channel": "Roboflow",
+              "start": 200,
+              "end": 600,
+              "label": "The precision-recall curve from sweeping confidence, AP = area under it, IoU decides which boxes count as correct, and mAP averages AP over classes and over IoU thresholds (stricter IoU → lower AP)",
+              "covers": [
+                "Precision-recall curve, AP and mAP"
+              ]
+            },
+            {
+              "youtubeId": "aVPzxG6rTBo",
+              "title": "What is Dice Score?",
+              "channel": "Archon",
+              "start": 0,
+              "end": 75,
+              "label": "Dice = 2 × overlap ÷ (size of A + size of B): 1 for perfect overlap, 0 for none; the standard score for medical segmentation",
+              "covers": []
+            }
+          ]
+        },
+        {
+          "lang": "hi",
+          "clips": [
+            {
+              "youtubeId": "PANwXKeyoP0",
+              "title": "Confusion Matrix: TP, TN, FP & FN Explained | Machine Learning",
+              "channel": "Gate Smashers",
+              "start": 0,
+              "end": 490,
+              "label": "Is 95% accuracy really 95%? The confusion matrix (TP, FP, FN, TN) worked on a COVID-test example: precision, recall, specificity and F1",
+              "covers": [
+                "Confusion matrix: precision, recall, F1, specificity"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "Kdsp6soqA7o",
+          "title": "Machine Learning Fundamentals: The Confusion Matrix",
+          "channel": "StatQuest with Josh Starmer",
+          "lang": "en",
+          "durationSec": 433,
+          "covers": [
+            "Confusion matrix: precision, recall, F1, specificity"
+          ],
+          "role": "alternative"
+        },
+        {
+          "youtubeId": "FppOzcDvaDI",
+          "title": "Mean Average Precision (mAP) Explained and PyTorch Implementation",
+          "channel": "Aladdin Persson",
+          "lang": "en",
+          "durationSec": 1652,
+          "covers": [
+            "Precision-recall curve, AP and mAP"
+          ],
+          "role": "deeper"
+        },
+        {
+          "youtubeId": "TRIEE7oB3ws",
+          "title": "Specificity and Sensitivity Explained with Example in Hindi l Machine Learning Course",
+          "channel": "5 Minutes Engineering",
+          "lang": "hi",
+          "durationSec": 405,
+          "covers": [
+            "Confusion matrix: precision, recall, F1, specificity"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Dice vs IoU",
+          "note": "Dice = 2·|A∩B| / (|A| + |B|); IoU = |A∩B| / |A∪B|. They always rank masks the same way and are linked by Dice = 2·IoU / (1 + IoU) (so IoU 0.5 gives Dice 0.67, and Dice is always at least IoU). Worksheet example: overlap 80, masks 100 and 120 → Dice 160/220 ≈ 0.73, IoU 80/140 ≈ 0.57. Dice is the usual choice for medical masks because it is gentler on small structures. The Dice clip in the path defines Dice but never relates it to IoU."
+        }
+      ]
+    },
+    {
+      "block": "08",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "GSwYGkTfOKk",
+              "title": "C4W3L01 Object Localization",
+              "channel": "DeepLearningAI",
+              "start": 20,
+              "end": 530,
+              "label": "What a detector outputs: the target vector y = [pc, bx, by, bh, bw, c1, c2, c3], where pc is the object (confidence) score, bx, by the box centre, bh, bw its size, and c the class",
+              "covers": [
+                "Detection output: box, class, confidence"
+              ]
+            },
+            {
+              "youtubeId": "RTlwl2bv0Tg",
+              "title": "C4W3L08 Anchor Boxes",
+              "channel": "DeepLearningAI",
+              "start": 0,
+              "end": 560,
+              "label": "Anchor boxes: each grid cell gets several predefined shapes (tall for pedestrians, wide for cars); an object goes to the cell holding its midpoint and the anchor with the highest IoU; output 3×3×2×8",
+              "covers": [
+                "Grid cells and anchor boxes"
+              ]
+            },
+            {
+              "youtubeId": "9s_FpMpdYW8",
+              "title": "C4W3L09 YOLO Algorithm",
+              "channel": "DeepLearningAI",
+              "start": 0,
+              "end": 405,
+              "label": "YOLO end to end: one forward pass outputs grid × anchors × (5 + classes), e.g. 19×19×5×8; drop low-probability boxes, then run NMS per class",
+              "covers": [
+                "Grid cells and anchor boxes",
+                "One-stage (YOLO) vs two-stage (Faster R-CNN)"
+              ]
+            },
+            {
+              "youtubeId": "VAo84c1hQX8",
+              "title": "C4W3L07 Nonmax Suppression",
+              "channel": "DeepLearningAI",
+              "start": 0,
+              "end": 475,
+              "label": "Non-maximum suppression: discard boxes with pc below a threshold, take the most confident box, suppress others with high IoU to it, repeat; run it per class",
+              "covers": [
+                "Confidence threshold and non-maximum suppression"
+              ]
+            },
+            {
+              "youtubeId": "6ykvU9WuIws",
+              "title": "C4W3L10 Region Proposals",
+              "channel": "DeepLearningAI",
+              "start": 0,
+              "end": 330,
+              "label": "Two-stage detectors: R-CNN proposes about 2,000 regions then classifies each (slow), Fast R-CNN shares the convolution, Faster R-CNN learns the proposals with a network; still slower than YOLO",
+              "covers": [
+                "One-stage (YOLO) vs two-stage (Faster R-CNN)"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "68VE1gebfVc",
+          "title": "Object Detection Part 3: Faster R-CNN, Region Proposal Network and Intersection over Union",
+          "channel": "DataMListic",
+          "lang": "en",
+          "durationSec": 333,
+          "covers": [
+            "One-stage (YOLO) vs two-stage (Faster R-CNN)"
+          ],
+          "role": "alternative"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "block": "09",
+      "paths": [
+        {
+          "lang": "en",
+          "clips": [
+            {
+              "youtubeId": "sPu-V5Qy3CY",
+              "title": "Deep SORT | Object Tracking | Perception for Self Driving Cars",
+              "channel": "Robotics with Sakshay",
+              "start": 125,
+              "end": 835,
+              "label": "Tracking by detection with persistent IDs (YOLO boxes every frame); the Kalman filter predicts each track’s next box under a constant-velocity model and is updated with the matched detection; IoU score matrix solved for the best total with the Hungarian algorithm (SORT); DeepSORT adds an appearance descriptor (cosine distance) and Mahalanobis gating",
+              "covers": [
+                "Tracking by detection and persistent IDs",
+                "Cost matrix and the Hungarian algorithm",
+                "Kalman filter: predict, match, update",
+                "SORT, DeepSORT and ByteTrack"
+              ]
+            },
+            {
+              "youtubeId": "cQ5MsiGaDY8",
+              "title": "The Munkres Assignment Algorithm (Hungarian Algorithm)",
+              "channel": "CompSci",
+              "start": 0,
+              "end": 345,
+              "label": "The Hungarian algorithm worked on a 3×3 cost matrix: subtract row minima, column minima, cover zeros with the fewest lines, shift, assign one zero per row and column for the cheapest total",
+              "covers": [
+                "Cost matrix and the Hungarian algorithm"
+              ]
+            },
+            {
+              "youtubeId": "6LGpf-a1K1Q",
+              "title": "Object Tracking YOLOv8 and ByteTrack (Player Tracking and ByteTrack Algorithm Explained)",
+              "channel": "Kevin Wood | Robotics & AI",
+              "start": 47,
+              "end": 330,
+              "label": "ByteTrack: split detections into high- and low-score sets, predict tracks with a Kalman filter, match high-score boxes first by IoU, then match leftover tracks to the low-score boxes, start new tracks only from unmatched high-score boxes",
+              "covers": [
+                "SORT, DeepSORT and ByteTrack"
+              ]
+            }
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "youtubeId": "IFeCIbljreY",
+          "title": "Visually Explained: Kalman Filters",
+          "channel": "Visually Explained",
+          "lang": "en",
+          "durationSec": 676,
+          "covers": [
+            "Kalman filter: predict, match, update"
+          ],
+          "role": "deeper"
+        }
+      ],
+      "gaps": [
+        {
+          "item": "Tracking metrics: MOTA and ID switches",
+          "note": "MOTA (multiple object tracking accuracy) = 1 − (misses + false positives + ID switches) ÷ number of ground-truth objects, summed over all frames; it can go negative. An ID switch is counted each time a ground-truth object’s assigned track ID changes, the headline failure of a tracker (for example after an occlusion or when two people cross). The worksheet says to report MOTA and ID switches, not per-frame mAP alone; ByteTrack and DeepSORT exist to cut ID switches."
+        }
+      ]
+    }
+  ]
+}

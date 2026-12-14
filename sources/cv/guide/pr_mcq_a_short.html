@@ -1,0 +1,515 @@
+<style>
+/* Short Practice Bank, part A: tighter spacing, same classes and font size. Scoped to .pbs. */
+.pbs { line-height: 1.36; }
+.pbs .opts { margin: 0.5mm 0 0.8mm 3mm; }
+.pbs h2 { margin: 5mm 0 1.5mm; }
+.pbs h3 { margin: 4.5mm 0 1.2mm; }
+.pbs p { margin: 0.8mm 0; }
+.pbs ul { margin: 0.5mm 0 1mm; }
+.pbs li { margin: 0.3mm 0; }
+.pbs .box { margin: 2mm 0; padding: 2mm 3.5mm; }
+.pbs .box > .bt { margin-bottom: 0.8mm; }
+.pbs .q { margin: 0.8mm 0; }
+.pbs .sol { margin: 1.2mm 0 0.5mm; padding: 1.5mm 3.5mm; }
+/* Part A only (.pas): a solved example may continue onto the next page, but its options and answer stay whole. */
+.pas .box.mcq { break-inside: auto; page-break-inside: auto; }
+.pas .opts { break-inside: avoid; page-break-inside: avoid; }
+.pas .box > .bt, .pas .q { break-after: avoid; page-break-after: avoid; }
+</style>
+<div class="pbs pas">
+<h1>Part A · MCQ patterns</h1>
+<div class="map">Patterns A.1–A.39 (blocks 01–11, L1–L11): every portal MCQ (Mid Sem, Contest 1, revision quizzes) and worksheet MCQ, grouped by idea. Each pattern: the rule in 2–3 lines, the other forms asked (stem idea → answer), and one real question solved.
+<br><b>Labels:</b> Mid-sem Qn · Contest 1 Qn (C1) · Quiz · Lx Qy = worksheet. <b>Options rebuilt</b> = portal stem and answer, wrong options rebuilt from worksheet traps. Numerical working lives in the <b>Numericals book (N.x)</b>.</div>
+
+<h2>Block 01 · L1 · Images as numbers and filters</h2>
+
+<h3>A.1 Image shape and what a pixel value means <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Shape = <code>(H, W)</code> grayscale, <code>(H, W, 3)</code> colour (OpenCV, BGR); values = H × W × C. "1280×720" is W×H, so rows (720) come first. 0 = black, 255 = white. → full working: Numericals book <b>N.1</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Grayscale 480 tall × 640 wide → <b>(480, 640)</b>, 0 = black (L1 Q1).</li>
+<li>1280×720 via <code>cv2.imread</code> → <b>(720, 1280, 3)</b>, 2,764,800 values (Mid-sem Q5).</li>
+<li>Which is NOT arithmetic on the matrix? → <b>sorting pixels by GPS</b> (L1 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L1 Q11 (same as Mid-sem Q5)</span>
+<p class="q">A colour image is 720 pixels tall and 1280 pixels wide. What is the shape of its NumPy array in OpenCV (BGR channel order)?</p>
+<p class="opts">A. Shape (3, 720, 1280) &nbsp; B. Shape (1280, 720, 3) &nbsp; C. Shape (720, 1280) &nbsp; D. Shape (720, 1280, 3)</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b> is channels-first (PyTorch layout). <b>B</b> swaps H and W. <b>C</b> drops the channel axis (grayscale shape).</div></div>
+
+<h3>A.2 Convolution and Gaussian blur by hand <span class="prio">QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>New centre = Σ(w<sub>i</sub>·p<sub>i</sub>) / Σw. Box = all 1s ÷ 9; Gaussian <code>[1 2 1; 2 4 2; 1 2 1]</code> ÷ 16. Blur softens edges; padding gives border pixels a full neighbourhood. → full working: Numericals book <b>N.2</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>1/9 mean on [12 18 24; 30 36 42; 48 54 60] → <b>36</b> (L1 Q2).</li>
+<li>Centre 90, neighbours 10 → mean <b>18.9</b>, Gaussian <b>30</b> (L1 Q14).</li>
+<li>Blur on a sharp edge → <b>softens</b> (L1 Q4); padding fixes → <b>border has no full neighbourhood</b> (L1 Q13).</li>
+<li>Gaussian on border 20, centre 100 → <b>40</b> (Quiz L1).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L1 Q6 (same as the L1 revision quiz)</span>
+<p class="q">Apply the Gaussian kernel (divide by 16) to the patch below. Kernel: [1,2,1 / 2,4,2 / 1,2,1]. Patch: all border pixels = 20, centre = 100. What is the new centre pixel value?</p>
+<p class="opts">A. 28 &nbsp; B. 30 &nbsp; C. 40 &nbsp; D. 100</p>
+<div class="sol"><span class="ans">Answer: C (40).</span> 80 + 160 + 400 = 640, ÷16. <b>A, B</b> drop or mis-weight a neighbour group. <b>D</b> assumes the centre is unchanged; a blur pulls it toward its neighbours.</div></div>
+
+<h3>A.3 Median filter by hand <span class="prio">QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Sort the 9 window values, keep the 5th. No weights, so it is <b>not</b> a convolution; an outlier sorts to an end and can never win. → full working: Numericals book <b>N.3</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>48, 52, 50, 51, 255, 49, 50, 47, 53 → <b>50</b> (L1 Q3); </li>
+<li>What does the median lack vs convolution? → <b>fixed weights / weighted sum</b> (L1 Q12).</li>
+<li>240 spike among 49–52: which filter, what value? → <b>median, ≈ 50</b> (Quiz L1; L1 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L1 Q7</span>
+<p class="q">Find the median of this 3x3 patch (Practice P3 from the worksheet): [60, 62, 61 / 59, 0, 63 / 58, 64, 60]. The centre pixel (0) is a pepper-noise spike.</p>
+<p class="opts">A. 0 &nbsp; B. 59 &nbsp; C. 60 &nbsp; D. 61</p>
+<div class="sol"><span class="ans">Answer: C (60).</span> Sorted 0, 58, 59, 60, <b>60</b>, 61, 62, 63, 64. <b>A</b>: the spike sorts to position 1, never the middle. <b>B</b> is the 3rd value. <b>D</b> is the 6th (off by one).</div></div>
+
+<h3>A.4 Which filter for this noise? <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Salt-and-pepper dots → <b>median</b>. Random grain, edges don't matter → <b>Gaussian</b>. Grain + edge must stay sharp → <b>bilateral</b>. Both spikes and grain → <b>median first</b>, then Gaussian/bilateral.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Low-light camera, random noise + white spikes → <b>median first, then Gaussian/bilateral</b> (L1 Q5).</li>
+<li>Fundus image, random noise, optic-disc edge must stay sharp → <b>bilateral</b> (L1 Q8).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q1 (2 marks) · options rebuilt</span>
+<p class="q">An image is corrupted by salt-and-pepper noise (random pure-white and pure-black pixels). Which filter should you apply first?</p>
+<p class="opts">A. 3×3 mean (box) filter &nbsp; B. 3×3 Gaussian blur &nbsp; C. 3×3 median filter &nbsp; D. Sharpening (Laplacian) filter</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A, B</b> average each spike into a grey smudge. <b>D</b> sharpening boosts sudden changes, making dots worse.</div></div>
+
+<h3>A.5 Bilateral filter and sigmaColor <span class="prio">MID-SEM + C1 + QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Neighbour counts only if <b>near</b> (sigmaSpace) <b>and similar in brightness</b> (sigmaColor): edges stay crisp. sigmaColor too small → barely denoises; too large → plain Gaussian. → full working: Numericals book <b>N.4</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>How does bilateral work? → <b>weight only if near AND similar in brightness</b> (Mid-sem Q7).</li>
+<li>sigmaColor = 5 → <b>almost no neighbours qualify; barely denoises</b> (Quiz L2).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L1 Q9 (same as the L2 revision quiz)</span>
+<p class="q">A bilateral filter has two parameters: sigmaSpace and sigmaColor. A team sets sigmaColor = 5 (very small) when filtering a chest X-ray. What effect does this have, and is it likely correct for denoising?</p>
+<p class="opts">A. sigmaColor = 5 allows only very similar-brightness neighbours to contribute, so even slight noise excursions are treated as edges and receive near-zero weight; the filter barely denoises<br>B. sigmaColor = 5 means the filter only processes the 5 pixels closest to the centre, reducing its spatial reach<br>C. sigmaColor = 5 is the correct default for medical images; smaller values always improve diagnostic accuracy<br>D. sigmaColor = 5 makes the bilateral filter behave identically to a Gaussian blur of the same kernel size</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B</b> confuses sigmaColor with sigmaSpace. <b>C</b>: "always" is wrong; too small stops denoising. <b>D</b> is the opposite extreme (very large sigmaColor).</div></div>
+
+<h2>Block 02 · L2 · Colour spaces and contrast</h2>
+
+<h3>A.6 Which colour space or channel? <span class="prio">MID-SEM + C1 + QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>RGB mixes colour and brightness. Colour detection under changing light → <b>HSV, threshold H</b> (OpenCV H = 0–179). Contrast/brightness work → <b>LAB, enhance L</b>; LAB is perceptually uniform.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Red object / traffic light / labels under changing light → <b>HSV, H</b> (Mid-sem Q4; Quiz L2; L2 Q14).</li>
+<li>"R &gt; 200" fails in shade → <b>RGB mixes colour + brightness</b> (L2 Q1); ball in shade → <b>H</b> (L2 Q2).</li>
+<li>OpenCV H range → <b>0–179</b> (L2 Q11); perceptually uniform → <b>equal numeric steps look equal</b> (L2 Q12).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L2 Q9 (same as the L2 revision quiz)</span>
+<p class="q">A colour-based detector must find green traffic lights at dawn and at midday. The worksheet's decision table maps 'colour detection that must survive lighting changes' to one specific approach. Which approach and which channel do you threshold?</p>
+<p class="opts">A. Convert to LAB; threshold the a channel because it carries green-red information<br>B. Convert to HSV; threshold the H channel because hue carries colour identity regardless of how bright the scene is<br>C. Stay in BGR; threshold the G channel with a high value because green lights are always bright<br>D. Convert to HSV; threshold the V channel because traffic lights are always brighter than the background</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: LAB is the table's answer for contrast, not colour detection. <b>C</b>: G drops at dawn (the RGB failure). <b>D</b>: V is the channel that changes with light.</div></div>
+
+<h3>A.7 Global histogram equalization <span class="prio">QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Narrow histogram = low contrast. Remap via the <b>CDF</b>: darkest → ~0, brightest → ~255. One <b>global</b> map, so uneven light gets over-stretched, noisy (hence CLAHE). → full working: Numericals book <b>N.5</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>X-ray all in 100–130 → <b>low contrast; stretch to 0–255 via CDF</b> (L2 Q3).</li>
+<li>Bright sky + dark person, global eq. → <b>pulled by sky; shadows noisy, over-stretched</b> (L2 Q4).</li>
+<li>Pixels in 140–180 → <b>stretched toward 0–255 via CDF</b> (Quiz L2–3).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L2 Q10 (same as the L2–3 revision quiz)</span>
+<p class="q">A low-contrast foggy photo has all pixels between 140 and 180. A student applies global histogram equalization. Which output is closest to what the worksheet says will happen?</p>
+<p class="opts">A. All pixels are mapped to 160, the midpoint, because equalization normalises to the mean<br>B. The histogram is shifted left by 140 so values run 0 to 40, preserving relative differences<br>C. Equalization fails entirely because the range 140 to 180 does not include 0 or 255<br>D. The cluster is stretched so the darkest pixels (140) map near 0 and the brightest (180) map near 255, using the cumulative pixel count</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b> erases all detail. <b>B</b> is a shift, not a stretch: spread stays 40 levels. <b>C</b>: a narrow range is exactly what equalization is for.</div></div>
+
+<h3>A.8 CLAHE: what it fixes and where to apply it <span class="prio">MID-SEM + C1 + QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>CLAHE = <b>tiles</b> (uneven light) + <b>clip</b> (limits noise). Colour: <b>BGR → LAB, CLAHE on L only</b>, back to BGR; per-channel RGB gives a cast. Grayscale: apply directly.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>CLAHE without colour shift / fundus, no cast → <b>LAB, CLAHE on L</b> (Mid-sem Q11; Quiz L2; L2 Q6).</li>
+<li>Two differences from global eq. → <b>local tiles + clip caps noise</b> (L2 Q5; L12 Q4).</li>
+<li>"Why not on grayscale directly?" → <b>fine for gray; per-channel RGB gives casts</b> (L2 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L2 Q6 (same as the L2 revision quiz; Mid-sem Q11 asks the same idea)</span>
+<p class="q">A team wants to brighten a dark retinal fundus image without introducing any colour cast. They consider two approaches: (A) add 50 to each R, G, B channel equally, or (B) convert to LAB, apply CLAHE to the L channel only, then convert back. Which approach is correct and why?</p>
+<p class="opts">A. Approach A is correct; adding equally to all three channels preserves the ratio of R, G, B and therefore preserves colour<br>B. Approach B is correct; LAB isolates brightness in L while a and b hold colour, so enhancing L alone changes brightness without touching colour<br>C. Both approaches are equivalent; any linear operation on RGB that preserves relative channel ratios leaves colour unchanged<br>D. Approach A is correct for bright images; approach B is only needed when the image is already in LAB format</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: +50 does not keep ratios (10:20 → 60:70) and channels saturate unevenly. <b>C</b>: same false premise. <b>D</b>: any BGR image can be converted to LAB.</div></div>
+
+<h3>A.9 CLAHE parameters: clipLimit and tileGridSize <span class="prio">MID-SEM + C1 + QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>clipLimit ↑ → more contrast, more noise.</b> tileGridSize: worksheet rule = smaller tiles → more local, more aggressive (L2 Q13 treats (8,8) → (4,4) as "smaller"; give that answer in the exam).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>clipLimit 2 → 8 → <b>taller peaks: more contrast, more noise</b> (Mid-sem Q17; Quiz L2–3).</li>
+<li>tileGridSize (8,8) → (4,4) → <b>more local, potentially more aggressive</b> (L2 Q13).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L2 Q8 (same as Mid-sem Q17 and the L2–3 quiz)</span>
+<p class="q">The CLAHE parameter clipLimit is raised from 2.0 to 8.0 for a low-light medical image. What effect does this have, and what is the trade-off?</p>
+<p class="opts">A. Higher clipLimit allows taller histogram peaks through before clipping; more contrast is added but noise peaks are also amplified more<br>B. Higher clipLimit makes each tile smaller, so enhancement becomes more local and less smooth<br>C. Higher clipLimit reduces the number of tiles, making CLAHE behave more like global equalization<br>D. Higher clipLimit has no effect on noise; it only controls how many intensity bins are used in the histogram</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B, C</b> describe tileGridSize. <b>D</b>: the clip exists to limit noise, so raising it does affect noise.</div></div>
+
+<h3>A.10 CLAHE as a front-end for a detector (no retraining) <span class="prio">C1 + QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Can't retrain? Fix the input: <b>BGR → LAB → CLAHE on L → merge → BGR → YOLO</b> (must end in BGR, as trained). This is the hybrid-pipeline idea.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>YOLO fails at night, no retraining → <b>LAB, CLAHE(L), BGR, YOLO</b> (Contest 1 Q28; Quiz L2–3).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L2 Q7 (same as Contest 1 Q28)</span>
+<p class="q">A YOLO detector misses pedestrians in a dark, foggy night-time CCTV feed. You cannot retrain the model. Which preprocessing pipeline does the worksheet prescribe, and in what order?</p>
+<p class="opts">A. Apply global histogram equalization directly to the BGR image, then feed to YOLO<br>B. Convert BGR to HSV, threshold the V channel to remove dark pixels, then feed to YOLO<br>C. Convert BGR to LAB, apply CLAHE to the L channel, convert LAB back to BGR, then feed to YOLO<br>D. Apply a Gaussian blur to reduce fog noise, then apply median filter for any remaining spikes, then feed to YOLO</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>: global per-channel eq. gives casts and noise. <b>B</b>: thresholding deletes the dark pixels, i.e. the pedestrians. <b>D</b>: blurring lowers contrast further; the problem is darkness.</div></div>
+
+<h2>Block 03 · L3 · From pixels to shapes</h2>
+
+<h3>A.11 Threshold choice: fixed, Otsu or adaptive <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Output = 255 if pixel ≥ T else 0. <b>Otsu</b> picks T in the valley of a two-hump histogram; one global T <b>fails under uneven lighting</b> → <b>adaptive</b> (local T). → full working: Numericals book <b>N.6</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>When does Otsu fail? → <b>uneven lighting (one global T); use adaptive</b> (Mid-sem Q6; L3 Q9).</li>
+<li>Humps at 50 and 200 → <b>Otsu, T ≈ 125</b> (L3 Q2).</li>
+<li>T = 30, background 0–50 → <b>30–50 turns white</b> (L3 Q11); parallels → <b>global eq. vs CLAHE</b> (L3 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L3 Q1</span>
+<p class="q">Apply threshold T = 120 to the row: [70, 200, 110, 255, 40, 150]. Rule: pixel >= 120 becomes 255; else 0. What is the output row?</p>
+<p class="opts">A. [0, 255, 0, 255, 0, 255] &nbsp; B. [255, 255, 0, 255, 0, 255]<br>C. [0, 255, 255, 255, 0, 255] &nbsp; D. [0, 255, 0, 255, 255, 255]</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B</b> maps 70 to 255. <b>C</b> maps 110 to 255 (110 &lt; 120). <b>D</b> maps 40 to 255.</div></div>
+
+<h3>A.12 Which morphology operation? (and counting blobs) <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Opening</b> = erode → dilate: removes outside specks. <b>Closing</b> = dilate → erode: fills holes. Both → opening first; contours + area filter count blobs. → full working: Numericals book <b>N.7</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Remove specks, keep object size → <b>opening</b> (Mid-sem Q12); black holes inside → <b>closing</b> (L3 Q13).</li>
+<li>Why opening before closing? → <b>closing first would grow the specks</b> (L3 Q6).</li>
+<li>Areas {920, 1050, 25, 980, 12, 1100}, keep &gt; 100 → <b>4</b> (L3 Q4).</li>
+<li>Count cars by headlights, no DL → <b>CLAHE, threshold, open/close, contours + area</b> (L3 Q8).</li>
+<li>Morphology reappears in → <b>cleaning U-Net masks</b> (L3 Q14).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L3 Q3 (same as Mid-sem Q12)</span>
+<p class="q">A binary mask has tiny white specks scattered in the background. Which morphological operation removes them, and what is the sequence of base operations?</p>
+<p class="opts">A. Closing (dilation then erosion); dilation fills the specks before erosion removes them<br>B. Erosion alone; erosion shrinks all white regions including specks until they vanish<br>C. Opening (erosion then dilation); erosion kills the specks and the following dilation restores the main object to its original size<br>D. Dilation alone; dilation merges the specks with the background, making them invisible</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>: dilating first makes specks bigger. <b>B</b>: also shrinks the object. <b>D</b>: dilation grows white specks.</div></div>
+
+<h3>A.13 Canny: which stage does what? <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Order: <b>Gaussian smooth</b> (kill noise) → <b>Sobel gradient</b> (thick bands) → <b>NMS</b> (thin to 1 px) → <b>hysteresis</b> t1 &lt; t2 (weak edges kept only if linked to strong).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Which stage thins edges to 1 px? → <b>NMS</b> (Mid-sem Q3).</li>
+<li>NMS fixes → <b>thins fat bands to 1 px</b> (L3 Q7); weak edge → <b>kept if linked</b> (L3 Q10).</li>
+<li>Why smooth before Sobel? → <b>noise looks like sharp change</b> (L3 Q12).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L3 Q5</span>
+<p class="q">Name the four stages of the Canny edge detector in the correct order.</p>
+<p class="opts">A. Gradient (Sobel), Smooth (Gaussian), Non-max suppression, Hysteresis thresholding<br>B. Smooth (Gaussian), Non-max suppression, Gradient (Sobel), Hysteresis thresholding<br>C. Gradient (Sobel), Non-max suppression, Smooth (Gaussian), Hysteresis thresholding<br>D. Smooth (Gaussian), Gradient (Sobel), Non-max suppression, Hysteresis thresholding</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b>: gradient before smoothing turns noise into edges. <b>B</b>: NMS needs gradient values, so it can't come before Sobel. <b>C</b>: smoothing after NMS is useless; noise is already in the edges.</div></div>
+
+<h2>Block 04 · L4 · Aligning two views</h2>
+
+<h3>A.14 Affine vs homography: which transform, and when does it work? <span class="prio">QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>x' = a·x + b·y + t<sub>x</sub>, y' = c·x + d·y + t<sub>y</sub>. Affine: 6 DoF, 3 pairs, keeps parallels. Homography: 8 DoF, 4 pairs, perspective; only <b>planar scene or pure rotation</b>. → full working: Numericals book <b>N.8</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Why [x, y, 1]? → <b>third column holds translation</b> (L4 Q11).</li>
+<li>4th pair buys → <b>perspective</b> (L4 Q2); shear x' = x + y → <b>parallel kept, right angles lost</b> (L4 Q12).</li>
+<li>Safe homography → <b>flat document at an angle</b>, not a drone over a 3D city (L4 Q13).</li>
+<li>Tripod on flat mural vs walking past 3D room → <b>works for tripod only</b> (Quiz L4; L4 Q7).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L4 Q1</span>
+<p class="q">Apply the uniform-scale-by-2 affine matrix M = [[2,0,0],[0,2,0]] to point (3, 2). The point is written as [x, y, 1] = [3, 2, 1]. What is the output (x', y')?</p>
+<p class="opts">A. (5, 4) &nbsp; B. (3, 2) &nbsp; C. (6, 2) &nbsp; D. (6, 4)</p>
+<div class="sol"><span class="ans">Answer: D.</span> x' = 2·3 = 6, y' = 2·2 = 4. <b>A</b> adds 3 + 2 for x. <b>B</b> is the point unchanged. <b>C</b> forgets to scale y.</div></div>
+
+<h3>A.15 SIFT vs ORB, and L2 vs Hamming distance <span class="prio">MID-SEM (+C1?) + QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>SIFT: 128 floats, <b>L2/SSD</b>, scale-robust, slow → offline accuracy. ORB: 256 bits, <b>Hamming</b> = count of differing bits (XOR + popcount), fast → real-time/mobile. → full working: Numericals book <b>N.9</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Real-time matching on mobile at 30 fps → <b>ORB + Hamming</b> (Mid-sem Q18; L4 Q3).</li>
+<li>QA = 1100 vs 1110 / 0000 / 0011 → <b>D1, distance 1</b> (Quiz L4; L4 Q6).</li>
+<li>Fields across seasons and zoom, offline → <b>SIFT</b> (L4 Q14); Hamming fast → <b>XOR + popcount</b> (L4 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L4 Q6 (same as the L4 revision quiz)</span>
+<p class="q">Compute the Hamming distances between QA = 1100 and each candidate: D1 = 1110, D2 = 0000, D3 = 0011. Which candidate is QA's nearest neighbour?</p>
+<p class="opts">A. D1 (Hamming distance 1) &nbsp; B. D2 (Hamming distance 2) &nbsp; C. D3 (Hamming distance 4) &nbsp; D. D2 (Hamming distance 3)</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B</b>: distance 2 is right but not the minimum. <b>C</b> is the farthest (counting matches instead of differences picks it). <b>D</b>: D2 differs in 2 bits, not 3.</div></div>
+
+<h3>A.16 Ratio test, RANSAC and the matching pipeline <span class="prio">MID-SEM (+C1?) + QUIZ ×2</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Accept if d<sub>1</sub>/d<sub>2</sub> &lt; 0.75 (near 1 = ambiguous); RANSAC drops impossible geometry. <b>Detect → cost matrix → ratio → RANSAC → warp</b>. → full working: Numericals book <b>N.10</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>KP1 (1, 2), KP2 (7, 8), KP3 (2, 9) at 0.75 → <b>KP1, KP3 pass</b> (L4 Q4).</li>
+<li>RANSAC removes → <b>good distance, impossible geometry</b>; ratio removes ambiguity (L4 Q5; L12 Q7).</li>
+<li>Pipeline order → <b>detect → cost matrix → ratio → RANSAC → warp</b> (Quiz L5–8; L4 Q8).</li>
+<li>Why a ratio, not a fixed threshold? → <b>separates unique match from near-tie</b> (Quiz L5–8; L4 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q16 (4 marks) · options rebuilt</span>
+<p class="q">In SIFT matching with Lowe's ratio test (threshold 0.75), a keypoint's best match has distance 30 and its second-best match has distance 36. What happens to this match?</p>
+<p class="opts">A. Accepted, because the best distance 30 is smaller than the second-best 36<br>B. Accepted, because the ratio 0.83 is above 0.75, showing a confident match<br>C. Rejected, because the ratio 30/36 = 0.83 is greater than 0.75, so the match is ambiguous<br>D. Rejected, because 36/30 = 1.2 exceeds 1</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>: best &lt; second-best always; says nothing. <b>B</b> reverses the rule (below 0.75 accepts). <b>D</b> divides the wrong way; right verdict, wrong reason.</div></div>
+
+<h3>A.17 The cost-matrix / nearest-match thread <span class="prio">QUIZ</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Cost matrix, pick nearest match: <b>shredder (L1) → SIFT/ORB (L4) → anchors (L8) → ByteTrack (L9) → DETR Hungarian (L10) → attention</b> (L13, soft match).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>What else is nearest-neighbour matching? → <b>shredder, ByteTrack, DETR</b> (Quiz L5–8; L4 Q10).</li>
+<li>Anchors and the thread → <b>nearest neighbour, like SIFT matching</b> (L8 Q13).</li>
+<li>Appearances → <b>shredder (WS1), SIFT (WS4), tracking (WS9), DETR (WS10)</b> (L9 Q12; L10 Q14).</li>
+<li>Idea across detection, tracking, segmentation, matching → <b>cost matrix / nearest match</b> (L12 Q13).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L4 Q10 (same as the L5–8 revision quiz)</span>
+<p class="q">The worksheet says matching is 'nearest neighbour in descriptor space' and connects it to the recurring cost-matrix idea. Which other contexts in the course share this same nearest-neighbour-in-some-space idea?</p>
+<p class="opts">A. Gaussian filtering and bilateral filtering, because both weight pixels by spatial distance<br>B. Thresholding and histogram equalization, because both operate on pixel intensity distributions<br>C. The shredder-strip matching opener, ByteTrack detection-to-track association, and DETR Hungarian matching loss<br>D. CLAHE tile equalization and morphological opening, because both operate locally on image regions</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>, <b>B</b>, <b>D</b> are per-pixel or per-region filters; none builds a cost matrix between two sets and picks matches.</div></div>
+
+<h2>Block 05 · L5 · Watching a model learn</h2>
+
+<h3>A.18 Training loop and the gradient-step numerical <span class="prio">MID-SEM (+C1?)</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Loop: <b>Forward → Loss → Backward → Update</b>. For ŷ = w·x, L = (wx − y)²: grad = 2(wx − y)·x, w<sub>new</sub> = w − lr·grad. → full working: Numericals book <b>N.11</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Order → <b>Forward, Loss, Backward, Update</b> (L5 Q1); lr too high → <b>oscillates / NaN</b> (L12 Q1).</li>
+<li>lr controls → <b>step size</b> (L5 Q2); why many small steps? → <b>gradient is a local estimate</b> (L5 Q4).</li>
+<li>w = 1, x = 2, y = 8, lr = 0.1 → <b>3.4</b> (L5 Q5).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q14 (4 marks) · options rebuilt</span>
+<p class="q">A one-weight model predicts ŷ = w·x with loss L = (w·x − y)². With w = 0.5, x = 4, y = 6 and learning rate 0.01, what is w after one gradient-descent step?</p>
+<p class="opts">A. 0.18 &nbsp; B. 0.58 &nbsp; C. 0.82 &nbsp; D. 3.70</p>
+<div class="sol"><span class="ans">Answer: C (0.82).</span> grad = 2(−4)(4) = −32; 0.5 + 0.32. <b>A</b>: sign error. <b>B</b>: forgot ×x (grad −8). <b>D</b>: used lr = 0.1.</div></div>
+
+<h3>A.19 Train/validation curve diagnosis <span class="prio">MID-SEM (+C1?)</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Overfit</b>: val ↓ then ↑, big gap. <b>Stagnate</b>: both at ln(K) → raise lr. <b>Diverge</b>: NaN → lower lr. Deploy higher val / smaller gap; stop at val peak. → full working: Numericals book <b>N.12</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Train ↓, val 0.40 → 0.75 (or 0.35 → 0.60) → <b>overfit; dropout / augment</b> (L5 Q3; L5 Q6).</li>
+<li>Stuck at 2.30 (10 cls) / 1.07 (3 cls) → <b>stagnate; lr too low</b> (L5 Q7; L5 Q14).</li>
+<li>Val acc 68 → 80 → 79 at epochs 5, 15, 30 → <b>stop at 15</b> (L5 Q12).</li>
+<li>99% train, 72% val, widening → <b>overfit; data, model, training-level fixes</b> (L12 Q6).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q8 (4 marks) · options rebuilt</span>
+<p class="q">Two models reach 99% training accuracy. Model X has 90% validation accuracy; model Y has 70%. Which should you deploy?</p>
+<p class="opts">A. Y, because its larger gap shows it learned more from the training data<br>B. X, because its train–validation gap is smaller, so it generalizes better<br>C. Either, because both have the same training accuracy<br>D. Neither, because 99% training accuracy always means overfitting</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: a large gap is memorisation. <b>C</b>: training accuracy says nothing about unseen data. <b>D</b>: high train acc is fine when val is also high.</div></div>
+
+<h3>A.20 Which regularizer, and why does it work? <span class="prio">MID-SEM (+C1?)</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Augmentation</b> breaks incidental cues (input); <b>dropout</b> stops co-adaptation (network); <b>weight decay</b> shrinks weights; <b>early stopping</b> keeps best val. Lower lr / more epochs don't help.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>97/78%: flip, dropout, lower lr, +epochs? → <b>flip + dropout</b>; different routes (L5 Q8; L5 Q15).</li>
+<li>Augmentation → <b>kills incidental cues</b> (L5 Q9); early stopping → <b>best-val checkpoint</b> (L5 Q10).</li>
+<li>Dropout 0.3 → <b>each activation zeroed w.p. 0.3</b> (L5 Q11); weight decay → <b>weights → 0</b> (L5 Q13).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q19 (6 marks) · options rebuilt</span>
+<p class="q">A pneumonia classifier scores well, but saliency maps show it relies on a hospital watermark in the image corner (one hospital sent most positive cases). Which change most directly breaks this shortcut?</p>
+<p class="opts">A. Train for more epochs so the model eventually learns the lungs<br>B. Data augmentation with random crops and shifts, so the watermark is no longer a fixed, reliable cue<br>C. Increase the learning rate<br>D. Add more layers so the model has capacity to learn the real features</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: more epochs memorise the shortcut harder. <b>C</b>: step size doesn't change what is learnable. <b>D</b>: more capacity makes shortcuts easier.</div></div>
+
+<h2>Block 06 · L6 · Deeper networks and transfer learning</h2>
+
+<h3>A.21 Parameter count and receptive field <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Conv params = K·K·C<sub>in</sub>·C<sub>out</sub> (+ C<sub>out</sub> bias); n stacked 3×3 layers see 2n + 1. → full working: Numericals book <b>N.14</b> (params) and <b>N.15</b> (3×3 vs 5×5).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li><code>Conv2d(3, 16, 3)</code> → <b>448</b> params (Coding Guide); reach 20 px with 3×3 convs → <b>~10 layers</b>.</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q20 (6 marks) · options rebuilt</span>
+<p class="q">Compare two stacked 3×3 convolution layers with one 5×5 convolution layer (single channel in and out, ignore biases). Which statement is correct?</p>
+<p class="opts">A. 18 vs 25 weights; the same 5×5 receptive field &nbsp; B. 9 vs 25 weights; the stack sees only 3×3<br>C. 18 vs 25 weights; the stack sees 6×6 &nbsp; D. 18 vs 25 weights; but the 5×5 layer is more expressive because it has more weights</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B</b> counts one layer. <b>C</b>: RF grows by 2 per layer, not 3. <b>D</b>: the stack is more expressive (two non-linearities).</div></div>
+
+<h3>A.22 Degradation and skip connections (ResNet) <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Deeper plain net with <b>higher training error</b> = <b>degradation</b> (optimisation, not overfitting). ResNet: <b>F(x) + x</b>; identity needs only F(x) = 0, gradients get a highway.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>56-layer has higher TRAIN error than 20-layer → <b>degradation, not overfit</b> (Mid-sem Q15; L6 Q8).</li>
+<li>Why the skip helps gradients → <b>identity path is a direct route back</b> (L12 Q2).</li>
+<li>Identity easy with a skip → <b>F(x) = 0</b> (L6 Q14); AlexNet → <b>dropout + augmentation</b> (L6 Q11).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L6 Q3</span>
+<p class="q">Which problem did residual (skip) connections in ResNet directly solve, and what is the residual block's output formula?</p>
+<p class="opts">A. Overfitting in large networks; output = F(x) x x<br>B. Slow inference on edge hardware; output = F(x) / x<br>C. Degradation (deeper plain nets have higher training error than shallower ones); output = F(x) + x<br>D. Vanishing activations due to ReLU saturation; output = F(x) + x</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>: wrong problem (train error is high, so not overfitting) and multiplication, not addition. <b>B</b>: speed was never the motivation. <b>D</b>: right formula, wrong problem.</div></div>
+
+<h3>A.23 Batch normalization: train mode vs eval mode <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>BN: stable layer inputs (higher lr OK) + mild regularization. Train: batch stats, updates running averages. Inference: running averages via <code>model.eval()</code>. Tiny fine-tune set: freeze BN stats.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Freeze BN stats on small medical set → <b>else a few batches corrupt ImageNet stats</b> (L6 Q9).</li>
+<li>BN gives → <b>stable inputs, mild regularization</b> (L6 Q12); train/test → <b>batch/running</b> (L12 Q14).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L6 Q4</span>
+<p class="q">Batch normalisation is used during training but model.eval() is never called at inference. What goes wrong and why?</p>
+<p class="opts">A. The model runs faster but produces slightly lower accuracy because normalisation adds useful noise during training<br>B. Gradients are computed during inference, wasting memory but not affecting predictions<br>C. Skip connections are disabled because BN gates the residual path at test time<br>D. BN keeps using the current mini-batch statistics instead of stored running averages, so predictions vary with batch composition</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b>: no speed gain; the effect is unstable predictions. <b>B</b> describes forgetting <code>torch.no_grad()</code>. <b>C</b>: BN and skips are independent.</div></div>
+
+<h3>A.24 Freeze vs fine-tune (transfer learning) <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Small + similar → freeze backbone, new head. Small + different → freeze early, fine-tune later + head at <b>low lr</b>. Large → fine-tune all, low lr. Never scratch on small data.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>600 images unlike ImageNet → <b>freeze early; fine-tune later + head, low lr</b> (Mid-sem Q13).</li>
+<li>300 cat-vs-dog → <b>freeze backbone</b> (L6 Q2); 50,000 food images → <b>fine-tune all, low lr</b> (L6 Q13).</li>
+<li>All unfrozen, scratch lr → <b>lr too high</b> (L6 Q7); 400 images from scratch → <b>pretrain</b> (L11 Q7).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L6 Q1 (same as Mid-sem Q13)</span>
+<p class="q">You have 600 labelled images of manufacturing defects. The defect textures look nothing like ImageNet photos. According to the worksheet's transfer-learning table, which strategy is correct?</p>
+<p class="opts">A. Freeze the entire backbone and train only a new classifier head<br>B. Fine-tune all layers at the same learning rate used for training from scratch<br>C. Freeze early layers, fine-tune later layers plus the new head at a low learning rate<br>D. Discard the pretrained weights and train from scratch on the 600 images</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b> is the small + similar recipe. <b>B</b>: scratch lr wipes pretrained features. <b>D</b>: 600 images is far too few.</div></div>
+
+<h3>A.25 Learning-rate schedules and warmup <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Early spikes/divergence (fine-tuning, ViT) → <b>warmup</b>. Late plateau → <b>step decay or cosine</b>. Neither is "always better". → full working: Numericals book <b>N.17</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Plateau at epoch 40 → <b>step decay / cosine</b> (L6 Q5); ViT spikes early → <b>warmup</b> (L6 Q10).</li>
+<li>"Cosine strictly better" → <b>wrong; step is simple and effective</b> (L6 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L6 Q6</span>
+<p class="q">You fine-tune a pretrained ResNet on 800 chest X-ray images. In the first 3 epochs, val loss spikes and the run looks like it will diverge. Which schedule and explanation from the worksheet apply?</p>
+<p class="opts">A. Step decay at epoch 30: the LR needs to drop later in training, not at the start<br>B. Warmup: pretrained weights are fragile in the first steps; ramping LR slowly from near zero avoids blowing them away<br>C. Cosine annealing from epoch 1: smoothly decaying from the start prevents all early instability<br>D. No schedule is needed; early divergence during fine-tuning always indicates an architecture mismatch</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> acts at epoch 30; damage is in epochs 1–3. <b>C</b> starts at full lr. <b>D</b>: early divergence is almost always an lr problem.</div></div>
+
+<h2>Block 07 · L7 · Measuring whether it works</h2>
+
+<h3>A.26 Precision, recall and which metric for this cost <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>P = TP/(TP+FP), R = TP/(TP+FN), F1 = 2PR/(P+R). False alarms costly → <b>precision</b>; misses costly → <b>recall</b>. Accuracy lies on imbalanced data. → full working: Numericals book <b>N.18</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>99% / 98% / 99.2% accuracy, rare positives → <b>accuracy hides misses</b> (L7 Q1; L7 Q6; L10 Q5).</li>
+<li>TP 45, FP 5, FN 15 → <b>P 0.90, R 0.75</b> (L7 Q2); P 0.95, R 0.40 → <b>alarms right, misses 60%</b> (L7 Q7).</li>
+<li>Tumour vs spam team → <b>tumour: recall; spam: precision</b> (L7 Q3).</li>
+<li>ROC-AUC beats F1 → <b>before choosing a threshold</b> (L7 Q11).</li>
+<li>Metric table → <b>segmentation: Dice/IoU; detection: mAP at a stated IoU</b> (L7 Q13; L7 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q2 (2 marks) · options rebuilt</span>
+<p class="q">A factory inspection model rejects parts it thinks are defective. False alarms are costly: every good part wrongly rejected is wasted. Which metric should you optimise?</p>
+<p class="opts">A. Recall &nbsp; B. Precision &nbsp; C. Accuracy &nbsp; D. Mean IoU</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> punishes misses, not false alarms. <b>C</b> is swamped by easy good parts. <b>D</b> is for box/mask overlap.</div></div>
+
+<h3>A.27 IoU and Dice numericals <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>IoU = I/(|A| + |B| − I); Dice = 2I/(|A| + |B|) = 2·IoU/(1 + IoU). Dice ≥ IoU, same ranking; TP at IoU ≥ 0.5. → full working: Numericals book <b>N.19</b> (IoU) and <b>N.20</b> (Dice ↔ IoU).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>16 &amp; 16, ∩ 8 → <b>0.33</b> (L7 Q4); 24 &amp; 36, ∩ 12 → <b>0.25</b> (L7 Q9); 20 &amp; 20, ∩ 8 → <b>0.25</b> (L12 Q5).</li>
+<li>Masks 100 &amp; 120, overlap 80 → Dice <b>0.73</b> (L7 Q5); |G| 5, |P| 7, overlap 4 → <b>0.67</b> (L10 Q8).</li>
+<li>150 &amp; 100, overlap 60 → <b>Dice 0.48 &gt; IoU 0.32</b> (L7 Q10); Dice vs mIoU → <b>same rank</b> (L10 Q10).</li>
+<li>IoU 0.72 → Dice <b>0.84</b> (L10 Q13).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q9 (4 marks) · options rebuilt</span>
+<p class="q">A segmentation model's predicted mask has IoU = 0.25 with the ground truth. What is its Dice coefficient?</p>
+<p class="opts">A. 0.20 &nbsp; B. 0.25 &nbsp; C. 0.40 &nbsp; D. 0.50</p>
+<div class="sol"><span class="ans">Answer: C (0.40).</span> 0.5/1.25. <b>A</b> forgot the 2. <b>B</b> assumes Dice = IoU. <b>D</b> forgot to divide by 1 + IoU.</div></div>
+
+<h3>A.28 mAP and IoU thresholds <span class="prio">MID-SEM + C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>AP = area under PR curve at a fixed IoU; mAP = class mean. mAP@0.5:0.95 ≤ mAP@0.5 (strict IoU turns TPs into FPs); big gap = loose boxes. → full working: Numericals book <b>N.21</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>0.72 vs 0.41 → <b>found objects, boxes loose</b> (L7 Q8); IoU 0.5 → 0.75 → <b>mAP falls</b> (L7 Q12).</li>
+<li>Steps of mAP → <b>fix IoU, label TP/FP, sweep confidence, area, average classes</b> (L7 Q14).</li>
+<li>IoU in mAP vs NMS → <b>pred vs GT; pred vs pred</b> (L8 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Mid-sem Q10 (4 marks) · options rebuilt</span>
+<p class="q">For the same detector on the same test set, how does mAP@0.5:0.95 compare with mAP@0.5?</p>
+<p class="opts">A. Higher, because averaging over ten thresholds smooths out noise<br>B. Equal, because the same boxes are being scored<br>C. Lower, because at stricter IoU thresholds many boxes that counted as true positives become false positives<br>D. It can be higher or lower depending on the number of classes</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b>: averaging adds no TPs. <b>B</b>: same boxes, stricter rule. <b>D</b>: class count doesn't change the direction.</div></div>
+
+<h2>Block 08 · L8 · Finding objects in images</h2>
+
+<h3>A.29 Detector outputs, grid × anchors, and anchors <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Detector: box + class + confidence per object (two loss terms). Raw boxes = S × S × B. Best-IoU anchor is the positive slot; FPN adds multi-scale maps. → full working: Numericals book <b>N.22</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Classifier vs detector → <b>label vs box + class + conf</b> (L8 Q1); loss → <b>two summed terms</b> (L8 Q12).</li>
+<li>Why flood with boxes, the problem → <b>coverage; duplicates → NMS</b> (L8 Q2).</li>
+<li>Tall-thin anchor, IoU 0.72 → <b>positive example</b> (L8 Q10); FPN → <b>multi-scale maps</b> (L8 Q14).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 1 Q2 · options rebuilt</span>
+<p class="q">A YOLO head uses a 13×13 grid with 3 anchor boxes per cell. How many raw boxes does it predict before any filtering?</p>
+<p class="opts">A. 39 &nbsp; B. 169 &nbsp; C. 507 &nbsp; D. 1,521</p>
+<div class="sol"><span class="ans">Answer: C (507).</span> <b>A</b> = 13 × 3 (grid not squared). <b>B</b> = cells only, no anchors. <b>D</b> = 13 × 13 × 9 (anchors squared).</div></div>
+
+<h3>A.30 NMS by hand and the NMS-threshold effect <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Confidence filter → sort → keep top → delete IoU &gt; thr → repeat. Duplicates → NMS threshold <b>too high, lower it</b>. Real overlaps → <b>Soft-NMS</b>. → full working: Numericals book <b>N.23</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Every car gets 2 boxes → <b>NMS threshold too high, lower it</b> (Contest 1 Q13; L12 Q12).</li>
+<li>P, Q, R, S → <b>P and R</b> (L8 Q6).</li>
+<li>Hugging people, one deleted → <b>Soft-NMS</b> (L8 Q4); threshold 0.9 → <b>most boxes survive</b> (L8 Q7).</li>
+<li>NMS description → <b>sort, suppress IoU &gt; thr</b> (L8 Q11); order → <b>confidence, then NMS</b> (L12 Q3).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L8 Q3</span>
+<p class="q">Run NMS at threshold 0.5 on four boxes: A (0.95), B (0.90), C (0.80), D (0.70). IoUs: A-B = 0.80, A-C = 0.10, A-D = 0.15, B-C = 0.12, C-D = 0.75. What are the final detections?</p>
+<p class="opts">A. A and B &nbsp; B. A, C, and D &nbsp; C. A and C &nbsp; D. A, B, and C</p>
+<div class="sol"><span class="ans">Answer: C.</span> Keep A, drop B (0.80); keep C, drop D (C–D 0.75). <b>A</b> keeps B. <b>B</b> keeps D (checked only against A). <b>D</b> keeps B.</div></div>
+
+<h3>A.31 One-stage vs two-stage detector <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>One-stage</b> (YOLO): fast, real-time, edge. <b>Two-stage</b> (Faster R-CNN, RPN + re-check): more accurate on small/crowded objects, slower, offline. State the speed budget first.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Drone vs offline microscopy → <b>1-stage; 2-stage</b> (L8 Q5); trade-off → <b>accuracy for speed</b> (L8 Q8).</li>
+<li>Phone at 30 fps, "use most accurate" → <b>one-stage</b> (L8 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 1 Q15 · options rebuilt</span>
+<p class="q">You must detect small, densely crowded cells in microscopy slides. Processing is offline and accuracy matters most. Which detector family fits best?</p>
+<p class="opts">A. A one-stage detector (YOLO), because it is the fastest<br>B. A two-stage detector (Faster R-CNN), because its second stage re-examines each proposal and handles small, crowded objects better<br>C. An image classifier, because the slide contains only one kind of cell<br>D. A semantic segmenter, because it gives each cell its own mask</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: speed isn't needed offline. <b>C</b>: no locations or counts. <b>D</b>: semantic merges touching cells (needs instance).</div></div>
+
+<h2>Block 09 · L9 · Following objects across frames</h2>
+
+<h3>A.32 Hungarian assignment by hand (cost = 1 − IoU) <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Cost = 1 − IoU (Hungarian minimises). 2×2: compare "straight" vs "crossed" totals, pick the smaller; greedy can fail. → full working: Numericals book <b>N.24</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>IoU .9/.1/.2/.8 → <b>straight, 0.3</b> (L9 Q2); .7/.3/.2/.6, .7/.1/.2/.6 → <b>straight, 0.7</b> (L9 Q6; L12 Q8).</li>
+<li>Costs .10/.40/.20/.95 → greedy 1.05, <b>crossed 0.60</b> (L9 Q7); why 1 − IoU → <b>it minimises</b> (L9 Q11).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 1 Q25 · options rebuilt</span>
+<p class="q">Two tracks and two detections have IoU(T1,D1) = 0.6, IoU(T1,D2) = 0.3, IoU(T2,D1) = 0.5, IoU(T2,D2) = 0.1. Using cost = 1 − IoU and the Hungarian algorithm, what is the optimal assignment and its total cost?</p>
+<p class="opts">A. T1→D1, T2→D2; total cost 1.3 &nbsp; B. T1→D2, T2→D1; total cost 1.2<br>C. T1→D1, T2→D1; total cost 0.9 &nbsp; D. T1→D2, T2→D1; total cost 0.8</p>
+<div class="sol"><span class="ans">Answer: B.</span> 0.7 + 0.5. <b>A</b>: greedy/straight, 0.1 dearer. <b>C</b>: D1 used twice. <b>D</b>: adds IoUs, not costs.</div></div>
+
+<h3>A.33 Tracking ideas: Kalman, ByteTrack, DeepSORT, MOTA <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Predict (Kalman) → match → update</b>; no match → new track. <b>ByteTrack</b>: low-conf boxes, 2nd pass. <b>DeepSORT</b>: appearance. MOTA = misses + FPs + ID switches. → full working: Numericals book <b>N.25</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>ByteTrack / new IDs at a lamppost → <b>low-conf boxes, 2nd pass</b> (Contest 1 Q22; L9 Q4; L9 Q8).</li>
+<li>Detector can't tell → <b>which car is the same</b> (L9 Q1); Kalman → <b>predicts next position</b> (L9 Q3).</li>
+<li>Many ID switches → <b>identities wrong</b> (L9 Q5); low MOTA, few switches → <b>detection</b> (L9 Q15).</li>
+<li>IDs swap at crossing → <b>DeepSORT</b> (L9 Q9); fast cyclist loses ID → <b>motion model</b> (L9 Q10).</li>
+<li>High cost to every track → <b>new track</b> (L9 Q13).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L9 Q14</span>
+<p class="q">The predict-then-match loop has three steps per frame. Which is the correct order?</p>
+<p class="opts">A. Match detections to tracks, predict next positions, update tracks with matched detections<br>B. Update tracks with matched detections, match detections to tracks, predict next positions<br>C. Predict next positions, match detections to predictions via cost matrix, update tracks with matched detections<br>D. Predict next positions, update tracks with matched detections, match detections to predictions</p>
+<div class="sol"><span class="ans">Answer: C.</span> <b>A</b> matches against stale last-frame positions. <b>B</b> and <b>D</b> update before the match exists, which is impossible.</div></div>
+
+<h2>Block 10 · L10 · Labelling every pixel</h2>
+
+<h3>A.34 Which segmentation type? <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Semantic</b>: class per pixel, same-class objects merge (output H × W × K). <b>Instance</b> (Mask R-CNN): one mask per object. <b>Panoptic</b>: both (stuff as regions, things with IDs).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>256×256, 3 labels → <b>256 × 256 × 3</b> (L10 Q1); touching cells, semantic → <b>one region</b> (L10 Q2).</li>
+<li>Class per pixel + pedestrian IDs, road one region → <b>panoptic</b> (L10 Q9).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 1 Q6 · options rebuilt</span>
+<p class="q">You need a separate mask for each of several touching cells of the same type, so they can be counted and measured individually. Which approach fits?</p>
+<p class="opts">A. Semantic segmentation (U-Net) &nbsp; B. Instance segmentation (Mask R-CNN) &nbsp; C. Image classification &nbsp; D. Object detection with boxes only</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b> merges touching cells. <b>C</b>: one label per image. <b>D</b>: boxes, no pixel masks to measure.</div></div>
+
+<h3>A.35 U-Net skip vs ResNet skip <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>U-Net skips <b>concatenate</b> encoder maps onto same-resolution decoder stages → spatial detail (shallowest skip = most detail). ResNet skips <b>add</b> F(x) + x → gradient flow.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>U-Net vs ResNet skip → <b>concat vs add</b> (Contest 1 Q20); U-Net skips → <b>spatial detail</b> (L10 Q3).</li>
+<li>No skips → <b>blurry boundaries</b> (L10 Q6); deepest skip least detail → <b>most pooling</b> (L10 Q11).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L12 Q11 (same as Contest 1 Q20)</span>
+<p class="q">U-Net and ResNet both use skip connections, but they differ in operation and purpose. Which statement correctly contrasts them on both dimensions?</p>
+<p class="opts">A. Both concatenate tensors from earlier to later layers; ResNet does so for spatial detail and U-Net does so to prevent vanishing gradients<br>B. U-Net adds the input element-wise to prevent gradient vanishing; ResNet concatenates multi-scale feature maps to improve spatial resolution<br>C. Both add the input element-wise; U-Net targets gradient flow while ResNet targets spatial resolution recovery<br>D. ResNet adds the input tensor element-wise at the same resolution to keep gradients flowing during training; U-Net concatenates high-resolution encoder maps to lower-resolution decoder stages to recover spatial detail for precise localisation</p>
+<div class="sol"><span class="ans">Answer: D.</span> <b>A</b>: ResNet doesn't concatenate; purposes swapped. <b>B</b> swaps both operations. <b>C</b>: U-Net doesn't add; purposes swapped.</div></div>
+
+<h3>A.36 Mask R-CNN and RoIAlign <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Mask R-CNN = Faster R-CNN + <b>mask head</b>. RoIPool <b>rounds</b> coordinates → masks misalign; <b>RoIAlign</b> keeps them exact (bilinear). → full working: Numericals book <b>N.26</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Mask R-CNN adds → <b>mask head</b> (L10 Q4); one mask per class → <b>no class competition</b> (L10 Q12).</li>
+<li>"RoIPool is enough" for defect areas → <b>no: rounding misaligns masks</b> (L10 Q7).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Contest 1 Q17 · options rebuilt</span>
+<p class="q">Why does Mask R-CNN use RoIAlign instead of RoIPool?</p>
+<p class="opts">A. RoIAlign is faster because it skips the region proposal network<br>B. RoIPool rounds (quantizes) region coordinates to the feature grid, so masks misalign; RoIAlign keeps exact coordinates and uses bilinear interpolation<br>C. RoIAlign produces more anchor boxes per location<br>D. RoIPool cannot handle more than one class per image</p>
+<div class="sol"><span class="ans">Answer: B.</span> <b>A</b>: both sit after the RPN; not about speed. <b>C</b>: anchors belong to the RPN. <b>D</b>: RoIPool handles many classes.</div></div>
+
+<h2>Block 11 · L11 · Surviving real data</h2>
+
+<h3>A.37 Class-imbalance fixes: weights, focal loss, threshold <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>w<sub>c</sub> = N/(K·n<sub>c</sub>); focal = (1 − p<sub>t</sub>)<sup>γ</sup>·CE; lower threshold → recall ↑, precision ↓. Report per-class recall / F1 / PR-AUC. → full working: Numericals book <b>N.27</b> (weights, focal) and <b>N.28</b> (threshold).</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Focal γ = 2, p<sub>t</sub> 0.9 / 0.2 → <b>keeps 1% / 64%</b> (L11 Q3).</li>
+<li>Must not miss → <b>threshold ~0.3</b> (L11 Q4); 98.5% acc, recall 0.12 → <b>imbalance</b> (L11 Q6).</li>
+<li>Fraud 0.5%, ROC-AUC 0.96 → <b>use PR-AUC</b> (L11 Q9); minority metric → <b>F1 / recall</b> (L11 Q11).</li>
+<li>3,000 X-rays, 8% positive → <b>imbalance; pretrained, weights, per-class recall</b> (L11 Q10).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L11 Q2</span>
+<p class="q">A binary defect classifier is trained on 1,200 normal images and 300 defective images (N = 1,500, K = 2). Using the balanced class-weight formula w = N / (K x n), what is the weight assigned to the defective class?</p>
+<p class="opts">A. w_defect = 1,500 / (2 x 1,200) = 0.625 &nbsp; B. w_defect = 1,500 / (2 x 300) = 2.5<br>C. w_defect = 300 / 1,500 = 0.2 &nbsp; D. w_defect = 1,200 / 300 = 4.0</p>
+<div class="sol"><span class="ans">Answer: B (2.5).</span> <b>A</b> is the normal class's weight. <b>C</b> is the defect frequency. <b>D</b> is the ratio of the two weights.</div></div>
+
+<h3>A.38 Domain-valid augmentation and honest validation <span class="prio">C1</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p>Augment only true invariances: <b>no horizontal flip for chest X-rays</b> (laterality); small rotations, brightness jitter, mild crops are fine. Never augment validation; small data → <b>k-fold</b>.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Invalid X-ray augmentation → <b>horizontal flip</b> (Contest 1 Q16).</li>
+<li>Augment val set? → <b>no, inflates metric</b> (L11 Q12); F1 swings 0.12 by seed → <b>k-fold</b> (L11 Q14).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L11 Q5 (same as Contest 1 Q16)</span>
+<p class="q">A team building a chest X-ray pneumonia classifier considers four augmentations: random horizontal flip, random rotation by up to 15 degrees, colour jitter, and random crop. Which one is most likely to create invalid training examples for this domain, and why?</p>
+<p class="opts">A. Horizontal flip; flipping a chest X-ray swaps left and right lung anatomy, which changes medical meaning such as cardiac position and dextrocardia indicators<br>B. Random rotation by up to 15 degrees; the heart and mediastinum shift position, which destroys the spatial layout the radiologist uses to diagnose<br>C. Colour jitter; X-rays are greyscale so any colour change would corrupt the pixel values and destabilise training<br>D. Random crop; cropping removes parts of the lung fields, which means the model never sees complete anatomy and generalises poorly</p>
+<div class="sol"><span class="ans">Answer: A.</span> <b>B</b>: patients are never perfectly straight; small rotations are real. <b>C</b>: on greyscale it is just brightness/contrast (exposure). <b>D</b>: mild crops keep the meaning.</div></div>
+
+<h3>A.39 Which data villain? Shift, occlusion, small data and the hybrid pipeline <span class="prio">WORKSHEET</span></h3>
+<div class="box idea"><span class="bt">Learn it</span>
+<p><b>Imbalance</b> (A.37); <b>small data</b> → pretrained, k-fold; <b>occlusion</b> → train on occluded; <b>shift</b> (new scanner/light) → target data, CLAHE. Hybrid: classical pre → deep core → post → tracking.</p></div>
+<p style="margin-bottom:0"><b>Other forms asked:</b></p>
+<ul><li>Hist. eq. + ResNet + opening, U-Net + closing → <b>hybrid thread</b> (L11 Q8; L10 Q15).</li>
+<li>Hidden behind shelf dividers, "lower confidence" → <b>no; train on occluded examples</b> (L11 Q13).</li>
+<li>Hybrid principle adds → <b>cheap pre-processing for shift, post cleans output</b> (L11 Q15).</li>
+<li>Good on val, fails in production → <b>leak, shift, metric/threshold, pre-proc mismatch</b> (L12 Q9).</li>
+<li>Playbook → <b>data, pretrained, villains, metric, hybrid, monitor</b> (L12 Q10).</li>
+<li>Night/fog surveillance → <b>CLAHE + bilateral, YOLO, NMS, ByteTrack</b> (L12 Q15).</li></ul>
+<div class="box mcq"><span class="bt">Solved example · Worksheet L11 Q1</span>
+<p class="q">A factory vision model scores 97% accuracy on a held-out test set but misses almost every defective part on the production line. The test set was drawn from the same images used for training. Which of the four practical-data villains best explains this failure?</p>
+<p class="opts">A. Distribution shift: the test set was drawn from the same curated source as training, so it does not represent the real production environment<br>B. Occlusion: parts are half-hidden by the conveyor rim so the model never learned to see them fully<br>C. Small data: 97% accuracy proves the model has enough data and the problem must be label noise<br>D. Class imbalance: the model scores high by predicting the majority class, and 97% accuracy can coexist with missing every defect</p>
+<div class="sol"><span class="ans">Answer: A</span> (key). <b>B</b>: no hidden parts in the story. <b>C</b> invents label noise. <b>D</b> tempts, but the stem stresses the test source.</div></div>
+</div>

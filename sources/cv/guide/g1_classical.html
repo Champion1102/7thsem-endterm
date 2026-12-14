@@ -1,0 +1,838 @@
+<style>.g1cv .calc, .g1cv .box, .g1cv .write { break-inside: auto; page-break-inside: auto; } .g1cv table { break-inside: auto; }</style>
+<div class="g1cv">
+<h1>1 · L1 · Images as numbers and filters</h1>
+<div class="map"><b>Worksheet L1.</b> Exam weight: high. Mid-sem Q1 (salt-and-pepper → median), Q5 (<code>img.shape</code>) and Q7 (how bilateral works) were all asked, and Contest 1 repeated them word for word. A revision quiz asked the Gaussian numerical (640/16 = 40) and the median of a spike patch. Four numericals live here: average, Gaussian, median, and counting the numbers in an image.</div>
+
+<h2>1.1 An image is just numbers</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A computer cannot "see". It stores a picture as a grid of numbers. The picture is cut into tiny squares called <b>pixels</b>; each pixel holds one number for brightness: <b>low = dark, high = bright</b>.</p>
+<p><b>Analogy.</b> Think of a floor made of tiles, with a number painted on each tile for how bright it is. The position of each tile matters, so it is a <b>grid, not a list</b>.</p>
+<p><b>Exam term.</b> A grayscale image is a <b>matrix of pixel intensities</b>, each from <b>0 (black) to 255 (white)</b>. Why 255? One pixel is stored in <b>one byte</b> (8 bits → 2<sup>8</sup> = 256 levels). That is fine enough that the eye sees no steps, and small enough to be cheap.</p></div>
+
+<p>Example: the 3×3 corner of a bright triangle on a dark background. The diagonal of 255s is the <b>edge</b> between dark and bright.</p>
+<table style="width:40%"><tr><td>0</td><td>0</td><td>255</td></tr><tr><td>0</td><td>255</td><td>255</td></tr><tr><td>255</td><td>255</td><td>255</td></tr></table>
+
+<h3>Colour images: three grids stacked</h3>
+<p>Colour needs <b>three numbers per pixel</b>: how much Red, Green and Blue (RGB). So a colour image is three grids stacked: shape <b>height × width × 3</b>. Why three? The human eye has three kinds of colour sensors, and mixing R, G and B reproduces every colour we see. (255,0,0) = red, (0,255,0) = green, (0,0,255) = blue, (255,255,0) = yellow (red + green, no blue).</p>
+<ul>
+<li>Grayscale shape = <b>H × W</b>. Colour shape = <b>H × W × 3</b>. The 3 is the colour <b>channels</b>.</li>
+<li><b>Height comes first.</b> OpenCV (Open Source Computer Vision library) stores channels in <b>BGR</b> order (blue first). PyTorch puts channels first: <b>3 × H × W</b>. Always check which one your tool expects.</li>
+</ul>
+
+<div class="calc"><span class="bt">Numerical: shape and number count <span class="prio">ASKED</span> mid-sem Q5</span>
+<p><b>Formula.</b> <code>img.shape = (H, W, 3)</code>; total numbers = H × W × C.<br>
+<b>Symbols.</b> H = height in pixels (rows), W = width in pixels (columns), C = channels (3 for colour, none for grayscale).</p>
+<p><b>Worksheet example: a 1920×1080 colour photo</b> ("1920×1080" is written width × height).<br>
+Step 1: H = 1080, W = 1920, C = 3 → <code>img.shape == (1080, 1920, 3)</code>.<br>
+Step 2: pixels = 1920 × 1080 = 2,073,600.<br>
+Step 3: numbers = 2,073,600 × 3 = <b>6,220,800</b>.</p>
+<p><b>Mid-sem Q5: a 1280×720 image read by <code>cv2.imread</code>.</b><br>
+Step 1: <code>cv2.imread</code> loads colour by default → C = 3.<br>
+Step 2: shape = <b>(720, 1280, 3)</b> (height first).<br>
+Step 3: 1280 × 720 = 921,600 pixels × 3 = <b>2,764,800 values</b>.</p>
+<p><b>Grayscale 480 tall × 640 wide</b> → shape (480, 640), no channel axis; 0 means black.</p>
+<p><b>Why it works:</b> an array is indexed row by row, so the number of rows (height) is the first axis.<br>
+<b>Common slip:</b> writing (1280, 720, 3), i.e. width first. Second slip: forgetting the × 3 when counting values.</p></div>
+
+<h2>1.2 Noise, and what a filter does</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> <b>Noise</b> = pixels holding a wrong, random value, usually from the camera sensor. A <b>filter</b> repairs each pixel by <b>looking at its neighbours</b>. In a real image a pixel is almost always similar to the pixels touching it, so a value that disagrees with all of its neighbours is probably noise, not detail.</p>
+<p><b>Analogy.</b> One student in a class photo has a wildly different height reading from everyone standing around him. You trust the neighbours and fix the odd reading.</p>
+<p><b>Exam term.</b> Filtering <b>recomputes each pixel from the neighbourhood around it</b>.</p></div>
+<p>Clean patch <code>[50 52 51 / 49 50 50 / 51 49 52]</code> vs noisy patch <code>[50 52 51 / 49 <b>240</b> 50 / 51 49 52]</code>. The 240 disagrees with everything around it: <b>the signature of noise</b>.</p>
+
+<h2>1.3 Convolution and kernels</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Take a small grid of weights, the <b>kernel</b>. Lay it over a pixel and its neighbours, multiply each pixel by the weight on top of it, add the products, and write the sum into the centre. Slide one pixel over and repeat across the whole image, so every pixel gets identical treatment.</p>
+<p><b>Analogy.</b> A stencil with a recipe printed on it ("take 1 part of this neighbour, 2 parts of that one…"), slid over every position of the picture.</p>
+<p><b>Exam term.</b> <b>Convolution = a sliding weighted sum.</b> The weights decide how much each neighbour counts. At the border we <b>pad</b> (add extra border values, often zeros) so the kernel always has neighbours.</p></div>
+
+<div class="calc"><span class="bt">Numerical: the 1/9 averaging (box) kernel</span>
+<p><b>Formula.</b> new centre = Σ (pixel<sub>i</sub> × weight<sub>i</sub>) over the 3×3 window. For the box kernel every weight = 1/9, so new centre = (sum of the 9 pixels) ÷ 9.<br>
+<b>Symbols.</b> pixel<sub>i</sub> = the i-th value under the kernel; weight<sub>i</sub> = the kernel number on top of it; Σ = add up all nine products.</p>
+<p><b>Worksheet example.</b> Patch <code>[10 20 30 / 40 50 60 / 70 80 90]</code><br>
+Step 1: sum = 10+20+30+40+50+60+70+80+90 = <b>450</b>.<br>
+Step 2: 450 ÷ 9 = <b>50</b> → new centre pixel.</p>
+<p><b>Practice P1.</b> Patch <code>[12 18 24 / 30 36 42 / 48 54 60]</code><br>
+Step 1: sum = 12+18+24+30+36+42+48+54+60 = <b>324</b>.<br>
+Step 2: 324 ÷ 9 = <b>36</b>.</p>
+<p><b>Why it works:</b> random noise pushes some pixels up and some down; averaging nine of them cancels much of it.<br>
+<b>Common slip:</b> dividing by 8 (forgetting the centre pixel is one of the nine).</p></div>
+
+<p><b>Carry this forward:</b> a CNN (convolutional neural network) filter is exactly this sliding weighted sum, except the weights are <b>learned from data</b> instead of fixed by us (Chapters 5 and 6).</p>
+
+<h2>1.4 Gaussian blur</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A weighted average where the <b>centre gets the most weight</b> and the weight falls off with distance in a bell shape. Averaging cancels random noise; centre-weighting keeps the result natural instead of blocky.</p>
+<p><b>Analogy.</b> Asking for advice: you trust yourself most, your close friends a bit less, distant acquaintances least.</p>
+<p><b>Exam term.</b> Gaussian blur = <b>centre-heavy weighted average</b>. The catch: <b>it blurs edges</b>, because it averages across a boundary.</p></div>
+
+<div class="calc"><span class="bt">Numerical: the 3×3 Gaussian kernel <span class="prio">ASKED</span> revision quiz</span>
+<p><b>Formula.</b> Kernel = <code>[1 2 1 / 2 4 2 / 1 2 1] ÷ 16</code>. New centre = (1 × each corner + 2 × each edge-neighbour + 4 × centre) ÷ 16.<br>
+<b>Symbols.</b> corners = the 4 diagonal neighbours (weight 1); edges = the 4 up/down/left/right neighbours (weight 2); centre weight 4; 16 = 1+2+1+2+4+2+1+2+1, the sum of the weights, so the output stays in the 0–255 range.</p>
+<p><b>Worksheet example.</b> Patch <code>[10 10 10 / 10 90 10 / 10 10 10]</code><br>
+Step 1: corners 1 × 10 × 4 = <b>40</b>.<br>
+Step 2: edges 2 × 10 × 4 = <b>80</b>.<br>
+Step 3: centre 4 × 90 = <b>360</b>.<br>
+Step 4: total 40 + 80 + 360 = <b>480</b>; 480 ÷ 16 = <b>30</b>.<br>
+Compare: a flat 1/9 average gives 170 ÷ 9 ≈ <b>18.9</b>. The Gaussian stays closer to the centre value.</p>
+<p><b>Practice P2 (the revision-quiz question).</b> Border pixels all 20, centre 100.<br>
+Step 1: corners 1 × 20 × 4 = <b>80</b>. Step 2: edges 2 × 20 × 4 = <b>160</b>. Step 3: centre 4 × 100 = <b>400</b>.<br>
+Step 4: 80 + 160 + 400 = <b>640</b>; 640 ÷ 16 = <b>40</b>. (Flat average: 260 ÷ 9 ≈ 28.9.)</p>
+<p><b>Why it works:</b> more weight on the centre means the pixel keeps more of its own value, so the result is smooth but not blocky.<br>
+<b>Common slip:</b> dividing by 9 instead of 16, or multiplying the corners by 2 and the edges by 1 (corners are the diagonal ones, weight 1).</p></div>
+<p class="small">Check: <code>cv2.GaussianBlur(img, (3,3), 0)</code> uses exactly this [1 2 1 / 2 4 2 / 1 2 1]/16 kernel (verified).</p>
+
+<h2>1.5 Median filter and salt-and-pepper noise</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Instead of averaging, take the nine neighbourhood values, <b>sort them, keep the middle one</b>. An extreme outlier sits at the far end of the sorted list and never reaches the middle, so it is ignored. An average, by contrast, is dragged toward the outlier.</p>
+<p><b>Analogy.</b> Nine people guess a jar's weight; one jokes "1,000 kg". The average is ruined; the middle guess is not.</p>
+<p><b>Exam term.</b> The median filter is the right tool for <b>salt-and-pepper (impulse) noise</b>: random pure-white (255, "salt") and pure-black (0, "pepper") pixels. It is <b>not a convolution</b>: no weights, no multiplication, just ranking. A Gaussian would smear the dots into grey blobs.</p>
+<p><b>Yaad rakho:</b> "dots → median; sort karo, beech wala lo."</p></div>
+
+<div class="calc"><span class="bt">Numerical: median of a 3×3 patch <span class="prio">ASKED</span> revision quiz</span>
+<p><b>Formula.</b> new centre = 5th value of the 9 values sorted in increasing order.<br>
+<b>Symbols.</b> the 5th of 9 is the middle: 4 values below it, 4 above.</p>
+<p><b>Worksheet example (one salt pixel).</b> Patch <code>[48 52 50 / 51 255 49 / 50 47 53]</code><br>
+Step 1: sort → 47, 48, 49, 50, <b>50</b>, 51, 52, 53, 255.<br>
+Step 2: 5th value = <b>50</b>. The 255 vanishes. (The mean would be 655 ÷ 9 ≈ <b>72.8</b>.)</p>
+<p><b>Practice P3 (one pepper pixel).</b> Patch <code>[60 62 61 / 59 0 63 / 58 64 60]</code><br>
+Step 1: sort → 0, 58, 59, 60, <b>60</b>, 61, 62, 63, 64. Step 2: median = <b>60</b>; the 0 is ignored.</p>
+<p><b>Revision quiz (spike 240 among 49–52).</b> Patch <code>[50 52 51 / 49 240 50 / 51 49 52]</code><br>
+Step 1: sort → 49, 49, 50, 50, <b>51</b>, 51, 52, 52, 240. Step 2: median = <b>51</b> (the portal says "≈ 50"; same idea). Mean ≈ 71.6.</p>
+<p><b>Why it works:</b> sorting puts the spike at an end of the list, and the middle never comes from an end.<br>
+<b>Common slip:</b> forgetting to sort and just taking the middle cell of the grid (that is the noisy pixel itself!).</p></div>
+
+<h2>1.6 Bilateral filter and edge preservation</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Like a Gaussian, but a neighbour only earns a real vote if it is <b>both close in position AND similar in brightness</b>. Two checks instead of one, so pixels on opposite sides of an edge never blend, and the edge stays crisp.</p>
+<p><b>Analogy.</b> You average opinions only from people sitting near you <b>who also agree with you</b>; the loud group across the room on the other side of the argument gets no vote.</p>
+<p><b>Exam term.</b> Bilateral = <b>Gaussian + a brightness check</b>. It smooths flat regions while preserving edges. Price: <b>slower</b>, because the weights depend on the pixel values and must be recomputed at every pixel (a Gaussian reuses one fixed kernel everywhere).</p></div>
+<p>Example: an edge <code>[30 30 200 200 / 30 30 200 200]</code>. For a dark-side pixel (≈30), the bright neighbours (≈200) are far away in brightness, so they get almost <b>zero weight</b>; the dark pixel averages only with dark pixels. A Gaussian would muddy both sides into grey.</p>
+
+<div class="calc"><span class="bt">How the brightness check works (my illustration, not a worksheet numerical)</span>
+<p><b>Formula.</b> weight of a neighbour = (spatial Gaussian of its distance) × (range Gaussian of its brightness difference). Range part = e<sup>−d²/(2σ<sub>c</sub>²)</sup>.<br>
+<b>Symbols.</b> d = brightness difference between neighbour and centre; σ<sub>c</sub> = <code>sigmaColor</code> (how different a neighbour may be and still count); <code>sigmaSpace</code> plays the same role for distance.</p>
+<p><b>Edge example, σ<sub>c</sub> = 75</b> (the usual <code>bilateralFilter(img, 9, 75, 75)</code>): d = 170 (30 vs 200) → e<sup>−170²/(2·75²)</sup> = e<sup>−2.57</sup> ≈ <b>0.077</b>; a similar neighbour, d = 10 → ≈ <b>0.99</b>. The far side of the edge barely votes.</p>
+<p><b>Revision quiz: sigmaColor = 5.</b> d = 10 → e<sup>−2</sup> ≈ <b>0.135</b>; d = 20 → ≈ <b>0.000</b>. Normal noise wiggles of 10–20 levels already lose their vote, so almost no neighbour qualifies and the filter <b>barely denoises</b>.</p>
+<p><b>Why it matters:</b> sigmaColor too small = no smoothing; too large = behaves like a plain Gaussian and blurs edges.<br>
+<b>Common slip:</b> thinking sigmaColor is a pixel count or a window size. It is a brightness tolerance.</p></div>
+
+<h2>1.7 Choosing a filter for the noise</h2>
+<div class="box compare"><span class="bt">DECIDE (worksheet table): you have three filters. How do you pick?</span>
+<table><tr><th>Situation</th><th>Use</th><th>Because</th></tr>
+<tr><td>General smoothing, edges not critical</td><td><b>Gaussian</b></td><td>Fast, simple centre-weighted average</td></tr>
+<tr><td>Random black / white dots (salt and pepper)</td><td><b>Median</b></td><td>Ranking ignores the extreme dots</td></tr>
+<tr><td>Remove noise but keep edges sharp</td><td><b>Bilateral</b></td><td>Brightness check protects edges</td></tr></table></div>
+<p><b>Worksheet scenario.</b> A night CCTV (closed-circuit television) frame has sensor speckle, and the next step is edge detection. → <b>Bilateral</b>: speckle is random noise spread over the frame (not pure black/white dots), and the edges must survive for the next step. If it were pure black/white dots, median would win.</p>
+<p><b>Two noise types at once</b> (worksheet MCQ): random noise everywhere plus white spikes → <b>median first</b> (kill spikes), then Gaussian or bilateral. A Gaussian first would smear each spike into a grey blob that the median can no longer remove cleanly.</p>
+
+<h2>How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><span class="prio">ASKED</span> <b>"Which filter first?"</b> Read the noise type, then use the DECIDE table. Salt-and-pepper / dead pixels / black-and-white specks / a 240 spike → <b>median 3×3</b>. Mean and Gaussian are the distractors: they smear outliers.</li>
+<li><span class="prio">ASKED</span> <b><code>img.shape</code> numerical.</b> Height first, then width, then 3. The trap option swaps width and height or gives the pixel count without × 3.</li>
+<li><span class="prio">ASKED</span> <b>"How does bilateral preserve edges?"</b> Right answer: a neighbour gets high weight only if <b>near in position AND similar in brightness</b>. Wrong options: "it takes the median", "it uses only brightness", "it is faster than Gaussian".</li>
+<li><span class="prio">ASKED</span> <b>Gaussian / average / median by hand.</b> Gaussian ÷ 16, average ÷ 9, median = 5th of 9 sorted. The options include the other filter's answer (e.g. 30 vs 18.9, 50 vs 72.8).</li>
+<li><b>Parameter questions:</b> sigmaColor tiny → barely smooths. "Median is not a convolution" → no weights, no multiplication, only ranking. Padding → gives border pixels a full neighbourhood.</li>
+</ul></div>
+
+<h3>Likely theory questions</h3>
+<p><b>Short (2–3 marks):</b> Why does a flat average blur an edge? · Why is bilateral slower than Gaussian? · Why is the median filter not a convolution? · Shape of a colour vs a grayscale image.</p>
+<div class="write"><b>Q. Compare Gaussian, median and bilateral filters. Which would you use for (a) a grainy photo, (b) a scan with black and white specks, (c) a fundus image whose disc boundary must stay sharp? (6–8 marks)</b><br>
+All three recompute a pixel from its 3×3 (or larger) neighbourhood. <b>Gaussian</b> is a convolution with a centre-heavy bell-shaped kernel ([1 2 1/2 4 2/1 2 1]/16): fast, cancels random noise, but blurs edges because it averages across them. <b>Median</b> sorts the neighbours and keeps the middle: not a convolution (no weights), ignores extreme outliers, so it is the tool for salt-and-pepper noise (e.g. 48…53 with a 255 spike → 50, while the mean is 72.8). <b>Bilateral</b> = Gaussian + brightness check: a neighbour counts only if near in position AND similar in brightness, so it smooths flat regions and keeps edges, but it is slower because weights are recomputed per pixel. (a) grainy, edges not critical → Gaussian; (b) specks → median; (c) noise + sharp boundary → bilateral.</div>
+<div class="write"><b>Q. Why does a computer need the picture as numbers, and how many numbers are in a 1920×1080 colour photo?</b><br>
+A processor can only do arithmetic and comparisons on numbers. So an image is stored as a grid of pixel intensities (0–255, one byte each). A colour photo has 3 channels: shape (1080, 1920, 3) = 1920 × 1080 × 3 = 6,220,800 numbers. Every CV operation is arithmetic on this matrix.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li><code>img.shape</code> is <b>(height, width, channels)</b>; "1920×1080" in the question is width × height.</li>
+<li>OpenCV loads <b>BGR</b>, not RGB. PyTorch tensors are <b>C × H × W</b>.</li>
+<li>Gaussian divides by <b>16</b>, not 9. Median needs <b>sorting</b> first.</li>
+<li>Median is <b>not</b> a convolution. Bilateral <b>is</b> edge-preserving but <b>slower</b>, not faster.</li>
+<li>For salt-and-pepper, Gaussian is wrong even though it "removes noise": it turns dots into grey blobs.</li>
+<li>Bilateral needs <b>both</b> checks (position AND brightness). "Only brightness" is a distractor.</li>
+</ul></div>
+
+<div class="box recipe"><span class="bt">In code (OpenCV)</span>
+<pre>img.shape                         # (H, W) or (H, W, 3);  img[0,0] = top-left pixel
+cv2.filter2D(img, -1, kernel)     # any kernel;  cv2.GaussianBlur(img, (3,3), 0)
+cv2.medianBlur(img, 3)            # cv2.bilateralFilter(img, 9, 75, 75)  (d, sigmaColor, sigmaSpace)</pre></div>
+<div class="take">Takeaway: image = grid of 0–255 numbers (H × W × 3 for colour). Gaussian = centre-heavy average (÷16), median = sort and take the middle (dots), bilateral = near AND similar (keeps edges, slower).</div>
+<h1>2 · L2 · Colour spaces and contrast</h1>
+<div class="map"><b>Worksheet L2.</b> Exam weight: very high. Mid-sem Q4 (threshold H in HSV), Q11 (CLAHE on L after BGR → LAB) and Q17 (raising clipLimit); Contest 1 added "YOLO misses people at night, no retraining → LAB + CLAHE on L"; two revision quizzes repeat the same ideas. Learn the DECIDE table cold: almost every question is "which colour space, which channel, which enhancement".</div>
+
+<h2>2.1 RGB (and BGR), and why it breaks under lighting changes</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> In RGB (Red, Green, Blue), <b>every channel changes when the lighting changes</b>. A bright red ball is (255, 0, 0); the same ball in shade is about (120, 0, 0). Both look "red" to you, but a rule like "R &gt; 200" catches one and misses the other.</p>
+<p><b>Analogy.</b> A recipe that writes "2 cups of sugar-flour mix". You cannot change the sweetness without also changing the amount of flour. RGB mixes <b>what colour</b> and <b>how bright</b> into the same three numbers.</p>
+<p><b>Exam term.</b> RGB <b>entangles colour and brightness</b>, so any task that must survive lighting changes is fighting the representation itself. OpenCV loads images as <b>BGR</b> (R and B swapped).</p></div>
+<table><tr><th>Pixel</th><th>R</th><th>G</th><th>B</th><th>Rule: R &gt; 200 and G &lt; 50 and B &lt; 50</th><th>Match?</th></tr>
+<tr><td>Bright red</td><td>255</td><td>0</td><td>0</td><td>255 &gt; 200 ✓, 0 &lt; 50 ✓, 0 &lt; 50 ✓</td><td><b>YES</b></td></tr>
+<tr><td>Shaded red</td><td>120</td><td>0</td><td>0</td><td>120 &gt; 200 ✗</td><td><b>NO</b></td></tr></table>
+
+<h2>2.2 HSV and thresholding hue</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> HSV splits a pixel into three separate ideas: <b>Hue</b> (which colour, an angle on the colour wheel), <b>Saturation</b> (how vivid; 0 = grey) and <b>Value</b> (how bright; 0 = black). When the light changes, mostly <b>V changes while H stays put</b>.</p>
+<p><b>Analogy.</b> A dimmer switch on a red bulb: turning it down changes the brightness knob (V), never which bulb it is (H).</p>
+<p><b>Exam term.</b> HSV puts colour identity in <b>H</b> and brightness in <b>V</b>, so "is H near red?" works in sun and in shade. <b>HSV is the default for colour-based segmentation.</b> In OpenCV, <b>H runs 0 to 179, not 0 to 360</b> (degrees are halved to fit one byte).</p></div>
+<table><tr><th>Pixel</th><th>H</th><th>S</th><th>V</th><th>Rule: H near 0 (red)</th><th>Match?</th></tr>
+<tr><td>Bright red</td><td>0</td><td>255</td><td>255</td><td>H = 0 ✓</td><td><b>YES</b></td></tr>
+<tr><td>Shaded red</td><td>0</td><td>255</td><td>120</td><td>H = 0 ✓ (V changed, H did not)</td><td><b>YES</b></td></tr></table>
+<p class="small">Verified with <code>cv2.cvtColor(..., cv2.COLOR_BGR2HSV)</code>: BGR (0,0,255) → (0,255,255); BGR (0,0,120) → (0,255,120). Green comes out as H = 60 and blue as H = 120 (120° and 240° halved).</p>
+<p><b>Worksheet reflect questions:</b> a shadow on a green leaf drops <b>all three</b> of R, G, B; in HSV only V changes much. "Detect the blue sign at dawn and at noon" → threshold <b>H</b> around blue, ignore or loosely bound V.</p>
+
+<h2>2.3 LAB and enhancing L</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> LAB splits a pixel into <b>L</b> (Lightness: all the brightness), <b>a</b> (green ↔ red axis) and <b>b</b> (blue ↔ yellow axis). L holds all the brightness; a and b hold all the colour. Change only L, and brightness changes while colour stays exactly the same.</p>
+<p><b>Analogy.</b> A music mixer with a separate master-volume slider: you turn up the volume (L) without touching the bass and treble (a, b).</p>
+<p><b>Exam term.</b> LAB isolates brightness in L, which is exactly why <b>contrast enhancement is done on L, not on R, G, B</b>. Enhancing RGB directly shifts the ratio between channels and gives a colour cast (a strange tint). LAB is also <b>perceptually uniform</b>: equal numeric steps look like equal changes to the eye.</p></div>
+<div class="box formula"><span class="bt">Brighten a dim photo without colour shift</span>
+<ol><li>Convert BGR → LAB.</li><li>Enhance the L channel only (e.g. CLAHE, below).</li><li>Convert LAB → BGR. The a and b channels were never touched, so no colour cast appears.</li></ol></div>
+
+<h2>2.4 Histograms and global histogram equalization</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A <b>histogram</b> counts how many pixels have each intensity from 0 to 255. A sharp, well-lit image uses the whole range. A <b>low-contrast image bunches all its pixels into a narrow band</b>: a tall, narrow cluster with both the dark end and the bright end empty.</p>
+<p><b>Analogy.</b> A class where every student scored between 60 and 65: the marks tell you almost nothing apart. Spread them over 0–100 and the differences become visible.</p>
+<p><b>Exam term.</b> Contrast = how much of the 0–255 range the image actually uses. <b>Narrow histogram = low contrast.</b> <b>Histogram equalization</b> remaps each intensity, using the <b>cumulative pixel count</b> (the CDF, cumulative distribution function), so the result spreads over the full range: the darkest pixels go toward 0, the brightest toward 255. Catch: it is <b>global</b>, one mapping for the whole image.</p></div>
+<p>Worksheet patch (4×4, values 100–130 only; nothing below 100 or above 130, so it looks flat grey):</p>
+<table style="width:45%"><tr><td>110</td><td>120</td><td>105</td><td>115</td></tr><tr><td>100</td><td>130</td><td>110</td><td>120</td></tr><tr><td>115</td><td>105</td><td>125</td><td>100</td></tr><tr><td>120</td><td>110</td><td>115</td><td>130</td></tr></table>
+
+<div class="calc"><span class="bt">Numerical: equalize the 4×4 patch with the CDF</span>
+<p><b>Formula.</b> new(v) = round( (cdf(v) − cdf<sub>min</sub>) ÷ (N − cdf<sub>min</sub>) × 255 ).<br>
+<b>Symbols.</b> v = an old intensity; cdf(v) = how many pixels have value ≤ v; cdf<sub>min</sub> = the cdf of the darkest value present; N = total pixels (16 here); 255 = top of the output range.</p>
+<table><tr><th>v</th><th>count</th><th>cdf(v)</th><th>(cdf − 2) ÷ 14 × 255</th><th>new value</th></tr>
+<tr><td>100</td><td>2</td><td>2</td><td>0 ÷ 14 × 255</td><td><b>0</b></td></tr>
+<tr><td>105</td><td>2</td><td>4</td><td>2 ÷ 14 × 255 = 36.4</td><td>36</td></tr>
+<tr><td>110</td><td>3</td><td>7</td><td>5 ÷ 14 × 255 = 91.1</td><td>91</td></tr>
+<tr><td>115</td><td>3</td><td>10</td><td>8 ÷ 14 × 255 = 145.7</td><td>146</td></tr>
+<tr><td>120</td><td>3</td><td>13</td><td>11 ÷ 14 × 255 = 200.4</td><td>200</td></tr>
+<tr><td>125</td><td>1</td><td>14</td><td>12 ÷ 14 × 255 = 218.6</td><td>219</td></tr>
+<tr><td>130</td><td>2</td><td>16</td><td>14 ÷ 14 × 255</td><td><b>255</b></td></tr></table>
+<p>Result: the old range 100–130 (width 30) becomes 0–255. Matches <code>cv2.equalizeHist</code> exactly (verified).</p>
+<p><b>Why it works:</b> each value moves to the fraction of pixels darker than or equal to it, so crowded values get pulled apart and the histogram spreads out.<br>
+<b>Common slip:</b> stretching linearly (min → 0, max → 255, evenly in between). That is "contrast stretching"; equalization spaces values by <b>how many pixels</b> sit at each level.</p></div>
+<p>The worksheet asks only the idea: "bunched in 90–120 (or 140–180) → darkest pushed toward 0, brightest toward 255, in-between stretched by the cumulative count". The table above is that idea with numbers.</p>
+<div class="box trap"><span class="bt">Why global equalization fails on uneven lighting</span>
+<p>Half bright sky, half dark ground: one mapping is built from the whole image, dominated by the many sky pixels. It <b>over-brightens shadows, blows out highlights and amplifies noise</b>, because the few dark pixels get stretched over a wide output range, so tiny sensor-noise differences become visible grain. <code>cv2.equalizeHist</code> also works on single-channel grayscale only.</p></div>
+
+<h2>2.5 CLAHE: clipLimit and tileGridSize</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> CLAHE = <b>Contrast-Limited Adaptive Histogram Equalization</b>. Two ideas together:</p>
+<ul><li><b>Adaptive (local):</b> split the image into small tiles and equalize each tile on its own. A dark corner is enhanced from its own pixel range, not from the bright sky across the image.</li>
+<li><b>Contrast-limited:</b> before equalizing each tile, <b>clip the histogram peaks at <code>clipLimit</code></b>. Noise shows up as tall spikes in a tile's histogram; clipping them stops the noise being amplified.</li></ul>
+<p><b>Analogy.</b> Instead of one thermostat for the whole building (global), every room gets its own thermostat (tiles), and each has a safety cap so no room is ever overheated (clip limit).</p>
+<p><b>Exam term.</b> CLAHE = local equalization per tile (no global over-brightening) + clip limit (no noise blow-up), applied to the <b>L channel</b> so colour is preserved. The low-light and medical-imaging workhorse.</p></div>
+<table><tr><th>Knob</th><th>Raise it / make it bigger</th><th>Lower it / make it smaller</th></tr>
+<tr><td><b>clipLimit</b> <span class="prio">ASKED</span> (MS Q17)</td><td>Taller peaks allowed → <b>more contrast, more noise amplification</b> (2 → 8 in the quiz)</td><td>Safer, milder enhancement</td></tr>
+<tr><td><b>tileGridSize</b></td><td>Bigger tiles (fewer) → closer to global equalization</td><td>Smaller tiles, e.g. (4,4) → <b>more local</b>; each mapping comes from fewer pixels, so more sensitive to local content</td></tr></table>
+<div class="box formula"><span class="bt">Standard pipeline <span class="prio">ASKED</span> (MS Q11, Contest 1)</span>
+<ol><li>BGR → LAB (<code>cv2.cvtColor(img, cv2.COLOR_BGR2LAB)</code>)</li>
+<li>Split into L, a, b</li>
+<li><code>clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))</code></li>
+<li><code>L2 = clahe.apply(L)</code></li>
+<li>Merge L2, a, b → LAB → BGR, then feed to the model.</li></ol>
+<p>On a true single-channel grayscale image (e.g. an X-ray), apply CLAHE directly: there is no colour to protect.</p></div>
+
+<h2>2.6 DECIDE: which colour space, which enhancement?</h2>
+<div class="box compare"><span class="bt">Worksheet table: a model fails on a hard image</span>
+<table><tr><th>Problem</th><th>Reach for</th><th>Because</th></tr>
+<tr><td>Colour detection that must survive lighting changes</td><td><b>HSV</b>, threshold H</td><td>Colour identity lives in H; lighting changes V, which you ignore</td></tr>
+<tr><td>Brighten or boost contrast without any colour shift</td><td><b>LAB</b>, enhance L</td><td>Brightness is isolated in L; a and b untouched</td></tr>
+<tr><td>Low contrast, even lighting throughout</td><td><b>Global equalization</b></td><td>One mapping is enough when lighting is uniform</td></tr>
+<tr><td>Low light, uneven lighting, or medical images</td><td><b>CLAHE on L</b></td><td>Local + clipped: no over-brightening, no noise blow-up, colour safe</td></tr></table></div>
+<p><b>The interview scenario <span class="prio">ASKED</span> (Contest 1).</b> A YOLO (You Only Look Once) detector misses people in a dark, foggy night CCTV feed and you cannot retrain it. → (1) BGR → LAB, to isolate brightness; (2) CLAHE on L (clipLimit 2.0, tiles 8×8): local tiles lift the dark regions, and the clip limit stops fog and noise spikes being amplified; (3) merge with the untouched a, b and convert back to BGR; (4) feed the unchanged detector. A classical front end recovers detection with no retraining.</p>
+
+<h2>How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><span class="prio">ASKED</span> <b>"Which HSV channel do you threshold?"</b> → <b>H</b>. Forms: red object under changing light, green traffic light at dawn and midday, yellow labels under flickering lights. Distractors: V (that is the one lighting changes), S, or "threshold R in RGB".</li>
+<li><span class="prio">ASKED</span> <b>"Where do you apply CLAHE without shifting colours?"</b> → <b>on L after BGR → LAB</b>. Distractors: on each of R, G, B; on V of HSV; on the grayscale copy then recolour. Same answer for "brighten a fundus image with no colour cast".</li>
+<li><span class="prio">ASKED</span> <b>"Raise clipLimit"</b> → more contrast, more noise amplification. Not "less noise", not "larger tiles".</li>
+<li><span class="prio">ASKED</span> <b>"Detector fails at night, no retraining"</b> → BGR → LAB → CLAHE(L) → BGR → detector. Watch the <b>order</b> in the options.</li>
+<li><b>Global equalization</b> questions: narrow histogram (140–180) → stretched toward 0–255 via the CDF; half sky / half dark → over-brightens, amplifies noise → CLAHE instead.</li>
+</ul></div>
+
+<h3>Likely theory questions</h3>
+<p><b>Short:</b> Why is RGB bad for lighting-robust colour detection? · What does "perceptually uniform" mean? · Why does a foggy photo with pixels in 140–180 look washed out? (narrow histogram, no true blacks or whites) · What does a smaller tileGridSize do?</p>
+<div class="write"><b>Q. CLAHE has two key ideas compared with plain histogram equalization. Name each and the problem it solves. (4 marks)</b><br>
+(1) <b>Adaptive / local equalization</b>: the image is split into tiles (tileGridSize, e.g. 8×8) and each tile is equalized from its own histogram. This fixes global over-brightening and blown highlights under uneven lighting. (2) <b>Contrast limiting</b>: each tile's histogram peaks are clipped at clipLimit before equalizing. Noise appears as tall spikes, so clipping stops noise amplification. Run it on the L channel of LAB so colour is unchanged.</div>
+<div class="write"><b>Q. A night-time detector misses objects. Write a three-step preprocessing pipeline and justify each step. (6 marks)</b><br>
+(1) <b>BGR → LAB</b>: isolates all brightness in L, so we can enhance without colour shifts. (2) <b>CLAHE on L</b> (<code>createCLAHE(clipLimit=2.0, tileGridSize=(8,8)).apply(L)</code>): tiles brighten dark regions locally without global over-brightening; the clip limit avoids noise blow-up. (3) <b>Merge L with a, b and convert LAB → BGR</b>, then feed the detector: colour is unchanged, contrast is recovered, and the model needs no retraining.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>OpenCV H is <b>0–179</b>, not 0–360. Red sits at both ends (near 0 and near 179).</li>
+<li>Lighting changes <b>V</b>; you threshold <b>H</b>. Do not pick V because "light is the problem".</li>
+<li>Enhance <b>L of LAB</b>, never R, G, B separately (colour cast). <code>equalizeHist</code> takes one channel only.</li>
+<li>Global equalization is fine for <b>even</b> lighting; uneven / low-light / medical → CLAHE.</li>
+<li>Higher clipLimit = <b>more</b> contrast and <b>more</b> noise. Smaller tiles = <b>more local</b>.</li>
+<li>OpenCV loads <b>BGR</b>: use <code>COLOR_BGR2HSV</code> / <code>COLOR_BGR2LAB</code>, not the RGB versions.</li>
+</ul></div>
+
+<div class="box recipe"><span class="bt">In code (OpenCV)</span>
+<pre>L, a, b = cv2.split(cv2.cvtColor(img, cv2.COLOR_BGR2LAB))
+L = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8)).apply(L)
+out = cv2.cvtColor(cv2.merge([L, a, b]), cv2.COLOR_LAB2BGR)    # hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)</pre></div>
+<div class="take">Takeaway: colour that must survive light → HSV, threshold H. Brighten without colour cast → LAB, enhance L. Uneven or low light → CLAHE on L (clipLimit up = more contrast + more noise).</div>
+<h1>3 · L3 · From pixels to shapes</h1>
+<div class="map"><b>Worksheet L3.</b> Exam weight: high. Mid-sem Q3 (which Canny stage thins edges → non-maximum suppression), Q6 (when does Otsu fail → uneven lighting) and Q12 (remove white specks, keep size → opening), each repeated in Contest 1. The chain to remember: <b>threshold → clean with morphology → count with contours</b>, plus <b>Canny's four stages</b>.</div>
+
+<h2>3.1 Thresholding: global, Otsu and adaptive</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Pick a cutoff <b>T</b>. Every pixel <b>≥ T becomes 255</b> (foreground, white); every pixel <b>&lt; T becomes 0</b> (background, black). The grayscale image becomes a <b>binary mask</b>: object vs not-object. Everything after (morphology, contours) runs on this mask.</p>
+<p><b>Analogy.</b> A pass mark. Everyone at or above 40 passes, everyone below fails. The operation is trivial; choosing the pass mark is the hard part.</p>
+<p><b>Exam term.</b> Thresholding collapses 256 grey levels into 2. <b>The whole game is choosing T.</b> A bad T merges the object into the background or chops it up.</p></div>
+
+<div class="calc"><span class="bt">Numerical: threshold a row</span>
+<p><b>Formula.</b> out = 255 if pixel ≥ T, else 0.<br><b>Symbols.</b> T = threshold; "≥" means a pixel exactly equal to T becomes 255.</p>
+<p><b>Worksheet example, T = 128.</b></p>
+<table><tr><th>Input</th><td>60</td><td>130</td><td>200</td><td>90</td><td>140</td><td>255</td><td>40</td></tr>
+<tr><th>Output</th><td>0</td><td>255</td><td>255</td><td>0</td><td>255</td><td>255</td><td>0</td></tr></table>
+<p><b>Practice P1, T = 120.</b> 70 → 0 · 200 → 255 · 110 → 0 · 255 → 255 · 40 → 0 · 150 → 255.</p>
+<p><b>Reflect: T = 30 on the first row</b> → every value is ≥ 30, so the whole mask is white: object and background merge.</p>
+<p><b>Why it matters:</b> one number decides the whole mask.<br><b>Common slip:</b> sending a pixel equal to T to 0. The rule is ≥ T → 255.</p></div>
+
+<h3>Otsu's method: an automatic T</h3>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Hand-picking T works for one image, not for 10,000 images with different lighting. <b>Otsu</b> looks at the histogram and picks the T that best splits pixels into a dark group and a bright group so that <b>each group is as tight as possible</b>.</p>
+<p><b>Analogy.</b> Splitting a class into "short" and "tall" teams by choosing the height cutoff that makes each team as uniform as possible.</p>
+<p><b>Exam term.</b> Otsu = automatic T from a <b>bimodal</b> (two-hump) histogram. Worksheet example: object hump near <b>50</b>, background hump near <b>200</b> → T lands in the valley, about <b>125</b>. It <b>fails under uneven lighting</b> (one global T cannot fit the whole frame) or when object and background brightness overlap → use <b>adaptive thresholding</b> (a different local T per region). This is the same global-vs-local tension as equalization vs CLAHE in Chapter 2.</p></div>
+
+<div class="calc"><span class="bt">How Otsu scores a cutoff (my illustration; the worksheet asks only the idea)</span>
+<p><b>Formula.</b> Otsu chooses the T that maximises the between-class variance σ<sub>B</sub>² = w<sub>0</sub> · w<sub>1</sub> · (μ<sub>0</sub> − μ<sub>1</sub>)². (Same as making each group as tight as possible.)<br>
+<b>Symbols.</b> w<sub>0</sub>, w<sub>1</sub> = fraction of pixels below / at-or-above T; μ<sub>0</sub>, μ<sub>1</sub> = mean of each group.</p>
+<p><b>Pixels</b> {40, 50, 50, 60, 180, 190, 200, 200} (two humps).<br>
+T = 55: groups {40,50,50} and {60,…,200}; w = 0.375 / 0.625; μ = 46.7 / 166 → σ<sub>B</sub>² ≈ 3,338.<br>
+T = 100: groups {40,50,50,60} and {180,190,200,200}; w = 0.5 / 0.5; μ = 50 / 192.5 → 0.25 × 142.5² ≈ <b>5,077</b> (largest).<br>
+T = 185: w = 0.625 / 0.375; μ = 76 / 196.7 → ≈ 3,413.<br>
+Otsu picks the cutoff in the <b>valley</b> between the humps.</p>
+<p><b>Why it works:</b> a cutoff in the valley puts each hump wholly in its own group, so the two group means are as far apart as possible.<br>
+<b>Common slip:</b> thinking Otsu works on any image. No valley (uneven light, overlapping brightness) → no good single T.</p></div>
+
+<h2>3.2 Morphology: erosion, dilation, opening, closing</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A fresh mask has tiny white <b>specks</b> in the background and small black <b>holes</b> inside the object. <b>Morphology</b> reshapes the mask by sliding a small shape, the <b>structuring element</b> (often 3×3), over it.</p>
+<ul><li><b>Erosion:</b> a pixel stays white only if <b>every</b> pixel under the element is white. White regions <b>shrink</b>; small specks vanish.</li>
+<li><b>Dilation:</b> a pixel becomes white if <b>any</b> pixel under the element is white. White regions <b>grow</b>; small holes fill in.</li></ul>
+<p><b>Analogy.</b> Erosion is sandpaper: it wears every white shape down and rubs tiny crumbs away. Dilation is a thick paint roller: every white shape gets fatter and small gaps get painted over.</p>
+<p><b>Exam term.</b> Erosion shrinks white and kills specks; dilation grows white and fills holes. Everything else is built from these two.</p></div>
+
+<div class="calc"><span class="bt">By hand: a lone white pixel</span>
+<p><b>Rule.</b> Erode: centre = 1 only if all 9 cells under the 3×3 element are 1. Dilate: centre = 1 if any of the 9 cells is 1.</p>
+<p>Mask = 3×3 with a single 1 in the middle.<br>
+<b>Erode</b> → the centre's 8 neighbours are 0, so not all 9 are white → <b>all 0</b> (the speck disappears).<br>
+<b>Dilate</b> → every one of the 9 positions has the white centre in its window → <b>all nine become 1</b>.</p>
+<p><b>Why it matters:</b> a speck smaller than the element cannot survive erosion.<br><b>Common slip:</b> swapping the rules: erosion is "all", dilation is "any".</p></div>
+
+<h3>Opening and closing: chain the two so the size change cancels</h3>
+<table><tr><th></th><th>Opening <span class="prio">ASKED</span></th><th>Closing</th></tr>
+<tr><td>Order</td><td><b>Erode, then dilate</b></td><td><b>Dilate, then erode</b></td></tr>
+<tr><td>Fixes</td><td>Removes small white <b>specks in the background</b></td><td>Fills small black <b>holes inside the object</b></td></tr>
+<tr><td>Why size is kept</td><td>Erosion kills specks; dilation restores the object to about its old size</td><td>Dilation fills holes; erosion shrinks the object back</td></tr></table>
+<p><b>Order matters.</b> Opening-then-closing ≠ closing-then-opening. For a mask with both problems, run <b>opening first</b> (clear the background) and <b>then closing</b> (fill the interior). Closing first would grow the stray specks and could fuse them into the object.</p>
+
+<div class="calc"><span class="bt">Practice P2: opening vs closing on a 5×5 mask (official answer)</span>
+<pre>Original           After opening      After closing
+1 0 0 0 0          0 0 0 0 0          1 0 0 0 0
+0 0 1 1 1          0 0 1 1 1          0 0 1 1 1
+0 0 1 0 1          0 0 1 0 1          0 0 1 1 1
+0 0 1 1 1          0 0 1 1 1          0 0 1 1 1
+0 0 0 0 0          0 0 0 0 0          0 0 0 0 0</pre>
+<p>Opening removes the lone top-left speck but leaves the hole. Closing fills the hole but leaves the speck. <b>Neither alone fixes both</b> → opening first, then closing.</p>
+<p><b>Common slip / honest note:</b> these grids show the intended idea. A strict pixel-by-pixel run with a full 3×3 element and zero padding on such a tiny grid also eats the thin 3-pixel block (no block pixel has all 9 neighbours white). In the exam, give the worksheet's grids.</p></div>
+
+<h2>3.3 Contours and counting objects</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A <b>contour</b> is the outline of one connected white region. Contour detection walks the boundary of each separate blob and returns it as a list of points. Then you can <b>count</b> objects (number of contours), measure each one's <b>area</b>, <b>perimeter</b>, <b>bounding box</b> and <b>aspect ratio</b>, and <b>filter</b>: keep blobs above a minimum area, drop tiny ones as noise.</p>
+<p><b>Analogy.</b> Tracing each island on a map with a pen, then counting the islands and ignoring any smaller than a football pitch.</p>
+<p><b>Exam term.</b> <b>Count + area filter</b> is the core of any "how many objects, ignore the junk" task. It works on whole regions, so it removes a leftover blob without touching the real objects.</p></div>
+<div class="calc"><span class="bt">Numerical: area filter</span>
+<p><b>Rule.</b> keep a contour if its area &gt; minimum area; count = number kept.</p>
+<p><b>Worksheet:</b> areas {950, 1020, 30}, keep &gt; 100 → keep 950, 1020 → <b>count = 2</b> (30 is noise).<br>
+<b>Practice P3:</b> areas {920, 1050, 25, 980, 12, 1100}, keep &gt; 100 → keep 920, 1050, 980, 1100; drop 25, 12 → <b>count = 4</b>.</p>
+<p><b>Common slip:</b> counting every contour (6) without filtering.</p></div>
+
+<h2>3.4 Canny edge detection: smooth, gradient, thin, link</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> An <b>edge</b> is where intensity changes sharply. The change is measured by the <b>gradient</b> (how fast brightness rises or falls), computed with <b>Sobel</b> operators in x and y. Raw gradients are <b>thick and noisy</b>, so the <b>Canny</b> detector cleans them in four stages.</p>
+<p><b>Analogy.</b> Drawing a coastline from a blurry aerial photo: first wipe the lens (smooth), find where land meets water (gradient), ink only the exact shoreline, not a fat band (thin), then join faint bits of shore that connect to clear bits and ignore isolated dots (link).</p>
+<p><b>Exam term.</b> Canny = <b>smooth → gradient → non-maximum suppression → hysteresis</b>. Each stage removes one failure: noise (1), thickness (3), broken or spurious edges (4).</p>
+<p><b>Yaad rakho:</b> "Saaf karo, dhalaan nikalo, patla karo, jodo."</p></div>
+<table><tr><th>#</th><th>Stage</th><th>What it does and why</th></tr>
+<tr><td>1</td><td><b>Smooth</b> (Gaussian)</td><td>Remove noise first. Noise looks like tiny sharp changes, so without smoothing the gradient reports it as false edges.</td></tr>
+<tr><td>2</td><td><b>Gradient</b> (Sobel)</td><td>Where and how fast intensity changes: a <b>magnitude and direction</b> for every pixel. Large gradient = likely edge.</td></tr>
+<tr><td>3</td><td><b>Non-maximum suppression</b> <span class="prio">ASKED</span></td><td>Thins each thick ridge to a <b>single-pixel line</b> by keeping only the local maximum <b>across</b> the edge.</td></tr>
+<tr><td>4</td><td><b>Hysteresis thresholding</b></td><td>Two thresholds t1 (low), t2 (high): keep strong edges (&gt; t2); keep weak edges (between t1 and t2) <b>only if connected to a strong one</b>; drop the rest.</td></tr></table>
+
+<div class="calc"><span class="bt">The stages with numbers (my illustration; the worksheet asks the stage names and roles)</span>
+<p><b>Sobel formula.</b> G<sub>x</sub> = Σ patch × [−1 0 1 / −2 0 2 / −1 0 1], G<sub>y</sub> = Σ patch × [−1 −2 −1 / 0 0 0 / 1 2 1]; magnitude = √(G<sub>x</sub>² + G<sub>y</sub>²); direction = atan(G<sub>y</sub>/G<sub>x</sub>).<br>
+<b>Symbols.</b> G<sub>x</sub> = change left→right, G<sub>y</sub> = change top→bottom.</p>
+<p><b>On Chapter 1's triangle corner</b> <code>[0 0 255 / 0 255 255 / 255 255 255]</code>:<br>
+G<sub>x</sub> = (255 − 0)·1 + (255 − 0)·2 + (255 − 255)·1 = <b>765</b>; G<sub>y</sub> = (255 + 510 + 255) − (0 + 0 + 255) = <b>765</b>;<br>
+magnitude = √(765² + 765²) ≈ <b>1082</b>, direction 45°: a strong diagonal edge, as the picture shows.</p>
+<p><b>Non-max suppression:</b> magnitudes across an edge 40, <b>90</b>, 70 → keep 90, set 40 and 70 to 0 → a 1-pixel line.<br>
+<b>Hysteresis</b> with t1 = 50, t2 = 100: 120 → strong, keep; 70 → weak, keep only if it touches a strong pixel; 30 → drop.</p>
+<p><b>Common slip:</b> mixing up stages 3 and 4. "Thins edges" = NMS; "two thresholds / links weak to strong" = hysteresis.</p></div>
+
+<h2>3.5 DECIDE: which operation, in what order?</h2>
+<div class="box compare"><span class="bt">Worksheet table: you have a grayscale image and a goal</span>
+<table><tr><th>Goal</th><th>Reach for</th><th>Because</th></tr>
+<tr><td>Split object from background into a mask</td><td><b>Thresholding</b> (Otsu if bimodal)</td><td>Turns 256 levels into a clean yes or no</td></tr>
+<tr><td>Uneven lighting breaks one global cutoff</td><td><b>Adaptive thresholding</b></td><td>A different local T per region</td></tr>
+<tr><td>Remove stray white specks in the background</td><td><b>Opening</b></td><td>Erode kills specks, dilate restores size</td></tr>
+<tr><td>Fill small black holes inside the object</td><td><b>Closing</b></td><td>Dilate fills holes, erode restores size</td></tr>
+<tr><td>Count objects and drop tiny junk blobs</td><td><b>Contours + area filter</b></td><td>Operate on whole regions, not pixels</td></tr>
+<tr><td>Find object outlines or boundaries</td><td><b>Canny</b></td><td>Clean, thin, connected edges in four stages</td></tr></table></div>
+<p><b>Lab scenario: count vehicles at night from headlight blobs, no deep learning.</b> (1) Grayscale + contrast enhancement (CLAHE on L, Chapter 2). (2) Threshold to a mask: Otsu (dark road vs bright headlights is bimodal), adaptive if lighting is uneven. (3) Opening (remove reflections and specks), then closing (fill holes in blobs). (4) <code>findContours</code> + <code>contourArea</code> &gt; minimum. (5) Count per frame (a pair of headlights ≈ one vehicle), add up over a minute.</p>
+<p><b>Carry forward:</b> the same opening/closing and contour counting become the <b>post-processing</b> of a deep segmentation mask (U-Net, Chapter 10).</p>
+
+<h2>How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><span class="prio">ASKED</span> <b>"Which Canny stage does X?"</b> Thins to 1 px → <b>non-maximum suppression</b>. Removes noise first → Gaussian smoothing. Keeps weak edges linked to strong → hysteresis. Also: "name the four stages in order".</li>
+<li><span class="prio">ASKED</span> <b>"When does Otsu fail?"</b> → <b>strong lighting change across the image</b> (or no two humps); fix = adaptive thresholding. Distractors: "when the histogram is bimodal" (that is when it works best), "when the image is too large".</li>
+<li><span class="prio">ASKED</span> <b>"Remove white specks, keep the object's size"</b> → <b>opening (erode then dilate)</b>. Fill holes → closing. Distractors: erosion alone (shrinks the object), dilation, closing.</li>
+<li><b>Numericals:</b> threshold a row; count blobs after an area filter; Otsu places T near 125 for humps at 50 and 200.</li>
+<li><b>Order questions:</b> both specks and holes → opening first, then closing; headlight pipeline order.</li>
+</ul></div>
+
+<h3>Likely theory questions</h3>
+<p><b>Short:</b> Erosion vs dilation in one line each · Why must smoothing come before the gradient? · What does NMS fix that raw Sobel does not? · Why does erosion alone cost you object size?</p>
+<div class="write"><b>Q. List the four stages of Canny in order and state the failure each one fixes. (5 marks)</b><br>
+(1) <b>Gaussian smoothing</b>: removes noise, which would otherwise look like tiny sharp changes and give false edges. (2) <b>Sobel gradient</b>: gives each pixel a magnitude and direction of intensity change; large magnitude = likely edge. (3) <b>Non-maximum suppression</b>: keeps only the local maximum across the edge, thinning thick blurry ridges to one-pixel lines. (4) <b>Hysteresis thresholding</b> with t1 &lt; t2: keeps strong edges, keeps weak edges only if connected to strong ones, drops isolated noise, so edges are continuous and not spurious. <code>cv2.Canny(img, t1, t2)</code>.</div>
+<div class="write"><b>Q. A mask has background specks and holes inside the object. Name the two operations, their order, and why.</b><br>
+<b>Opening</b> (erode then dilate) removes the specks; <b>closing</b> (dilate then erode) fills the holes. Opening goes first so the background is clean before closing's dilation, which would otherwise grow the specks or merge them into the object. Each pair cancels its own size change, so the object keeps its size. Neither alone fixes both (Practice P2).</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>Threshold rule is <b>≥ T → 255</b>. T too low → all white; T too high → object vanishes.</li>
+<li>Otsu needs a <b>bimodal</b> histogram; uneven lighting → <b>adaptive</b>, not Otsu.</li>
+<li>Opening = <b>erode first</b>. Closing = <b>dilate first</b>. Erosion alone shrinks the object too.</li>
+<li>NMS <b>thins</b>; hysteresis <b>links</b>. Smoothing must come <b>before</b> the gradient.</li>
+<li>Hysteresis does not drop all weak edges, only weak edges <b>not connected</b> to a strong one.</li>
+<li>Contours count <b>regions</b>; always apply the area filter before reporting the count.</li>
+</ul></div>
+
+<div class="box recipe"><span class="bt">In code (OpenCV)</span>
+<pre>_, mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)          # then cv2.MORPH_CLOSE
+cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE); edges = cv2.Canny(gray, t1, t2)</pre></div>
+<div class="take">Takeaway: threshold (Otsu if two humps, adaptive if uneven light) → opening then closing → contours + area filter. Canny = smooth, gradient, NMS (thin), hysteresis (link).</div>
+<h1>4 · L4 · Aligning two views</h1>
+<div class="map"><b>Worksheet L4.</b> Exam weight: high. Mid-sem Q16 (ratio test: 30/36 = 0.83 → rejected) and Q18 (real-time on mobile → ORB + Hamming), repeated in Contest 1. Revision quiz: Hamming distances (1, 2, 4), and "homography works for a rotating tripod on a flat mural, fails when walking past a 3D room". Numericals: apply a 2×3 matrix, count degrees of freedom, Hamming distance, ratio test.</div>
+
+<h2>4.1 Geometric transforms: affine</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A <b>geometric transform</b> moves pixels to new positions by a coordinate rule. <b>Pixel values do not change; only their positions do.</b> Translation (shift), rotation, scaling and shear are all <b>affine</b> transforms: they keep <b>straight lines straight</b> and <b>parallel lines parallel</b>.</p>
+<p><b>Analogy.</b> Sliding, turning, stretching or pushing a photo printed on a rubber sheet lying flat on the table, without ever tilting it away from you.</p>
+<p><b>Exam term.</b> Every affine transform is one <b>2×3 matrix</b> applied to each point written as <b>[x, y, 1]</b>. It has <b>6 degrees of freedom</b> (DOF: independent numbers), so <b>3 point correspondences</b> fix it.</p></div>
+<p><b>Why [x, y, 1]?</b> The extra 1 (a "homogeneous coordinate") lets the matrix hold <b>translation in its third column</b>: M = [[1, 0, t<sub>x</sub>], [0, 1, t<sub>y</sub>]] gives M·[x, y, 1] = (x + t<sub>x</sub>, y + t<sub>y</sub>). Without the 1, translation would need a separate addition, and the four affine operations could not be one multiply.</p>
+
+<div class="calc"><span class="bt">Numerical: apply a 2×3 matrix to a point</span>
+<p><b>Formula.</b> For M = [[a, b, c], [d, e, f]] and point (x, y): x′ = a·x + b·y + c, &nbsp; y′ = d·x + e·y + f.<br>
+<b>Symbols.</b> a, b, d, e = rotate / scale / shear part; c, f = translation; (x′, y′) = new position.</p>
+<p><b>Worksheet: rotate (4, 1) by 90° counter-clockwise,</b> R = [[0, −1, 0], [1, 0, 0]].<br>
+x′ = 0·4 + (−1)·1 + 0 = <b>−1</b>; &nbsp; y′ = 1·4 + 0·1 + 0 = <b>4</b> → (4, 1) → <b>(−1, 4)</b>. (Rotating about the origin pushes points into negative x; add a translation afterwards to recentre.)</p>
+<p><b>P1(a): uniform scale by 2,</b> M = [[2, 0, 0], [0, 2, 0]] on (3, 2): x′ = 2·3 + 0 + 0 = <b>6</b>; y′ = 0 + 2·2 + 0 = <b>4</b> → <b>(6, 4)</b>.</p>
+<p><b>P1(b): horizontal shear,</b> M = [[1, 1, 0], [0, 1, 0]], so x′ = x + y, y′ = y:</p>
+<table><tr><th>Corner</th><th>(x, y)</th><th>x′ = x + y</th><th>y′ = y</th><th>Output</th></tr>
+<tr><td>Bottom-left</td><td>(0, 0)</td><td>0</td><td>0</td><td>(0, 0)</td></tr>
+<tr><td>Bottom-right</td><td>(2, 0)</td><td>2</td><td>0</td><td>(2, 0)</td></tr>
+<tr><td>Top-right</td><td>(2, 2)</td><td>4</td><td>2</td><td>(4, 2)</td></tr>
+<tr><td>Top-left</td><td>(0, 2)</td><td>2</td><td>2</td><td>(2, 2)</td></tr></table>
+<p>Shape: <b>parallelogram</b>. The base (y = 0) does not move; the top slides right by 2. Parallel sides stay parallel; the right angles are lost.</p>
+<p><b>Translation</b> (my extra example): [[1, 0, 5], [0, 1, −2]] on (3, 4) → (8, 2).</p>
+<p><b>Why it works:</b> each output coordinate is a weighted sum of x, y and 1, the same "weights × inputs" idea as convolution.<br>
+<b>Common slip:</b> multiplying column-wise. Take <b>row 1</b> of M with [x, y, 1] for x′, <b>row 2</b> for y′.</p></div>
+<p class="small">Caution: the worksheet says <code>cv2.getRotationMatrix2D</code> also rotates counter-clockwise for a positive angle. On screen it does, but because image y points <b>down</b>, OpenCV's matrix is [[cos, sin], [−sin, cos]]: for 90° about (0,0) it sends (4, 1) to (1, −4), not (−1, 4) (verified). For by-hand questions use the worksheet's R.</p>
+
+<h2>4.2 Homography: mapping one plane onto another</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A whiteboard photographed from an angle looks like a slanted trapezoid. A <b>homography</b> warps it back into a flat, head-on rectangle. It maps one flat plane onto another and models <b>perspective</b>: parallel lines may converge (railway tracks).</p>
+<p><b>Analogy.</b> A shadow puppet: the same flat cut-out throws a stretched, tilted shadow on the wall depending on the lamp's angle. A homography is the rule that turns the shadow back into the cut-out.</p>
+<p><b>Exam term.</b> A <b>3×3 matrix with 8 DOF</b>, fixed by <b>4 point correspondences</b> (no three on one line). Used for <b>document deskewing / rectification, panorama stitching, AR (augmented reality) overlays on flat surfaces</b>. It holds only for a <b>flat (planar) scene, or a camera that only rotates</b>.</p></div>
+
+<div class="calc"><span class="bt">Numerical: why 3 pairs for affine and 4 for a homography</span>
+<p><b>Formula.</b> pairs needed = DOF ÷ 2 (each point pair gives 2 equations: one for x, one for y).<br>
+<b>Symbols.</b> DOF = number of free numbers in the matrix.</p>
+<p><b>Affine:</b> 2×3 = 6 entries, all free → 6 DOF → 6 ÷ 2 = <b>3 pairs</b>.<br>
+<b>Homography:</b> 3×3 = 9 entries, but scaling the whole matrix gives the same mapping, so one is not free → 9 − 1 = 8 DOF → 8 ÷ 2 = <b>4 pairs</b>.</p>
+<p><b>What the 4th pair buys:</b> 2 more equations for the 2 extra DOF, which is exactly the ability to model perspective (rectangle → any quadrilateral).<br>
+<b>Common slip:</b> saying 9 DOF / 4.5 pairs. The overall scale does not matter, so 8.</p></div>
+
+<table><tr><th>Property</th><th>Affine (2×3)</th><th>Homography / projective (3×3)</th></tr>
+<tr><td>Degrees of freedom</td><td>6</td><td>8</td></tr>
+<tr><td>Point pairs needed</td><td>3</td><td>4</td></tr>
+<tr><td>Keeps parallel lines</td><td>Yes</td><td><b>No</b></td></tr>
+<tr><td>Keeps straight lines</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Models perspective / keystone</td><td>No</td><td>Yes</td></tr>
+<tr><td>Typical use</td><td>rotate, resize, small-tilt deskew</td><td>document rectification, panorama, AR on a plane</td></tr>
+<tr><td>Breaks when</td><td>you need perspective</td><td>scene is <b>not planar AND the camera translates</b></td></tr></table>
+<p><b>Mural vs room (revision quiz).</b> A flat mural from a tripod that only rotates → one homography maps one view onto the other exactly. A 3D room shot while walking sideways → <b>parallax</b>: near and far objects shift by different amounts, which no single 3×3 matrix can describe.</p>
+
+<h2>4.3 Keypoints and descriptors: SIFT vs ORB</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A homography needs 4 points that are the same physical spot in both images. To find them automatically we use <b>features</b>: a <b>keypoint</b> (where: a corner or blob with high local contrast) plus a <b>descriptor</b> (a vector that fingerprints the small patch around it).</p>
+<p><b>Analogy.</b> Matching two photos of a city by landmarks: the keypoint is "there is a landmark here"; the descriptor is its description ("red clock tower with a green dome") that lets you recognise it in the other photo.</p>
+<p><b>Exam term.</b> A good feature is <b>repeatable</b> (found again after rotation, scale or lighting change) and <b>distinctive</b> (its descriptor is unlike other patches, so it matches uniquely). Repeatable but not distinctive → ambiguous matches.</p></div>
+<table><tr><th>Property</th><th>SIFT (Scale-Invariant Feature Transform)</th><th>ORB (Oriented FAST and Rotated BRIEF)</th></tr>
+<tr><td>Keypoint detector</td><td>DoG (Difference of Gaussians) scale space</td><td>FAST (Features from Accelerated Segment Test) corners + orientation</td></tr>
+<tr><td>Descriptor</td><td>gradient-histogram <b>float</b> vector, <b>128-D</b></td><td>BRIEF (Binary Robust Independent Elementary Features): <b>256-bit binary</b> (32 bytes)</td></tr>
+<tr><td>Distance</td><td><b>L2 / SSD</b> (sum of squared differences, Euclidean)</td><td><b>Hamming</b> (count differing bits)</td></tr>
+<tr><td>Speed</td><td>slower, heavier</td><td>fast, lightweight, real time</td></tr>
+<tr><td>Licence</td><td>free (patent expired)</td><td>free, open source</td></tr>
+<tr><td>Robust to</td><td>scale, rotation, illumination</td><td>rotation; weaker to large scale change</td></tr>
+<tr><td>Use when</td><td>accuracy matters, offline</td><td>real-time, edge device, mobile</td></tr></table>
+<p><b>The rule:</b> the <b>descriptor type sets the distance metric</b>. Float → L2/SSD. Binary → Hamming. Hamming is fast because it is XOR then count the 1 bits, a single hardware instruction (popcount).</p>
+
+<h2>4.4 Matching: cost matrix, brute force and FLANN, Hamming vs L2</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Put all descriptors of image A as rows and all of image B as columns; each cell holds their distance. This table is a <b>cost matrix</b>. Match each row to the column with the <b>smallest distance</b> (its nearest neighbour).</p>
+<p><b>Analogy.</b> A mileage chart between cities: for each city in list A, pick the closest city in list B.</p>
+<p><b>Exam term.</b> Nearest neighbour in descriptor space. <b>Brute-force matcher</b> computes every distance exactly (fine for hundreds to a few thousand). <b>FLANN</b> (Fast Library for Approximate Nearest Neighbours) approximates the search, much faster for tens of thousands. The cost matrix is the course's recurring thread: shredder strips (edge SSD) → here → tracking (L9, ByteTrack) → DETR's Hungarian matching (L10).</p></div>
+
+<div class="calc"><span class="bt">Numerical: Hamming distance and the cost matrix <span class="prio">ASKED</span> revision quiz</span>
+<p><b>Formula.</b> Hamming(a, b) = number of bit positions where a and b differ.<br>
+<b>Symbols.</b> a, b = binary descriptors of equal length (4 bits in the toys, 256 in real ORB).</p>
+<p><b>Worksheet:</b> Q = 1011. B1 = 1001 differs at bit 3 → <b>1</b>. B2 = 0110 differs at bits 1, 2, 4 → <b>3</b>. Nearest = <b>B1</b>.</p>
+<p><b>Practice P2:</b> queries QA = 1100, QB = 0011; candidates D1 = 1110, D2 = 0000, D3 = 0011.</p>
+<table><tr><th>Query</th><th>D1 = 1110</th><th>D2 = 0000</th><th>D3 = 0011</th><th>Nearest</th></tr>
+<tr><td>QA = 1100</td><td><b>1</b> (bit 3)</td><td>2 (bits 1, 2)</td><td>4 (all)</td><td><b>D1</b></td></tr>
+<tr><td>QB = 0011</td><td>3 (bits 1, 2, 4)</td><td>2 (bits 3, 4)</td><td><b>0</b> (identical)</td><td><b>D3</b></td></tr></table>
+<p><b>Why it works:</b> similar patches give similar bit strings, so fewer differing bits = more similar.<br>
+<b>Common slip:</b> counting matching bits instead of differing bits, or picking the maximum per row.</p></div>
+
+<h2>4.5 Lowe's ratio test</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Nearest-neighbour matching also keeps <b>ambiguous</b> matches, where two candidates in B are almost equally close. Accept a match only when the best is <b>clearly</b> better than the runner-up.</p>
+<p><b>Analogy.</b> An election: declare a winner only if they beat the runner-up by a clear margin. 30 votes vs 36 is a near-tie; 2 vs 9 is decisive.</p>
+<p><b>Exam term.</b> <b>Lowe ratio test:</b> accept if best distance ÷ second-best distance &lt; about <b>0.75</b> (code: <code>m.distance &lt; 0.75 * n.distance</code>). Better than a fixed threshold, which cannot tell a unique match from a near-tie.</p></div>
+<div class="calc"><span class="bt">Numerical: ratio test <span class="prio">ASKED</span> mid-sem Q16</span>
+<p><b>Formula.</b> ratio = d<sub>1</sub> ÷ d<sub>2</sub>; accept if ratio &lt; 0.75.<br>
+<b>Symbols.</b> d<sub>1</sub> = distance to the best (nearest) candidate; d<sub>2</sub> = distance to the second-best.</p>
+<table><tr><th>Case</th><th>d<sub>1</sub></th><th>d<sub>2</sub></th><th>ratio</th><th>Accept?</th></tr>
+<tr><td>KP1 (P3)</td><td>1</td><td>2</td><td>0.50</td><td><b>Yes</b></td></tr>
+<tr><td>KP2 (P3)</td><td>7</td><td>8</td><td>0.875</td><td><b>No</b>: near-tie</td></tr>
+<tr><td>KP3 (P3)</td><td>2</td><td>9</td><td>0.22</td><td><b>Yes</b></td></tr>
+<tr><td>Mid-sem Q16</td><td>30</td><td>36</td><td>30 ÷ 36 = 0.83</td><td><b>Rejected</b> (0.83 &gt; 0.75)</td></tr></table>
+<p><b>Why it works:</b> a true match has one clear winner; a repeated texture has several near-equal ones.<br>
+<b>Common slip:</b> dividing the wrong way (36 ÷ 30 = 1.2) or accepting because "30 is a small distance".</p></div>
+
+<h2>4.6 RANSAC and the verified homography</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Some matches pass the ratio test with a great distance but sit in <b>geometrically impossible</b> places (a point on A's left edge matched to B's right edge while every other match says the opposite). <b>RANSAC</b> (RANdom SAmple Consensus) repeatedly picks <b>4 random match pairs</b>, fits a homography, and counts how many other matches agree with it (<b>inliers</b>). The biggest agreeing set wins; the rest are <b>outliers</b>.</p>
+<p><b>Analogy.</b> Witnesses to an accident: pick a few at random, build a story, and count how many others agree. The story most witnesses agree with wins; the odd ones out are ignored.</p>
+<p><b>Exam term.</b> Ratio test kills <b>ambiguous</b> matches; RANSAC kills <b>geometrically inconsistent</b> ones. Both are needed.</p></div>
+<div class="box formula"><span class="bt">The full pipeline (revision quiz asked the order)</span>
+<ol><li>Detect keypoints + compute descriptors (SIFT or ORB).</li>
+<li>Cost matrix → nearest neighbour per descriptor (<code>knnMatch</code>, k = 2).</li>
+<li>Ratio test: keep m if <code>m.distance &lt; 0.75 * n.distance</code>.</li>
+<li>RANSAC: fit a homography on 4 random pairs, keep the largest inlier set.</li>
+<li>Warp with the verified homography (<code>warpPerspective</code>).</li></ol></div>
+
+<h2>4.7 DECIDE: which tool, which setting?</h2>
+<div class="box compare"><span class="bt">Worksheet table</span>
+<table><tr><th>Goal</th><th>Reach for</th><th>Key detail</th></tr>
+<tr><td>Shift, rotate, scale or shear; parallel lines must stay parallel</td><td><b>Affine</b>, <code>warpAffine</code></td><td>2×3, 3 point pairs</td></tr>
+<tr><td>Flatten a slanted plane, stitch photos, AR on a plane</td><td><b>Homography</b>, <code>findHomography</code> + <code>warpPerspective</code></td><td>3×3, 4 pairs, planar scene only</td></tr>
+<tr><td>Correspondences; accuracy matters, offline</td><td><b>SIFT</b></td><td>128-D float, SSD</td></tr>
+<tr><td>Correspondences; real-time, edge or mobile</td><td><b>ORB</b></td><td>256-bit binary, Hamming</td></tr>
+<tr><td>Small descriptor set</td><td><b>Brute-force matcher</b></td><td>Exact nearest neighbour</td></tr>
+<tr><td>Large descriptor set</td><td><b>FLANN</b></td><td>Approximate, much faster</td></tr>
+<tr><td>Kill ambiguous matches</td><td><b>Lowe ratio test</b></td><td>best / second-best &lt; ~0.75</td></tr>
+<tr><td>Kill geometrically impossible matches</td><td><b>RANSAC</b></td><td>Largest consistent inlier set</td></tr></table></div>
+
+<h2>How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><span class="prio">ASKED</span> <b>Ratio-test numerical:</b> divide best by second-best, compare with 0.75. 30/36 = 0.83 → rejected. Distractor: "accepted because the best distance is small".</li>
+<li><span class="prio">ASKED</span> <b>"Real-time matching on a phone"</b> → <b>ORB + Hamming</b>. Distractors: SIFT + Hamming (wrong pairing), ORB + L2, SIFT + FLANN for speed. Scale changes, offline, accuracy (satellite zoom) → SIFT.</li>
+<li><b>Hamming numerical:</b> count differing bits, pick the minimum per row.</li>
+<li><b>Homography vs affine:</b> 4 vs 3 pairs, 8 vs 6 DOF, parallel lines kept only by affine; homography fails for a translating camera in a 3D scene (parallax).</li>
+<li><b>Pipeline order</b> and "what does RANSAC remove that the ratio test does not" (geometric outliers).</li>
+</ul></div>
+
+<h3>Likely theory questions</h3>
+<p><b>Short:</b> Why [x, y, 1]? · Why can affine never map a rectangle to an arbitrary quadrilateral? · Why compare to the second-best instead of a fixed threshold? · When brute force, when FLANN?</p>
+<div class="write"><b>Q. You photograph a whiteboard at an angle. Outline the pipeline that gives a flat, readable copy, and say why a homography is valid here. (6 marks)</b><br>
+(1) Detect keypoints and descriptors (SIFT, or ORB if it must be real-time) with <code>detectAndCompute</code>, or take the board's 4 corners. (2) Build the cost matrix and take the 2 nearest neighbours (<code>knnMatch</code>, k = 2). (3) Lowe ratio test, keep if best &lt; 0.75 × second-best, to remove ambiguous matches. (4) <code>findHomography(ptsA, ptsB, cv2.RANSAC)</code>: needs ≥ 4 non-collinear pairs; RANSAC keeps the largest inlier set and drops geometrically impossible matches. (5) <code>warpPerspective</code> to a head-on rectangle. A homography is valid because the whiteboard is planar; it has 8 DOF (3×3 up to scale), so 4 pairs give the 8 equations.</div>
+<div class="write"><b>Q. When would you choose ORB over SIFT, and what changes about the distance metric?</b><br>
+ORB for real-time, edge or mobile use: fast, light, free. SIFT for accuracy-critical offline work and large scale changes. Switching to ORB changes the descriptor from a 128-D float vector compared with L2/SSD to a 256-bit binary string compared with Hamming distance (<code>BFMatcher(cv2.NORM_HAMMING)</code>), which is just XOR + bit count.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>Affine: 6 DOF, <b>3</b> pairs, keeps parallel lines. Homography: 8 DOF (not 9), <b>4</b> pairs, does not keep parallel lines.</li>
+<li>Homography fails only when the scene is non-planar <b>and</b> the camera <b>translates</b>. Pure rotation is fine even in 3D.</li>
+<li>ORB ↔ Hamming, SIFT ↔ L2. Mixed pairs are always wrong.</li>
+<li>Ratio = best ÷ second-best, accept if <b>below</b> 0.75.</li>
+<li>Ratio test → ambiguous matches. RANSAC → geometric outliers. Not the other way round.</li>
+<li>Transforms move pixels; they do not change pixel values.</li>
+</ul></div>
+
+<div class="box recipe"><span class="bt">In code (OpenCV)</span>
+<pre>kp, des = cv2.ORB_create().detectAndCompute(img, None)
+good = [m for m, n in cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(desA, desB, k=2) if m.distance &lt; 0.75*n.distance]
+H, mask = cv2.findHomography(ptsA, ptsB, cv2.RANSAC); out = cv2.warpPerspective(img, H, (w, h))</pre></div>
+<div class="take">Takeaway: affine = 2×3, 6 DOF, 3 pairs; homography = 3×3, 8 DOF, 4 pairs, planar only. ORB + Hamming for speed, SIFT + L2 for accuracy. Nearest neighbour → ratio test (&lt; 0.75) → RANSAC → warp.</div>
+<h1>5 · L5 · Watching a model learn</h1>
+<div class="map"><b>Worksheet L5.</b> Exam weight: high. Mid-sem Q8 (deploy the model with the smaller train-val gap), Q14 (one gradient step: w = 0.5 → <b>0.82</b>) and Q19 (model uses a watermark → augmentation), repeated in Contest 1. Master one numerical (the weight update) and one skill (name the curve: diverge, stagnate, overfit, healthy).</div>
+
+<h2>5.1 The training loop: forward, loss, backward, update</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> In Chapter 1 you set the Gaussian kernel by hand. A CNN (convolutional neural network) has millions of kernel weights, so nobody sets them by hand: a loop <b>discovers</b> them. Each step has four moves:</p>
+<ol><li><b>Forward:</b> run an image through the current filters to get a prediction.</li>
+<li><b>Loss:</b> a number for how wrong the prediction is.</li>
+<li><b>Backward:</b> <b>backpropagation</b> computes the <b>gradient</b>: the direction to nudge each weight to reduce the loss.</li>
+<li><b>Update:</b> take a small step in that direction, sized by the <b>learning rate</b> (LR).</li></ol>
+<p><b>Analogy.</b> Walking down a foggy hill: feel the slope under your feet (gradient), take a step downhill (update). The LR is your stride length: too long and you overshoot the valley, too short and you barely move.</p>
+<p><b>Exam term.</b> Training = <b>gradient descent on the loss</b>. One full pass over all training images = one <b>epoch</b>; a small subset processed in one step = a <b>batch</b>. The <b>optimizer</b> (SGD = stochastic gradient descent, Adam) is the rule that applies the update.</p></div>
+
+<div class="calc"><span class="bt">Numerical: one weight update by hand <span class="prio">ASKED</span> mid-sem Q14</span>
+<p><b>Formulas.</b> pred = w · x &nbsp;|&nbsp; Loss = (pred − y)² &nbsp;|&nbsp; gradient dL/dw = 2 · (pred − y) · x &nbsp;|&nbsp; w<sub>new</sub> = w − lr · gradient.<br>
+<b>Symbols.</b> w = the weight (one kernel number); x = the input pixel; y = the target; pred = the filter's response; lr = learning rate; dL/dw = how much the loss changes when w changes a little.</p>
+<p><b>Worksheet example:</b> x = 3, w = 2, y = 10, lr = 0.01<br>
+Forward: pred = 2 · 3 = <b>6</b><br>
+Loss: (6 − 10)² = (−4)² = <b>16</b><br>
+Gradient: 2 · (6 − 10) · 3 = 2 · (−4) · 3 = <b>−24</b><br>
+Update: w<sub>new</sub> = 2 − 0.01 · (−24) = 2 + 0.24 = <b>2.24</b><br>
+Check: 2.24 · 3 = 6.72, closer to 10 than 6 was (loss 16 → 10.76).</p>
+<p><b>Practice P1:</b> w = 1, x = 2, y = 8, lr = 0.1<br>
+pred = 1 · 2 = 2 → loss (2 − 8)² = 36 → gradient 2 · (−6) · 2 = −24 → w<sub>new</sub> = 1 − 0.1 · (−24) = 1 + 2.4 = <b>3.4</b> → check 3.4 · 2 = 6.8, closer to 8.</p>
+<p><b>Mid-sem Q14:</b> w = 0.5, x = 4, y = 6, lr = 0.01, loss (wx − y)²<br>
+pred = 0.5 · 4 = 2 → loss (2 − 6)² = 16 → gradient 2 · (2 − 6) · 4 = 2 · (−4) · 4 = <b>−32</b> → w<sub>new</sub> = 0.5 − 0.01 · (−32) = 0.5 + 0.32 = <b>0.82</b>.</p>
+<p><b>Why it works:</b> a negative gradient means "increasing w lowers the loss", and minus a negative is a plus, so w goes up toward the target.<br>
+<b>Common slip:</b> the double negative. w − lr · (−24) is w <b>+</b> 0.24. Second slip: forgetting the × x (or the 2) in the gradient.</p></div>
+<p>A real 3×3 kernel has 9 such weights; the same rule updates each of them, each with its own gradient, all at once. Why many epochs instead of one giant step? The gradient is only correct for the <b>current</b> weights; a huge step overshoots, so we take many small steps and recompute.</p>
+
+<h2>5.2 Reading training and validation curves</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Plot loss (or accuracy) per epoch for the <b>training set</b> (images the model learns from) and the <b>validation set</b> (held-out images it never trains on). The shapes, and especially the <b>gap between them</b>, tell you how the run is doing.</p>
+<p><b>Analogy.</b> A student who scores 99% on the practice sheets they have memorised but 70% on a fresh paper. The fresh paper (validation) is the one that tells you if they learned.</p>
+<p><b>Exam term.</b> The <b>train-to-val gap is the primary health signal</b>. A small, stable gap is healthy. A <b>widening gap</b> (train improving, val worsening) is the textbook signature of <b>overfitting</b>. The validation curve is the one you care about: it estimates performance on unseen images, which is what matters in deployment. Doing well on unseen data is called <b>generalization</b>.</p></div>
+
+<div class="calc"><span class="bt">Numerical: the gap <span class="prio">ASKED</span> mid-sem Q8</span>
+<p><b>Formula.</b> gap = train accuracy − validation accuracy.<br><b>Symbols.</b> both in percentage points, at the same epoch.</p>
+<p><b>Mid-sem Q8:</b> both models 99% train. X: 99 − 90 = <b>9</b>. Y: 99 − 70 = <b>29</b> → <b>deploy X</b>: smaller gap, better generalization.</p>
+<p><b>Practice P3:</b></p>
+<table><tr><th>Epoch</th><th>Train acc</th><th>Val acc</th><th>Gap</th></tr>
+<tr><td>5</td><td>70</td><td>68</td><td><b>2</b></td></tr>
+<tr><td>15</td><td>88</td><td>80</td><td><b>8</b></td></tr>
+<tr><td>30</td><td>98</td><td>79</td><td><b>19</b></td></tr></table>
+<p>Overfitting? <b>Yes</b>: gap 2 → 8 → 19 and val falls 80 → 79 while train climbs. Early-stop at <b>epoch 15</b> (val peak, 80). One augmentation: flip, random crop or colour jitter.</p>
+<p><b>Why it works:</b> training accuracy can rise by memorising; only the val number shows whether that helps on new images.<br>
+<b>Common slip:</b> choosing the model with the highest train accuracy, or the last epoch.</p></div>
+
+<h2>5.3 Overfitting, underfitting and divergence: the four signatures</h2>
+<table><tr><th>Shape (loss curves)</th><th>Name</th><th>What it means</th></tr>
+<tr><td>Both fall and stay close; val flattens gently</td><td><b>Healthy</b></td><td>Keep going; schedule the LR later (Chapter 6)</td></tr>
+<tr><td>Loss shoots up, often to <b>NaN</b> (not a number), in a few steps</td><td><b>Diverging</b></td><td>LR too high: steps overshoot</td></tr>
+<tr><td>Both flat near the start, barely moving</td><td><b>Stagnant</b> (underfitting)</td><td>LR too low, or broken data / labels</td></tr>
+<tr><td>Train keeps improving; val falls then <b>rises</b></td><td><b>Overfitting</b></td><td>Memorising incidental cues</td></tr></table>
+
+<div class="calc"><span class="bt">Numerical: the "random guessing" loss</span>
+<p><b>Formula.</b> loss of a uniform guess = ln(number of classes).<br>
+<b>Symbols.</b> ln = natural log; a model that gives every class equal probability 1/K has cross-entropy loss −ln(1/K) = ln K.</p>
+<p>10 classes (CIFAR-10, a 10-class dataset of small images): ln 10 ≈ <b>2.30</b>. 3 classes: ln 3 ≈ <b>1.10</b>. 2 classes: ln 2 ≈ 0.69.<br>
+Practice P2(b): train and val both sit at 2.30 for 12 epochs → <b>stagnant</b>: the model is guessing. Worksheet MCQ: 3 classes, loss 1.07 after 5 epochs → still ≈ ln 3 → stagnant → raise the LR.</p>
+<p><b>Why it matters:</b> a flat loss at ln K is not "converged"; it has learned nothing.<br>
+<b>Common slip:</b> reading 2.30 as "low loss, good".</p></div>
+<p><b>Practice P2 (name it, fix it):</b> (a) loss 2.3 → 9,000 → NaN in 15 steps → <b>diverging</b>, lower the LR (+ gradient clipping). (b) flat at 2.30 → <b>stagnant</b>, raise the LR, check normalization and labels. (c) train 98%, val 80% → 74% on 500 X-rays → <b>overfitting</b>, regularize and/or early-stop.</p>
+
+<h2>5.4 Regularization: augmentation, dropout, weight decay, early stopping</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A CNN hits 95% on 500 training chest X-rays but 70% on new ones: it memorised the hospital's <b>watermark</b>, film border and lighting, not pneumonia. These <b>incidental cues</b> correlate with the label in training but mean nothing on new images. <b>Regularization</b> = anything that makes memorising harder, or stops training before it happens.</p>
+<p><b>Analogy.</b> A teacher who reshuffles and rewords the practice questions every day so students cannot memorise answer positions and must learn the method.</p>
+<p><b>Exam term.</b> Regularization trades <b>a little training accuracy for a lot of validation accuracy</b>.</p></div>
+<table><tr><th>Regularizer</th><th>What it does</th><th>Reach for it when</th></tr>
+<tr><td><b>Image augmentation</b> <span class="prio">ASKED</span></td><td>Randomly transforms each training image every epoch: horizontal flip, random crop (affine transforms, Chapter 4), colour jitter (a shift in HSV/LAB, Chapter 2). The model never sees the exact same image twice, so it cannot memorise the watermark position, crop or colour cast, while the content (and label) stays the same.</td><td>Small image dataset; most vision tasks</td></tr>
+<tr><td><b>Dropout</b></td><td>Randomly switches off a fraction p of neurons each training step (p = 0.3 → 30%), so the network cannot lean on any single feature detector.</td><td>A large dense head that overfits</td></tr>
+<tr><td><b>Weight decay</b></td><td>Adds a penalty on large weights (λ · Σw²), nudging toward simpler filters that generalize.</td><td>Almost always, as a gentle default</td></tr>
+<tr><td><b>Early stopping</b></td><td>Watches the val curve and keeps the weights from its best epoch, before val starts rising.</td><td>Val rising while train keeps falling</td></tr></table>
+<p><b>Why use augmentation and dropout together?</b> They block memorisation from two sides: augmentation removes cues in the <b>data</b>; dropout stops the <b>network</b> relying on one detector. <b>Early stopping</b> improves val accuracy without changing model or data because it changes <b>when</b> you stop. Lowering the LR or training longer does <b>not</b> fix overfitting.</p>
+
+<div class="box compare"><span class="bt">DECIDE (worksheet table): "I see this on the curves"</span>
+<table><tr><th>Symptom</th><th>Diagnosis</th><th>Action</th></tr>
+<tr><td>Loss to NaN, fast</td><td><b>LR too high</b></td><td>Lower the LR, add gradient clipping</td></tr>
+<tr><td>Loss flat from the start (≈ ln #classes)</td><td><b>LR too low or broken data</b></td><td>Raise the LR, check normalization and labels</td></tr>
+<tr><td>Gap widening, val rising</td><td><b>Overfitting</b> (memorising incidental cues)</td><td>Augmentation, dropout, weight decay, early stop</td></tr>
+<tr><td>Curves track, still falling</td><td><b>Healthy</b></td><td>Keep going; schedule the LR later (L6)</td></tr>
+<tr><td>Val peaked then declined</td><td><b>Trained too long</b></td><td>Early-stop at the validation peak</td></tr></table></div>
+
+<h2>How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><span class="prio">ASKED</span> <b>One gradient step.</b> Compute pred, then 2(pred − y)x, then w − lr·grad. Typical wrong answers come from flipping the sign (0.5 − 0.32 = 0.18) or dropping the 2 (0.5 + 0.16 = 0.66).</li>
+<li><span class="prio">ASKED</span> <b>"Which model do you deploy?"</b> Compare <b>val</b> numbers / gaps, never train numbers. 99/90 beats 99/70.</li>
+<li><span class="prio">ASKED</span> <b>"Model relies on a watermark / border / background"</b> → <b>augmentation</b> (random crops and shifts move or remove the cue). Distractors: more epochs, bigger model, higher LR, lower LR.</li>
+<li><b>Name the curve:</b> NaN → LR too high; flat at ln K → LR too low / bad data; widening gap → overfit; val peak then fall → early stop.</li>
+<li><b>Definitions:</b> dropout p = 0.3 means 30% of neurons off per training step; weight decay penalises large weights; the four moves in order.</li>
+</ul></div>
+
+<h3>Likely theory questions</h3>
+<p><b>Short:</b> Name the four moves of one iteration · What does the LR control, and what if it is far too high? · Why watch val, not train? · Loss flat at ln(K): two causes.</p>
+<div class="write"><b>Q. Train accuracy 99%, val 72%, gap widening. What is happening, and give fixes. (4–6 marks)</b><br>
+The model is <b>overfitting</b>: it memorises incidental cues of the training images (watermark, background, lighting) instead of the real pattern; the widening 27-point gap is the textbook signature. Fixes: (1) <b>image augmentation</b> (random flip, crop, colour jitter) destroys those cues while keeping the label; (2) <b>dropout</b> stops the network relying on single features; (3) <b>weight decay</b> prefers simpler weights; (4) <b>early stopping</b> keeps the weights from the val peak. Each trades a little train accuracy for much better val accuracy.</div>
+<div class="write"><b>Q. Trace one update: w = 1, x = 2, y = 8, lr = 0.1, loss (wx − y)².</b><br>
+pred = 2; loss = (2 − 8)² = 36; gradient = 2(pred − y)x = 2(−6)(2) = −24; w<sub>new</sub> = 1 − 0.1(−24) = 3.4; new pred = 6.8, closer to 8, so the loss fell. The gradient gives the direction, the LR the step size.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>w − lr × (negative gradient) <b>increases</b> w. Watch the double minus.</li>
+<li>Judge models on <b>validation</b>, not training accuracy.</li>
+<li>Loss ≈ 2.30 on 10 classes is <b>random guessing</b>, not success.</li>
+<li>NaN → <b>lower</b> the LR. Flat → <b>raise</b> it (or fix the data).</li>
+<li>Overfitting is fixed by regularization or early stopping, <b>not</b> by more epochs or a smaller LR.</li>
+<li>Augmentation must keep the label true (horizontal flip is invalid for chest X-rays: it swaps left and right, Chapter 11).</li>
+</ul></div>
+
+<div class="box recipe"><span class="bt">In code (PyTorch)</span>
+<pre>pred = model(images); loss = criterion(pred, labels)
+optimizer.zero_grad(); loss.backward(); optimizer.step()
+# transforms.RandomHorizontalFlip(), RandomCrop, ColorJitter;  nn.Dropout(p=0.3);  weight_decay=5e-4</pre></div>
+<div class="take">Takeaway: forward → loss → backward → update (w − lr·grad). Read the gap: NaN = LR too high, flat at ln K = LR too low / bad data, widening gap = overfit → augmentation, dropout, weight decay, early stop.</div>
+<h1>6 · L6 · Deeper networks and transfer learning</h1>
+<div class="map"><b>Worksheet L6</b> (plus the shape and parameter arithmetic the coding section uses). Exam weight: very high. Mid-sem Q13 (600 images unlike ImageNet → freeze early, fine-tune later layers + head, low LR), Q15 (56-layer plain net has higher <b>training</b> error → degradation → skip connections) and Q20 (two 3×3 vs one 5×5 → 18 vs 25 weights, same field), all repeated in Contest 1. The 40% coding section builds on this chapter: see the Coding Guide.</div>
+
+<h2>6.1 CNN building blocks: conv, pooling, receptive field, parameter counts</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A CNN (convolutional neural network) stacks the Chapter 1 sliding weighted sum many times, with <b>learned</b> kernels. A <b>conv layer</b> slides C<sub>out</sub> kernels, each k×k×C<sub>in</sub>, over the input. <b>Pooling</b> (e.g. max-pool 2×2) keeps the largest value in each 2×2 window, halving height and width. The <b>receptive field</b> is the patch of the input that one output value can "see"; it grows with every layer.</p>
+<p><b>Analogy.</b> A company: junior staff each look at a tiny part of a report (edges), managers combine several juniors' notes (shapes), directors combine managers (objects). The higher you go, the more of the report each person effectively sees.</p>
+<p><b>Exam term.</b> Early layers learn edges and textures, middle layers shapes and parts, late layers task-specific features.</p></div>
+
+<div class="calc"><span class="bt">Numerical: output size and parameter count</span>
+<p><b>Formulas.</b> out = ⌊(n + 2p − k) ÷ s⌋ + 1 &nbsp;|&nbsp; Conv2d params = C<sub>out</sub> · C<sub>in</sub> · k · k + C<sub>out</sub> &nbsp;|&nbsp; BatchNorm2d params = 2 · C &nbsp;|&nbsp; Linear params = in · out + out &nbsp;|&nbsp; ReLU, pooling = 0.<br>
+<b>Symbols.</b> n = input height (or width); k = kernel size; p = padding; s = stride; ⌊ ⌋ = round down; C<sub>in</sub>, C<sub>out</sub> = input/output channels; the "+ C<sub>out</sub>" is one bias per output channel; BN has a scale γ and shift β per channel.</p>
+<p><b>Output sizes.</b> 224, k = 3, p = 1, s = 1 → (224 + 2 − 3) ÷ 1 + 1 = <b>224</b> ("same"). 224, k = 3, p = 0 → <b>222</b>. 224, k = 7, p = 3, s = 2 → ⌊223 ÷ 2⌋ + 1 = 111 + 1 = <b>112</b>. Max-pool 2×2 on 112 → <b>56</b>. Coding-guide net: 96 → 48 → 24 → 12 with k = 3, s = 2, p = 1; flatten = 64 · 12 · 12 = <b>9,216</b>.</p>
+<p><b>Parameters.</b> Conv 3 → 64, 3×3: 64 · 3 · 3 · 3 + 64 = 1,728 + 64 = <b>1,792</b>. BN(64) = <b>128</b>. New ResNet-18 head for 7 classes: 512 · 7 + 7 = <b>3,591</b>.</p>
+<p><b>Why it works:</b> each output position uses one placement of the kernel; the kernel's weights are shared across all positions, so the count does not depend on image size.<br>
+<b>Common slip:</b> forgetting the bias, forgetting C<sub>in</sub> in the kernel, or counting BN's running mean/variance (they are buffers, not parameters).</p></div>
+
+<h2>6.2 LeNet, AlexNet, VGG (Inception) and ResNet: the lessons</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> Each famous architecture fixed a specific failure of the one before. Interviews and exams ask the <b>lesson</b>, not the layer table.</p>
+<p><b>Analogy.</b> Versions of a phone: nobody remembers the screw count, but everyone remembers "this one added the touchscreen".</p></div>
+<table><tr><th>Architecture</th><th>Lesson it taught</th><th>Asked?</th></tr>
+<tr><td>LeNet (1998)</td><td>Convolutions + pooling can classify images, but small nets hit a low ceiling</td><td>Baseline only</td></tr>
+<tr><td>AlexNet (2012)</td><td><b>ReLU</b> (rectified linear unit), <b>dropout</b>, <b>data augmentation</b> and <b>GPUs</b> (graphics processing units) make deep nets trainable on big data</td><td><b>Yes</b>: the regularizers (Chapter 5)</td></tr>
+<tr><td>VGG (Visual Geometry Group, 2014)</td><td>Depth with stacked small 3×3 filters; uniform and simple</td><td>"Why 3×3" occasionally</td></tr>
+<tr><td>Inception (2014)</td><td>Multi-scale: several filter sizes in parallel in one block</td><td>Concept only</td></tr>
+<tr><td>ResNet (residual network, 2015)</td><td>Skip connections solve the degradation problem; 100+ layers</td><td><b>Yes</b>: the most-asked idea</td></tr></table>
+
+<div class="calc"><span class="bt">Numerical: two 3×3 convs vs one 5×5 <span class="prio">ASKED</span> mid-sem Q20</span>
+<p><b>Formulas.</b> weights of one k×k kernel (per input-output channel pair) = k²; receptive field of n stacked 3×3 convs (stride 1) = 2n + 1.<br>
+<b>Symbols.</b> k = kernel size; n = number of stacked 3×3 layers.</p>
+<p>Step 1: two 3×3 → 2 × 9 = <b>18</b> weights. One 5×5 → 25 weights.<br>
+Step 2: receptive field of two 3×3 = 2·2 + 1 = <b>5</b>, the same 5×5 window as one 5×5.<br>
+Step 3: with channels, C = 32: two 3×3 = 2 · 32 · 32 · 9 = <b>18,432</b>; one 5×5 = 32 · 32 · 25 = <b>25,600</b> (coding program 2 prints exactly these).<br>
+Extension: three 3×3 → 27 weights, field 7 = one 7×7 with 49 weights.</p>
+<p><b>Why it wins:</b> same field, fewer weights (28% fewer), and an <b>extra nonlinearity</b> (ReLU) between the two layers, so more expressive and cheaper.<br>
+<b>Common slip:</b> thinking two 3×3 layers see only 3×3, or claiming they have more parameters.</p></div>
+
+<h2>6.3 Skip connections and the degradation problem</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A 56-layer plain network had <b>higher training error</b> than a 20-layer one: worse on the training data itself, so it is <b>not</b> overfitting. Past some depth, plain nets get hard to optimise: the gradient is multiplied by a small factor at every layer on the way back, so it <b>vanishes</b> and early layers barely learn.</p>
+<p><b>Analogy.</b> Chinese whispers through 56 people: the message fades. A skip connection is a direct phone line from the start to the end of each pair of people, so the original message always gets through.</p>
+<p><b>Exam term.</b> A residual block computes <b>output = F(x) + x</b>. The layers learn only the <b>residual</b> F(x), the change from the input. If doing nothing is best, they learn F(x) = 0, which is easy (weights → 0). The "+ x" gives the gradient a clean path backward. This is the <b>degradation problem</b>, fixed by <b>skip (residual) connections</b>.</p></div>
+
+<div class="calc"><span class="bt">Numerical: the gradient highway</span>
+<p><b>Formula.</b> gradient reaching the first layer ∝ (factor per layer)<sup>L</sup>. Plain layer factor = a; residual layer factor = a + 1 (the skip adds the identity's 1).<br>
+<b>Symbols.</b> a = how much one layer scales the gradient (0.5 in the worksheet); L = number of layers (10).</p>
+<p>Plain: 0.5<sup>10</sup> = 1 ÷ 1,024 ≈ <b>0.001</b> → vanished.<br>
+Residual: (0.5 + 1)<sup>10</sup> = 1.5<sup>10</sup> ≈ <b>58</b> (57.7) → preserved.</p>
+<p><b>Why it works:</b> the derivative of x with respect to x is 1, so every block passes at least the "1" backward, whatever its layers do.<br>
+<b>Common slip:</b> answering "degradation = overfitting". Overfitting has low <b>training</b> error with a val gap; degradation has higher training error.</p></div>
+<p><b>Inside a basic ResNet block</b> (say it like this in an interview): "<b>two 3×3 convs, BN and ReLU on each, add the input before the last ReLU</b>". If input and output channels differ, a <b>1×1 conv on the skip path</b> matches them. Deeper ResNets use a <b>bottleneck</b> block (1×1 shrink channels → 3×3 → 1×1 expand) to stay cheap.</p>
+
+<h2>6.4 Batch normalization</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> <b>Batch normalization</b> (BN) rescales each layer's activations within the mini-batch to <b>zero mean, unit variance</b>, then applies a <b>learned scale and shift</b> (γ, β). The input distribution to each layer stays stable, so later layers are not "chasing a moving target".</p>
+<p><b>Analogy.</b> Converting every class's marks to the same scale before comparing them, so a teacher who marks harshly does not throw off the ranking.</p>
+<p><b>Exam term.</b> Benefits: <b>allows higher learning rates</b>, faster and more stable training, and <b>mild regularization</b>.</p></div>
+<div class="calc"><span class="bt">BN on four numbers (my illustration)</span>
+<p><b>Formula.</b> x̂ = (x − μ) ÷ √(σ² + ε), then y = γ · x̂ + β.<br>
+<b>Symbols.</b> μ, σ² = mean and variance of this mini-batch; ε = tiny constant to avoid ÷ 0; γ, β = learned scale and shift.</p>
+<p>Batch {2, 4, 6, 8}: μ = 5; σ² = (9 + 1 + 1 + 9) ÷ 4 = 5; √5 ≈ 2.236 → x̂ = {−1.34, −0.45, 0.45, 1.34} (mean 0, variance 1).</p></div>
+<p><b>Train vs test</b>: in training, BN uses the <b>current mini-batch</b> statistics and keeps a running average; at test time it uses the <b>stored running statistics</b>. Call <code>model.eval()</code>, or BN keeps using batch statistics at inference and predictions wobble with the batch's make-up. When fine-tuning on a small set, also <b>freeze BN running statistics</b>, so a few odd batches do not shift them.</p>
+
+<h2>6.5 Transfer learning: freeze vs fine-tune</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> You have 600 labelled defect images and a deadline on Friday; training from scratch on 600 images fails. A model <b>pretrained</b> on ImageNet (a huge labelled photo dataset, about 1.2 million images in 1,000 classes) already knows edges, textures, shapes and parts. Reuse that <b>backbone</b> (the feature-extracting body) and retrain only the task-specific <b>head</b> (the final classifier).</p>
+<p><b>Analogy.</b> Hiring an experienced chef for a new restaurant: you do not teach knife skills again (frozen early layers); you only teach your menu (new head), and maybe adjust some house styles gently (fine-tune later layers with a low LR).</p>
+<p><b>Exam term.</b> <b>Feature extraction</b> = freeze the backbone, train a new head. <b>Fine-tuning</b> = keep training some or all pretrained layers <b>at a low LR</b>. Rules: <b>less data → freeze more</b>; <b>more different from ImageNet → fine-tuning must reach deeper</b>.</p></div>
+<table><tr><th>Your data</th><th>Like ImageNet?</th><th>Strategy</th></tr>
+<tr><td>Small (hundreds to low thousands)</td><td>Similar</td><td>Freeze backbone, train new head only</td></tr>
+<tr><td>Small</td><td>Different (medical, satellite, defect)</td><td><b>Freeze early layers, fine-tune later layers + head, low LR</b> <span class="prio">ASKED</span></td></tr>
+<tr><td>Large (tens of thousands +)</td><td>Similar</td><td>Fine-tune all layers, low LR</td></tr>
+<tr><td>Large</td><td>Different</td><td>Fine-tune all, or train from scratch if truly huge and truly unlike</td></tr></table>
+<p><b>Practice P1:</b> (a) 600 defect images, very different → freeze early, fine-tune later + head, low LR. (b) 50,000 food photos, similar → fine-tune all, low LR. (c) 300 cat-vs-dog images (already in ImageNet) → freeze backbone, new head only.</p>
+<p><b>Why freeze more with less data?</b> Every unfrozen weight must be pinned down by data; with few examples, many free weights overfit and overwrite the good general features. <b>Why a low LR?</b> Pretrained weights already sit near a good solution; a big LR wrecks them in the first few updates. (Worksheet MCQ: unfreezing everything at a from-scratch LR on a small satellite set made it worse than the frozen baseline: both mistakes at once.)</p>
+<div class="calc"><span class="bt">Numerical: trainable parameters after freezing (coding section)</span>
+<p><b>Formula.</b> trainable = parameters of the new head only = in_features · classes + classes.<br>
+<b>Symbols.</b> in_features = 512 for ResNet-18, 2,048 for ResNet-50.</p>
+<p>ResNet-18, 7 classes: 512 · 7 + 7 = <b>3,591</b> of 11,180,103 total. ResNet-18, 10 classes: 512 · 10 + 10 = <b>5,130</b>. ResNet-50, 4 classes: 2,048 · 4 + 4 = <b>8,196</b>.</p>
+<p><b>Common slip:</b> replacing the head <b>before</b> freezing; then the new head is frozen too and trainable = 0.</p></div>
+
+<h2>6.6 Learning-rate schedules and warmup</h2>
+<div class="box idea"><span class="bt">Plain meaning → analogy → exam term</span>
+<p><b>Plain meaning.</b> A healthy run flattens out and more epochs at the same LR do not help: a high constant LR keeps <b>bouncing around the minimum</b> without settling. Start high to move fast, end low to settle in.</p>
+<p><b>Analogy.</b> Parking a car: drive fast on the road, then slow right down to slide neatly into the spot.</p>
+<p><b>Exam term.</b> A <b>learning-rate schedule</b> changes the LR over training.</p></div>
+<table><tr><th>Schedule</th><th>What it does</th><th>Reach for it when</th></tr>
+<tr><td><b>Warmup</b></td><td>LR ramps up from near zero over the first few epochs</td><td>Large batches, transformers, fine-tuning; avoids early divergence</td></tr>
+<tr><td><b>Step decay</b></td><td>Cut LR by 10× at fixed milestones (e.g. epochs 30, 60)</td><td>Classic CNN training; simple and effective</td></tr>
+<tr><td><b>Cosine annealing</b></td><td>LR glides smoothly toward zero along a cosine curve</td><td>Modern default; squeezes out the last few percent</td></tr></table>
+<div class="calc"><span class="bt">What the schedules look like in numbers (my illustration)</span>
+<p><b>Cosine formula.</b> lr(t) = ½ · lr<sub>max</sub> · (1 + cos(π t ÷ T)). <b>Symbols.</b> t = current epoch, T = total epochs (<code>T_max</code>).<br>
+lr<sub>max</sub> = 0.1, T = 100: t = 0 → 0.1; t = 25 → 0.085; t = 50 → <b>0.05</b>; t = 75 → 0.015; t = 100 → 0.<br>
+<b>Step decay</b> from 0.1 with milestones 30, 60: 0.1 → 0.01 (epoch 30) → 0.001 (epoch 60).</p>
+<p><b>Common slip:</b> using warmup to fix a plateau (that is step/cosine), or cosine to fix early divergence (that is warmup). Neither step nor cosine is "strictly better": step has fewer knobs, cosine often gains a little.</p></div>
+
+<h2>6.7 DECIDE: "I have this situation…"</h2>
+<div class="box compare"><span class="bt">Worksheet table</span>
+<table><tr><th>Situation</th><th>Do this</th></tr>
+<tr><td>Few hundred images, domain like ImageNet</td><td>Freeze backbone, train new head (feature extraction)</td></tr>
+<tr><td>Few hundred images, domain unlike ImageNet</td><td>Freeze early layers, fine-tune later layers + head, low LR</td></tr>
+<tr><td>Tens of thousands of images</td><td>Fine-tune all layers, low LR</td></tr>
+<tr><td>Building a very deep net</td><td>Skip connections + batch norm, or start from a pretrained ResNet</td></tr>
+<tr><td>Healthy run that plateaued</td><td>Add an LR schedule (step or cosine)</td></tr>
+<tr><td>Fine-tuning, early steps unstable</td><td>Add warmup, keep LR low</td></tr>
+<tr><td>Need to pick an architecture today</td><td>Default to a pretrained ResNet; justify anything heavier</td></tr></table></div>
+
+<h2>How it is asked</h2>
+<div class="box mcq"><span class="bt">MCQ patterns from the portal</span>
+<ul>
+<li><span class="prio">ASKED</span> <b>Transfer strategy from (data size, similarity).</b> Small + different → freeze early, fine-tune later + head, <b>low</b> LR. Distractors: train from scratch, fine-tune all at a high LR, freeze everything for a very different domain.</li>
+<li><span class="prio">ASKED</span> <b>"Deeper plain net has higher TRAINING error"</b> → <b>degradation</b>, fix = skip connections (ResNet). Distractors: overfitting (needs a val gap), more dropout, smaller LR.</li>
+<li><span class="prio">ASKED</span> <b>Two 3×3 vs one 5×5</b> → 18 vs 25 weights, same 5×5 receptive field, extra nonlinearity.</li>
+<li><b>BN:</b> zero mean / unit variance per mini-batch; allows higher LR; forgetting <code>model.eval()</code> → predictions depend on the batch.</li>
+<li><b>Schedules:</b> plateau → step or cosine; early instability (fine-tuning, transformers, big batches) → warmup.</li>
+<li><b>AlexNet's lesson:</b> ReLU + dropout + augmentation + GPUs, not "it had 8 layers".</li>
+</ul></div>
+
+<h3>Likely theory questions</h3>
+<p><b>Short:</b> Why freeze more layers with less data? · Why fine-tune at a lower LR? · Degradation vs overfitting: how to tell from curves? · What did AlexNet make practical?</p>
+<div class="write"><b>Q. Write the residual block's output, say what is inside it, and explain why the gradient does not vanish. (6 marks)</b><br>
+Output = <b>F(x) + x</b>. A basic block has two 3×3 conv layers, each followed by batch norm and ReLU, with the input x added just before the final ReLU; a 1×1 conv on the skip path matches channels if they differ; deeper ResNets use a 1×1–3×3–1×1 bottleneck. The layers learn only the residual, so the identity is easy (F = 0) and extra layers can at worst do nothing. Backward, the skip adds +1 to every layer's gradient factor: with factor 0.5 per layer, 10 plain layers give 0.5<sup>10</sup> ≈ 0.001, but residual layers give 1.5<sup>10</sup> ≈ 58. This fixes the degradation problem (deeper plain nets having higher training error).</div>
+<div class="write"><b>Q. 400 labelled X-rays. Why fine-tune a pretrained model instead of training from scratch, and what do you freeze? (4 marks)</b><br>
+400 images are far too few to learn good filters from scratch, while an ImageNet backbone already has general edge and texture detectors. X-rays are small and different from ImageNet, so freeze the early layers, fine-tune the later layers and a new head at a low LR (optionally with warmup), and freeze the BN running statistics so a few odd batches cannot shift them.</div>
+<div class="write"><b>Q. What does batch norm do, give one benefit, and explain train vs test behaviour.</b><br>
+It normalises each layer's activations over the mini-batch to zero mean and unit variance, then applies a learned scale γ and shift β. Benefit: stable inputs to each layer allow higher learning rates (and give mild regularization). Training uses live batch statistics and accumulates running averages; test uses the stored running statistics, which is why <code>model.eval()</code> must be called.</div>
+
+<div class="box trap"><span class="bt">Traps</span>
+<ul>
+<li>Degradation = higher <b>training</b> error in the deeper net. It is <b>not</b> overfitting.</li>
+<li>Small + different data: freeze <b>early</b> layers (general), train <b>later</b> ones. Not the reverse.</li>
+<li>Fine-tuning always uses a <b>low</b> LR. Warmup is for early instability; step/cosine is for a late plateau.</li>
+<li>Two 3×3 = 18 weights and a 5×5 field; they have <b>fewer</b> parameters than one 5×5, not more.</li>
+<li>Forgetting <code>model.eval()</code> leaves BN (and dropout) in training mode at inference.</li>
+<li>Freeze first, then replace the head; otherwise the new head is frozen too.</li>
+</ul></div>
+
+<div class="box recipe"><span class="bt">In code (PyTorch / torchvision)</span>
+<pre>model = torchvision.models.resnet18(weights="IMAGENET1K_V1")
+for p in model.parameters(): p.requires_grad = False      # freeze first ...
+model.fc = nn.Linear(model.fc.in_features, num_classes)    # ... then swap the head
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)   # sched.step() once per epoch</pre></div>
+<div class="take">Takeaway: start from a pretrained ResNet; freeze more when data is small, reach deeper when data is different, always a low LR. Depth works because of BN and skip connections (F(x) + x). Plateau → step/cosine; shaky start → warmup.</div>
+</div>
